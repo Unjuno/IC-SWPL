@@ -1,0 +1,16 @@
+{
+  "PROTOCOL.md": "ce4e45ec5dd4540a40dd812a91c86f4ff996bff0bb951f908951f587c7f5ea9e",
+  "run_phase4.py": "f5529a140d4374f16b49ee153863a897d1ba5c6e1d902a24936a54ea6fb8fdad",
+  "verify_phase4.py": "ff8da9051cee5b18b860ba3a18c74df82cfb0444f8089d06da58b28a2f082524",
+  "analyze_phase4.py": "87f29d5539b7028b742e58027e5a24b60d8bf1162406894f517250bea7c9d9fe",
+  "make_report.py": "dc858b0f0ae8d19fc70b0a18ca2b422528d3ad626c95ee986f35ece6909cb48e",
+  "README_JA.md": "0d0bbc26e72e43d1de1bf17c4865398d40b8eb075baf52c985efcedb1cf0b76f",
+  "environment.json": "f0ddda7ffc838232b2d660a1f563cd38e274709315a788c3e07889a4ebcc6686",
+  "verification.json": "31397820cdd87d6486c3fe74888325b726c14443078ab1716c1171c7b815687a",
+  "run_summary.json": "a19920380e1ae0708276be354a938dae55ab3ce2735153f626ca02115404f6f8",
+  "all_results.csv": "a8427ee7802bf295334ab493c97c7517df241d88e8e5b5a33b2861fda6fbd488",
+  "model_comparisons.csv": "25e3dc75e43bee34451574a20f12a481069a759602e9371b874b553f868f849a",
+  "method_summary.csv": "acebfeb5c0f6505d98da9d9c53bac315a9ecfa9e80ea924323ceb3b8c9eab43d",
+  "paired_comparisons.csv": "081b61665b54a430ce5a187966990941cd146feabb45a4565e4f241a62cd7d0c",
+  "hypotheses.csv": "55698cd21aebccc53dc449f29a41edbf0d08d3a91de88ebe82cfd939a200c239"
+}

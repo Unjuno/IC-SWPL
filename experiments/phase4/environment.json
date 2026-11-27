@@ -1,0 +1,45 @@
+{
+  "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_mhz": "2596.132",
+  "clock_fixed": false,
+  "workers": 4,
+  "batch": 64,
+  "dtype": "float64",
+  "blas": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 5,
+      "prefix": "libscipy_openblas",
+      "filepath": "/opt/pyvenv/lib/python3.13/site-packages/numpy.libs/libscipy_openblas64_-fdde5778.so",
+      "version": "0.3.30",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "filepath": "/opt/pyvenv/lib/python3.13/site-packages/scipy.libs/libscipy_openblas-6cdc3b4a.so",
+      "version": "0.3.30",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    }
+  ],
+  "protocol_sha256": "ce4e45ec5dd4540a40dd812a91c86f4ff996bff0bb951f908951f587c7f5ea9e",
+  "archive_sha256": "95e84c769cc998244c80302280e5a53253924149fc99950cea47efe17ec99d07",
+  "source_sha256": "f5529a140d4374f16b49ee153863a897d1ba5c6e1d902a24936a54ea6fb8fdad",
+  "gradient_checks": {
+    "factor_0_risk": 1.6054824136801926e-11,
+    "factor_3_risk": 1.0170231844186528e-11,
+    "cat_0_risk": 1.1689709096540657e-11,
+    "cat_3_risk": 1.6568434558356104e-11,
+    "cat_3_cost": 1.4056672492657185e-11,
+    "cat_3_ce": 5.332811969793738e-11
+  }
+}
