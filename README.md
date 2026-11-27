@@ -1,0 +1,38 @@
+# IC-SWPL
+
+入力に応じて、推論時の重み摂動の確率分布を変える学習法を調べる研究です。基礎モデルを固定し、摂動方向と入力依存の制御器を事後学習します。推論時は一度だけ有効重みを抽選します。
+
+## 現在地：Phase 3 完了（2026-11-28 JST）
+
+- 新規420学習軌道、うち110軌道を600から2400更新へ延長。新規530選択チェックポイントと既存220参照モデルを合わせて750件を評価しました。
+- 2種類の2変数人工回帰課題、各条件5対応seed。主評価は新規8192入力上の厳密な「一回抽選の期待MSE」です。750件は独立750試行を意味しません。
+- 代表条件（幅512、4方向、絶対幅0.05、2400更新）では、固定基盤からの誤差減少中央値は16.96% / 20.32%。ただし同じモデルのMAP、および通常の追加学習には両課題5/5seedで敗れました。
+- 入力依存の重み調整による改善と、推論時に抽選を残す必要性は区別します。後者の再現性を伴う優位性は未確認です。
+- 学習済み候補を正解を使って選ぶ診断ではさらに低い誤差が得られるため、次は基盤・候補を固定して入力制御器を切り分けます。この診断は実用推論の性能ではありません。
+
+[実験報告（日本語）](experiments/phase3/README_JA.md) · [定義と証明](experiments/phase3/THEORY_JA.md) · [実験前の計画](experiments/phase3/PROTOCOL.md) · [全結果CSV](experiments/phase3/all_results.csv) · [比較集計](experiments/phase3/summary.csv)
+
+![方向数と学習延長](experiments/phase3/direction_budget.png)
+
+## 再実行
+
+測定環境：Intel Xeon Platinum 8573C、CPU表示約2.30GHz（固定なし）、Python3.12.14、NumPy2.3.5/SciPy1.17.0、FP64、BLAS1スレッド、4学習プロセス、バッチ64。主実行は評価・保存込みで約9.09分。速度優位性の主張はしません。
+
+```bash
+python -m pip install -r experiments/phase3/requirements.txt
+python experiments/phase3/phase2_core.py --out experiments/phase3/phase2_inputs --workers 4
+python experiments/phase3/run_phase3.py --workers 4
+python experiments/phase3/verify_phase3.py --workers 2
+python experiments/phase3/analyze_phase3.py
+python experiments/phase3/make_report.py
+```
+
+合成データは固定seedで生成します。最初のコマンド群では、前段階の基盤と参照を再学習してからPhase3を実行します。記録済みのチェックポイントを別途入手した場合は、対応する`groups/`と`phase2_inputs/groups/`を復元して学習を省略できます。大きな重み・入力点ごとの損失配列はGitの管理対象から外しています。
+
+## 検証
+
+学習コードをimportしない独立実装で全750モデルと750選択履歴を確認しました。数値比較8,796,630件、不一致0、最大絶対差1.38e-14。固定基盤の変化0、新規再学習した対照20件も旧係数と完全一致しました。[検証結果](experiments/phase3/verification_phase3.json)。
+
+## 範囲
+
+これは探索的な小規模実験です。言語モデルへの適用、大規模化の一般則、モデル族全般での優位性、研究の新規性を示したものではありません。コードの`rank`列は共有された摂動方向数を指し、通常の行列ランクやLoRAランクとは異なります。
