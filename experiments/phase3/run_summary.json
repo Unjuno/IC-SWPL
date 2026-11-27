@@ -1,0 +1,8 @@
+{
+  "groups": 40,
+  "new_trajectories": 420,
+  "new_selected_checkpoints": 530,
+  "archived_reference_evaluations": 220,
+  "rows": 750,
+  "wall_seconds_including_evaluation_and_save": 545.5445382595062
+}

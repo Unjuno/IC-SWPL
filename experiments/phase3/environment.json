@@ -1,0 +1,40 @@
+{
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "pandas": "2.2.3",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "cpu": {
+    "model name": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpu MHz": "2299.998"
+  },
+  "clock_fixed": false,
+  "logical_cpus": 9,
+  "workers": 4,
+  "batch": 64,
+  "dtype": "float64",
+  "blas": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "filepath": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-fdde5778.so",
+      "version": "0.3.30",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "filepath": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-6cdc3b4a.so",
+      "version": "0.3.30",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    }
+  ],
+  "protocol_sha256": "442d954bebf0c455454f9385f6fab946ac352f54e4c5665c2bc35fc0b0b0ff06",
+  "source_sha256": "a987fe8df04cd615f57f669fbe230f7474a3dcdf20a32d8a4cd31bc44b3d8b1d"
+}

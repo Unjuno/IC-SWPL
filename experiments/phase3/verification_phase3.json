@@ -1,0 +1,40 @@
+{
+  "groups": 40,
+  "models": 750,
+  "numeric_items": 8796630,
+  "history_checks": 750,
+  "max_abs_error": 1.3766765505351941e-14,
+  "max_probability_error": 4.440892098500626e-16,
+  "max_decomposition_error": 7.967801765595972e-16,
+  "max_bound_violation": 4.440892098500626e-16,
+  "frozen_base_max_error": 0.0,
+  "archived_parameter_checks": 220,
+  "reproduction_models": 80,
+  "fresh_reproduction_models": 20,
+  "fresh_reproduction_max_coefficient_error": 0.0,
+  "reproduction_max_coefficient_error": 0.0,
+  "bad_count": 0,
+  "errors": [],
+  "numerical_tolerance": 1e-09,
+  "scope": "all available saved groups",
+  "expected_complete_groups": 40,
+  "expected_complete_models": 750,
+  "complete": true,
+  "split_sizes": {
+    "train": 256,
+    "val": 512,
+    "test": 2048,
+    "audit": 4096,
+    "ood": 2048,
+    "fresh": 8192,
+    "probe": 8192,
+    "probe_ood": 4096
+  },
+  "independent_implementation": true,
+  "finite_state_evaluation": "Explicit effective matrices; all 2**K sign states",
+  "notes": [
+    "No imports from training or phase2_core.",
+    "The coordinate-box oracle uses targets and is not a deployable predictor.",
+    "Risk decomposition verified for the hypothetical random distribution even for separately trained deterministic models."
+  ]
+}
