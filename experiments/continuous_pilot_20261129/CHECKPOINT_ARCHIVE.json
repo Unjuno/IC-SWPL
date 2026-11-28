@@ -1,0 +1,19 @@
+{
+  "file_name": "IC-SWPL_continuous_pilot_checkpoints_20261129.zip",
+  "bytes": 155584441,
+  "sha256": "f0871f4e242c52cce69c464a4dfa9ad0de57e803cb5979770f529ab8c10d19e2",
+  "entries": 518,
+  "checkpoint_count": 156,
+  "zip_crc_verified": true,
+  "contents": "results/ with all models, synthetic data, evaluation arrays, histories and RNG/optimizer states; complete per-file SHA-256 manifest",
+  "not_included": "Git-backed source/report; no Qwen weights",
+  "source_sha256": {
+    "core.py": "dc767ce448555751ca2e2c59a399bc040d957f6c67f01ba2200e257431ab56b5",
+    "run_pilot.py": "9fcc436b68f28312987bdebee3c54657092e1a9dfb5859284d9d4be50639d859",
+    "EXECUTION_PROTOCOL.md": "0d178bc3957374a717c58afb0d9674d7e83f67240ce066486b8bf0d69eb09ec9",
+    "verify.py": "6631af79d3a9a7efcf351c0212efc1d34c7c609cee7769b162472e9df14e9718",
+    "stage_a.py": "889f191422a94fb5f1c5994a465755643b2d7b64dc8047a23e5adee20fef345f",
+    "analyze_pilot.py": "e44b108c9a728287d09a90e17365eeb839d2fe8a6257c3070b2a5792b6f5f281",
+    "single_draw_tails.py": "6bfb765d8eabafc10b9553f5033fb519254df08d6a0844cb2cf721a87d89f761"
+  }
+}

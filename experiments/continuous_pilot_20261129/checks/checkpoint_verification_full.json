@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "checkpoint_count": 156,
+  "expected_checkpoints": 156,
+  "full_evaluation": true,
+  "validation_numeric_items": 1726464,
+  "evaluation_numeric_items": 13276346,
+  "max_selected_val_abs_error": 2.0816681711721685e-17,
+  "max_evaluation_error": 8.526512829121202e-14,
+  "failed_checkpoints": [],
+  "wall_seconds": 94.96409268700518,
+  "workers": 4,
+  "verifier_sha256": "6631af79d3a9a7efcf351c0212efc1d34c7c609cee7769b162472e9df14e9718",
+  "scope": "Independent reconstruction of every selected validation score; full stored evaluation arrays only when full_evaluation is true. No optimizer-trajectory replay."
+}

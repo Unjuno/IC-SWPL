@@ -1,0 +1,214 @@
+{
+  "status": "PASS",
+  "type": "analytic_controls_and_separate_toy_learning",
+  "construction_controls": [
+    {
+      "case": "convex_noise_penalty",
+      "exact_expected_loss": 0.8133333333333334,
+      "numerical_integral": 0.8133333333333331,
+      "integral_abs_error": 2.220446049250313e-16,
+      "mc_mean_loss": 0.8134134575363728,
+      "mc_se": 0.0002324555608492303,
+      "mc_standardized_error": 0.34468611009679,
+      "draws": 200000,
+      "status": "PASS"
+    },
+    {
+      "case": "nonconvex_local_minimum",
+      "exact_expected_loss": 0.14520076190476192,
+      "numerical_integral": 0.14520076190476183,
+      "integral_abs_error": 8.326672684688674e-17,
+      "mc_mean_loss": 0.14509791174713457,
+      "mc_se": 0.0002615375676914654,
+      "mc_standardized_error": 0.39325194669040864,
+      "draws": 200000,
+      "status": "PASS"
+    },
+    {
+      "case": "coordinated_product",
+      "exact_expected_loss": 0.04565333333333333,
+      "numerical_integral": 0.0456533333333333,
+      "integral_abs_error": 2.7755575615628914e-17,
+      "mc_mean_loss": 0.0456216013468892,
+      "mc_se": 8.767352543877363e-05,
+      "mc_standardized_error": 0.36193350598508517,
+      "draws": 200000,
+      "status": "PASS"
+    },
+    {
+      "case": "independent_product",
+      "exact_expected_loss": 1.6615111111111112,
+      "numerical_integral": 1.6615111111111112,
+      "integral_abs_error": 0.0,
+      "mc_mean_loss": 1.6653603066631126,
+      "mc_se": 0.0036476846950601848,
+      "mc_standardized_error": 1.0552434965703532,
+      "draws": 200000,
+      "status": "PASS"
+    },
+    {
+      "case": "input_conditioned_coupling",
+      "exact_expected_loss": 0.04565333333333333,
+      "numerical_integral": 0.0456533333333333,
+      "integral_abs_error": 2.7755575615628914e-17,
+      "mc_mean_loss": 0.0456216013468892,
+      "mc_se": 8.767352543877363e-05,
+      "mc_standardized_error": 0.36193350598508517,
+      "draws": 200000,
+      "status": "PASS"
+    },
+    {
+      "case": "unconditional_same_coupling",
+      "exact_expected_loss": 1.67232,
+      "numerical_integral": 1.6723199999999996,
+      "integral_abs_error": 4.440892098500626e-16,
+      "mc_mean_loss": 1.6708261726420157,
+      "mc_se": 0.0036871349221681404,
+      "mc_standardized_error": 0.40514583532134457,
+      "draws": 200000,
+      "status": "PASS"
+    }
+  ],
+  "exact_moments": {
+    "2": {
+      "rational": "61/75",
+      "float": 0.8133333333333334
+    },
+    "4": {
+      "rational": "2101/3125",
+      "float": 0.67232
+    },
+    "6": {
+      "rational": "61741/109375",
+      "float": 0.5644891428571429
+    }
+  },
+  "analytic_local_minimum": {
+    "loss_at_zero": 1.0,
+    "first_derivative_at_zero": 0.0,
+    "second_derivative_at_zero": 2.0,
+    "loss_at_plus_minus_one": 0.0
+  },
+  "toy_learner_gradient_checks": {
+    "centered_potential": 6.405376229423609e-12,
+    "conditional_coupling": 1.5347528803388855e-11,
+    "unconditional_coupling": 7.06264213778951e-12
+  },
+  "toy_learners": [
+    {
+      "case": "learned_centered_potential",
+      "initialization": "small_initial_radius",
+      "initial_risk": 1.0137836986739437,
+      "final_quadrature_risk": 1.0000000000398206,
+      "independent_quad_risk": 1.0000000000398246,
+      "base_risk": 1.0,
+      "learned_radius": 0.001149170711307899,
+      "learned_latent_scale": 0.0054916635125157025,
+      "raw_initial": [
+        -1.3862943611198906,
+        0.5413248546129181
+      ],
+      "raw_final": [
+        -6.767564885827063,
+        -5.2017769732594505
+      ],
+      "iterations": 27,
+      "optimizer_success": true,
+      "optimizer_message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+      "quadrature_error": 3.9968028886505635e-15,
+      "scope": "two-parameter quadrature-trained toy; not neural-network pilot; cap=1; local optimizer and bounded raw coefficients"
+    },
+    {
+      "case": "learned_centered_potential",
+      "initialization": "large_initial_radius",
+      "initial_risk": 0.6947566822150198,
+      "final_quadrature_risk": 0.07086998777320885,
+      "independent_quad_risk": 0.07079895303542473,
+      "base_risk": 1.0,
+      "learned_radius": 0.9999938558253978,
+      "learned_latent_scale": 12.000006144193478,
+      "raw_initial": [
+        1.3862943611198908,
+        1.854586542131141
+      ],
+      "raw_final": [
+        12.0,
+        12.0
+      ],
+      "iterations": 13,
+      "optimizer_success": true,
+      "optimizer_message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+      "quadrature_error": 7.103473778412306e-05,
+      "scope": "two-parameter quadrature-trained toy; not neural-network pilot; cap=1; local optimizer and bounded raw coefficients"
+    },
+    {
+      "case": "learned_input_conditioned_coupling",
+      "initialization": "same_a1_b0_c1",
+      "initial_risk": 1.155468145158075,
+      "final_quadrature_risk": 0.0510448043505091,
+      "higher_order_quad_risk": 0.06632104217487912,
+      "quadrature_error": 0.015276237824370022,
+      "base_risk": 1.0,
+      "raw_initial": [
+        0.5413248546129181,
+        0.0,
+        0.5413248546129181
+      ],
+      "raw_final": [
+        8.0,
+        8.0,
+        -9.482026884045235
+      ],
+      "a": 8.000335406372896,
+      "b": 8.0,
+      "c": 7.620640928235391e-05,
+      "iterations": 28,
+      "optimizer_success": true,
+      "optimizer_message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+      "scope": "three-parameter quadrature-trained product model; two balanced contexts; mean-zero continuous weights; cap=1; not generic MLP performance"
+    },
+    {
+      "case": "learned_unconditional_coupling",
+      "initialization": "same_a1_b0_c1",
+      "initial_risk": 1.155468145158075,
+      "final_quadrature_risk": 1.0000000002511205,
+      "higher_order_quad_risk": 1.0000000002511604,
+      "quadrature_error": 3.9968028886505635e-14,
+      "base_risk": 1.0,
+      "raw_initial": [
+        0.5413248546129181,
+        0.0,
+        0.5413248546129181
+      ],
+      "raw_final": [
+        -5.524250116510251,
+        0.0,
+        -5.52425011651017
+      ],
+      "a": 0.003980924345626489,
+      "b": 0.0,
+      "c": 0.00398092434562681,
+      "iterations": 23,
+      "optimizer_success": true,
+      "optimizer_message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+      "scope": "three-parameter quadrature-trained product model; two balanced contexts; mean-zero continuous weights; cap=1; not generic MLP performance"
+    }
+  ],
+  "mean_zero_weight_distribution": true,
+  "bounds": {
+    "constructed_shell": 1.0,
+    "toy_learner": 1.0
+  },
+  "notes": [
+    "Constructed controls and learned toy distributions are separate.",
+    "Single-draw losses are averaged; outputs are never averaged before scoring.",
+    "An unconditional weight distribution on balanced target signs has risk at least 1; this does not establish impossibility for other tasks.",
+    "Toy optimizers can stop in different basins; all specified initializations are reported.",
+    "Quadrature-trained toys are not the planned 48 MLP training trajectories."
+  ],
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "wall_seconds": 0.23458246800146298,
+  "source_sha256": "142513867c5f3ee05d08c7ab09034f96af17a9c3ef9b8b2af15ea79cdaaeed9d"
+}

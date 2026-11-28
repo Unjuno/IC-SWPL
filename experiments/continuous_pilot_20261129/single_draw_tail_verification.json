@@ -1,0 +1,8 @@
+{
+  "single_draw_tail_records": 156,
+  "new_training": false,
+  "compared_against": "saved iid_rep_means[0] from each evaluation checkpoint",
+  "absolute_tolerance": 1e-12,
+  "max_replay_error": 2.0816681711721685e-17,
+  "passed": true
+}
