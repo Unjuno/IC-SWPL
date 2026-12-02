@@ -1,0 +1,26 @@
+{
+  "complete": true,
+  "stages": [
+    {
+      "stage": "continuation",
+      "exit_code": 0,
+      "wall_seconds": 103.77172330300004
+    },
+    {
+      "stage": "strong",
+      "exit_code": 0,
+      "wall_seconds": 34.69585530800009
+    },
+    {
+      "stage": "structure",
+      "exit_code": 0,
+      "wall_seconds": 161.699893534
+    },
+    {
+      "stage": "confirmation",
+      "exit_code": 0,
+      "wall_seconds": 195.39393616400002
+    }
+  ],
+  "wall_seconds": 495.5649516709998
+}

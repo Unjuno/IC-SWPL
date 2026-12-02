@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "rng_chunk_error": 0.0,
+  "paired_se_error": 0.0,
+  "accumulator_error": 3.552713678800501e-15,
+  "structures_checked": 8,
+  "source_sha256": "affd91b5b944f0bdc831b79dc8284256ab73d4f2929c2747cd2676b99bee2ab9",
+  "scope": "synthetic numerical evaluation checks; no real test reads"
+}

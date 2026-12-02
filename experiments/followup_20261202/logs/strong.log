@@ -1,0 +1,25 @@
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 100, "label": "S0_full", "step": 4000, "best_step": 3800, "best_val": 0.011866743706287923}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 100, "label": "S0_full", "step": 4000, "best_step": 4000, "best_val": 0.029857607507163566}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 102, "label": "S0_full", "step": 4000, "best_step": 3400, "best_val": 0.006078239461627303}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 101, "label": "S0_full", "step": 4000, "best_step": 3700, "best_val": 0.006165045570870641}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 100, "label": "S_full", "step": 4000, "best_step": 3700, "best_val": 0.00021887396166838516}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 102, "label": "S_full", "step": 4000, "best_step": 4000, "best_val": 0.00012632343386828718}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 100, "label": "S_full", "step": 4000, "best_step": 3800, "best_val": 0.010077714275243017}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 101, "label": "S_full", "step": 4000, "best_step": 3800, "best_val": 0.00015209004940827472}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 100, "label": "D_full", "step": 4000, "best_step": 3700, "best_val": 0.0001516609300316722}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 102, "label": "D_full", "step": 4000, "best_step": 4000, "best_val": 9.881681679514516e-05}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 100, "label": "C_full", "step": 4000, "best_step": 3900, "best_val": 0.0008798114265188418}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 100, "label": "D_full", "step": 4000, "best_step": 4000, "best_val": 0.0066387950979916064}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 102, "label": "C_full", "step": 4000, "best_step": 3800, "best_val": 0.0007843096472929098}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 100, "label": "C_full", "step": 4000, "best_step": 3800, "best_val": 0.02086042860707131}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 101, "label": "D_full", "step": 4000, "best_step": 4000, "best_val": 0.00013917141974269516}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "quartic", "seed": 101, "label": "C_full", "step": 4000, "best_step": 4000, "best_val": 0.0008496668887077792}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 101, "label": "S0_full", "step": 4000, "best_step": 3300, "best_val": 0.04000705131644176}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 102, "label": "S0_full", "step": 4000, "best_step": 2700, "best_val": 0.035652396747609894}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 101, "label": "S_full", "step": 4000, "best_step": 4000, "best_val": 0.013777498161116347}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 102, "label": "S_full", "step": 4000, "best_step": 3700, "best_val": 0.01991884333049261}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 101, "label": "D_full", "step": 4000, "best_step": 4000, "best_val": 0.008703202325603697}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 101, "label": "C_full", "step": 4000, "best_step": 3700, "best_val": 0.032125614586050115}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 102, "label": "D_full", "step": 4000, "best_step": 3700, "best_val": 0.018866471873562905}
+{"kind": "checkpoint_complete", "stage": "strong", "task": "sine", "seed": 102, "label": "C_full", "step": 4000, "best_step": 4000, "best_val": 0.026712322577157888}
+{"stage": "strong", "trajectory_count": 24, "expected_trajectories": 24, "checkpoint_count": 24, "expected_checkpoints": 24, "complete": true, "errors": [], "wall_seconds": 34.4377101959999, "workers": 4, "source_hashes": {"structured_core.py": "835ee2a555446db17ebd78e3a16a51e2f65c4b01482cf9a2e08629b48bc9eb88", "run_extension.py": "3ffd80f13aa833dc041d6c01b12f8d2977eddd7dbb50e8ea053e40e2b4c6bcdd", "core.py": "dc767ce448555751ca2e2c59a399bc040d957f6c67f01ba2200e257431ab56b5", "run_pilot.py": "9fcc436b68f28312987bdebee3c54657092e1a9dfb5859284d9d4be50639d859", "PROTOCOL.md": "cff37a14a69233577c202e8b64a6b2cfeaa005e478c3e71dba19dab50fe4dcf6"}, "scope": "train and validation only; no test scoring in this driver"}

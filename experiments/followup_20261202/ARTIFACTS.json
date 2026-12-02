@@ -1,0 +1,26 @@
+{
+  "date_jst": "2026-12-02",
+  "source_repository": "https://github.com/Unjuno/IC-SWPL",
+  "source_directory": "experiments/followup_20261202",
+  "artifacts": [
+    {
+      "file_name": "IC-SWPL_followup_training_20261202.zip",
+      "bytes": 128541363,
+      "sha256": "a6446757c8770e163f2b520592925e1b2d0dd33a91d9e4d74ab0f286690c0924",
+      "file_count": 414,
+      "scope": "356 new checkpoints and 58 datasets",
+      "library_file_id": null
+    },
+    {
+      "file_name": "IC-SWPL_followup_evaluations_20261202.zip",
+      "bytes": 284089233,
+      "sha256": "95441999144f8257bdfb144690110ae8d05b505af122a43df7283e50993685a9",
+      "file_count": 1210,
+      "scope": "Evaluation and mechanism arrays, with 70 group summaries",
+      "library_file_id": null
+    }
+  ],
+  "archive_persistence_status": "not_confirmed",
+  "archive_persistence_note": "The archive upload helper returned HTTP 500 without per-file receipts or local identity metadata. An exact-title read-only reconciliation found no matching new archives. No uncertain write was retried. The archives existed in the execution workspace when this report was issued; request or download the workspace copies before they expire.",
+  "previous_archive_manifest": "../continuous_pilot_20261129/CHECKPOINT_ARCHIVE.json"
+}

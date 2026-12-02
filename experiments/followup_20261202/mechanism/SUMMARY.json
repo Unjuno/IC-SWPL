@@ -1,0 +1,14 @@
+{
+  "completed": true,
+  "policy_rows": 576,
+  "dependence_rows": 36,
+  "hessian_rows": 24,
+  "direction_rows": 432,
+  "max_forward_check_error": 0.0,
+  "max_symmetry_error": 0.0,
+  "max_cap_violation": 0.0,
+  "max_decomposition_error": 4.218847493575598e-15,
+  "wall_seconds": 45.91666710300001,
+  "source_sha256": "843534e0e4a388aea80d1a5b235e74a02bcab5077782aa7f732135f7d89817ab",
+  "scope": "train/validation-only post-hoc development mechanism diagnostics; no new fitting"
+}

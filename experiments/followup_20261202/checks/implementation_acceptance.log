@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "sources": {
+    "structured_core.py": "835ee2a555446db17ebd78e3a16a51e2f65c4b01482cf9a2e08629b48bc9eb88",
+    "run_extension.py": "3ffd80f13aa833dc041d6c01b12f8d2977eddd7dbb50e8ea053e40e2b4c6bcdd",
+    "core.py": "dc767ce448555751ca2e2c59a399bc040d957f6c67f01ba2200e257431ab56b5",
+    "run_pilot.py": "9fcc436b68f28312987bdebee3c54657092e1a9dfb5859284d9d4be50639d859",
+    "PROTOCOL.md": "cff37a14a69233577c202e8b64a6b2cfeaa005e478c3e71dba19dab50fe4dcf6"
+  },
+  "checks": {
+    "structured": true,
+    "optimizer": true,
+    "restored_checkpoints": true
+  },
+  "structured_coefficients_checked": 1026,
+  "max_gradient_abs_error": 2.503518932960025e-10,
+  "wall_seconds": 3.552292439999974,
+  "verifier_sha256": "bddfd9394f1e50ee5eadcce3e85f1f360701f4744f6024857967caacb984e18e",
+  "scope": "Implementation acceptance only; not a performance or statistical confirmation claim"
+}

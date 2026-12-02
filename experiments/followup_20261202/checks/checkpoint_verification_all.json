@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "stage": "all",
+  "checkpoint_count": 356,
+  "expected_checkpoints": 356,
+  "failures": [],
+  "selected_validation_aggregates_compared": 356,
+  "validation_predictions_recomputed": 3252224,
+  "max_selected_validation_abs_error": 2.7755575615628914e-17,
+  "sources": {
+    "structured_core.py": "835ee2a555446db17ebd78e3a16a51e2f65c4b01482cf9a2e08629b48bc9eb88",
+    "run_extension.py": "3ffd80f13aa833dc041d6c01b12f8d2977eddd7dbb50e8ea053e40e2b4c6bcdd",
+    "core.py": "dc767ce448555751ca2e2c59a399bc040d957f6c67f01ba2200e257431ab56b5",
+    "run_pilot.py": "9fcc436b68f28312987bdebee3c54657092e1a9dfb5859284d9d4be50639d859",
+    "PROTOCOL.md": "cff37a14a69233577c202e8b64a6b2cfeaa005e478c3e71dba19dab50fe4dcf6"
+  },
+  "verifier_sha256": "f0f8b916e4060da59e21bc9605dc8b0525b3904747bae55f98bf62e0ab479814",
+  "wall_seconds": 11.026268970000274,
+  "scope": "Independent selected validation and checkpoint provenance; no test scoring, no optimizer trajectory replay"
+}

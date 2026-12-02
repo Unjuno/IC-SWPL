@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "before_analyzer_sha256": "25e7169cc691584f255422de9e4420c0b103fdef5caaad8f43ecb26920aa9fc6",
+  "after_analyzer_sha256": "1d280ff2908515d882923233a7036c8d00026a5ba141216af3d4df3406439a30",
+  "patch_sha256": "d18fc151fa6e5bc61abfa0af55fa4ca6d536d515f97c591335f6e53d9f41c30d",
+  "non_plot_AST_identical": true,
+  "scope": "Only plots() changed; exact prior full numerical evidence retained; no training or prediction replay."
+}

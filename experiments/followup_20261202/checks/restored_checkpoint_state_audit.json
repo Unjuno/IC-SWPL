@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "checkpoints": 156,
+  "expected_checkpoints": 156,
+  "data_groups": 12,
+  "selected_at_final_step": 84,
+  "failures": [],
+  "source_hashes": {
+    "core_sha256": "dc767ce448555751ca2e2c59a399bc040d957f6c67f01ba2200e257431ab56b5",
+    "protocol_sha256": "0d178bc3957374a717c58afb0d9674d7e83f67240ce066486b8bf0d69eb09ec9",
+    "driver_sha256": "9fcc436b68f28312987bdebee3c54657092e1a9dfb5859284d9d4be50639d859"
+  },
+  "scope": "restored state/provenance consistency, not optimizer trajectory replay"
+}

@@ -1,0 +1,177 @@
+{
+  "passed": true,
+  "shrinkage_cases": [
+    {
+      "task": "quartic",
+      "seed": 100,
+      "split": "val",
+      "alpha": 0.1,
+      "mse": 0.04846705642968338,
+      "ratio_to_base": 0.999532977701605,
+      "errors": {
+        "per_input_losses": 2.7755575615628914e-16,
+        "per_draw_losses": 8.326672684688674e-17,
+        "per_input_mean_predictions": 8.881784197001252e-16,
+        "per_input_prediction_var0": 1.8092623753351855e-18
+      },
+      "passed": true
+    },
+    {
+      "task": "quartic",
+      "seed": 101,
+      "split": "val",
+      "alpha": 0.1,
+      "mse": 0.034783657161375006,
+      "ratio_to_base": 0.9992526171326216,
+      "errors": {
+        "per_input_losses": 1.1102230246251565e-16,
+        "per_draw_losses": 4.163336342344337e-17,
+        "per_input_mean_predictions": 8.881784197001252e-16,
+        "per_input_prediction_var0": 1.5585406229479126e-18
+      },
+      "passed": true
+    },
+    {
+      "task": "quartic",
+      "seed": 102,
+      "split": "val",
+      "alpha": 0.1,
+      "mse": 0.046166247631337975,
+      "ratio_to_base": 0.9980732737892144,
+      "errors": {
+        "per_input_losses": 2.220446049250313e-16,
+        "per_draw_losses": 4.85722573273506e-17,
+        "per_input_mean_predictions": 8.881784197001252e-16,
+        "per_input_prediction_var0": 4.2825985813177425e-18
+      },
+      "passed": true
+    }
+  ],
+  "hessian_cases": [
+    {
+      "task": "quartic",
+      "seed": 100,
+      "split": "train",
+      "hessian_max_abs_error_vs_fd": 6.74700628700009e-09,
+      "gradient_norm_abs_error": 4.163336342344337e-17,
+      "analytic_min_eigenvalue": -0.02523387816098587,
+      "analytic_gradient_norm": 0.06379523072169405,
+      "passed": true
+    },
+    {
+      "task": "quartic",
+      "seed": 100,
+      "split": "val",
+      "hessian_max_abs_error_vs_fd": 7.763036879993024e-09,
+      "gradient_norm_abs_error": 6.938893903907228e-17,
+      "analytic_min_eigenvalue": -0.028824699578792398,
+      "analytic_gradient_norm": 0.08011137156311057,
+      "passed": true
+    },
+    {
+      "task": "quartic",
+      "seed": 101,
+      "split": "train",
+      "hessian_max_abs_error_vs_fd": 6.429167420662907e-09,
+      "gradient_norm_abs_error": 5.551115123125783e-17,
+      "analytic_min_eigenvalue": -0.030659729124274965,
+      "analytic_gradient_norm": 0.08592209277281984,
+      "passed": true
+    },
+    {
+      "task": "quartic",
+      "seed": 101,
+      "split": "val",
+      "hessian_max_abs_error_vs_fd": 6.6295511302882915e-09,
+      "gradient_norm_abs_error": 1.249000902703301e-16,
+      "analytic_min_eigenvalue": -0.056438453062739063,
+      "analytic_gradient_norm": 0.11011847851299722,
+      "passed": true
+    },
+    {
+      "task": "quartic",
+      "seed": 102,
+      "split": "train",
+      "hessian_max_abs_error_vs_fd": 4.05419942062224e-09,
+      "gradient_norm_abs_error": 9.020562075079397e-17,
+      "analytic_min_eigenvalue": -0.020148336725549134,
+      "analytic_gradient_norm": 0.05286184381455729,
+      "passed": true
+    },
+    {
+      "task": "quartic",
+      "seed": 102,
+      "split": "val",
+      "hessian_max_abs_error_vs_fd": 3.576406171212909e-09,
+      "gradient_norm_abs_error": 1.249000902703301e-16,
+      "analytic_min_eigenvalue": -0.024823499087061118,
+      "analytic_gradient_norm": 0.07377050144094692,
+      "passed": true
+    },
+    {
+      "task": "sine",
+      "seed": 100,
+      "split": "train",
+      "hessian_max_abs_error_vs_fd": 2.4365254258640334e-09,
+      "gradient_norm_abs_error": 1.942890293094024e-16,
+      "analytic_min_eigenvalue": -0.022075831643957693,
+      "analytic_gradient_norm": 0.03719956559024629,
+      "passed": true
+    },
+    {
+      "task": "sine",
+      "seed": 100,
+      "split": "val",
+      "hessian_max_abs_error_vs_fd": 2.4683386445900624e-09,
+      "gradient_norm_abs_error": 4.163336342344337e-17,
+      "analytic_min_eigenvalue": -0.04984798252939407,
+      "analytic_gradient_norm": 0.07688043988117325,
+      "passed": true
+    },
+    {
+      "task": "sine",
+      "seed": 101,
+      "split": "train",
+      "hessian_max_abs_error_vs_fd": 3.0900650926923845e-09,
+      "gradient_norm_abs_error": 1.1796119636642288e-16,
+      "analytic_min_eigenvalue": -0.035316191304266865,
+      "analytic_gradient_norm": 0.055317707677323115,
+      "passed": true
+    },
+    {
+      "task": "sine",
+      "seed": 101,
+      "split": "val",
+      "hessian_max_abs_error_vs_fd": 3.2883296086083647e-09,
+      "gradient_norm_abs_error": 5.551115123125783e-17,
+      "analytic_min_eigenvalue": -0.1442705925285655,
+      "analytic_gradient_norm": 0.12152253498497825,
+      "passed": true
+    },
+    {
+      "task": "sine",
+      "seed": 102,
+      "split": "train",
+      "hessian_max_abs_error_vs_fd": 1.8540075030770709e-09,
+      "gradient_norm_abs_error": 1.3877787807814457e-16,
+      "analytic_min_eigenvalue": -0.026412586049354758,
+      "analytic_gradient_norm": 0.03752109648988184,
+      "passed": true
+    },
+    {
+      "task": "sine",
+      "seed": 102,
+      "split": "val",
+      "hessian_max_abs_error_vs_fd": 1.6078453568546536e-09,
+      "gradient_norm_abs_error": 2.7755575615628914e-17,
+      "analytic_min_eigenvalue": -0.047306500726659456,
+      "analytic_gradient_norm": 0.08569697913046373,
+      "passed": true
+    }
+  ],
+  "directly_compared_shrinkage_array_values": 9600,
+  "max_shrinkage_array_abs_error": 8.881784197001252e-16,
+  "wall_seconds": 2.507662018000019,
+  "scope": "three quartic cap .5 S0 validation distributions at alpha .1; all 12 train/val baseline Hessians by analytic second derivatives",
+  "verifier_sha256": "eacc66010ca900502e7fe05730b27f411cdd5a136062856ccde14165c95df3ff"
+}

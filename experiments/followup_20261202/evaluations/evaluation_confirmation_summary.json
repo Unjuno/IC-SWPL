@@ -1,0 +1,14 @@
+{
+  "complete": true,
+  "requested_stages": [
+    "confirmation"
+  ],
+  "expected_groups": 40,
+  "completed_groups": 40,
+  "errors": [],
+  "workers": 4,
+  "wall_seconds": 26.500263238000116,
+  "evaluation_source_sha256": "affd91b5b944f0bdc831b79dc8284256ab73d4f2929c2747cd2676b99bee2ab9",
+  "all_available_groups": 70,
+  "scope": "selected checkpoints; single-draw expected losses and paired MC precision"
+}

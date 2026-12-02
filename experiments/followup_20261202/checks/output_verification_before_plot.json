@@ -1,0 +1,127 @@
+{
+  "passed": true,
+  "checkpoint_count": 356,
+  "evaluated_model_count": 440,
+  "evaluation_split_files": 880,
+  "paired_rows": 2264,
+  "state_probe_rows": 1320,
+  "input_hashes": {
+    "evaluations/all_models.csv": "5c9c8205f613eaf0bd3311de2ce1a6baf79b9bbef50d239f58857b502a64f65c",
+    "evaluations/paired_comparisons.csv": "32127784f829fc1d40b17c5e453c0bb46a9d614df6c7abb692a31ff99c1106fe",
+    "evaluations/state_probes.csv": "7cbab2b0e87f34b2d5ac9bd9a38b3cbae736b524564c920d4309b48a75db1da0"
+  },
+  "sources": {
+    "structured_core.py": "835ee2a555446db17ebd78e3a16a51e2f65c4b01482cf9a2e08629b48bc9eb88",
+    "run_extension.py": "3ffd80f13aa833dc041d6c01b12f8d2977eddd7dbb50e8ea053e40e2b4c6bcdd",
+    "core.py": "dc767ce448555751ca2e2c59a399bc040d957f6c67f01ba2200e257431ab56b5",
+    "run_pilot.py": "9fcc436b68f28312987bdebee3c54657092e1a9dfb5859284d9d4be50639d859",
+    "PROTOCOL.md": "cff37a14a69233577c202e8b64a6b2cfeaa005e478c3e71dba19dab50fe4dcf6",
+    "evaluate_extension.py": "affd91b5b944f0bdc831b79dc8284256ab73d4f2929c2747cd2676b99bee2ab9",
+    "analyze_extension.py": "25e7169cc691584f255422de9e4420c0b103fdef5caaad8f43ecb26920aa9fc6",
+    "ANALYSIS_PLAN.md": "3c07f9f3a7ccf5f2c2c1c16f6f9628ef79b23afb1b97b9fdc62baae5e71fb8b6"
+  },
+  "verifier_sha256": "f0f8b916e4060da59e21bc9605dc8b0525b3904747bae55f98bf62e0ab479814",
+  "evidence_hashes": {
+    "checks/checkpoint_verification_all.json": "6e852f5f6d8ab54cc7cbc7553624258b6f7c638b3e6987c6f275cfae122466fb",
+    "checks/evaluation_verification_all.json": "5818d7aad38d9472d4278696c445d11cfcc56ab25cc96328b16d8689a1cdc57c"
+  },
+  "selected_validation_max_abs_error": 2.7755575615628914e-17,
+  "evaluation_numeric_values_compared": 37987312,
+  "evaluation_max_abs_error": 3.183231456205249e-12,
+  "export_and_primary": {
+    "passed": true,
+    "input_hashes": {
+      "evaluations/all_models.csv": "5c9c8205f613eaf0bd3311de2ce1a6baf79b9bbef50d239f58857b502a64f65c",
+      "evaluations/paired_comparisons.csv": "32127784f829fc1d40b17c5e453c0bb46a9d614df6c7abb692a31ff99c1106fe",
+      "evaluations/state_probes.csv": "7cbab2b0e87f34b2d5ac9bd9a38b3cbae736b524564c920d4309b48a75db1da0"
+    },
+    "export_numeric_cells_compared": 81328,
+    "export_max_abs_error": 5.684341886080802e-14,
+    "primary_gate_cases": 231,
+    "primary_decisions": [
+      {
+        "task": "quartic",
+        "arm": "S0_full",
+        "reference": "B",
+        "decision": "UNCERTAIN",
+        "n_seeds": 20,
+        "precision": true,
+        "adjusted_order4": -0.002555810160541928,
+        "adjusted_order17": 0.0005387567649848303
+      },
+      {
+        "task": "quartic",
+        "arm": "S_full",
+        "reference": "B",
+        "decision": "PASS",
+        "n_seeds": 20,
+        "precision": true,
+        "adjusted_order4": 0.03283710299429941,
+        "adjusted_order17": 0.051163795877916834
+      },
+      {
+        "task": "quartic",
+        "arm": "S_full",
+        "reference": "D_full",
+        "decision": "FAIL",
+        "n_seeds": 20,
+        "precision": true,
+        "adjusted_order4": -0.0005289367906432,
+        "adjusted_order17": -0.00018349187705119999
+      },
+      {
+        "task": "quartic",
+        "arm": "S_full",
+        "reference": "C_full",
+        "decision": "PASS",
+        "n_seeds": 20,
+        "precision": true,
+        "adjusted_order4": 0.00192869069870785,
+        "adjusted_order17": 0.006255186753366405
+      },
+      {
+        "task": "sine",
+        "arm": "S0_full",
+        "reference": "B",
+        "decision": "FAIL",
+        "n_seeds": 20,
+        "precision": true,
+        "adjusted_order4": -0.0026607734108281965,
+        "adjusted_order17": -0.002127783042547018
+      },
+      {
+        "task": "sine",
+        "arm": "S_full",
+        "reference": "B",
+        "decision": "PASS",
+        "n_seeds": 20,
+        "precision": true,
+        "adjusted_order4": 0.023885439191341003,
+        "adjusted_order17": 0.04244024852148583
+      },
+      {
+        "task": "sine",
+        "arm": "S_full",
+        "reference": "D_full",
+        "decision": "FAIL",
+        "n_seeds": 20,
+        "precision": true,
+        "adjusted_order4": -0.012388726937313573,
+        "adjusted_order17": -0.0021026018307995
+      },
+      {
+        "task": "sine",
+        "arm": "S_full",
+        "reference": "C_full",
+        "decision": "PASS",
+        "n_seeds": 20,
+        "precision": true,
+        "adjusted_order4": 0.013701038707004273,
+        "adjusted_order17": 0.028528040985493466
+      }
+    ],
+    "interval_miscoverage": 0.0025768280029296875,
+    "simultaneous_coverage_lower_bound": 0.9793853759765625
+  },
+  "scope": "Independent numerical/provenance consistency; this does not establish broad scientific generalization."
+}

@@ -1,0 +1,74 @@
+{
+  "date_jst": "2026-12-02",
+  "purpose": "post-hoc development mechanism diagnosis, no fitting",
+  "tasks": [
+    "quartic",
+    "sine"
+  ],
+  "seeds": [
+    100,
+    101,
+    102
+  ],
+  "caps": [
+    0.1,
+    0.5
+  ],
+  "modes": [
+    "S0",
+    "S"
+  ],
+  "states": [
+    "initial",
+    "selected"
+  ],
+  "splits": [
+    "train",
+    "val"
+  ],
+  "draws_per_input": 128,
+  "alphas": [
+    0.0,
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "common_direction_steps": [
+    -1.0,
+    -0.5,
+    -0.25,
+    -0.1,
+    0.0,
+    0.1,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "hessian_difference_steps": [
+    0.0001,
+    3e-05
+  ],
+  "common_random_numbers": true,
+  "parameter_unit": "dimensionless after train standardization",
+  "mc_se": "SD of paired noise-replication means / sqrt(R), conditional on fixed inputs",
+  "prediction_decomposition": "finite-R squared prediction-mean error + ddof0 variance equals empirical mean loss; ddof1 bias corrections also recorded",
+  "hypotheses": [
+    "S0 gain can persist at a fixed base through finite amplitude input-conditioned perturbations",
+    "mean-shift S may not benefit from nonzero inference noise",
+    "correlation/context intervention may degrade the same fitted distribution"
+  ],
+  "cautions": [
+    "A policy curve is not a common-weight loss slice",
+    "negative local curvature does not specify the whole loss landscape",
+    "nonzero gradient means a stationary local minimum has not been established",
+    "selected validation checkpoints are reused: no fresh generalization claim",
+    "no alpha greater than1 and no outside-cap scan"
+  ],
+  "core_sha256": "dc767ce448555751ca2e2c59a399bc040d957f6c67f01ba2200e257431ab56b5",
+  "source_sha256": "843534e0e4a388aea80d1a5b235e74a02bcab5077782aa7f732135f7d89817ab",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "workers": 2
+}

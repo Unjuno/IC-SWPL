@@ -1,0 +1,14 @@
+{
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "observed_mhz": "2596.136",
+  "clock_fixed": false,
+  "logical_cpus": 9,
+  "dtype": "float64",
+  "workers": 2,
+  "blas_threads_per_worker": 1,
+  "evaluation_chunk_inputs": 32,
+  "noise_draws_per_input": 128,
+  "train_val_inputs_each": 1024,
+  "python": "3.12.16",
+  "note": "existing development checkpoints only; no training in mechanism probe"
+}

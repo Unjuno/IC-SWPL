@@ -1,0 +1,16 @@
+{
+  "date_jst": "2026-12-02",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "observed_mhz": "2596.136",
+  "clock_fixed": false,
+  "logical_cpus": 9,
+  "workers": 4,
+  "blas_threads_per_worker": 1,
+  "dtype": "float64",
+  "train_batch": 64,
+  "train_draws": 4,
+  "validation_draws": 16
+}

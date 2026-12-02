@@ -1,0 +1,33 @@
+--- analyze_extension.py.before
++++ analyze_extension.py.after
+@@ -169,8 +169,11 @@
+     import matplotlib.pyplot as plt
+     plt.rcParams.update({'font.size': 10, 'axes.spines.top': False,
+                          'axes.spines.right': False, 'svg.fonttype': 'none'})
++    draws_min = int(models[['iid_group_draws','ood_group_draws']].min().min())
++    draws_max = int(models[['iid_group_draws','ood_group_draws']].max().max())
++    draw_text = str(draws_min) if draws_min == draws_max else f'{draws_min}-{draws_max}'
+     note = ('CPU AMD EPYC 9V74; observed 2.596 GHz (not fixed); FP64; '
+-            'train batch 64; test one-draw risk estimated with 32-256 draws/input. '
++            f'train batch 64; test one-draw risk estimated with {draw_text} draws/input. '
+             'Dots: paired-seed median; bars: observed min-max.')
+     colors = {'S0': '#19658c', 'S': '#e48129', 'D': '#7967a4', 'C': '#545454'}
+ 
+@@ -185,14 +188,14 @@
+         fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
+         for ax, task in zip(axes, TASKS):
+             frame = primary[primary.task == task]
++            ylabels = []
+             for y, (arm, ref) in enumerate(PRIMARY):
+                 r = frame[(frame.arm == arm) & (frame.reference == ref)].iloc[0]
+                 x = r.ratio_median
+                 ax.errorbar(x, y, xerr=[[x-r.ratio_min], [r.ratio_max-x]],
+                             fmt='o', capsize=4, color=colors[arm.split('_')[0]])
+-                ax.text(.99, y, r.decision, transform=ax.get_yaxis_transform(),
+-                        ha='right', va='center', fontsize=9)
+-            ax.set_yticks(range(4), ['S0 / B', 'S / B', 'S / D', 'S / C'])
++                ylabels.append(arm.split('_')[0]+' / '+ref.split('_')[0]+' ('+r.decision+')')
++            ax.set_yticks(range(4), ylabels)
+             ax.axvline(1, color='#555', ls='--', lw=1)
+             ax.set_xscale('log'); ax.invert_yaxis()
+             ax.set_xlabel('IID MSE ratio (smaller is better)')
