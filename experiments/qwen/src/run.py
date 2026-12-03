@@ -1,0 +1,586 @@
+"""Opt-in Phase F CLI. Import and --help never start model/data/GPU work."""
+import argparse
+from contextlib import nullcontext
+import hashlib
+import json
+from pathlib import Path
+import random
+import re
+import subprocess
+import time
+
+from .data import checked_rows, digest, read_json, read_jsonl, score, write_json, prepare
+
+ROOT = Path(__file__).resolve().parents[3]
+TRAIN_ARMS = {"swpl_corr","swpl_ind","swpl_static","det","lora","sft"}
+EVAL_ARMS = TRAIN_ARMS | {"frozen","swpl_corr_ind_eval","swpl_corr_mean_eval"}
+
+
+def file_sha(path):
+    h=hashlib.sha256()
+    with Path(path).open("rb") as f:
+        for buf in iter(lambda:f.read(1024*1024),b""):
+            h.update(buf)
+    return h.hexdigest()
+
+
+def git_head():
+    return subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()
+
+
+def code_tree_sha():
+    root=Path(__file__).resolve().parents[1]
+    files=sorted(p for p in root.rglob("*") if p.is_file()
+                 and p.suffix in {".py",".json",".md",".sh",".in",".lock"}
+                 and not any(part.startswith((".venv",".resolver")) or part in {"runs","__pycache__",".pytest_cache"} for part in p.relative_to(root).parts))
+    return digest({str(p.relative_to(root)):file_sha(p) for p in files})
+
+
+def read_config(path):
+    c=read_json(path)
+    if c["stage"] not in {"smoke","dev","confirm"}:
+        raise ValueError("invalid stage")
+    for spec in [c["model"],c["tokenizer"],*c["datasets"].values()]:
+        if not re.fullmatch(r"[0-9a-f]{40}",spec["revision"]):
+            raise ValueError("exact 40-hex revision required")
+    if set(c["datasets"])!={"gsm8k","arc"}:
+        raise ValueError("invalid tasks")
+    if c["dtype"] not in {"float32","bfloat16"} or c["sft_dtype"] not in {"float32","bfloat16"}:
+        raise ValueError("invalid dtype")
+    if not 0<=c["alpha"]<=.5 or c["chunk"]<=0 or c["copula_dim"]<=0:
+        raise ValueError("invalid distribution configuration")
+    for k in ("steps","grad_accum","max_tokens","max_new_tokens","draws","train_per_task","dev_per_task"):
+        if type(c[k]) is not int or c[k]<1:
+            raise ValueError(k)
+    if not c["seeds"] or len(set(c["seeds"]))!=len(c["seeds"]) or not set(c["arms"])<=EVAL_ARMS:
+        raise ValueError("invalid seeds/arms")
+    if c["stage"]=="confirm" and len(c["seeds"])!=20:
+        raise ValueError("confirmation requires 20 prespecified seeds")
+    return c
+
+
+def plan_payload(c,data):
+    m=read_json(Path(data)/"manifest.json")
+    for split in ("train","dev"):
+        checked_rows(data,split,c)
+    return {"config_sha":digest(c),"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
+            "data_source":m["source"],"train_dev_sha":{s:m["files"][s] for s in ("train","dev")},
+            "seeds":c["seeds"],"arms":c["arms"],"stage":c["stage"]}
+
+
+def guard(c,args):
+    if not args.execute:
+        raise SystemExit("not executed: explicit --execute required")
+    if getattr(args,"seed",None) is not None and args.seed not in c["seeds"]:
+        raise ValueError("seed outside plan")
+    if getattr(args,"arm",None) is not None and args.arm not in c["arms"]:
+        raise ValueError("arm outside plan")
+    if getattr(args,"split",None)=="test" or c["stage"]=="confirm":
+        if c["stage"]!="confirm" or not getattr(args,"data",None):
+            raise ValueError("test requires confirmation configuration")
+        expected=plan_payload(c,args.data)
+        p=read_json(args.plan) if args.plan else None
+        if p!=expected or args.confirm_plan_sha!=digest(expected):
+            raise ValueError("confirmation plan/hash mismatch; explicit approval required")
+
+
+def seed_all(seed):
+    import torch
+    random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def rng_for(device,*parts):
+    import torch
+    return torch.Generator(device=device).manual_seed(int(digest(list(parts))[:16],16)%(2**63-1))
+
+
+def environment(device):
+    import platform
+    import importlib.metadata as im
+    import torch
+    d={"python":platform.python_version(),"platform":platform.platform(),"torch":torch.__version__,
+       "cuda":torch.version.cuda,"device":str(device),"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
+       "packages":{k:im.version(k) for k in ("torch","transformers","datasets","numpy","safetensors","huggingface-hub")}}
+    if device.type=="cuda":
+        p=torch.cuda.get_device_properties(device)
+        d.update(gpu=p.name,vram_bytes=p.total_memory,bf16_supported=torch.cuda.is_bf16_supported())
+        try:
+            d["nvidia_smi"]=subprocess.check_output(["nvidia-smi","--query-gpu=name,driver_version,clocks.sm,clocks.mem,memory.total","--format=csv,noheader"],text=True).strip()
+        except (OSError,subprocess.CalledProcessError):
+            d["nvidia_smi"]=None
+    return d
+
+
+def model_hash(model):
+    import torch
+    h=hashlib.sha256()
+    for name,p in model.named_parameters():
+        h.update(name.encode())
+        h.update(str(tuple(p.shape)).encode())
+        h.update(str(p.dtype).encode())
+        h.update(p.detach().cpu().contiguous().view(torch.uint8).numpy().tobytes())
+    return h.hexdigest()
+
+
+def local_checkpoint(cfg):
+    spec=cfg["model"]
+    if not spec.get("local_checkpoint"):
+        return None
+    path=Path(spec["local_checkpoint"]).resolve()
+    m=read_json(path/"model_manifest.json")
+    if digest(m)!=spec["local_manifest_sha"] or m["model_id"]!=spec["id"] or m["model_revision"]!=spec["revision"]:
+        raise ValueError("local SFT checkpoint provenance mismatch")
+    for rel,sha in m["files"].items():
+        p=(path/rel).resolve()
+        if not p.is_relative_to(path) or file_sha(p)!=sha:
+            raise ValueError("local SFT checkpoint checksum mismatch")
+    return path/"model"
+
+
+def load_model(cfg,device_name,arm):
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    device=torch.device(device_name)
+    dtype=getattr(torch,cfg["sft_dtype"] if arm=="sft" else cfg["dtype"])
+    if device.type=="cuda":
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA unavailable")
+        if dtype==torch.bfloat16 and not torch.cuda.is_bf16_supported():
+            raise RuntimeError("BF16 unsupported")
+    elif dtype!=torch.float32:
+        raise ValueError("CPU reference requires float32 configuration")
+    local=local_checkpoint(cfg)
+    model=AutoModelForCausalLM.from_pretrained(str(local) if local else cfg["model"]["id"],
+              **({"revision":cfg["model"]["revision"]} if not local else {}),
+              torch_dtype=dtype,attn_implementation="sdpa",trust_remote_code=False,
+              use_safetensors=True).to(device)
+    tok=AutoTokenizer.from_pretrained(cfg["tokenizer"]["id"],revision=cfg["tokenizer"]["revision"],trust_remote_code=False)
+    model.config.use_cache=False
+    model.requires_grad_(False)
+    model.eval()
+    if tok.eos_token_id is None or len(tok)>model.get_input_embeddings().num_embeddings:
+        raise ValueError("incompatible tokenizer")
+    return model,tok,device
+
+
+def ids_for(tok,row,device,training=False):
+    import torch
+    ids=tok.apply_chat_template([{"role":"user","content":row["prompt"]}],tokenize=True,
+                               add_generation_prompt=True,enable_thinking=False)
+    if not isinstance(ids,list) or not ids or not isinstance(ids[0],int):
+        raise ValueError("unexpected tokenizer output")
+    p=torch.tensor([ids],device=device,dtype=torch.long)
+    if not training:
+        return p
+    ans=tok.encode(row["reference"],add_special_tokens=False)+[tok.eos_token_id]
+    if len(ans)<2:
+        raise ValueError("empty target")
+    full=torch.tensor([ids+ans],device=device,dtype=torch.long)
+    labels=full.clone()
+    labels[:,:len(ids)]=-100
+    return p,full,labels
+
+
+class Harness:
+    def __init__(self,cfg,model,tok,device,arm):
+        from .distribution import Controller,BoundLinear,LowRank
+        self.cfg,self.model,self.tok,self.device,self.arm=cfg,model,tok,device,arm
+        self.wrapper=self.controller=None
+        self.cap=0.
+        if arm=="sft":
+            model.requires_grad_(True)
+            model.train()
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant":False})
+        elif arm!="frozen":
+            layer=model.model.layers[cfg["layer"]].mlp
+            base=layer.down_proj
+            if list(base.weight.shape)!=cfg["shape"]:
+                raise ValueError("unexpected target shape")
+            self.wrapper=BoundLinear(base)
+            layer.down_proj=self.wrapper
+            self.cap=cfg["alpha"]*base.weight.detach().float().square().mean().sqrt().item()
+            rows,cols=cfg["shape"]
+            if arm=="lora":
+                self.controller=LowRank(rows,cols,cfg["lora_rank"]).to(device)
+            else:
+                d=0 if arm=="swpl_ind" else cfg["copula_dim"]
+                self.controller=Controller(rows,cols,model.config.hidden_size,d,cfg["chunk"]).to(device)
+
+    def parameters(self):
+        if self.arm=="sft":
+            return list(self.model.parameters())
+        return list(self.controller.parameters()) if self.controller is not None else []
+
+    def effective(self,prompt,rng,mode=None,cap=None):
+        import torch
+        if self.wrapper is None:
+            return None
+        base=self.wrapper.base.weight
+        if self.arm=="lora":
+            return self.controller.effective(base)
+        with torch.no_grad():
+            h=self.model.get_input_embeddings()(prompt).float().mean(dim=1).squeeze(0)
+        if mode is None:
+            mode={"swpl_ind":"ind","swpl_corr_ind_eval":"ind","swpl_corr_mean_eval":"mean","det":"mean"}.get(self.arm,"corr")
+        return self.controller.effective(base,h,self.cap if cap is None else cap,rng,mode,
+                                         static=self.arm=="swpl_static",recompute=self.cfg["recompute"])
+
+    def bind(self,eff):
+        return self.wrapper.bind(eff) if self.wrapper is not None else nullcontext()
+
+    def counts(self):
+        base=list(self.model.parameters())
+        extra=list(self.controller.parameters()) if self.controller is not None else []
+        return {"base_parameters":sum(p.numel() for p in base),
+                "additional_parameters":sum(p.numel() for p in extra),
+                "trainable_parameters":sum(p.numel() for p in self.parameters() if p.requires_grad),
+                "base_tensor_bytes":sum(p.numel()*p.element_size() for p in base),
+                "additional_tensor_bytes":sum(p.numel()*p.element_size() for p in extra)}
+
+
+def initialize_run(args,c):
+    out=Path(args.out)
+    out.mkdir(parents=True,exist_ok=False)
+    write_json(out/"config.json",c)
+    write_json(out/"status.json",{"state":"running","command":args.command})
+    write_json(out/"run.json",{"command":args.command,"arm":getattr(args,"arm",None),"seed":getattr(args,"seed",None),
+         "split":getattr(args,"split",None),"config_sha":digest(c),"git_commit":git_head(),
+         "code_tree_sha":code_tree_sha(),"confirmation_sha":args.confirm_plan_sha,
+         "checkpoint":getattr(args,"checkpoint",None)})
+    if getattr(args,"data",None) and (Path(args.data)/"manifest.json").is_file():
+        write_json(out/"data_manifest.json",read_json(Path(args.data)/"manifest.json"))
+    return out
+
+
+def sync(device):
+    import torch
+    if device.type=="cuda":
+        torch.cuda.synchronize(device)
+
+
+def resource_start(device):
+    import torch
+    sync(device)
+    if device.type=="cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+    return time.perf_counter()
+
+
+def resource_end(device,start,out):
+    import torch
+    sync(device)
+    d={"elapsed_seconds":time.perf_counter()-start,"peak_cuda_allocated_bytes":None,"peak_cuda_reserved_bytes":None}
+    if device.type=="cuda":
+        d.update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(device),peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved(device))
+    write_json(out/"resource_metrics.json",d)
+
+
+def save_checkpoint(h,out,c,seed,base_sha):
+    from safetensors.torch import save_file
+    if h.arm=="sft":
+        h.model.save_pretrained(out/"model",safe_serialization=True)
+        h.tok.save_pretrained(out/"model")
+        files={str(p.relative_to(out)):file_sha(p) for p in sorted((out/"model").rglob("*")) if p.is_file()}
+        m={"files":files,"model_id":c["model"]["id"],"model_revision":c["model"]["revision"]}
+        write_json(out/"model_manifest.json",m)
+        sha=digest(m)
+    else:
+        path=out/"controller.safetensors"
+        save_file({k:v.detach().cpu().contiguous() for k,v in h.controller.state_dict().items()},str(path))
+        sha=file_sha(path)
+    write_json(out/"checkpoint.json",{"arm":h.arm,"seed":seed,"config_sha":digest(c),"base_sha":base_sha,
+               "artifact_sha":sha,"git_commit":git_head(),"code_tree_sha":code_tree_sha()})
+
+
+def load_checkpoint(h,c,args,base_sha):
+    from safetensors.torch import load_file
+    path=Path(args.checkpoint)
+    info=read_json(path/"checkpoint.json")
+    source="swpl_corr" if h.arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else h.arm
+    if (info["arm"]!=source or info["seed"]!=args.seed or info["config_sha"]!=digest(c)
+            or info["base_sha"]!=base_sha or info["git_commit"]!=git_head() or info["code_tree_sha"]!=code_tree_sha()):
+        raise ValueError("checkpoint provenance mismatch")
+    if read_json(path/"status.json")["state"]!="complete":
+        raise ValueError("incomplete training run")
+    old=read_json(path/"data_manifest.json")
+    now=read_json(Path(args.data)/"manifest.json")
+    if old["source"]!=now["source"] or any(old["files"][s]!=now["files"][s] for s in ("train","dev")):
+        raise ValueError("checkpoint data mismatch")
+    if source=="sft":
+        m=read_json(path/"model_manifest.json")
+        if digest(m)!=info["artifact_sha"]:
+            raise ValueError("SFT manifest mismatch")
+        for rel,sha in m["files"].items():
+            p=(path/rel).resolve()
+            if not p.is_relative_to(path.resolve()) or file_sha(p)!=sha:
+                raise ValueError("SFT file checksum mismatch")
+        del h.model
+        from transformers import AutoModelForCausalLM
+        import torch
+        h.model=AutoModelForCausalLM.from_pretrained(path/"model",torch_dtype=getattr(torch,c["sft_dtype"]),
+                 attn_implementation="sdpa",trust_remote_code=False,use_safetensors=True).to(h.device)
+        h.model.requires_grad_(False)
+    else:
+        f=path/"controller.safetensors"
+        if file_sha(f)!=info["artifact_sha"]:
+            raise ValueError("controller checksum mismatch")
+        h.controller.load_state_dict(load_file(str(f)),strict=True)
+
+
+def train(args,c,out):
+    import torch
+    seed_all(args.seed)
+    rows=checked_rows(args.data,"train",c)
+    model,tok,device=load_model(c,args.device,args.arm)
+    h=Harness(c,model,tok,device,args.arm)
+    base_sha=model_hash(model)
+    write_json(out/"environment.json",environment(device))
+    write_json(out/"parameter_counts.json",h.counts())
+    opt=torch.optim.AdamW(h.parameters(),lr=c["sft_lr"] if args.arm=="sft" else c["lr"],weight_decay=c["weight_decay"])
+    order_rng=random.Random(args.seed)
+    order=list(range(len(rows)))
+    order_rng.shuffle(order)
+    cursor,skipped,tokens=0,0,0
+    start=resource_start(device)
+    with (out/"train_metrics.jsonl").open("x",encoding="utf-8") as log:
+        for step in range(c["steps"]):
+            opt.zero_grad(set_to_none=True)
+            values=[]
+            for micro in range(c["grad_accum"]):
+                for attempt in range(len(rows)*2):
+                    if cursor==len(order):
+                        order_rng.shuffle(order)
+                        cursor=0
+                    row=rows[order[cursor]]
+                    cursor+=1
+                    prompt,full,labels=ids_for(tok,row,device,True)
+                    if full.shape[1]<=c["max_tokens"]:
+                        break
+                    skipped+=1
+                else:
+                    raise RuntimeError("no eligible training examples")
+                eff=h.effective(prompt,rng_for(device,args.seed,step,micro,"train"))
+                with h.bind(eff):
+                    loss=model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,use_cache=False).loss
+                    if not torch.isfinite(loss):
+                        raise RuntimeError("nonfinite loss")
+                    (loss/c["grad_accum"]).backward()
+                values.append(loss.item())
+                tokens+=int((labels!=-100).sum().item())
+            grad=torch.nn.utils.clip_grad_norm_(h.parameters(),c["grad_clip"],error_if_nonfinite=True)
+            opt.step()
+            log.write(json.dumps({"step":step+1,"loss":sum(values)/len(values),"grad_norm":grad.item(),
+                                  "target_tokens":tokens,"length_skips":skipped})+"\n")
+            log.flush()
+    if args.arm!="sft" and model_hash(model)!=base_sha:
+        raise RuntimeError("frozen base changed")
+    save_checkpoint(h,out,c,args.seed,base_sha)
+    resource_end(device,start,out)
+
+
+def evaluate(args,c,out):
+    import torch
+    from .distribution import stats
+    from .analysis import summarize
+    seed_all(args.seed)
+    rows=checked_rows(args.data,args.split,c)
+    model,tok,device=load_model(c,args.device,args.arm)
+    h=Harness(c,model,tok,device,args.arm)
+    base_sha=model_hash(model)
+    del model
+    if args.arm!="frozen":
+        if not args.checkpoint:
+            raise ValueError("checkpoint required")
+        load_checkpoint(h,c,args,base_sha)
+    model=h.model
+    model.eval()
+    if h.controller is not None:
+        h.controller.eval()
+    write_json(out/"environment.json",environment(device))
+    write_json(out/"parameter_counts.json",h.counts())
+    stochastic=args.arm in {"swpl_corr","swpl_ind","swpl_static","swpl_corr_ind_eval"}
+    draws=c["draws"] if stochastic else 1
+    start=resource_start(device)
+    items,diagnostics=[],{}
+    with torch.inference_mode(),(out/"eval_items.jsonl").open("x",encoding="utf-8") as log:
+        for row in rows:
+            prompt=ids_for(tok,row,device)
+            for draw in range(draws):
+                fail_length=prompt.shape[1]+c["max_new_tokens"]>c["max_tokens"]
+                if fail_length:
+                    answer=""
+                    controller_s=generate_s=None
+                else:
+                    sync(device)
+                    t=time.perf_counter()
+                    eff=h.effective(prompt,rng_for(device,args.seed,args.arm,row["id"],draw,"eval"))
+                    sync(device)
+                    controller_s=time.perf_counter()-t
+                    if h.wrapper is not None and row["task"] not in diagnostics:
+                        diagnostics[row["task"]]=stats(h.wrapper.base.weight,eff,h.cap)
+                    t=time.perf_counter()
+                    before=h.wrapper.bind_count if h.wrapper is not None else 0
+                    with h.bind(eff):
+                        generated=model.generate(input_ids=prompt,attention_mask=torch.ones_like(prompt),
+                              max_new_tokens=c["max_new_tokens"],do_sample=False,num_beams=1,
+                              temperature=None,top_p=None,top_k=None,use_cache=True,
+                              pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id)
+                    if h.wrapper is not None and h.wrapper.bind_count-before!=1:
+                        raise RuntimeError("weight binding count != 1")
+                    sync(device)
+                    generate_s=time.perf_counter()-t
+                    answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
+                result={"id":row["id"],"task":row["task"],"draw":draw,"answer":answer,
+                        "success":bool(not fail_length and score(row["task"],answer,row["reference"],row["labels"])),
+                        "length_failure":bool(fail_length),"controller_seconds":controller_s,"generation_seconds":generate_s}
+                items.append(result)
+                log.write(json.dumps(result,ensure_ascii=False)+"\n")
+                log.flush()
+    summary=summarize(items)
+    summary["length_failures"]=sum(x["length_failure"] for x in items)
+    summary["weight_diagnostic_first_example_per_task"]=diagnostics
+    write_json(out/"summary.json",summary)
+    resource_end(device,start,out)
+
+
+def smoke(args,c,out):
+    """Future real-model smoke only; never invoked by unit tests."""
+    import torch
+    from .distribution import stats
+    seed_all(args.seed)
+    model,tok,device=load_model(c,args.device,"swpl_corr")
+    row={"prompt":"Answer only the number: 2+2?","reference":"4"}
+    prompt,full,labels=ids_for(tok,row,device,True)
+    h=Harness(c,model,tok,device,"swpl_corr")
+    base_sha=model_hash(model)
+    start=resource_start(device)
+    with torch.no_grad():
+        ref=model(input_ids=prompt,use_cache=False).logits
+        zero=h.effective(prompt,rng_for(device,args.seed,"zero"),cap=0)
+        with h.bind(zero):
+            zero_logits=model(input_ids=prompt,use_cache=False).logits
+        if not torch.equal(zero_logits,ref):
+            raise RuntimeError("zero perturbation differs from reference")
+        eff=h.effective(prompt,rng_for(device,args.seed,"smoke"))
+        stat=stats(h.wrapper.base.weight,eff,h.cap)
+        if stat["delta_max"]>h.cap or stat["changed_fraction"]==0:
+            raise RuntimeError("cap violation or all changes rounded away")
+        with h.bind(eff):
+            a=model.generate(input_ids=prompt,max_new_tokens=3,do_sample=False,use_cache=True,
+                             temperature=None,top_p=None,top_k=None)
+        with h.bind(eff):
+            b=model.generate(input_ids=prompt,max_new_tokens=3,do_sample=False,use_cache=False,
+                             temperature=None,top_p=None,top_k=None)
+        if not torch.equal(a,b):
+            raise RuntimeError("cache/uncached greedy mismatch")
+    eff=h.effective(prompt,rng_for(device,args.seed,"grad"))
+    with h.bind(eff):
+        loss=model(input_ids=full,labels=labels,use_cache=False).loss
+        loss.backward()
+    grads=[p.grad for p in h.parameters()]
+    if not all(g is not None and torch.isfinite(g).all() for g in grads) or not any(g.abs().sum()>0 for g in grads):
+        raise RuntimeError("controller gradient invalid")
+    if any(p.grad is not None for p in model.parameters()) or model_hash(model)!=base_sha:
+        raise RuntimeError("base gradient or mutation")
+    write_json(out/"environment.json",environment(device))
+    write_json(out/"summary.json",{"zero_exact":True,"cache_greedy_equal":True,"controller_gradient_finite":True,
+               "base_frozen":True,"stats":stat,"note":"smoke checks only; no optimizer or task evaluation"})
+    resource_end(device,start,out)
+
+
+def analyze(args,c,out):
+    from .analysis import paired_bootstrap,decision
+    groups={}
+    manifest=None
+    for path in sorted(Path(args.input).glob("*/run.json")):
+        folder=path.parent
+        info=read_json(path)
+        if info["command"]!="eval" or info["split"]!=args.split:
+            continue
+        if read_json(folder/"status.json")["state"]!="complete":
+            continue
+        if info["config_sha"]!=digest(c) or info["git_commit"]!=git_head() or info["code_tree_sha"]!=code_tree_sha():
+            raise ValueError("mixed configuration or code revision")
+        if args.split=="test" and info["confirmation_sha"]!=args.confirm_plan_sha:
+            raise ValueError("different confirmation plan")
+        m=read_json(folder/"data_manifest.json")
+        key=(m["source"],m["files"][args.split])
+        if manifest is not None and key!=manifest:
+            raise ValueError("mixed data splits")
+        manifest=key
+        group=groups.setdefault(info["arm"],{})
+        if info["seed"] in group:
+            raise ValueError("duplicate arm/seed")
+        group[info["seed"]]=read_jsonl(folder/"eval_items.jsonl")
+    comparisons={}
+    for target,baseline,confidence in [("swpl_corr","frozen",.95),("swpl_corr","swpl_corr_ind_eval",.975),
+                                       ("swpl_corr","swpl_corr_mean_eval",.975)]:
+        if target not in groups or baseline not in groups:
+            comparisons[baseline]={"decision":"UNCERTAIN","reason":"missing arm"}
+            continue
+        if set(groups[target])!=set(c["seeds"]) or set(groups[baseline])!=set(c["seeds"]):
+            comparisons[baseline]={"decision":"UNCERTAIN","reason":"missing seeds"}
+            continue
+        report=paired_bootstrap(groups[target],groups[baseline],repeats=c["bootstrap_reps"],confidence=confidence)
+        report["decision"]=decision(report,c["threshold"],20) if args.split=="test" else "DEVELOPMENT_ONLY"
+        comparisons[baseline]=report
+    write_json(out/"summary.json",comparisons)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    sub=p.add_subparsers(dest="command",required=True)
+    for command in ("data","plan","smoke","train","eval","analyze"):
+        a=sub.add_parser(command)
+        a.add_argument("--config",required=True)
+        a.add_argument("--execute",action="store_true")
+        a.add_argument("--plan")
+        a.add_argument("--confirm-plan-sha")
+        if command in {"data","plan","train","eval","analyze"}:
+            a.add_argument("--data",required=True)
+        if command in {"data","eval","analyze"}:
+            a.add_argument("--split",choices=["dev","test"],default="dev")
+        if command!="data":
+            a.add_argument("--out",required=True)
+        if command in {"train","eval","smoke"}:
+            a.add_argument("--device",default="cuda")
+            a.add_argument("--seed",type=int,required=True)
+        if command in {"train","eval"}:
+            a.add_argument("--arm",choices=sorted(TRAIN_ARMS if command=="train" else EVAL_ARMS),required=True)
+        if command=="eval":
+            a.add_argument("--checkpoint")
+        if command=="analyze":
+            a.add_argument("--input",required=True)
+    args=p.parse_args()
+    c=read_config(args.config)
+    if args.command=="plan":
+        if not args.execute or c["stage"]!="confirm":
+            raise SystemExit("plan requires --execute and confirm config; no test read")
+        payload=plan_payload(c,args.data)
+        with Path(args.out).open("x",encoding="utf-8") as f:
+            json.dump(payload,f,indent=2,sort_keys=True)
+        print("Confirmation plan SHA-256:",digest(payload))
+        return
+    if args.command=="smoke" and c["stage"]!="smoke":
+        raise ValueError("smoke configuration required")
+    if args.command=="data" and args.split=="dev" and c["stage"]=="confirm":
+        raise ValueError("prepare train/dev before confirmation plan")
+    guard(c,args)
+    if args.command=="data":
+        prepare(c,args.data,args.split)
+        return
+    out=initialize_run(args,c)
+    try:
+        {"smoke":smoke,"train":train,"eval":evaluate,"analyze":analyze}[args.command](args,c,out)
+    except BaseException as exc:
+        write_json(out/"status.json",{"state":"failed","error":type(exc).__name__,"message":str(exc)})
+        raise
+    else:
+        write_json(out/"status.json",{"state":"complete"})
+
+
+if __name__=="__main__":
+    main()

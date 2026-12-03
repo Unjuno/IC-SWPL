@@ -1,0 +1,93 @@
+import math
+import pytest
+import torch
+from torch import nn
+from src.distribution import (Controller, BoundLinear, bounded_cast, copula_uniform,
+                              expected, knots_from_logits, quantile)
+from src.data import make_row, numeric, score, digest, sample_rows, validate_split
+from src.analysis import paired_bootstrap, decision
+
+
+def test_knots_expected():
+    logits = torch.tensor([[1., -1., 3., 0., -2., .5, .7, 2., 0., 1.]], dtype=torch.float64)
+    q = knots_from_logits(logits, .05)
+    assert torch.all(q.diff() >= 0) and q.min() >= -.05 and q.max() <= .05
+    u = (torch.arange(8192, dtype=q.dtype) + .5) / 8192
+    actual = quantile(q.expand(u.numel(), -1), u).mean()
+    assert torch.allclose(actual, expected(q).squeeze(), atol=1e-12)
+    assert torch.equal(quantile(q, torch.zeros(1, dtype=q.dtype)), q[:,0])
+    assert torch.equal(quantile(q, torch.ones(1, dtype=q.dtype)), q[:,-1])
+
+
+def test_quantile_grad():
+    v = torch.randn(2,10,dtype=torch.float64,requires_grad=True)
+    u = torch.tensor([.31,.67], dtype=torch.float64)
+    assert torch.autograd.gradcheck(lambda z: quantile(knots_from_logits(z,.1), u), (v,))
+
+
+def test_copula_marginal_and_dependence():
+    rng = torch.Generator().manual_seed(13)
+    e, g = torch.randn(100000,2,generator=rng), torch.randn(100000,1,generator=rng)
+    # each coordinate has variance 1; shared g gives sign-dependent correlation
+    u = copula_uniform(e, torch.tensor([[4.],[-4.]]), g[:,None,:])
+    assert torch.max((u.mean(0)-.5).abs()) < .005
+    assert torch.max((u.var(0)-1/12).abs()) < .005
+    assert torch.corrcoef(u.T)[0,1] < -.8
+
+
+def test_chunk_and_gradient():
+    torch.manual_seed(3)
+    c = Controller(4,7,5,d=4,chunk=4)
+    w = torch.randn(4,7)
+    h = torch.randn(5)
+    a = c.delta(w,h,.03,torch.Generator().manual_seed(9))
+    c.chunk=28
+    b = c.delta(w,h,.03,torch.Generator().manual_seed(9))
+    assert torch.allclose(a,b,atol=1e-7)
+    a.square().mean().backward()
+    assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in c.parameters())
+    assert sum(p.grad.abs().sum() for p in c.parameters()) > 0
+
+
+def test_rounding_and_binding():
+    base = nn.Linear(7,4,bias=False).bfloat16()
+    base.requires_grad_(False)
+    old = base.weight.clone()
+    wrapper = BoundLinear(base)
+    x = torch.randn(2,7).bfloat16()
+    eff = bounded_cast(base.weight, torch.full_like(base.weight.float(), .001), .001)
+    assert (eff.float()-old.float()).abs().max() <= .001
+    with wrapper.bind(eff):
+        a, b = wrapper(x), wrapper(x)
+        assert torch.equal(a,b)
+    assert wrapper.bind_count == 1 and torch.equal(base.weight,old)
+    assert torch.equal(wrapper(x),base(x))
+    with pytest.raises(RuntimeError):
+        with wrapper.bind(eff):
+            raise RuntimeError("abort")
+    assert wrapper._effective is None
+
+
+def test_prompt_reference_separation_and_score():
+    x = make_row("gsm8k","train",0,{"question":"2+2?","answer":"reason\n#### 4"})
+    y = make_row("gsm8k","train",0,{"question":"2+2?","answer":"reason\n#### 9"})
+    assert x["prompt"] == y["prompt"] and x["prompt_hash"] == y["prompt_hash"]
+    assert x["reference"] != y["reference"]
+    assert score("gsm8k","4.00","4") and score("gsm8k","1,000","1000")
+    assert not score("gsm8k","Answer: 4","4") and not score("gsm8k","4\n4","4")
+    assert numeric("NaN") is None and numeric("1,00") is None
+    assert score("arc"," A ","A",["A","B"]) and not score("arc","a","A",["A","B"])
+    validate_split([x])
+    with pytest.raises(ValueError):
+        validate_split([x,x])
+
+
+def test_bootstrap_contract():
+    a,b = {},{}
+    for s in range(3):
+        a[s]=[{"task":"t","id":str(i),"draw":r,"success":True} for i in range(3) for r in range(2)]
+        b[s]=[{"task":"t","id":str(i),"draw":0,"success":False} for i in range(3)]
+    result=paired_bootstrap(a,b,repeats=100)
+    assert result["effect"] == 1 and result["ci"] == [1,1]
+    assert decision(result) == "UNCERTAIN"
+    assert decision(result,required_seeds=3) == "PASS"

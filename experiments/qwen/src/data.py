@@ -1,0 +1,173 @@
+"""No downloads on import. Explicit CLI prepares immutable data splits."""
+import hashlib
+import json
+import random
+import re
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+
+def digest_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical(obj):
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+def digest(obj):
+    return digest_bytes(canonical(obj))
+
+
+def write_json(path, obj):
+    Path(path).write_text(json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def write_jsonl(path, rows):
+    with Path(path).open("x", encoding="utf-8") as f:
+        for row in rows:
+            f.write(canonical(row).decode() + "\n")
+
+
+def read_jsonl(path):
+    with Path(path).open(encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+_NUM = re.compile(r"[+-]?(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)\Z")
+
+
+def numeric(s):
+    s = str(s).strip()
+    if len(s) > 256 or not _NUM.fullmatch(s):
+        return None
+    try:
+        v = Decimal(s.replace(",", ""))
+        return v if v.is_finite() else None
+    except InvalidOperation:
+        return None
+
+
+def score(task, answer, reference, labels=()):
+    if task == "gsm8k":
+        a, b = numeric(answer), numeric(reference)
+        return a is not None and b is not None and a == b
+    if task == "arc":
+        a = str(answer).strip()
+        return a in labels and a == reference
+    raise ValueError(task)
+
+
+def make_row(task, source_split, index, row):
+    if task == "gsm8k":
+        reference = row["answer"].rsplit("####", 1)[-1].strip()
+        if numeric(reference) is None:
+            raise ValueError("unparseable GSM8K reference")
+        prompt = "Solve the problem. Output only the final number, without explanation.\n\n" + row["question"]
+        labels = []
+    elif task == "arc":
+        labels = list(row["choices"]["label"])
+        choices = list(row["choices"]["text"])
+        reference = row["answerKey"]
+        if reference not in labels or len(labels) != len(choices) or len(set(labels)) != len(labels):
+            raise ValueError("invalid ARC choices/reference")
+        prompt = ("Choose the correct answer. Output only its label.\n\n" + row["question"] + "\n"
+                  + "\n".join(f"{label}. {choice}" for label, choice in zip(labels, choices)))
+    else:
+        raise ValueError(task)
+    return {"id": f"{task}:{source_split}:{index}", "task": task, "prompt": prompt,
+            "reference": reference, "labels": labels,
+            "prompt_hash": digest(" ".join(prompt.casefold().split()))}
+
+
+def sample_rows(rows, count, rng, seen):
+    result = []
+    for i in rng.sample(range(len(rows)), len(rows)):
+        row = rows[i]
+        if row["prompt_hash"] in seen:
+            continue
+        seen.add(row["prompt_hash"])
+        result.append(row)
+        if len(result) == count:
+            break
+    if len(result) != count:
+        raise ValueError("insufficient distinct rows")
+    return result
+
+
+def validate_split(rows):
+    ids = [row["id"] for row in rows]
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate IDs")
+    for row in rows:
+        if row["prompt_hash"] != digest(" ".join(row["prompt"].casefold().split())):
+            raise ValueError("prompt hash mismatch")
+
+
+def manifest_key(cfg):
+    return {"datasets": cfg["datasets"], "data_seed": cfg["data_seed"],
+            "train_per_task": cfg["train_per_task"], "dev_per_task": cfg["dev_per_task"]}
+
+
+def prepare(cfg, out, split):
+    from datasets import load_dataset  # lazy; only after authorization in CLI
+    out = Path(out)
+    source = manifest_key(cfg)
+    rng = random.Random(cfg["data_seed"])
+    def load(task, subset):
+        spec = cfg["datasets"][task]
+        ds = load_dataset(spec["id"], spec["subset"], revision=spec["revision"], split=subset)
+        return [make_row(task, subset, i, row) for i, row in enumerate(ds)]
+    if split == "dev":
+        out.mkdir(parents=True, exist_ok=False)
+        seen = set()
+        train, dev = [], []
+        for task in ("gsm8k", "arc"):
+            rows = load(task, "train")
+            train += sample_rows(rows, cfg["train_per_task"], rng, seen)
+            dev += sample_rows(rows if task == "gsm8k" else load(task, "validation"),
+                               cfg["dev_per_task"], rng, seen)
+        rng.shuffle(train)
+        rng.shuffle(dev)
+        for key, rows in (("train", train), ("dev", dev)):
+            validate_split(rows)
+            write_jsonl(out / f"{key}.jsonl", rows)
+        manifest = {"source": source, "files": {k: digest_bytes((out / f"{k}.jsonl").read_bytes())
+                                                for k in ("train", "dev")}}
+        write_json(out / "manifest.json", manifest)
+    elif split == "test":
+        manifest = read_json(out / "manifest.json")
+        if manifest["source"] != source:
+            raise ValueError("data configuration mismatch")
+        if (out / "test.jsonl").exists():
+            raise FileExistsError("test already prepared")
+        old = checked_rows(out, "train", cfg) + checked_rows(out, "dev", cfg)
+        known = {r["prompt_hash"] for r in old}
+        rows = load("gsm8k", "test") + load("arc", "test")
+        validate_split(rows)
+        overlap = [r["id"] for r in rows if r["prompt_hash"] in known]
+        # Do not silently drop official test examples; reject the plan for review.
+        if overlap:
+            raise ValueError(f"train/dev-test exact normalized overlaps: {overlap[:20]}")
+        write_jsonl(out / "test.jsonl", rows)
+        manifest["files"]["test"] = digest_bytes((out / "test.jsonl").read_bytes())
+        write_json(out / "manifest.json", manifest)
+    else:
+        raise ValueError(split)
+
+
+def checked_rows(out, split, cfg):
+    out = Path(out)
+    manifest = read_json(out / "manifest.json")
+    if manifest["source"] != manifest_key(cfg):
+        raise ValueError("data configuration mismatch")
+    path = out / f"{split}.jsonl"
+    if digest_bytes(path.read_bytes()) != manifest["files"][split]:
+        raise ValueError("split hash mismatch")
+    rows = read_jsonl(path)
+    validate_split(rows)
+    return rows
