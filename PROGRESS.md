@@ -13,6 +13,7 @@
 - [x] Windowsでmatrix dry-runを生成してもColab/Linux向けPOSIXパスを出力。
 - [x] 研究上の恒久ルールとゴールを `AGENTS.md` / `GOAL.md` に記録。
 - [x] `experiments/qwen` からオフラインテスト31件PASS（resume検査2件を追加）、Python compileall、Notebook JSON、補助Python構文、最小計算量dry-run、`git diff --check` を確認。
+- [x] Ubuntu WSLで `bash -n experiments/qwen/setup_env.sh` PASS。Windows checkoutのCRLFでbashが失敗することを発見し、`.gitattributes`でシェル・Python・NotebookをLF固定。
 
 ## 未完了・未実施
 
@@ -28,6 +29,6 @@
 ## 検証上の注記
 
 - 起動時にリポジトリ直下からpytestを実行すると、既存テストの `src` importが失敗した。RUNBOOKどおり `experiments/qwen` をcwdとして実行した結果は29件PASS。
-- Bash構文検査はWindows作業環境にbashがなく無効。Colab/Linux上で `bash -n setup_env.sh` を実施すること。
+- WSLにはpytestが未導入のためLinux側のテストsuiteは未実行。Windows Python側では31件PASS。WSL/Linuxで依存lock・統合検査も未実施。
 - GPU・モデル・実験データへのアクセスはこの準備作業では行っていない。GPU実験・データ取得は研究者の明示承認と予算確認を待つ。
 - GPU上の長時間中断・Drive上での復元・CUDA RNG topologyをまたぐ再開は未検証。完全一致保証は現段階では同一CPU backendの人工モデル試験に限る。
