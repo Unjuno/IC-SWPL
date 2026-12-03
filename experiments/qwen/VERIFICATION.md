@@ -26,3 +26,11 @@
 外部boxでrepoをcloneする試みはストレージ不足により失敗したため、公開ソースの直接取得と一時メモリ領域による純Python検査に切り替えた。既存のファイル削除やユーザー環境の清掃は行っていない。
 
 次の実験開始時には [RUNBOOK.md](RUNBOOK.md) の順序を遵守し、F1に入る前に依存ロックとGPU予算を確定する。
+
+## 再監査の追記（2026-12-04 JST）
+
+- CPUコンテナ: Python 3.13.5, PyTorch 2.10.0+cpu, NumPy 2.3.5, pytest 9.0.2, OMP/MKL各1スレッド。test_core.py、test_readiness.py、test_sharding.py、test_guardrails.pyを実行し20件PASS（最終再実行2.64秒、CPUクロック未測定、速度比較用ではない）。ローカルで検査した追加コアファイルはGit blob hash一致を確認して登録。
+- 外部box: Python 3.12.3、pytest 8.3.5、GitHub commit ef5ecd1a585673468303f648d1668077c4043add のソースを一時メモリ領域に取得し、test_guards.py、test_diagnostics.py、test_sharding.py、test_guardrails.py、test_provenance.pyの15件PASS。provenanceの3件は実際のanalyzeの制御フローを疑似データで検査し、統計計算本体だけをstub化した。統計計算本体はCPU test_coreで検査。
+- 重複6件を除き、異なる単体検査29件PASS。元の7+5件から17件追加。後続commitではtiming_sourceのNone拒否とそのテストケースを追加しCPU側20件を再実行してPASS、ドキュメントを追加。
+- Python構文、JSON、bash構文、--executeなしの起動拒否、未予算確認templateのplan拒否、dry workload 384評価要求を確認。実際のQwen、実験データ、学習・推論・GPU実験は行っていない。
+- GPU接続は再確認して未設定。新しい設計・残件は[READINESS_AUDIT.md](READINESS_AUDIT.md)。

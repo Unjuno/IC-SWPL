@@ -31,6 +31,26 @@ python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --out 
 
 ## 3. 開発用データと固定モデル評価 F2
 
+**初回は最小開発構成 f3.minimum.json を推奨する。** 次の計数コマンドはモデル・データ・GPUにアクセスせず、現在実行してよい。
+
+~~~bash
+python -m src.planning --config configs/f3.minimum.json
+python -m src.planning --config configs/f3.json
+python -m src.planning --config configs/f5.template.json --test-examples 2491
+~~~
+
+実際の実行はF1成功後に別途承認する。最小構成は学習10更新、勾配累積4、1 seed、各課題train 128/dev 32、2抽出、主要4方式。合計40学習micro forward・384評価要求。小規模動作・時間・メモリ検査用であり研究上の有効性判定には使わない。
+
+~~~bash
+# 承認後のみ。最小データは通常F3と別ディレクトリ。
+python -m src.run data --config configs/f3.minimum.json --data runs/minimum_data --split dev --execute
+python -m src.matrix --config configs/f3.minimum.json --data runs/minimum_data --out runs/f3_minimum
+# 表示コマンドをレビューして個別実行。学習・評価は未実施。
+python -m src.run analyze --config configs/f3.minimum.json --data runs/minimum_data --input runs/f3_minimum/eval --split dev --out runs/f3_minimum/report --execute
+~~~
+
+以下は通常F3へ進む場合の別構成。
+
 ~~~bash
 python -m src.run data --config configs/f3.json --data runs/data --split dev --execute
 python -m src.run eval --config configs/f3.json --data runs/data --split dev --seed 101 --arm frozen --device cuda --out runs/f2/frozen_101 --execute
@@ -61,7 +81,21 @@ matrixの既定は通常SFTを除外。既に完了したrunは上書き不可�
 
 ## 5. 独立確認 F4/F5
 
-開発終了後、f5.template.jsonをf5.jsonにコピーし、結果を見ずに選んだ20seed・主比較・摂動幅・学習量・評価draw数・予算を確定。設定・lock・コードをcommitし、train/devの監査を終了してから確認計画を生成する。計画hashは実行時に照合される。これは操作ミス防止であり、悪意あるローカル書換えに対するセキュリティ境界ではない。
+開発終了後、f5.template.jsonをf5.jsonにコピーし、結果を見ずに選んだ20seed・主比較・摂動幅・学習量・評価draw数・予算を確定。**テンプレートのconfirmation_budget=nullは意図的な実行禁止状態**。計画生成前に、開発実測に基づく保守的な値を以下のフィールドへ記入する（仮値で確認試験を開始しない）。
+
+| 設定 | 意味 |
+|---|---|
+| confirmation_budget.timing_source | 参照した開発run・計測条件・採用した保守的な見積もりの出典 |
+| confirmation_budget.test_examples | 版固定済み公式testの予定件数。取得後に件数が違えば停止 |
+| confirmation_budget.train_step_seconds | 勾配累積を含む1 optimizer updateの保守的秒数 |
+| confirmation_budget.eval_draw_seconds | 一回の重み抽出・回答生成・NLL評価・診断を含む保守的秒数 |
+| confirmation_budget.job_overhead_seconds | モデル取得/ロード、fingerprint、保存等の1ジョブの追加秒数 |
+| confirmation_budget.max_hours | 承認された総GPU時間 |
+| confirmation_budget.hourly_usd, max_usd | 有料経路では見積単価と承認上限を対で設定 |
+| max_job_seconds | 協調的な1ジョブ時間上限。候補2700秒。外部のハードタイムアウトは別途設定 |
+| eval_shards | 1 seed・1 arm当たりの評価分割数。候補32。F4で固定 |
+
+予算ガードは合計時間・単一ジョブ時間・指定時の料金を照合して超過見積もりを拒否する。成功表示はPASS_ESTIMATE_ONLYであり、GPUプロバイダの実行許可や実測保証ではない。計測出典の真実性と単価・請求条件は研究者のレビューが必要。設定・lock・コードをcommitし、train/devの監査を終了してから確認計画を生成する。計画hashは実行時に照合される。これは操作ミス防止であり、悪意あるローカル書換えに対するセキュリティ境界ではない。
 
 ~~~bash
 python -m src.run plan --config configs/f5.json --data runs/data --out runs/f5_plan.json --execute
@@ -72,11 +106,17 @@ python -m src.matrix --config configs/f5.json --data runs/data --out runs/f5 --p
 python -m src.run analyze --config configs/f5.json --data runs/data --input runs/f5/eval --split test --out runs/f5/report --plan runs/f5_plan.json --confirm-plan-sha APPROVED_SHA --execute
 ~~~
 
-確認テンプレートの16draw×20seed×全公式テスト例は重い。F3の実測時間から計算予算を算出し、承認前に必要な条件と抽出数を調整する。確認開始後は変更不可。欠損・OOM・タイムアウトはUNCERTAINまたは実装FAILとして保存し、有利なseedだけを採用しない。H-F1/F2/F3を独立判定。その他の群は探索比較。近重複の疑いはIDと類似度を監査記録に残す。公式testの完全一致重複を検出した場合は停止・計画見直しとし、黙って除外しない。
+確認テンプレートは主要4方式に絞った。公式test予定2491例、16draw×20seedでは1,693,880評価要求、20,000 optimizer updates、320,000学習micro forward。32分割でも2,560評価ジョブとなるため、このまま実行を承認するのではなく、計測に基づきF4でdraw数・ジョブ数・必要計算資源を固定する。分割は総評価数を減らさない。F3の実測時間から計算予算を算出し、承認前に必要な条件と抽出数を調整する。確認開始後は変更不可。欠損・OOM・タイムアウトはUNCERTAINまたは実装FAILとして保存し、有利なseedだけを採用しない。H-F1/F2/F3を独立判定。その他の群は探索比較。近重複の疑いはIDと類似度を監査記録に残す。公式testの完全一致重複を検出した場合は停止・計画見直しとし、黙って除外しない。
+
+分割評価では `--shard-index 0..eval_shards-1` を指定する。matrixは一意な出力ディレクトリを生成。乱数は例ID・seed・arm・drawに結び付け、分割番号には依存しない。集計は全分割のデータID・draw・hash・基準重み・同一介入checkpointを照合し、欠損はUNCERTAINとして記録する。失敗したジョブは新しいrunディレクトリで再実行し、同じarm/seed/shardの完了結果を重複させない。
+
+時間ガードはPythonのmicro step・draw境界等で協調停止する。単一CUDA呼び出し、モデル取得、プロセス強制終了を厳密に制限するものではない。外部のハードタイムアウトと課金上限が別途必要。中断学習のoptimizer/RNGを含む厳密なresumeは未実装のため、学習は1ジョブの範囲に収まる更新数を選ぶ。評価は分割単位で再実行可能。
 
 ## 6. 実装上の選択と計測限界
 
 - 実際のdown_proj重みを入力ごとに有界摂動。FP32分布、BF16変換後に上限を越える座標は基準値に戻す保守的処理（分布が離散化されるためBF16での周辺・変化率を別検査）。
+- initial_support_fraction=.25を初期候補に変更。ランダムな特徴項を除いた支持端点は±.25×摂動上限。これはBF16での過度な丸め消失リスクを減らすための設計変更であり、実機で最適性を検証していない。
+- 期待重み対照は「丸め前の期待摂動を求めてから丸める」方式であり、丸め後の実効重みの期待値とは一般に異なる。F1と各評価分割・各課題の最初の有効例に選択128座標/1024点の数値積分診断を追加。BF16のH-F3比較は数値上の成績差と、確率性固有の因果帰属UNCERTAINを区別する。FP32対照も別系列で必要。選択座標の積分診断はモデル全体の誤差上限ではない。
 - prompt-onlyの凍結embedding平均を利用。全座標に共有MLPを適用し、8区間非対称分位点、任意の支持範囲、4次元Gaussian copulaを生成する。
 - LoRAは同一行列に対するrank 8の独自加算実装（32,768係数候補）。IC-SWPLは33,438係数の設計値。厳密一致ではない。detは不要な相関出力を削除。実測係数数/保存tensor bytesはparameter_counts.jsonへ。
 - 学習・推論で同一の実効行列を使用し、生成終了まで再抽出なし。評価drawは別々に採点。gold answerを使うNLL forwardは生成後、同じ実効重みを用い、制御器を再呼出ししない。
@@ -88,4 +128,4 @@ python -m src.run analyze --config configs/f5.json --data runs/data --input runs
 
 準備段階の検査結果と残件は [VERIFICATION.md](VERIFICATION.md) を参照。
 
-src/distribution.py: 実効重み制御。src/data.py: 分割、採点、監査。src/run.py: CLI。src/analysis.py: 対応統計。src/matrix.py: dry-run command generator。src/preflight.py: 依存とGPU検査。configs/: 初期候補。tests/: offline単体検査。実験出力はruns/（Git除外）。手動操作に限り、--executeなしではモデル取得・推論・学習を開始しない。
+src/distribution.py: 実効重み制御。src/data.py: 分割、採点、監査。src/run.py: CLI。src/analysis.py: 対応統計。src/matrix.py: dry-run command generator。src/preflight.py: 依存とGPU検査。src/planning.py: オフライン計算量・予算見積もり。src/guardrails.py: 確認予算・協調時間上限。src/sharding.py: 分割・欠損検査。src/precision.py: 丸め期待値診断。configs/: 初期候補。tests/: offline単体検査。実験出力はruns/（Git除外）。手動操作に限り、--executeなしではモデル取得・推論・学習を開始しない。

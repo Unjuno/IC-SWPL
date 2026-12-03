@@ -14,7 +14,7 @@ def confirmation_budget(cfg):
     if cfg["stage"] != "confirm":
         raise ValueError("confirmation budget requires confirm configuration")
     b = cfg.get("confirmation_budget")
-    if not isinstance(b, dict) or not str(b.get("timing_source", "")).strip():
+    if not isinstance(b, dict) or not isinstance(b.get("timing_source"), str) or not b["timing_source"].strip():
         raise ValueError("confirmation requires reviewed timing source and budget; template is not runnable")
     if not set(PRIMARY) <= set(cfg["arms"]) or cfg["draws"] < 2:
         raise ValueError("confirmation requires all primary arms and at least two draws")

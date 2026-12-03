@@ -20,7 +20,7 @@
 
 [実行手順・環境](experiments/qwen/README.md) · [実験プロトコル・評価条件](experiments/qwen/PROTOCOL.md) · [実装仕様・受け入れテスト](experiments/qwen/IMPLEMENTATION.md)
 
-2026-12-04 JST: 準備コードを追加。**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、モデル・データrevision固定、オフライン単体テスト、実行ガードを整備。依存lockの実機生成・Qwen/CUDA統合検査・GPU Control設定は未完了。モデルの推論・学習・GPUジョブは未実施。
+2026-12-04 JST: 準備コードを追加。**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、モデル・データrevision固定、オフライン単体テスト、実行ガードを整備。再監査で有限精度診断、最小開発構成、確認予算・評価分割・checkpoint照合を追加（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。依存lockの実機生成・Qwen/CUDA統合検査・GPU Control設定は未完了。モデルの推論・学習・GPUジョブは未実施。
 
 ## 再実行
 

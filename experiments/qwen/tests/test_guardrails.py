@@ -29,7 +29,7 @@ def test_confirmation_budget_blocks_unreviewed_or_oversized():
     with pytest.raises(ValueError):
         confirmation_budget(c)
     for field, value in [("max_hours", .01), ("train_step_seconds", 100), ("max_usd", .01),
-                         ("timing_source", ""), ("test_examples", 0), ("eval_draw_seconds", 0)]:
+                         ("timing_source", ""), ("timing_source", None), ("test_examples", 0), ("eval_draw_seconds", 0)]:
         c = configuration()
         c["confirmation_budget"][field] = value
         with pytest.raises(ValueError):
