@@ -14,6 +14,14 @@
 
 ![方向数と学習延長](experiments/phase3/direction_budget.png)
 
+## 次段階：既存Qwenへの移植（Phase F / 計画のみ・未実施）
+
+パイロットで示された入力依存の重み調整の有用性を踏まえ、公開済みの単一 Qwen3-0.6B にIC-SWPLを導入できるか検証する。主系列では追加の通常SFTを必須とせず、基準重みを凍結して分布生成器のみを学習する。共通SFT基準からの比較は別系列とする。確率抽出固有の利得は独立した仮説として検証する。
+
+[実行手順・環境](experiments/qwen/README.md) · [実験プロトコル・評価条件](experiments/qwen/PROTOCOL.md) · [実装仕様・受け入れテスト](experiments/qwen/IMPLEMENTATION.md)
+
+2026-12-04 JST: 文書のみ追加。実装コード・依存lock・GPU実行設定は未作成で、モデルの推論・学習・GPUジョブは未実施。
+
 ## 再実行
 
 測定環境：Intel Xeon Platinum 8573C、CPU表示約2.30GHz（固定なし）、Python3.12.14、NumPy2.3.5/SciPy1.17.0、FP64、BLAS1スレッド、4学習プロセス、バッチ64。主実行は評価・保存込みで約9.09分。速度優位性の主張はしません。
