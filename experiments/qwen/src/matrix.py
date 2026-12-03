@@ -19,22 +19,24 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
         if not plan or not plan_sha:
             raise ValueError("confirmation matrix requires plan and hash")
         approval=["--plan",plan,"--confirm-plan-sha",plan_sha]
-    out=Path(out)
+    # Emit POSIX paths so dry-run commands remain valid on Colab/Linux even
+    # when generated from a Windows development checkout.
+    out=Path(out).as_posix()
     for seed in seeds:
         for arm in arms:
             if arm in TRAIN_ARMS:
                 yield [sys.executable,"-m","src.run","train","--config",config,"--data",data,
                        "--seed",str(seed),"--arm",arm,"--device",device,
-                       "--out",str(out/"train"/f"{arm}_{seed}"),"--execute",*approval]
+                       "--out",f"{out}/train/{arm}_{seed}","--execute",*approval]
         for arm in arms:
             for index in range(c.get("eval_shards",1)):
                 name=f"{arm}_{seed}" if c.get("eval_shards",1)==1 else f"{arm}_{seed}_shard{index:03d}"
                 a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
                    "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
-                   "--out",str(out/"eval"/name),"--shard-index",str(index),"--execute",*approval]
+                   "--out",f"{out}/eval/{name}","--shard-index",str(index),"--execute",*approval]
                 if arm!="frozen":
                     source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
-                    a+=["--checkpoint",str(out/"train"/f"{source}_{seed}")]
+                    a+=["--checkpoint",f"{out}/train/{source}_{seed}"]
                 yield a
 
 

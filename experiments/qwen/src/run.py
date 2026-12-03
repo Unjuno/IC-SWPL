@@ -3,6 +3,7 @@ import argparse
 from contextlib import nullcontext
 import hashlib
 import json
+import os
 from pathlib import Path
 import random
 import re
@@ -319,6 +320,107 @@ def save_checkpoint(h,out,c,seed,base_sha):
                "artifact_sha":sha,"git_commit":git_head(),"code_tree_sha":code_tree_sha()})
 
 
+def atomic_torch_save(payload,path):
+    """Write a torch checkpoint atomically so interruption leaves the prior one intact."""
+    import os
+    import torch
+    path=Path(path)
+    tmp=path.with_name(path.name+".tmp")
+    try:
+        with tmp.open("wb") as f:
+            torch.save(payload,f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp,path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return file_sha(path)
+
+
+def rng_state():
+    import numpy as np
+    import torch
+    return {"python":random.getstate(),"numpy":np.random.get_state(),
+            "torch_cpu":torch.get_rng_state(),
+            "torch_cuda":torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}
+
+
+def restore_rng_state(state):
+    import numpy as np
+    import torch
+    random.setstate(state["python"])
+    np.random.set_state(state["numpy"])
+    torch.set_rng_state(state["torch_cpu"])
+    if state["torch_cuda"] is not None:
+        if not torch.cuda.is_available() or len(state["torch_cuda"])!=torch.cuda.device_count():
+            raise ValueError("CUDA RNG topology differs from resume checkpoint")
+        torch.cuda.set_rng_state_all(state["torch_cuda"])
+
+
+def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,tokens,
+                        order_rng,metrics_offset,metrics_sha,config_sha,base_sha,data_sha,code_sha):
+    payload={"schema":1,"controller":controller.state_dict(),"optimizer":optimizer.state_dict(),
+             "step":step,"order":order,"cursor":cursor,"skipped":skipped,"tokens":tokens,
+             "order_rng":order_rng.getstate(),"rng":rng_state(),"metrics_offset":metrics_offset,
+             "metrics_sha":metrics_sha,
+             "config_sha":config_sha,"base_sha":base_sha,"data_sha":data_sha,"code_sha":code_sha}
+    path=Path(path)
+    generation=path.with_name(f"{path.stem}.step{step:08d}{path.suffix}")
+    sha=atomic_torch_save(payload,generation)
+    checksum=Path(str(generation)+".sha256")
+    checksum_tmp=checksum.with_suffix(checksum.suffix+".tmp")
+    checksum_tmp.write_text(sha+"  "+generation.name+"\n",encoding="ascii")
+    os.replace(checksum_tmp,checksum)
+    latest=path.with_suffix(path.suffix+".latest")
+    latest_tmp=latest.with_suffix(latest.suffix+".tmp")
+    latest_tmp.write_text(generation.name+"\n",encoding="ascii")
+    os.replace(latest_tmp,latest)
+    # Retain the current and immediately previous complete generations. This
+    # bounds storage while keeping a fallback if the newest payload is damaged.
+    generations=sorted(path.parent.glob(f"{path.stem}.step*{path.suffix}"),reverse=True)
+    for old in generations[2:]:
+        old.unlink(missing_ok=True)
+        Path(str(old)+".sha256").unlink(missing_ok=True)
+    return sha
+
+
+def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha,code_sha,device):
+    import torch
+    path=Path(path)
+    latest=Path(str(path)+".latest")
+    if latest.is_file():
+        name=latest.read_text(encoding="ascii").strip()
+        if not name or Path(name).name!=name:
+            raise ValueError("invalid latest resume checkpoint pointer")
+        pointed=path.parent/name
+        candidates=[pointed]+[p for p in sorted(path.parent.glob(f"{path.stem}.step*{path.suffix}"),reverse=True)
+                              if p.name<pointed.name]
+    else:
+        candidates=[path]
+    valid=[]
+    for candidate in candidates:
+        checksum=Path(str(candidate)+".sha256")
+        if candidate.is_file() and checksum.is_file() and checksum.read_text(encoding="ascii").split()[0]==file_sha(candidate):
+            valid.append(candidate)
+            break
+    if not valid:
+        raise ValueError("resume checkpoint checksum mismatch")
+    path=valid[0]
+    state=torch.load(path,map_location="cpu",weights_only=False)
+    expected={"config_sha":config_sha,"base_sha":base_sha,"data_sha":data_sha,"code_sha":code_sha}
+    if state.get("schema")!=1 or any(state.get(k)!=v for k,v in expected.items()):
+        raise ValueError("resume checkpoint provenance mismatch")
+    controller.load_state_dict(state["controller"],strict=True)
+    optimizer.load_state_dict(state["optimizer"])
+    for group in optimizer.param_groups:
+        for key,value in group.items():
+            if isinstance(value,torch.Tensor):
+                group[key]=value.to(device)
+    restore_rng_state(state["rng"])
+    return state
+
+
 def load_checkpoint(h,c,args,base_sha):
     from safetensors.torch import load_file
     path=Path(args.checkpoint)
@@ -368,9 +470,37 @@ def train(args,c,out):
     order=list(range(len(rows)))
     order_rng.shuffle(order)
     cursor,skipped,tokens=0,0,0
+    step_start=0
+    log_path=out/"train_metrics.jsonl"
+    data_manifest=read_json(Path(args.data)/"manifest.json")
+    data_sha=digest(data_manifest)
+    checkpoint_path=out/"training_state.pt"
+    if args.resume_from:
+        source=Path(args.resume_from)
+        if read_json(source/"status.json").get("state")=="complete":
+            raise ValueError("cannot resume a completed training run")
+        source_state=source/"training_state.pt"
+        state=load_training_state(source_state,controller=h.model if args.arm=="sft" else h.controller,
+            optimizer=opt,config_sha=digest(c),base_sha=base_sha,data_sha=data_sha,
+            code_sha=code_tree_sha(),device=device)
+        step_start=state["step"]
+        order=state["order"]
+        cursor,skipped,tokens=state["cursor"],state["skipped"],state["tokens"]
+        order_rng.setstate(state["order_rng"])
+        if not 0<=step_start<=c["steps"] or len(order)!=len(rows) or sorted(order)!=list(range(len(rows))) or not 0<=cursor<=len(order):
+            raise ValueError("invalid resume progress state")
+        source_log=source/"train_metrics.jsonl"
+        if not source_log.is_file() or source_log.stat().st_size<state["metrics_offset"]:
+            raise ValueError("resume training log is missing or truncated")
+        prefix=source_log.read_bytes()[:state["metrics_offset"]]
+        if prefix and not prefix.endswith(b"\n"):
+            raise ValueError("resume metric offset is not a record boundary")
+        if hashlib.sha256(prefix).hexdigest()!=state["metrics_sha"]:
+            raise ValueError("resume training log checksum mismatch")
+        log_path.write_bytes(prefix)
     start=resource_start(device)
-    with (out/"train_metrics.jsonl").open("x",encoding="utf-8") as log:
-        for step in range(c["steps"]):
+    with log_path.open("a" if args.resume_from else "x",encoding="utf-8") as log:
+        for step in range(step_start,c["steps"]):
             opt.zero_grad(set_to_none=True)
             values=[]
             for micro in range(c["grad_accum"]):
@@ -400,6 +530,12 @@ def train(args,c,out):
             log.write(json.dumps({"step":step+1,"loss":sum(values)/len(values),"grad_norm":grad.item(),
                                   "target_tokens":tokens,"length_skips":skipped})+"\n")
             log.flush()
+            os.fsync(log.fileno())
+            save_training_state(checkpoint_path,controller=h.model if args.arm=="sft" else h.controller,
+                optimizer=opt,step=step+1,order=order,cursor=cursor,skipped=skipped,tokens=tokens,
+                order_rng=order_rng,metrics_offset=log.tell(),
+                metrics_sha=hashlib.sha256(log_path.read_bytes()).hexdigest(),config_sha=digest(c),base_sha=base_sha,
+                data_sha=data_sha,code_sha=code_tree_sha())
             check_deadline(args)
     if args.arm!="sft" and model_hash(model)!=base_sha:
         raise RuntimeError("frozen base changed")
@@ -703,6 +839,8 @@ def main():
         if command=="eval":
             a.add_argument("--checkpoint")
             a.add_argument("--shard-index",type=int,default=0)
+        if command=="train":
+            a.add_argument("--resume-from")
         if command=="analyze":
             a.add_argument("--input",required=True)
     args=p.parse_args()

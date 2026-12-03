@@ -4,7 +4,7 @@
 
 ## 1. 環境（実行開始時）
 
-リポジトリをcloneし、commitを記録する。Linux x86_64 / Python 3.11 / CUDA 12.4互換ドライバ / BF16対応GPUを候補にする。24 GiBは候補であって保証値ではない。ディスク空き容量も確認する（フルSFTモデル保存は別予算）。下記は将来の明示的な実行手順。
+リポジトリをcloneし、commitを記録する。Linux x86_64 / Python 3.11 / CUDA 12.4互換ドライバ / BF16対応GPUは従来の候補環境。ColabではランタイムPython・PyTorch CUDA buildが変わり得るため、実際の環境を先に記録し、その環境でlockを解決する。候補pinが互換でない場合は、ColabのPythonに合うPyTorch/Transformers組合せを検討して別lock・別commitとして固定し、Qwen統合を再検査する。24 GiBは候補であって保証値ではない。ディスク空き容量も確認する（フルSFTモデル保存は別予算）。下記は将来の明示的な実行手順。
 
 ~~~bash
 cd IC-SWPL/experiments/qwen
@@ -12,7 +12,7 @@ git rev-parse HEAD
 nvidia-smi
 df -h .
 bash setup_env.sh resolve cuda
-# requirements.lockの内容とhashを確認して保存・commitする。
+# requirements.lock と requirements.lock.runtime.txt を確認して保存・commitする。
 bash setup_env.sh install cuda
 source .venv-cuda/bin/activate
 python -m src.preflight --backend cuda
@@ -76,6 +76,18 @@ python -m src.matrix --config configs/f3.json --data runs/data --out runs/f3 > r
 # 内容とGPU予算を確認し、承認済みのコマンドだけ個別に実行する。
 python -m src.run analyze --config configs/f3.json --data runs/data --input runs/f3/eval --split dev --out runs/f3/report --execute
 ~~~
+
+### 学習の中断・再開
+
+学習はoptimizer updateの完了ごとに `training_state.stepNNNNNNNN.pt` を保存し、SHA-256 sidecarとatomicな `training_state.pt.latest` を更新する。現行と直前の2世代を保持し、最新世代が壊れていればchecksumが有効な直前世代へ戻す。状態にはcontroller（SFTではmodel）、optimizer、step、Python/NumPy/PyTorch/CUDA RNG、データ順序とcursor、累積メトリクス、config/base/data/code hashを含める。schedulerは現行trainerでは使用しない。
+
+statusが `failed` のrunをDriveから復元し、同一commit・コード・設定・データ・CUDA device topologyで、新しいrun directoryへ再開する。
+
+~~~bash
+python -m src.run train --config configs/f3.json --data runs/data --arm swpl_corr --seed 101 --device cuda --resume-from runs/f3/train/swpl_corr_101 --out runs/f3/resume/swpl_corr_101 --execute
+~~~
+
+完了runからの再開、チェックサム不一致、データ・設定・基盤重み・コード不一致、異なるCUDA RNG device数は拒否する。世代checkpointの保存量と書込み時間は実機計測が必要。CPUの小型人工モデルでは中断なしと再開後の重み一致を検査するが、Qwen/CUDA/Driveでのresumeは実機確認前。
 
 matrixの既定は通常SFTを除外。既に完了したrunは上書き不可なので、一覧から除く。設定変更（alpha=0.01,0.10、FP32、更新数など）はコピーした別config/別run IDとして保存し、同一群に混ぜない。通常SFTは明示的に arm=sft で実行する（FP32学習候補、独立予算、評価は他群と同じcfg dtype）。保存済みSFTモデルを共通基準にする場合、新規configのmodel.local_checkpointにSFT run directory、model.local_manifest_shaにmodel_manifest.jsonのcanonical SHA（src.data.digest）を設定し、以後は別系列として全群を同一基準から開始する。Baseモデルを使うならmodel revisionをBase用に別途固定、tokenizer revisionを別途固定。F-C共同学習・多層摂動は未実装の拡張段階。
 
