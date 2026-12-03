@@ -144,7 +144,7 @@ def prepare(cfg, out, split):
     rng = random.Random(cfg["data_seed"])
     def load(task, subset):
         spec = cfg["datasets"][task]
-        ds = load_dataset(spec["id"], spec["subset"], revision=spec["revision"], split=subset)
+        ds = load_dataset(spec["id"], spec["subset"], revision=spec["revision"], split=subset, streaming=True)
         return [make_row(task, subset, i, row) for i, row in enumerate(ds)]
     if split == "dev":
         out.mkdir(parents=True, exist_ok=False)

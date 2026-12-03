@@ -86,4 +86,6 @@ python -m src.run analyze --config configs/f5.json --data runs/data --input runs
 
 ## 7. ファイル
 
+準備段階の検査結果と残件は [VERIFICATION.md](VERIFICATION.md) を参照。
+
 src/distribution.py: 実効重み制御。src/data.py: 分割、採点、監査。src/run.py: CLI。src/analysis.py: 対応統計。src/matrix.py: dry-run command generator。src/preflight.py: 依存とGPU検査。configs/: 初期候補。tests/: offline単体検査。実験出力はruns/（Git除外）。手動操作に限り、--executeなしではモデル取得・推論・学習を開始しない。
