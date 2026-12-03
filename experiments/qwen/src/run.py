@@ -10,6 +10,8 @@ import subprocess
 import time
 
 from .data import checked_rows, digest, read_json, read_jsonl, score, write_json, prepare
+from .guardrails import confirmation_budget, Deadline, check_deadline, positive
+from .sharding import validate_index, select_shard, validate_shard, assemble_shards
 
 ROOT = Path(__file__).resolve().parents[3]
 TRAIN_ARMS = {"swpl_corr","swpl_ind","swpl_static","det","lora","sft"}
@@ -56,18 +58,24 @@ def read_config(path):
         raise ValueError("invalid seeds/arms")
     if c["max_tokens"]<=c["max_new_tokens"] or c["lora_rank"]<=0:
         raise ValueError("invalid token budget or rank")
+    if not 0 < c.get("initial_support_fraction", .25) < 1:
+        raise ValueError("invalid support initialization")
+    validate_index(c.get("eval_shards",1),0)
+    if c.get("max_job_seconds") is not None:
+        positive(c["max_job_seconds"],"max_job_seconds")
     if c["stage"]=="confirm" and len(c["seeds"])!=20:
         raise ValueError("confirmation requires 20 prespecified seeds")
     return c
 
 
 def plan_payload(c,data):
+    budget=confirmation_budget(c)
     m=read_json(Path(data)/"manifest.json")
     for split in ("train","dev"):
         checked_rows(data,split,c)
     return {"config_sha":digest(c),"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
             "data_source":m["source"],"train_dev_sha":{s:m["files"][s] for s in ("train","dev")},
-            "seeds":c["seeds"],"arms":c["arms"],"stage":c["stage"]}
+            "seeds":c["seeds"],"arms":c["arms"],"stage":c["stage"],"budget_estimate":budget}
 
 
 def guard(c,args):
@@ -77,6 +85,8 @@ def guard(c,args):
         raise ValueError("seed outside plan")
     if getattr(args,"arm",None) is not None and args.arm not in c["arms"]:
         raise ValueError("arm outside plan")
+    if getattr(args,"command",None)=="eval":
+        validate_index(c.get("eval_shards",1),args.shard_index)
     if getattr(args,"split",None)=="test" or c["stage"]=="confirm":
         if c["stage"]!="confirm" or not getattr(args,"data",None):
             raise ValueError("test requires confirmation configuration")
@@ -120,7 +130,7 @@ def model_hash(model):
     import torch
     h=hashlib.sha256()
     for name,p in model.named_parameters():
-        h.update(name.encode())
+        h.update(name.replace(".down_proj.base.",".down_proj.").encode())
         h.update(str(tuple(p.shape)).encode())
         h.update(str(p.dtype).encode())
         h.update(p.detach().cpu().contiguous().view(torch.uint8).numpy().tobytes())
@@ -209,7 +219,8 @@ class Harness:
                 self.controller=LowRank(rows,cols,cfg["lora_rank"]).to(device)
             else:
                 d=0 if arm in {"swpl_ind","det"} else cfg["copula_dim"]
-                self.controller=Controller(rows,cols,model.config.hidden_size,d,cfg["chunk"]).to(device)
+                self.controller=Controller(rows,cols,model.config.hidden_size,d,cfg["chunk"],
+                                           initial_support_fraction=cfg.get("initial_support_fraction",.25)).to(device)
 
     def parameters(self):
         if self.arm=="sft":
@@ -229,6 +240,16 @@ class Harness:
             mode={"swpl_ind":"ind","swpl_corr_ind_eval":"ind","swpl_corr_mean_eval":"mean","det":"mean"}.get(self.arm,"corr")
         return self.controller.effective(base,h,self.cap if cap is None else cap,rng,mode,
                                          static=self.arm=="swpl_static",recompute=self.cfg["recompute"])
+
+    def precision_audit(self,prompt):
+        import torch
+        from .precision import controller_rounding_audit
+        if self.wrapper is None or self.arm=="lora":
+            return None
+        with torch.no_grad():
+            h=self.model.get_input_embeddings()(prompt).float().mean(dim=1).squeeze(0)
+            return controller_rounding_audit(self.controller,self.wrapper.base.weight,h,self.cap,
+                                             static=self.arm=="swpl_static")
 
     def bind(self,eff):
         return self.wrapper.bind(eff) if self.wrapper is not None else nullcontext()
@@ -251,7 +272,8 @@ def initialize_run(args,c):
     write_json(out/"run.json",{"command":args.command,"arm":getattr(args,"arm",None),"seed":getattr(args,"seed",None),
          "split":getattr(args,"split",None),"config_sha":digest(c),"git_commit":git_head(),
          "code_tree_sha":code_tree_sha(),"confirmation_sha":args.confirm_plan_sha,
-         "checkpoint":getattr(args,"checkpoint",None)})
+         "checkpoint":getattr(args,"checkpoint",None),
+         "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1)})
     if getattr(args,"data",None) and (Path(args.data)/"manifest.json").is_file():
         write_json(out/"data_manifest.json",read_json(Path(args.data)/"manifest.json"))
     return out
@@ -352,6 +374,7 @@ def train(args,c,out):
             opt.zero_grad(set_to_none=True)
             values=[]
             for micro in range(c["grad_accum"]):
+                check_deadline(args)
                 for attempt in range(len(rows)*2):
                     if cursor==len(order):
                         order_rng.shuffle(order)
@@ -377,6 +400,7 @@ def train(args,c,out):
             log.write(json.dumps({"step":step+1,"loss":sum(values)/len(values),"grad_norm":grad.item(),
                                   "target_tokens":tokens,"length_skips":skipped})+"\n")
             log.flush()
+            check_deadline(args)
     if args.arm!="sft" and model_hash(model)!=base_sha:
         raise RuntimeError("frozen base changed")
     save_checkpoint(h,out,c,args.seed,base_sha)
@@ -428,7 +452,7 @@ def evaluate(args,c,out):
     from .distribution import stats
     from .analysis import summarize
     seed_all(args.seed)
-    rows=checked_rows(args.data,args.split,c)
+    rows=select_shard(checked_rows(args.data,args.split,c),c.get("eval_shards",1),args.shard_index)
     model,tok,device=load_model(c,args.device,args.arm)
     h=Harness(c,model,tok,device,args.arm)
     base_sha=model_hash(model)
@@ -437,6 +461,7 @@ def evaluate(args,c,out):
         if not args.checkpoint:
             raise ValueError("checkpoint required")
         load_checkpoint(h,c,args,base_sha)
+    artifact_sha=read_json(Path(args.checkpoint)/"checkpoint.json")["artifact_sha"] if args.arm!="frozen" else None
     model=h.model
     model.eval()
     if h.controller is not None:
@@ -451,6 +476,7 @@ def evaluate(args,c,out):
         for row in rows:
             prompt=ids_for(tok,row,device)
             for draw in range(draws):
+                check_deadline(args)
                 fail_length=prompt.shape[1]+c["max_new_tokens"]>c["max_tokens"]
                 if fail_length:
                     answer=""
@@ -464,6 +490,8 @@ def evaluate(args,c,out):
                     controller_s=time.perf_counter()-t
                     if h.wrapper is not None and row["task"] not in diagnostics:
                         diagnostics[row["task"]]=stats(h.wrapper.base.weight,eff,h.cap)
+                        if h.arm!="lora":
+                            diagnostics[row["task"]]["rounding_audit"]=h.precision_audit(prompt)
                     t=time.perf_counter()
                     before=h.wrapper.bind_count if h.wrapper is not None else 0
                     with h.bind(eff):
@@ -492,7 +520,12 @@ def evaluate(args,c,out):
                 items.append(result)
                 log.write(json.dumps(result,ensure_ascii=False)+"\n")
                 log.flush()
+    check_deadline(args)
     summary=summarize(items)
+    summary["base_sha"]=base_sha
+    summary["checkpoint_artifact_sha"]=artifact_sha
+    summary["shard_index"]=args.shard_index
+    summary["eval_shards"]=c.get("eval_shards",1)
     summary["length_failures"]=sum(x["length_failure"] for x in items)
     summary["weight_diagnostic_first_example_per_task"]=diagnostics
     valid=[x for x in items if x["answer_token_nll"] is not None]
@@ -545,17 +578,22 @@ def smoke(args,c,out):
     if any(p.grad is not None for p in model.parameters()) or model_hash(model)!=base_sha:
         raise RuntimeError("base gradient or mutation")
     write_json(out/"environment.json",environment(device))
+    precision=h.precision_audit(prompt)
+    check_deadline(args)
     write_json(out/"summary.json",{"zero_exact":True,"cache_greedy_equal":True,"controller_gradient_finite":True,
-               "base_frozen":True,"stats":stat,"note":"smoke checks only; no optimizer or task evaluation"})
+               "base_frozen":True,"stats":stat,"rounding_audit":precision,"note":"smoke checks only; no optimizer or task evaluation"})
     resource_end(device,start,out)
 
 
 def analyze(args,c,out):
     from .analysis import paired_bootstrap,decision,summarize
+    from .planning import STOCHASTIC, PRIMARY
     expected_rows=checked_rows(args.data,args.split,c)
-    expected_ids={(r["task"],r["id"]) for r in expected_rows}
-    groups={}
-    manifest=None
+    data_manifest=read_json(Path(args.data)/"manifest.json")
+    count=c.get("eval_shards",1)
+    groups,partitions,provenance,missing_shards={},{},{},{}
+    reference_base=None
+    reference_backend=None
     for path in sorted(Path(args.input).glob("*/run.json")):
         folder=path.parent
         info=read_json(path)
@@ -567,34 +605,69 @@ def analyze(args,c,out):
             raise ValueError("mixed configuration or code revision")
         if args.split=="test" and info["confirmation_sha"]!=args.confirm_plan_sha:
             raise ValueError("different confirmation plan")
+        if info["arm"] not in c["arms"] or info["seed"] not in c["seeds"] or info["eval_shards"]!=count:
+            raise ValueError("run outside declared plan")
         m=read_json(folder/"data_manifest.json")
-        key=(m["source"],m["files"][args.split])
-        if manifest is not None and key!=manifest:
-            raise ValueError("mixed data splits")
-        manifest=key
-        group=groups.setdefault(info["arm"],{})
-        if info["seed"] in group:
-            raise ValueError("duplicate arm/seed")
-        if file_sha(folder/"eval_items.jsonl")!=read_json(folder/"summary.json")["eval_items_sha256"]:
+        if m["source"]!=data_manifest["source"] or m["files"][args.split]!=data_manifest["files"][args.split]:
+            raise ValueError("mixed or incorrect data split")
+        arm,seed,index=info["arm"],info["seed"],info["shard_index"]
+        summary=read_json(folder/"summary.json")
+        if summary["shard_index"]!=index or summary["eval_shards"]!=count:
+            raise ValueError("shard metadata mismatch")
+        if file_sha(folder/"eval_items.jsonl")!=summary["eval_items_sha256"]:
             raise ValueError("evaluation file checksum mismatch")
-        rows=read_jsonl(folder/"eval_items.jsonl")
-        draws=c["draws"] if info["arm"] in {"swpl_corr","swpl_ind","swpl_static","swpl_corr_ind_eval"} else 1
-        actual={(r["task"],r["id"],r["draw"]) for r in rows}
-        expected={(t,i,d) for t,i in expected_ids for d in range(draws)}
-        if actual!=expected or len(actual)!=len(rows):
-            raise ValueError("incomplete or duplicate evaluation draws")
-        group[info["seed"]]=rows
+        if arm in PRIMARY:
+            base_sha=summary["base_sha"]
+            if reference_base is not None and base_sha!=reference_base:
+                raise ValueError("primary arms have different frozen base weights")
+            reference_base=base_sha
+            environment_info=read_json(folder/"environment.json")
+            backend={k:environment_info.get(k) for k in ("torch","cuda","device","gpu","packages")}
+            if args.split=="test" and reference_backend is not None and backend!=reference_backend:
+                raise ValueError("primary confirmation runs have mixed backends")
+            reference_backend=backend
+        key=(arm,seed)
+        art=summary["checkpoint_artifact_sha"]
+        if arm!="frozen" and not re.fullmatch(r"[0-9a-f]{64}",art or ""):
+            raise ValueError("missing checkpoint digest")
+        if key in provenance and provenance[key]!=art:
+            raise ValueError("shards use different checkpoints")
+        provenance[key]=art
+        group=partitions.setdefault(key,{})
+        if index in group:
+            raise ValueError("duplicate arm/seed/shard")
+        draws=c["draws"] if arm in STOCHASTIC else 1
+        group[index]=validate_shard(expected_rows,read_jsonl(folder/"eval_items.jsonl"),count,index,draws)
+    for arm in c["arms"]:
+        for seed in c["seeds"]:
+            key=(arm,seed)
+            draws=c["draws"] if arm in STOCHASTIC else 1
+            rows,missing=assemble_shards(expected_rows,partitions.get(key,{}),count,draws)
+            if missing:
+                missing_shards[f"{arm}:{seed}"]=missing
+            else:
+                groups.setdefault(arm,{})[seed]=rows
+    for seed in c["seeds"]:
+        parent=provenance.get(("swpl_corr",seed))
+        for intervention in ("swpl_corr_ind_eval","swpl_corr_mean_eval"):
+            art=provenance.get((intervention,seed))
+            if art is not None and parent is not None and art!=parent:
+                raise ValueError("intervention does not use the same correlated checkpoint")
     comparisons={}
-    for target,baseline,confidence in [("swpl_corr","frozen",.95),("swpl_corr","swpl_corr_ind_eval",.975),
-                                       ("swpl_corr","swpl_corr_mean_eval",.975)]:
+    for target,baseline,confidence in [("swpl_corr","frozen",.95),
+                 ("swpl_corr","swpl_corr_ind_eval",.975),("swpl_corr","swpl_corr_mean_eval",.975)]:
         if target not in groups or baseline not in groups:
-            comparisons[baseline]={"decision":"UNCERTAIN","reason":"missing arm"}
+            comparisons[baseline]={"decision":"UNCERTAIN","reason":"missing arm or shards"}
             continue
         if set(groups[target])!=set(c["seeds"]) or set(groups[baseline])!=set(c["seeds"]):
-            comparisons[baseline]={"decision":"UNCERTAIN","reason":"missing seeds"}
+            comparisons[baseline]={"decision":"UNCERTAIN","reason":"missing seeds or shards"}
             continue
         report=paired_bootstrap(groups[target],groups[baseline],repeats=c["bootstrap_reps"],confidence=confidence)
         report["decision"]=decision(report,c["threshold"],20) if args.split=="test" else "DEVELOPMENT_ONLY"
+        if baseline=="swpl_corr_mean_eval":
+            report["estimand"]="sampled effective weight versus rounded pre-cast mean weight"
+            report["stochasticity_attribution"]="UNCERTAIN" if c["dtype"]=="bfloat16" else "requires numerical and experimental review"
+            report["note"]="rounded marginal expectation need not equal rounded pre-cast mean; do not infer pure variance benefit from this comparison alone"
         comparisons[baseline]=report
     exploratory={}
     if "swpl_corr" in groups:
@@ -603,6 +676,7 @@ def analyze(args,c,out):
                 exploratory[arm]=paired_bootstrap(groups["swpl_corr"],groups[arm],repeats=c["bootstrap_reps"])
                 exploratory[arm]["decision"]="EXPLORATORY_ONLY"
     write_json(out/"summary.json",{"prespecified":comparisons,"exploratory":exploratory,
+              "missing_shards":missing_shards,
               "arms":{arm:{str(s):summarize(rows) for s,rows in seeds.items()} for arm,seeds in groups.items()}})
 
 
@@ -628,6 +702,7 @@ def main():
             a.add_argument("--arm",choices=sorted(TRAIN_ARMS if command=="train" else EVAL_ARMS),required=True)
         if command=="eval":
             a.add_argument("--checkpoint")
+            a.add_argument("--shard-index",type=int,default=0)
         if command=="analyze":
             a.add_argument("--input",required=True)
     args=p.parse_args()
@@ -648,9 +723,12 @@ def main():
     if args.command=="data":
         prepare(c,args.data,args.split)
         return
+    args._deadline=Deadline(c.get("max_job_seconds")) if args.command in {"smoke","train","eval"} else None
     out=initialize_run(args,c)
     try:
+        check_deadline(args)
         {"smoke":smoke,"train":train,"eval":evaluate,"analyze":analyze}[args.command](args,c,out)
+        check_deadline(args)
     except BaseException as exc:
         write_json(out/"status.json",{"state":"failed","error":type(exc).__name__,"message":str(exc)})
         raise

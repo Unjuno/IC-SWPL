@@ -33,8 +33,12 @@ def copula_uniform(e, b, g):
 
 def bounded_cast(base, delta, cap):
     """Conservative rounding: if dtype rounding crosses the cap, retain W0."""
-    value = (base.float() + delta.float()).to(base.dtype)
-    return torch.where((value.float() - base.float()).abs() <= cap, value, base)
+    if cap == 0:
+        return base
+    compute_dtype = torch.float64 if base.dtype == torch.float64 else torch.float32
+    reference = base.to(compute_dtype)
+    value = (reference + delta.to(compute_dtype)).to(base.dtype)
+    return torch.where((value.to(compute_dtype) - reference).abs() <= cap, value, base)
 
 
 def stats(base, eff, cap):
@@ -49,30 +53,47 @@ def stats(base, eff, cap):
 
 
 class Controller(nn.Module):
-    def __init__(self, rows, cols, hidden, d=4, chunk=65536):
+    def __init__(self, rows, cols, hidden, d=4, chunk=65536, initial_support_fraction=.25):
         super().__init__()
         self.rows, self.cols, self.d, self.chunk = rows, cols, d, chunk
         self.prompt = nn.Linear(hidden, 16)
         self.row = nn.Embedding(rows, 4)
         self.col = nn.Embedding(cols, 4)
         self.net = nn.Sequential(nn.Linear(25, 16), nn.Tanh(), nn.Linear(16, 10 + d))
-        # Small but nonzero support, centered near zero.
+        if not 0 < initial_support_fraction < 1:
+            raise ValueError("initial support fraction must be in (0,1)")
+        # Ignoring the small random feature contribution, support is ±fraction*cap.
+        # The two margin logits and eight unit interval spacings sum to 8/fraction.
+        margin = math.log(4 * (1 - initial_support_fraction) / initial_support_fraction)
         with torch.no_grad():
-            self.net[-1].bias[:10].fill_(-3)
-            self.net[-1].bias[0] = self.net[-1].bias[9] = 2
+            self.net[-1].bias[:10].zero_()
+            self.net[-1].bias[0] = self.net[-1].bias[9] = margin
             self.net[-1].weight.mul_(.1)
 
-    def _part(self, h, ix, w, e, g, cap, mode):
+    def _parameters_for(self, h, ix, w, cap):
         features = torch.cat((h.expand(ix.numel(), -1), self.row(ix // self.cols),
                               self.col(ix % self.cols), w[:, None]), -1)
         out = self.net(features)
-        q = knots_from_logits(out[:, :10], cap)
+        return knots_from_logits(out[:, :10], cap), out[:, 10:]
+
+    def _part(self, h, ix, w, e, g, cap, mode):
+        q, b = self._parameters_for(h, ix, w, cap)
         if mode == "mean":
             return expected(q)
-        b = out[:, 10:]
         if mode == "ind":
             b = torch.zeros_like(b)
         return quantile(q, copula_uniform(e, b, g))
+
+    @torch.no_grad()
+    def marginal_knots(self, base, h, cap, indices, static=False):
+        """Inspect selected coordinates only; no random draw or full weight materialization."""
+        if tuple(base.shape) != (self.rows, self.cols):
+            raise ValueError("weight shape mismatch")
+        flat = base.detach().float().flatten()
+        norm = flat.square().mean().sqrt().clamp_min(1e-12)
+        h = self.prompt(torch.zeros_like(h) if static else h.float())
+        q, _ = self._parameters_for(h, indices, flat[indices] / norm, cap)
+        return q
 
     def delta(self, base, h, cap, rng, mode="corr", static=False, recompute=True):
         if mode not in {"corr", "ind", "mean"}:

@@ -35,6 +35,8 @@ def test_no_execution_by_default():
 def test_confirm_guard(tmp_path,monkeypatch):
     import src.run as run
     c=read_config(CONFIG/"f5.template.json")
+    c["confirmation_budget"]={"timing_source":"synthetic guard test","test_examples":2491,
+             "train_step_seconds":.01,"eval_draw_seconds":.001,"job_overhead_seconds":1,"max_hours":100}
     monkeypatch.setattr(run,"git_head",lambda:"a"*40)
     monkeypatch.setattr(run,"code_tree_sha",lambda:"b"*64)
     for i,s in enumerate(("train","dev")):
@@ -54,3 +56,16 @@ def test_confirm_guard(tmp_path,monkeypatch):
     (tmp_path/"train.jsonl").write_text("tampered")
     with pytest.raises(ValueError):
         guard(c,args)
+
+
+
+def test_matrix_uses_shard_paths():
+    c=read_config(CONFIG/"f3.json")
+    c["eval_shards"]=3
+    cmd=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval"],seeds=[101]))
+    assert len(cmd)==7
+    evals=cmd[1:]
+    assert all("--shard-index" in x for x in evals)
+    assert [x[x.index("--shard-index")+1] for x in evals]==["0","1","2","0","1","2"]
+    assert len({x[x.index("--out")+1] for x in evals})==6
+    assert all("out/train/swpl_corr_101" in x for x in evals)

@@ -27,13 +27,15 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                        "--seed",str(seed),"--arm",arm,"--device",device,
                        "--out",str(out/"train"/f"{arm}_{seed}"),"--execute",*approval]
         for arm in arms:
-            a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
-               "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
-               "--out",str(out/"eval"/f"{arm}_{seed}"),"--execute",*approval]
-            if arm!="frozen":
-                source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
-                a+=["--checkpoint",str(out/"train"/f"{source}_{seed}")]
-            yield a
+            for index in range(c.get("eval_shards",1)):
+                name=f"{arm}_{seed}" if c.get("eval_shards",1)==1 else f"{arm}_{seed}_shard{index:03d}"
+                a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
+                   "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
+                   "--out",str(out/"eval"/name),"--shard-index",str(index),"--execute",*approval]
+                if arm!="frozen":
+                    source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
+                    a+=["--checkpoint",str(out/"train"/f"{source}_{seed}")]
+                yield a
 
 
 def main():

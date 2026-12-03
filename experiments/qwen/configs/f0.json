@@ -61,5 +61,8 @@
     "sft"
   ],
   "threshold": 0.05,
-  "bootstrap_reps": 2000
+  "bootstrap_reps": 2000,
+  "initial_support_fraction": 0.25,
+  "eval_shards": 1,
+  "max_job_seconds": 2700
 }

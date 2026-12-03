@@ -1,0 +1,46 @@
+import pytest
+from src.guardrails import confirmation_budget, Deadline
+from src.planning import PRIMARY
+
+
+def configuration():
+    return {"stage": "confirm", "arms": PRIMARY, "seeds": list(range(20)), "steps": 10,
+            "grad_accum": 4, "draws": 2, "max_new_tokens": 32, "shape": [1024, 3072],
+            "chunk": 65536, "copula_dim": 4, "eval_shards": 4, "max_job_seconds": 100,
+            "confirmation_budget": {"timing_source": "test-fixture (not real measurement)",
+                "test_examples": 100, "train_step_seconds": 1, "eval_draw_seconds": .1,
+                "job_overhead_seconds": 2, "max_hours": 10, "hourly_usd": 1, "max_usd": 10}}
+
+
+def test_confirmation_budget_accepts_only_estimate():
+    c = configuration()
+    report = confirmation_budget(c)
+    assert report["status"] == "PASS_ESTIMATE_ONLY"
+    assert report["job_count"] == 340
+    assert report["longest_train_job_seconds_est"] == 12
+    assert report["longest_eval_job_seconds_est"] == 7
+    assert report["serial_hours_including_overhead"] == pytest.approx(2080 / 3600)
+    assert report["estimated_compute_usd"] == report["serial_hours_including_overhead"]
+
+
+def test_confirmation_budget_blocks_unreviewed_or_oversized():
+    c = configuration()
+    c["confirmation_budget"] = None
+    with pytest.raises(ValueError):
+        confirmation_budget(c)
+    for field, value in [("max_hours", .01), ("train_step_seconds", 100), ("max_usd", .01),
+                         ("timing_source", ""), ("test_examples", 0), ("eval_draw_seconds", 0)]:
+        c = configuration()
+        c["confirmation_budget"][field] = value
+        with pytest.raises(ValueError):
+            confirmation_budget(c)
+
+
+def test_deadline_is_cooperative():
+    now = [100.]
+    d = Deadline(5, clock=lambda: now[0])
+    d.check()
+    now[0] = 105.
+    with pytest.raises(TimeoutError):
+        d.check()
+    Deadline(None, clock=lambda: now[0]).check()

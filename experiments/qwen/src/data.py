@@ -175,6 +175,8 @@ def prepare(cfg, out, split):
         old = checked_rows(out, "train", cfg) + checked_rows(out, "dev", cfg)
         known = {r["prompt_hash"] for r in old}
         rows = load("gsm8k", "test") + load("arc", "test")
+        if len(rows) != cfg["confirmation_budget"]["test_examples"]:
+            raise ValueError("official test count differs from approved budget; no test file written")
         validate_split(rows)
         overlap = [r["id"] for r in rows if r["prompt_hash"] in known]
         write_json(out / "test_dedup_audit.json",{"method":"word trigram Jaccard >= .85",
@@ -200,4 +202,6 @@ def checked_rows(out, split, cfg):
         raise ValueError("split hash mismatch")
     rows = read_jsonl(path)
     validate_split(rows)
+    if split == "test" and len(rows) != cfg["confirmation_budget"]["test_examples"]:
+        raise ValueError("test count differs from approved budget")
     return rows
