@@ -1,0 +1,15 @@
+{
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "cpu": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "observed_mhz": 2300.0
+  },
+  "logical_cpus": 9,
+  "clock_fixed": false,
+  "dtype": "float64",
+  "blas_threads": 1,
+  "quantile_integration_nodes": 8,
+  "copula_batch": 512,
+  "copula_evaluation_draws": 131072
+}

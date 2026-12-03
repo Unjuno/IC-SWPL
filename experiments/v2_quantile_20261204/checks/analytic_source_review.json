@@ -1,0 +1,43 @@
+{
+  "review_kind": "Independent source and algebra review; analytic fit trajectories were not rerun by this verifier.",
+  "passed": true,
+  "source_sha256": "d565ce57524072a6a5ba3055883d5b2b89f9b1decb2b7884184b393e0dd32058",
+  "proof_sha256": "4b25eb8a84477d218d7da7eecdd126ff8509dedd529d90030ab1203213440f60",
+  "checked": [
+    "10 softmax spacings produce 9 ordered interior knots, with learnable boundary margins.",
+    "Free-center symmetric quantile projection and its endpoint-dependent chain rule are consistent.",
+    "8-point Gauss-Legendre integration is exact for the degree-6 or lower polynomial compositions on each linear quantile segment, apart from floating-point arithmetic.",
+    "Derivative of normalized copula latent is (sign*g-beta*eps)/(1+beta^2)^(3/2).",
+    "Independent product-risk identity is 10/9; perfect sign-matched coupling risk is 8/15, a beta-to-infinity limit.",
+    "Input-independent risk lower bound is 0.39 by the identity E_x L_x(w)=(w^2-0.9)^2+0.39.",
+    "Bounded separated-valley loss V(w)=(w^2-1)^2(1+3w^2) cannot improve V(0)=1 for support radius at most sqrt((5-sqrt(13))/6)."
+  ],
+  "limitations": [
+    "Copula toy codes the input-dependent sign routing explicitly and learns one factor magnitude; it does not test learning an arbitrary neural routing function.",
+    "Finite quantile bins constrain each interval to probability mass 1/8; family is not an arbitrary multimodal distribution.",
+    "Continuous finite-logit distribution can approach a point mass but does not equal it in real arithmetic; floating-point ties are possible.",
+    "This review does not establish neural or language-model performance."
+  ],
+  "producer_numeric_acceptance": {
+    "passed": true,
+    "quantile_cases": [
+      {
+        "symmetry": "free",
+        "gradient_error": 1.4146628313227438e-11,
+        "quadrature_vs_antiderivative": 0.0
+      },
+      {
+        "symmetry": "centered",
+        "gradient_error": 1.4680784365950217e-11,
+        "quadrature_vs_antiderivative": 1.1102230246251565e-16
+      },
+      {
+        "symmetry": "free_center",
+        "gradient_error": 1.3164247469887869e-11,
+        "quadrature_vs_antiderivative": 1.1102230246251565e-16
+      }
+    ],
+    "copula_gradient_error": 3.8091474419132965e-11,
+    "note": "Independent deterministic quadrature and supplied-noise finite differences; not a neural-network core acceptance test."
+  }
+}

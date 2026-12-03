@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "quantile_cases": [
+    {
+      "symmetry": "free",
+      "gradient_error": 1.4146628313227438e-11,
+      "quadrature_vs_antiderivative": 0.0
+    },
+    {
+      "symmetry": "centered",
+      "gradient_error": 1.4680784365950217e-11,
+      "quadrature_vs_antiderivative": 1.1102230246251565e-16
+    },
+    {
+      "symmetry": "free_center",
+      "gradient_error": 1.3164247469887869e-11,
+      "quadrature_vs_antiderivative": 1.1102230246251565e-16
+    }
+  ],
+  "copula_gradient_error": 3.8091474419132965e-11,
+  "note": "Independent deterministic quadrature and supplied-noise finite differences; not a neural-network core acceptance test."
+}

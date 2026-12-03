@@ -1,0 +1,759 @@
+{
+  "complete": true,
+  "source_sha256": "d565ce57524072a6a5ba3055883d5b2b89f9b1decb2b7884184b393e0dd32058",
+  "acceptance": {
+    "passed": true,
+    "quantile_cases": [
+      {
+        "symmetry": "free",
+        "gradient_error": 1.4146628313227438e-11,
+        "quadrature_vs_antiderivative": 0.0
+      },
+      {
+        "symmetry": "centered",
+        "gradient_error": 1.4680784365950217e-11,
+        "quadrature_vs_antiderivative": 1.1102230246251565e-16
+      },
+      {
+        "symmetry": "free_center",
+        "gradient_error": 1.3164247469887869e-11,
+        "quadrature_vs_antiderivative": 1.1102230246251565e-16
+      }
+    ],
+    "copula_gradient_error": 3.8091474419132965e-11,
+    "note": "Independent deterministic quadrature and supplied-noise finite differences; not a neural-network core acceptance test."
+  },
+  "analytic": {
+    "first_improving_radius": 0.48208725429739563,
+    "baseline_loss": 1.0,
+    "constructed_knots": [
+      -1.0,
+      -0.99,
+      -0.98,
+      -0.97,
+      0.0,
+      0.97,
+      0.98,
+      0.99,
+      1.0
+    ],
+    "constructed_multimodal_risk": 0.19973443692076187,
+    "constructed_low_loss_probability": 0.7650841156245061,
+    "independent_product_risk": 1.1111111111111112,
+    "perfectly_correlated_product_risk": 0.5333333333333333
+  },
+  "quantile_trajectories": 18,
+  "copula_trajectories": 3,
+  "seeds": [
+    31,
+    32,
+    33
+  ],
+  "quantile_results": [
+    {
+      "name": "convex",
+      "seed": 31,
+      "cap": 1.0,
+      "initial_halfwidth": 0.4,
+      "symmetry": "free",
+      "shared": false,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 0.05516669477881015,
+      "final_risk": 2.492628167790026e-05,
+      "baseline_risk": 0.0,
+      "ratio_to_baseline": null,
+      "low_loss_probability": 1.0,
+      "shuffled_risk": null,
+      "mean_abs_weight": 9.74363682099133e-07,
+      "variance": 2.4926280728515678e-05,
+      "wall_seconds": 0.2115867269985756,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 2.492628167790026e-05,
+          "mean": 9.74363682099133e-07,
+          "variance": 2.4926280728515678e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 0.008140137548725335,
+          "shape_asymmetry": 0.00035103175577988477
+        }
+      ]
+    },
+    {
+      "name": "separated_centered_narrow",
+      "seed": 31,
+      "cap": 1.25,
+      "initial_halfwidth": 0.0625,
+      "symmetry": "centered",
+      "shared": false,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 1.0013601919906594,
+      "final_risk": 1.0000007210329724,
+      "baseline_risk": 1.0,
+      "ratio_to_baseline": 1.0000007210329724,
+      "low_loss_probability": 0.0,
+      "shuffled_risk": null,
+      "mean_abs_weight": 0.0,
+      "variance": 7.210376058787581e-07,
+      "wall_seconds": 0.2729845199992269,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 1.0000007210329724,
+          "mean": 0.0,
+          "variance": 7.210376058787581e-07,
+          "low_loss_probability": 0.0,
+          "largest_abs_knot": 0.0014573730299580756,
+          "shape_asymmetry": 0.0
+        }
+      ]
+    },
+    {
+      "name": "separated_centered_wide",
+      "seed": 31,
+      "cap": 1.25,
+      "initial_halfwidth": 1.0,
+      "symmetry": "centered",
+      "shared": false,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 0.7592372636646076,
+      "final_risk": 0.19029268755356216,
+      "baseline_risk": 1.0,
+      "ratio_to_baseline": 0.19029268755356216,
+      "low_loss_probability": 0.7732496011326322,
+      "shuffled_risk": null,
+      "mean_abs_weight": 0.0,
+      "variance": 0.8456844683676066,
+      "wall_seconds": 0.278043758999047,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.19029268755356216,
+          "mean": 0.0,
+          "variance": 0.8456844683676066,
+          "low_loss_probability": 0.7732496011326322,
+          "largest_abs_knot": 1.0109669615708492,
+          "shape_asymmetry": 0.0
+        }
+      ]
+    },
+    {
+      "name": "asymmetric_free",
+      "seed": 31,
+      "cap": 1.5,
+      "initial_halfwidth": 0.3,
+      "symmetry": "free",
+      "shared": false,
+      "trainable_parameters": 20,
+      "steps": 2000,
+      "initial_risk": 1.1383651641949555,
+      "final_risk": 0.0002699675876331424,
+      "baseline_risk": 1.2,
+      "ratio_to_baseline": 0.00022497298969428536,
+      "low_loss_probability": 1.0,
+      "shuffled_risk": 0.8002408084539141,
+      "mean_abs_weight": 0.9999635510828511,
+      "variance": 6.438357229870961e-05,
+      "wall_seconds": 0.41905360099917743,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.0002798587267809657,
+          "mean": -0.999962005550952,
+          "variance": 6.675360264285501e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0170073036456686,
+          "shape_asymmetry": 0.0034690138629246414
+        },
+        {
+          "condition": 1,
+          "risk": 0.0002600764484853191,
+          "mean": 0.99996509661475,
+          "variance": 6.201354195456421e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0169500686606887,
+          "shape_asymmetry": 0.002835075444637347
+        }
+      ]
+    },
+    {
+      "name": "asymmetric_symmetric",
+      "seed": 31,
+      "cap": 1.5,
+      "initial_halfwidth": 0.3,
+      "symmetry": "free_center",
+      "shared": false,
+      "trainable_parameters": 20,
+      "steps": 2000,
+      "initial_risk": 1.139093173280337,
+      "final_risk": 0.00020018101411228346,
+      "baseline_risk": 1.2,
+      "ratio_to_baseline": 0.00016681751176023622,
+      "low_loss_probability": 1.0,
+      "shuffled_risk": 0.8001770970980806,
+      "mean_abs_weight": 0.9999711451049603,
+      "variance": 4.7664155695015253e-05,
+      "wall_seconds": 0.4802474219995929,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.0002099669260481822,
+          "mean": -0.9999693797588283,
+          "variance": 4.99943643770262e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0134825858028045,
+          "shape_asymmetry": 0.0
+        },
+        {
+          "condition": 1,
+          "risk": 0.0001903951021763847,
+          "mean": 0.9999729104510924,
+          "variance": 4.5333947013004305e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0129326507557463,
+          "shape_asymmetry": 0.0
+        }
+      ]
+    },
+    {
+      "name": "asymmetric_unconditional",
+      "seed": 31,
+      "cap": 1.5,
+      "initial_halfwidth": 0.3,
+      "symmetry": "free",
+      "shared": true,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 1.145101789850596,
+      "final_risk": 0.44427175740292524,
+      "baseline_risk": 1.2,
+      "ratio_to_baseline": 0.37022646450243774,
+      "low_loss_probability": 0.44520773847446754,
+      "shuffled_risk": null,
+      "mean_abs_weight": 0.11820382967020565,
+      "variance": 0.8260562511046796,
+      "wall_seconds": 0.4279011150010774,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.49155328927100755,
+          "mean": 0.11820382967020565,
+          "variance": 0.8260562511046796,
+          "low_loss_probability": 0.38291703437882996,
+          "largest_abs_knot": 0.9641116571441312,
+          "shape_asymmetry": 1.8939434922142233
+        },
+        {
+          "condition": 1,
+          "risk": 0.396990225534843,
+          "mean": 0.11820382967020565,
+          "variance": 0.8260562511046796,
+          "low_loss_probability": 0.5074984425701051,
+          "largest_abs_knot": 0.9641116571441312,
+          "shape_asymmetry": 1.8939434922142233
+        }
+      ]
+    },
+    {
+      "name": "convex",
+      "seed": 32,
+      "cap": 1.0,
+      "initial_halfwidth": 0.4,
+      "symmetry": "free",
+      "shared": false,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 0.05379468113375961,
+      "final_risk": 2.4491502928670677e-05,
+      "baseline_risk": 0.0,
+      "ratio_to_baseline": null,
+      "low_loss_probability": 1.0,
+      "shuffled_risk": null,
+      "mean_abs_weight": 7.328590189391304e-06,
+      "variance": 2.4491449220436514e-05,
+      "wall_seconds": 0.22591811799975403,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 2.4491502928670677e-05,
+          "mean": 7.328590189391304e-06,
+          "variance": 2.4491449220436514e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 0.008302936206664668,
+          "shape_asymmetry": 0.0006311889805351578
+        }
+      ]
+    },
+    {
+      "name": "separated_centered_narrow",
+      "seed": 32,
+      "cap": 1.25,
+      "initial_halfwidth": 0.0625,
+      "symmetry": "centered",
+      "shared": false,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 1.0012865813237912,
+      "final_risk": 1.000000682624273,
+      "baseline_risk": 1.0,
+      "ratio_to_baseline": 1.000000682624273,
+      "low_loss_probability": 0.0,
+      "shuffled_risk": null,
+      "mean_abs_weight": 0.0,
+      "variance": 6.826284392623974e-07,
+      "wall_seconds": 0.280354863998582,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 1.000000682624273,
+          "mean": 0.0,
+          "variance": 6.826284392623974e-07,
+          "low_loss_probability": 0.0,
+          "largest_abs_knot": 0.001414122013846053,
+          "shape_asymmetry": 0.0
+        }
+      ]
+    },
+    {
+      "name": "separated_centered_wide",
+      "seed": 32,
+      "cap": 1.25,
+      "initial_halfwidth": 1.0,
+      "symmetry": "centered",
+      "shared": false,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 0.7593038154690589,
+      "final_risk": 0.19029458293181625,
+      "baseline_risk": 1.0,
+      "ratio_to_baseline": 0.19029458293181625,
+      "low_loss_probability": 0.7732467831273371,
+      "shuffled_risk": null,
+      "mean_abs_weight": 0.0,
+      "variance": 0.8456858127637372,
+      "wall_seconds": 0.24907460499889567,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.19029458293181625,
+          "mean": 0.0,
+          "variance": 0.8456858127637372,
+          "low_loss_probability": 0.7732467831273371,
+          "largest_abs_knot": 1.0108855311409768,
+          "shape_asymmetry": 0.0
+        }
+      ]
+    },
+    {
+      "name": "asymmetric_free",
+      "seed": 32,
+      "cap": 1.5,
+      "initial_halfwidth": 0.3,
+      "symmetry": "free",
+      "shared": false,
+      "trainable_parameters": 20,
+      "steps": 2000,
+      "initial_risk": 1.1499986468551264,
+      "final_risk": 0.0002767282957265931,
+      "baseline_risk": 1.2,
+      "ratio_to_baseline": 0.00023060691310549427,
+      "low_loss_probability": 1.0,
+      "shuffled_risk": 0.8002466998798543,
+      "mean_abs_weight": 0.9999624644801597,
+      "variance": 6.599785392125135e-05,
+      "wall_seconds": 0.44308120899950154,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.00027824022766157104,
+          "mean": -0.9999621899256674,
+          "variance": 6.634974677099947e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0169292176327764,
+          "shape_asymmetry": 0.002919914122019973
+        },
+        {
+          "condition": 1,
+          "risk": 0.00027521636379161527,
+          "mean": 0.9999627390346519,
+          "variance": 6.564596107150322e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0169466157080707,
+          "shape_asymmetry": 0.0033336780634627416
+        }
+      ]
+    },
+    {
+      "name": "asymmetric_symmetric",
+      "seed": 32,
+      "cap": 1.5,
+      "initial_halfwidth": 0.3,
+      "symmetry": "free_center",
+      "shared": false,
+      "trainable_parameters": 20,
+      "steps": 2000,
+      "initial_risk": 1.1501345884807153,
+      "final_risk": 0.00020803516712584221,
+      "baseline_risk": 1.2,
+      "ratio_to_baseline": 0.0001733626392715352,
+      "low_loss_probability": 1.0,
+      "shuffled_risk": 0.8001838189878643,
+      "mean_abs_weight": 0.9999697297759227,
+      "variance": 4.953437571947328e-05,
+      "wall_seconds": 0.44825125399984245,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.00020996826492682017,
+          "mean": -0.9999694302166018,
+          "variance": 4.9994677958964395e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.01344388821116,
+          "shape_asymmetry": 0.0
+        },
+        {
+          "condition": 1,
+          "risk": 0.00020610206932486426,
+          "mean": 0.9999700293352437,
+          "variance": 4.907407347998216e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.013311021611905,
+          "shape_asymmetry": 0.0
+        }
+      ]
+    },
+    {
+      "name": "asymmetric_unconditional",
+      "seed": 32,
+      "cap": 1.5,
+      "initial_halfwidth": 0.3,
+      "symmetry": "free",
+      "shared": true,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 1.1453351813734862,
+      "final_risk": 0.39021218033561866,
+      "baseline_risk": 1.2,
+      "ratio_to_baseline": 0.3251768169463489,
+      "low_loss_probability": 0.5,
+      "shuffled_risk": null,
+      "mean_abs_weight": 0.9486336193176674,
+      "variance": 5.90310872151667e-05,
+      "wall_seconds": 0.4218932269996003,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.7696656280626857,
+          "mean": 0.9486336193176674,
+          "variance": 5.90310872151667e-05,
+          "low_loss_probability": 0.0,
+          "largest_abs_knot": 0.9642962223315186,
+          "shape_asymmetry": 0.0029093438647684877
+        },
+        {
+          "condition": 1,
+          "risk": 0.01075873260855168,
+          "mean": 0.9486336193176674,
+          "variance": 5.90310872151667e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 0.9642962223315186,
+          "shape_asymmetry": 0.0029093438647684877
+        }
+      ]
+    },
+    {
+      "name": "convex",
+      "seed": 33,
+      "cap": 1.0,
+      "initial_halfwidth": 0.4,
+      "symmetry": "free",
+      "shared": false,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 0.05268306897980208,
+      "final_risk": 2.3909249248534644e-05,
+      "baseline_risk": 0.0,
+      "ratio_to_baseline": null,
+      "low_loss_probability": 1.0,
+      "shuffled_risk": null,
+      "mean_abs_weight": 3.3586753645648004e-07,
+      "variance": 2.3909249135727643e-05,
+      "wall_seconds": 0.21292407900000399,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 2.3909249248534644e-05,
+          "mean": -3.3586753645648004e-07,
+          "variance": 2.3909249135727643e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 0.007897665861823167,
+          "shape_asymmetry": 0.0002472216341328215
+        }
+      ]
+    },
+    {
+      "name": "separated_centered_narrow",
+      "seed": 33,
+      "cap": 1.25,
+      "initial_halfwidth": 0.0625,
+      "symmetry": "centered",
+      "shared": false,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 1.0012687456020801,
+      "final_risk": 1.0000006732149007,
+      "baseline_risk": 1.0,
+      "ratio_to_baseline": 1.0000006732149007,
+      "low_loss_probability": 0.0,
+      "shuffled_risk": null,
+      "mean_abs_weight": 0.0,
+      "variance": 6.732189638891962e-07,
+      "wall_seconds": 0.2482356330001494,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 1.0000006732149007,
+          "mean": 0.0,
+          "variance": 6.732189638891962e-07,
+          "low_loss_probability": 0.0,
+          "largest_abs_knot": 0.00141236573216863,
+          "shape_asymmetry": 0.0
+        }
+      ]
+    },
+    {
+      "name": "separated_centered_wide",
+      "seed": 33,
+      "cap": 1.25,
+      "initial_halfwidth": 1.0,
+      "symmetry": "centered",
+      "shared": false,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 0.7654572843515554,
+      "final_risk": 0.19029689971254216,
+      "baseline_risk": 1.0,
+      "ratio_to_baseline": 0.19029689971254216,
+      "low_loss_probability": 0.7732451477972675,
+      "shuffled_risk": null,
+      "mean_abs_weight": 0.0,
+      "variance": 0.8456836822015179,
+      "wall_seconds": 0.25218989299901295,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.19029689971254216,
+          "mean": 0.0,
+          "variance": 0.8456836822015179,
+          "low_loss_probability": 0.7732451477972675,
+          "largest_abs_knot": 1.010952680152837,
+          "shape_asymmetry": 0.0
+        }
+      ]
+    },
+    {
+      "name": "asymmetric_free",
+      "seed": 33,
+      "cap": 1.5,
+      "initial_halfwidth": 0.3,
+      "symmetry": "free",
+      "shared": false,
+      "trainable_parameters": 20,
+      "steps": 2000,
+      "initial_risk": 1.14817161502017,
+      "final_risk": 0.0002738839183388806,
+      "baseline_risk": 1.2,
+      "ratio_to_baseline": 0.00022823659861573382,
+      "low_loss_probability": 1.0,
+      "shuffled_risk": 0.8002442520030338,
+      "mean_abs_weight": 0.9999629601058686,
+      "variance": 6.532509272383358e-05,
+      "wall_seconds": 0.42554492199997185,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.0002700182696983935,
+          "mean": -0.9999636133951226,
+          "variance": 6.441465838091798e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0167142857719949,
+          "shape_asymmetry": 0.003792003665618493
+        },
+        {
+          "condition": 1,
+          "risk": 0.00027774956697936763,
+          "mean": 0.9999623068166145,
+          "variance": 6.623552706674918e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0171327827872565,
+          "shape_asymmetry": 0.0029344552361276754
+        }
+      ]
+    },
+    {
+      "name": "asymmetric_symmetric",
+      "seed": 33,
+      "cap": 1.5,
+      "initial_halfwidth": 0.3,
+      "symmetry": "free_center",
+      "shared": false,
+      "trainable_parameters": 20,
+      "steps": 2000,
+      "initial_risk": 1.1485631281096098,
+      "final_risk": 0.0002050420913629251,
+      "baseline_risk": 1.2,
+      "ratio_to_baseline": 0.00017086840946910426,
+      "low_loss_probability": 1.0,
+      "shuffled_risk": 0.800181285592411,
+      "mean_abs_weight": 0.9999703043763101,
+      "variance": 4.882165751163292e-05,
+      "wall_seconds": 0.4518629949998285,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.00020221874187683622,
+          "mean": -0.9999708457643546,
+          "variance": 4.814935670238718e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0133185284127806,
+          "shape_asymmetry": 2.220446049250313e-16
+        },
+        {
+          "condition": 1,
+          "risk": 0.00020786544084901398,
+          "mean": 0.9999697629882656,
+          "variance": 4.949395832087866e-05,
+          "low_loss_probability": 1.0,
+          "largest_abs_knot": 1.0134126556224663,
+          "shape_asymmetry": 0.0
+        }
+      ]
+    },
+    {
+      "name": "asymmetric_unconditional",
+      "seed": 33,
+      "cap": 1.5,
+      "initial_halfwidth": 0.3,
+      "symmetry": "free",
+      "shared": true,
+      "trainable_parameters": 10,
+      "steps": 2000,
+      "initial_risk": 1.1483084080875727,
+      "final_risk": 0.44426883064776684,
+      "baseline_risk": 1.2,
+      "ratio_to_baseline": 0.3702240255398057,
+      "low_loss_probability": 0.44521138788094416,
+      "shuffled_risk": null,
+      "mean_abs_weight": 0.11823643136733714,
+      "variance": 0.8260450235552389,
+      "wall_seconds": 0.4222799960007251,
+      "details": [
+        {
+          "condition": 0,
+          "risk": 0.396974258100832,
+          "mean": -0.11823643136733714,
+          "variance": 0.8260450235552389,
+          "low_loss_probability": 0.5075202167242615,
+          "largest_abs_knot": 0.9641100641504252,
+          "shape_asymmetry": 1.89435920672988
+        },
+        {
+          "condition": 1,
+          "risk": 0.4915634031947017,
+          "mean": -0.11823643136733714,
+          "variance": 0.8260450235552389,
+          "low_loss_probability": 0.3829025590376268,
+          "largest_abs_knot": 0.9641100641504252,
+          "shape_asymmetry": 1.89435920672988
+        }
+      ]
+    }
+  ],
+  "copula_results": [
+    {
+      "name": "copula_input_sign",
+      "seed": 31,
+      "steps": 2000,
+      "train_batch": 512,
+      "trainable_parameters": 1,
+      "initial_beta": 0.2,
+      "final_beta": 6.399772410064341,
+      "latent_abs_correlation": 0.9761661241551733,
+      "learned_risk": 0.5453782274660807,
+      "independent_risk": 1.111569086084859,
+      "shuffled_risk": 1.8430468263014759,
+      "paired_gain": 0.5661908586187784,
+      "paired_mc_se": 0.002099913632630672,
+      "low_loss_probability": 0.16736602783203125,
+      "independent_low_loss_probability": 0.02834320068359375,
+      "marginal_means": [
+        -0.00011446296962236091,
+        0.0021553662499972865
+      ],
+      "marginal_second_moments": [
+        0.3334636301429526,
+        0.33320419048938166
+      ],
+      "evaluation_draws": 131072,
+      "wall_seconds": 0.4034586460002174
+    },
+    {
+      "name": "copula_input_sign",
+      "seed": 32,
+      "steps": 2000,
+      "train_batch": 512,
+      "trainable_parameters": 1,
+      "initial_beta": 0.2,
+      "final_beta": 6.3896954725305575,
+      "latent_abs_correlation": 0.9760926885880167,
+      "learned_risk": 0.5455968748228306,
+      "independent_risk": 1.1137254944905597,
+      "shuffled_risk": 1.8434632748820947,
+      "paired_gain": 0.5681286196677293,
+      "paired_mc_se": 0.0021111105284317027,
+      "low_loss_probability": 0.16783905029296875,
+      "independent_low_loss_probability": 0.02811431884765625,
+      "marginal_means": [
+        0.002699853033616965,
+        -0.0012944212645663053
+      ],
+      "marginal_second_moments": [
+        0.3333176334015766,
+        0.33292439826712333
+      ],
+      "evaluation_draws": 131072,
+      "wall_seconds": 0.26899247499932244
+    },
+    {
+      "name": "copula_input_sign",
+      "seed": 33,
+      "steps": 2000,
+      "train_batch": 512,
+      "trainable_parameters": 1,
+      "initial_beta": 0.2,
+      "final_beta": 6.353537262020806,
+      "latent_abs_correlation": 0.9758263962434638,
+      "learned_risk": 0.5457608372114717,
+      "independent_risk": 1.1110834822149893,
+      "shuffled_risk": 1.8422527725723068,
+      "paired_gain": 0.5653226450035175,
+      "paired_mc_se": 0.002099230134265869,
+      "low_loss_probability": 0.167144775390625,
+      "independent_low_loss_probability": 0.02841949462890625,
+      "marginal_means": [
+        0.0003648748011125934,
+        -0.000774373353129065
+      ],
+      "marginal_second_moments": [
+        0.3330755246081328,
+        0.3336648690458763
+      ],
+      "evaluation_draws": 131072,
+      "wall_seconds": 0.2693857849990309
+    }
+  ],
+  "wall_seconds": 7.854488971999672
+}
