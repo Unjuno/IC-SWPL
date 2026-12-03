@@ -108,6 +108,30 @@ def validate_split(rows):
             raise ValueError("prompt hash mismatch")
 
 
+def near_duplicate_pairs(a,b,threshold=.85):
+    """Deterministic tri-gram Jaccard audit; does not remove official test items."""
+    from collections import defaultdict,Counter
+    def shingles(row):
+        words=re.findall(r"\w+",row["prompt"].split("\n\n",1)[-1].casefold())
+        return {tuple(words[i:i+3]) for i in range(len(words)-2)} or {tuple(words)}
+    indexed=defaultdict(list)
+    left=[shingles(r) for r in a]
+    for i,z in enumerate(left):
+        for shingle in z:
+            indexed[shingle].append(i)
+    pairs=[]
+    for row in b:
+        z=shingles(row)
+        hits=Counter(i for shingle in z for i in indexed.get(shingle,()))
+        for i,common in hits.items():
+            if a[i]["task"]!=row["task"]:
+                continue
+            sim=common/(len(left[i])+len(z)-common)
+            if sim>=threshold:
+                pairs.append({"left_id":a[i]["id"],"right_id":row["id"],"jaccard":sim})
+    return sorted(pairs,key=lambda x:(x["left_id"],x["right_id"]))
+
+
 def manifest_key(cfg):
     return {"datasets": cfg["datasets"], "data_seed": cfg["data_seed"],
             "train_per_task": cfg["train_per_task"], "dev_per_task": cfg["dev_per_task"]}
@@ -139,6 +163,9 @@ def prepare(cfg, out, split):
         manifest = {"source": source, "files": {k: digest_bytes((out / f"{k}.jsonl").read_bytes())
                                                 for k in ("train", "dev")}}
         write_json(out / "manifest.json", manifest)
+        write_json(out / "dedup_audit.json",{"method":"word trigram Jaccard >= .85",
+                   "train_dev_pairs":near_duplicate_pairs(train,dev),
+                   "policy":"review before confirmation; no silent exclusion"})
     elif split == "test":
         manifest = read_json(out / "manifest.json")
         if manifest["source"] != source:
@@ -150,6 +177,9 @@ def prepare(cfg, out, split):
         rows = load("gsm8k", "test") + load("arc", "test")
         validate_split(rows)
         overlap = [r["id"] for r in rows if r["prompt_hash"] in known]
+        write_json(out / "test_dedup_audit.json",{"method":"word trigram Jaccard >= .85",
+                   "exact_overlap_ids":overlap,"near_pairs":near_duplicate_pairs(old,rows),
+                   "policy":"report near pairs; stop on exact overlap; never silently exclude"})
         # Do not silently drop official test examples; reject the plan for review.
         if overlap:
             raise ValueError(f"train/dev-test exact normalized overlaps: {overlap[:20]}")

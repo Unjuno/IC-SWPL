@@ -9,7 +9,7 @@ from .run import read_config, TRAIN_ARMS
 def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=None):
     if c["stage"]=="smoke":
         raise ValueError("use explicit smoke CLI")
-    arms=arms or c["arms"]
+    arms=arms or [arm for arm in c["arms"] if arm!="sft"]
     seeds=seeds or c["seeds"]
     if not set(arms)<=set(c["arms"]) or not set(seeds)<=set(c["seeds"]):
         raise ValueError("selection outside config")

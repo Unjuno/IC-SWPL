@@ -54,6 +54,8 @@ def read_config(path):
             raise ValueError(k)
     if not c["seeds"] or len(set(c["seeds"]))!=len(c["seeds"]) or not set(c["arms"])<=EVAL_ARMS:
         raise ValueError("invalid seeds/arms")
+    if c["max_tokens"]<=c["max_new_tokens"] or c["lora_rank"]<=0:
+        raise ValueError("invalid token budget or rank")
     if c["stage"]=="confirm" and len(c["seeds"])!=20:
         raise ValueError("confirmation requires 20 prespecified seeds")
     return c
@@ -206,7 +208,7 @@ class Harness:
             if arm=="lora":
                 self.controller=LowRank(rows,cols,cfg["lora_rank"]).to(device)
             else:
-                d=0 if arm=="swpl_ind" else cfg["copula_dim"]
+                d=0 if arm in {"swpl_ind","det"} else cfg["copula_dim"]
                 self.controller=Controller(rows,cols,model.config.hidden_size,d,cfg["chunk"]).to(device)
 
     def parameters(self):
@@ -320,7 +322,7 @@ def load_checkpoint(h,c,args,base_sha):
         del h.model
         from transformers import AutoModelForCausalLM
         import torch
-        h.model=AutoModelForCausalLM.from_pretrained(path/"model",torch_dtype=getattr(torch,c["sft_dtype"]),
+        h.model=AutoModelForCausalLM.from_pretrained(path/"model",torch_dtype=getattr(torch,c["dtype"]),
                  attn_implementation="sdpa",trust_remote_code=False,use_safetensors=True).to(h.device)
         h.model.requires_grad_(False)
     else:
@@ -381,6 +383,46 @@ def train(args,c,out):
     resource_end(device,start,out)
 
 
+def generate_timed(model, tok, prompt, device, max_new_tokens):
+    """Per-forward synchronized times are diagnostic, not uninstrumented throughput."""
+    import torch
+    times=[]
+    started=[]
+    def pre(module,args):
+        sync(device)
+        started.append(time.perf_counter())
+    def post(module,args,output):
+        sync(device)
+        times.append(time.perf_counter()-started.pop())
+    hooks=(model.register_forward_pre_hook(pre),model.register_forward_hook(post))
+    try:
+        output=model.generate(input_ids=prompt,attention_mask=torch.ones_like(prompt),
+                  max_new_tokens=max_new_tokens,do_sample=False,num_beams=1,
+                  temperature=None,top_p=None,top_k=None,use_cache=True,
+                  pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id)
+    finally:
+        for hook in hooks:
+            hook.remove()
+    if not times:
+        raise RuntimeError("no generation forward observed")
+    return output,times[0],sum(times[1:]),len(times)
+
+
+def partial_flops(cfg,arm,prompt_tokens,forward_calls):
+    """Analytic dense multiply-add estimates only; excludes nonlinearities, other layers, loss, and sampling."""
+    rows,cols=cfg["shape"]
+    m=rows*cols
+    target=2*m*(prompt_tokens+max(forward_calls-1,0))
+    if arm in {"frozen","sft"}:
+        controller=0
+    elif arm=="lora":
+        controller=2*m*cfg["lora_rank"]
+    else:
+        d=0 if arm in {"swpl_ind","det"} else cfg["copula_dim"]
+        controller=2*1024*16+2*m*(25*16+16*(10+d))
+    return {"target_linear_flops_est":target,"controller_dense_flops_est":controller}
+
+
 def evaluate(args,c,out):
     import torch
     from .distribution import stats
@@ -412,7 +454,8 @@ def evaluate(args,c,out):
                 fail_length=prompt.shape[1]+c["max_new_tokens"]>c["max_tokens"]
                 if fail_length:
                     answer=""
-                    controller_s=generate_s=None
+                    controller_s=generate_s=prefill_s=decode_s=nll=None
+                    calls=target_tokens=0
                 else:
                     sync(device)
                     t=time.perf_counter()
@@ -424,24 +467,40 @@ def evaluate(args,c,out):
                     t=time.perf_counter()
                     before=h.wrapper.bind_count if h.wrapper is not None else 0
                     with h.bind(eff):
-                        generated=model.generate(input_ids=prompt,attention_mask=torch.ones_like(prompt),
-                              max_new_tokens=c["max_new_tokens"],do_sample=False,num_beams=1,
-                              temperature=None,top_p=None,top_k=None,use_cache=True,
-                              pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id)
+                        generated,prefill_s,decode_s,calls=generate_timed(model,tok,prompt,device,c["max_new_tokens"])
+                        sync(device)
+                        generate_s=time.perf_counter()-t
+                        answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
+                        # Score after generation, under the same sampled weight; no new controller call.
+                        _,full,labels=ids_for(tok,row,device,True)
+                        if full.shape[1]<=c["max_tokens"]:
+                            nll=float(model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,use_cache=False).loss.item())
+                            if not __import__("math").isfinite(nll):
+                                raise RuntimeError("nonfinite evaluation loss")
+                            target_tokens=int((labels!=-100).sum().item())
+                        else:
+                            nll=None
+                            target_tokens=0
                     if h.wrapper is not None and h.wrapper.bind_count-before!=1:
                         raise RuntimeError("weight binding count != 1")
-                    sync(device)
-                    generate_s=time.perf_counter()-t
-                    answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
                 result={"id":row["id"],"task":row["task"],"draw":draw,"answer":answer,
                         "success":bool(not fail_length and score(row["task"],answer,row["reference"],row["labels"])),
-                        "length_failure":bool(fail_length),"controller_seconds":controller_s,"generation_seconds":generate_s}
+                        "length_failure":bool(fail_length),"controller_seconds":controller_s,"generation_seconds":generate_s,
+                        "prefill_forward_seconds":prefill_s,"decode_forward_seconds":decode_s,"generation_forward_calls":calls,
+                        "answer_token_nll":nll,"answer_tokens":target_tokens,
+                        "partial_flops":partial_flops(c,args.arm,prompt.shape[1],calls) if not fail_length else None}
                 items.append(result)
                 log.write(json.dumps(result,ensure_ascii=False)+"\n")
                 log.flush()
     summary=summarize(items)
     summary["length_failures"]=sum(x["length_failure"] for x in items)
     summary["weight_diagnostic_first_example_per_task"]=diagnostics
+    valid=[x for x in items if x["answer_token_nll"] is not None]
+    n=sum(x["answer_tokens"] for x in valid)
+    summary["token_weighted_nll"]=sum(x["answer_token_nll"]*x["answer_tokens"] for x in valid)/n if n else None
+    summary["nll_missing_draws"]=len(items)-len(valid)
+    summary["eval_items_sha256"]=file_sha(out/"eval_items.jsonl")
+    summary["timing_note"]="Instrumented synchronized generation forwards; not a throughput benchmark. Partial FLOPs exclude most model operations."
     write_json(out/"summary.json",summary)
     resource_end(device,start,out)
 
@@ -492,7 +551,9 @@ def smoke(args,c,out):
 
 
 def analyze(args,c,out):
-    from .analysis import paired_bootstrap,decision
+    from .analysis import paired_bootstrap,decision,summarize
+    expected_rows=checked_rows(args.data,args.split,c)
+    expected_ids={(r["task"],r["id"]) for r in expected_rows}
     groups={}
     manifest=None
     for path in sorted(Path(args.input).glob("*/run.json")):
@@ -514,7 +575,15 @@ def analyze(args,c,out):
         group=groups.setdefault(info["arm"],{})
         if info["seed"] in group:
             raise ValueError("duplicate arm/seed")
-        group[info["seed"]]=read_jsonl(folder/"eval_items.jsonl")
+        if file_sha(folder/"eval_items.jsonl")!=read_json(folder/"summary.json")["eval_items_sha256"]:
+            raise ValueError("evaluation file checksum mismatch")
+        rows=read_jsonl(folder/"eval_items.jsonl")
+        draws=c["draws"] if info["arm"] in {"swpl_corr","swpl_ind","swpl_static","swpl_corr_ind_eval"} else 1
+        actual={(r["task"],r["id"],r["draw"]) for r in rows}
+        expected={(t,i,d) for t,i in expected_ids for d in range(draws)}
+        if actual!=expected or len(actual)!=len(rows):
+            raise ValueError("incomplete or duplicate evaluation draws")
+        group[info["seed"]]=rows
     comparisons={}
     for target,baseline,confidence in [("swpl_corr","frozen",.95),("swpl_corr","swpl_corr_ind_eval",.975),
                                        ("swpl_corr","swpl_corr_mean_eval",.975)]:
@@ -527,7 +596,14 @@ def analyze(args,c,out):
         report=paired_bootstrap(groups[target],groups[baseline],repeats=c["bootstrap_reps"],confidence=confidence)
         report["decision"]=decision(report,c["threshold"],20) if args.split=="test" else "DEVELOPMENT_ONLY"
         comparisons[baseline]=report
-    write_json(out/"summary.json",comparisons)
+    exploratory={}
+    if "swpl_corr" in groups:
+        for arm in ("det","lora","swpl_ind","swpl_static","sft"):
+            if arm in groups and set(groups[arm])==set(groups["swpl_corr"])==set(c["seeds"]):
+                exploratory[arm]=paired_bootstrap(groups["swpl_corr"],groups[arm],repeats=c["bootstrap_reps"])
+                exploratory[arm]["decision"]="EXPLORATORY_ONLY"
+    write_json(out/"summary.json",{"prespecified":comparisons,"exploratory":exploratory,
+              "arms":{arm:{str(s):summarize(rows) for s,rows in seeds.items()} for arm,seeds in groups.items()}})
 
 
 def main():
