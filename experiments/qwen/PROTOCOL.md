@@ -113,6 +113,19 @@ uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方
 
 真の効果5%/7.5%の各300反復では、95% CI coverageが93.3%/95.3%、97.5% CIが96.7%/97.0%。現在のPASS規則（点推定が5%以上かつCI下限が0超）を満たした割合は、真の5%で47.0%/51.7%、真の7.5%で300/300。5%時の約半数は点推定にも5%を要求する規則と整合する。corrected command elapsed 217.66秒。これらは合成Bernoulli DGPへの校正結果で、Qwen性能や実データ上の検出力を示さない。異なる効果構造・欠損・計算backendでの被覆保証にはならず、統計レビューと追加校正を確認計画承認前に要する。詳細は [`results/satterthwaite_null_heterogeneous_confirmation.json`](results/satterthwaite_null_heterogeneous_confirmation.json) と [`results/satterthwaite_power_heterogeneous_confirmation.json`](results/satterthwaite_power_heterogeneous_confirmation.json)。
 
+#### 確認seed数感度（2026-12-04 CPU合成校正）
+
+20 seed固定が妥当かを検討するため、task例数1,319/1,172、16 draws、shared seed/example heterogeneityありの同一DGPで、2/5/10/20 seedを各300 simulation × 200 interval-bootstrap反復で比較した。効果0/5/7.5%、95%/97.5%区間を評価。モデル・ベンチマーク実データ・GPUは使用せず、計算所要は各条件約44/90/174/299 CPU秒（計607秒）。
+
+| seed数 | 効果0の95%/97.5%区間被覆 | 効果0の95%/97.5% null除外率 | 効果5%のPASS率 95%/97.5% | 効果7.5%のPASS率 95%/97.5% |
+|---:|---:|---:|---:|---:|
+| 2 | 76.7% / 84.3% | 10.3% / 7.0% | 19.7% / 15.0% | 38.3% / 22.7% |
+| 5 | 92.3% / 97.0% | 3.0% / 2.3% | 46.7% / 48.0% | 100% / 99.7% |
+| 10 | 95.7% / 95.7% | 3.0% / 2.7% | 52.3% / 50.0% | 100% / 100% |
+| 20 | 93.7% / 97.3% | 3.3% / 1.7% | 46.3% / 53.0% | 100% / 100% |
+
+各率の95% Monte Carlo区間は成果JSONに保存（例: 効果0・95%被覆のWilson区間はseed数2で71.6–81.1%、5で88.8–94.8%、10で92.7–97.5%、20で90.3–95.9%）。2 seed条件は強い被覆不足を示した。5 seedは95%被覆が名目未満だがMonte Carlo区間上限も94.8%で、このDGPでは注意が必要。10/20 seedの違いは300反復のMonte Carlo誤差が大きく、優劣を決められない。真の効果5%時のPASSは点推定にも5%を要求するため約半数となる規則上の挙動で、seed数の優劣を単独に意味しない。これは設計感度の限定的な合成証拠であり、実Qwen性能の検出力、統計的妥当性の保証、必要seed数の決定には使えない。実測GPU費用・Qwen由来の分散・より多いsimulation反復・統計レビューをF4で確認し、足りない場合はUNCERTAINとする。生記録は [`results/seed_count_power_sensitivity_summary.json`](results/seed_count_power_sensitivity_summary.json) とseed別JSONにあり、元コードcommit/source hashを含む。
+
 ## 6. 限界
 
 タスク・モデルサイズ・対象行列・分布族・学習量・評価形式が限定される。動作成功と性能改善、協調の寄与、確率性固有の寄与を別々に判定する。H-F4は総係数でなく実際の保存バイト（基準・生成器・補助メタデータを含む）と機能数を統制して別途実施。いずれも未実施。
