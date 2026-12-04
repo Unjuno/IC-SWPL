@@ -8,11 +8,15 @@
 
 2026-12-04の公式Colab runtime FAQで一覧上の最新past runtimeは2026.10（Ubuntu 24.04.5、Python 3.13.18、PyTorch 2.11.0）。GPU backend freezeの参照値は `torch==2.11.0+cu130`。Colab用 `requirements.lock` はPython 3.13 / Linux x86_64向けに `requirements-colab.in` overlayをhash固定し、venvはsystem-site-packagesからColab runtimeのCUDA PyTorchを継承する。`requirements.lock.python.txt` はABI minor、`requirements.lock.runtime.txt` はlock作成時のPython/OS/Torch/CUDA buildを記録する。installとpreflightはPython minorおよびTorch/CUDA buildを照合する。Colab実機で依存install・pip check・preflightが通るまでは互換性未確認とする。CUDA非対応の別環境向け候補は `requirements.in`。CPU referenceは別lock。
 
+Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` を永続run rootとする。Notebookはdataset、計画、optimizer checkpoint、評価shard、解析結果をこのrootへ直接書くため、各optimizer updateの完了checkpointがDriveに残る設計。Drive上のI/O速度とatomic renameを伴うcheckpoint復元は実機検証が必要。
+
 ~~~bash
 cd IC-SWPL/experiments/qwen
 git rev-parse HEAD
 nvidia-smi
 df -h .
+export RUNS="${RUNS:-/content/drive/MyDrive/IC-SWPL/runs}"
+mkdir -p "$RUNS"
 # 初回はColab runtime上でresolve/installする。NotebookがlockとprovenanceをDriveへ保存する。
 # 3ファイルをレビューしてrepoへcommitした後、以後の再現実行はそのlockをinstallする。
 if [[ -s requirements.lock && -s requirements.lock.python.txt && -s requirements.lock.runtime.txt ]]; then
@@ -30,7 +34,7 @@ CPU参照は resolve/install の引数を cpu に置換する。GPU用とCPU用�
 ## 2. 初回GPU動作検査 F1（承認後のみ）
 
 ~~~bash
-python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --out runs/f0/smoke --execute
+python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --out ${RUNS}/f0/smoke --execute
 ~~~
 
 このコマンドは実際のQwenを取得し、ゼロ摂動一致・キャッシュ有無のgreedy一致・丸め後摂動上限・制御器勾配・基準凍結を調べる。optimizer updateなし。異常はstatus.jsonに記録して停止。残りのT01-T15はIMPLEMENTATION.mdと照合し、必要な実機検査を補う。ここを通過するまではF3を実行しない。
@@ -49,17 +53,17 @@ python -m src.planning --config configs/f5.template.json --test-examples 2491
 
 ~~~bash
 # 承認後のみ。最小データは通常F3と別ディレクトリ。
-python -m src.run data --config configs/f3.minimum.json --data runs/minimum_data --split dev --execute
-python -m src.matrix --config configs/f3.minimum.json --data runs/minimum_data --out runs/f3_minimum
+python -m src.run data --config configs/f3.minimum.json --data ${RUNS}/minimum_data --split dev --execute
+python -m src.matrix --config configs/f3.minimum.json --data ${RUNS}/minimum_data --out ${RUNS}/f3_minimum
 # 表示コマンドをレビューして個別実行。学習・評価は未実施。
-python -m src.run analyze --config configs/f3.minimum.json --data runs/minimum_data --input runs/f3_minimum/eval --split dev --out runs/f3_minimum/report --execute
+python -m src.run analyze --config configs/f3.minimum.json --data ${RUNS}/minimum_data --input ${RUNS}/f3_minimum/eval --split dev --out ${RUNS}/f3_minimum/report --execute
 ~~~
 
 以下は通常F3へ進む場合の別構成。
 
 ~~~bash
-python -m src.run data --config configs/f3.json --data runs/data --split dev --execute
-python -m src.run eval --config configs/f3.json --data runs/data --split dev --seed 101 --arm frozen --device cuda --out runs/f2/frozen_101 --execute
+python -m src.run data --config configs/f3.json --data ${RUNS}/data --split dev --execute
+python -m src.run eval --config configs/f3.json --data ${RUNS}/data --split dev --seed 101 --arm frozen --device cuda --out ${RUNS}/f2/frozen_101 --execute
 ~~~
 
 dev生成はtrain/devだけを要求する（公式testの採点・利用なし）。公式revisionはconfigに固定。ID・正規化hash・近重複監査・SHA-256で管理する。長すぎる入力は評価分母から黙って除外せず失敗として記録する。GSM8Kは最終数値、ARCは選択肢ラベルを厳格採点。独自の短答greedy評価であり、標準ベンチマークスコアとは区別する。
@@ -69,18 +73,18 @@ dev生成はtrain/devだけを要求する（公式testの採点・利用なし�
 まず1方式・1seedのみ。実際の時間/VRAMを見て次の計算予算を決める。
 
 ~~~bash
-python -m src.run train --config configs/f3.json --data runs/data --arm swpl_corr --seed 101 --device cuda --out runs/f3/train/swpl_corr_101 --execute
-python -m src.run eval --config configs/f3.json --data runs/data --split dev --arm swpl_corr --seed 101 --device cuda --checkpoint runs/f3/train/swpl_corr_101 --out runs/f3/eval/swpl_corr_101 --execute
-python -m src.run eval --config configs/f3.json --data runs/data --split dev --arm swpl_corr_mean_eval --seed 101 --device cuda --checkpoint runs/f3/train/swpl_corr_101 --out runs/f3/eval/swpl_corr_mean_eval_101 --execute
-python -m src.run eval --config configs/f3.json --data runs/data --split dev --arm swpl_corr_ind_eval --seed 101 --device cuda --checkpoint runs/f3/train/swpl_corr_101 --out runs/f3/eval/swpl_corr_ind_eval_101 --execute
+python -m src.run train --config configs/f3.json --data ${RUNS}/data --arm swpl_corr --seed 101 --device cuda --out ${RUNS}/f3/train/swpl_corr_101 --execute
+python -m src.run eval --config configs/f3.json --data ${RUNS}/data --split dev --arm swpl_corr --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_101 --execute
+python -m src.run eval --config configs/f3.json --data ${RUNS}/data --split dev --arm swpl_corr_mean_eval --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_mean_eval_101 --execute
+python -m src.run eval --config configs/f3.json --data ${RUNS}/data --split dev --arm swpl_corr_ind_eval --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_ind_eval_101 --execute
 ~~~
 
 全方式のコマンド生成（表示のみ、自動実行なし）:
 
 ~~~bash
-python -m src.matrix --config configs/f3.json --data runs/data --out runs/f3 > runs/f3_commands.sh
+python -m src.matrix --config configs/f3.json --data ${RUNS}/data --out ${RUNS}/f3 > ${RUNS}/f3_commands.sh
 # 内容とGPU予算を確認し、承認済みのコマンドだけ個別に実行する。
-python -m src.run analyze --config configs/f3.json --data runs/data --input runs/f3/eval --split dev --out runs/f3/report --execute
+python -m src.run analyze --config configs/f3.json --data ${RUNS}/data --input ${RUNS}/f3/eval --split dev --out ${RUNS}/f3/report --execute
 ~~~
 
 ### 学習の中断・再開
@@ -90,7 +94,7 @@ python -m src.run analyze --config configs/f3.json --data runs/data --input runs
 statusが `failed` のrunをDriveから復元し、同一commit・コード・設定・データ・CUDA device topologyで、新しいrun directoryへ再開する。
 
 ~~~bash
-python -m src.run train --config configs/f3.json --data runs/data --arm swpl_corr --seed 101 --device cuda --resume-from runs/f3/train/swpl_corr_101 --out runs/f3/resume/swpl_corr_101 --execute
+python -m src.run train --config configs/f3.json --data ${RUNS}/data --arm swpl_corr --seed 101 --device cuda --resume-from ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/resume/swpl_corr_101 --execute
 ~~~
 
 完了runからの再開、チェックサム不一致、データ・設定・基盤重み・コード不一致、異なるCUDA RNG device数は拒否する。世代checkpointの保存量と書込み時間は実機計測が必要。CPUの小型人工モデルでは中断なしと再開後の重み一致を検査するが、Qwen/CUDA/Driveでのresumeは実機確認前。
@@ -116,12 +120,12 @@ matrixの既定は通常SFTを除外。既に完了したrunは上書き不可�
 予算ガードは合計時間・単一ジョブ時間・指定時の料金を照合して超過見積もりを拒否する。成功表示はPASS_ESTIMATE_ONLYであり、GPUプロバイダの実行許可や実測保証ではない。計測出典の真実性と単価・請求条件は研究者のレビューが必要。設定・lock・コードをcommitし、train/devの監査を終了してから確認計画を生成する。計画hashは実行時に照合される。これは操作ミス防止であり、悪意あるローカル書換えに対するセキュリティ境界ではない。
 
 ~~~bash
-python -m src.run plan --config configs/f5.json --data runs/data --out runs/f5_plan.json --execute
+python -m src.run plan --config configs/f5.json --data ${RUNS}/data --out ${RUNS}/f5_plan.json --execute
 # 計画を研究者が承認。以下の承認hashは上の出力値に置換する。
-python -m src.run data --config configs/f5.json --data runs/data --split test --plan runs/f5_plan.json --confirm-plan-sha APPROVED_SHA --execute
-python -m src.matrix --config configs/f5.json --data runs/data --out runs/f5 --plan runs/f5_plan.json --confirm-plan-sha APPROVED_SHA > runs/f5_commands.sh
+python -m src.run data --config configs/f5.json --data ${RUNS}/data --split test --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA --execute
+python -m src.matrix --config configs/f5.json --data ${RUNS}/data --out ${RUNS}/f5 --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA > ${RUNS}/f5_commands.sh
 # 承認された予算とジョブ上限内で必要なコマンドだけ個別実行。
-python -m src.run analyze --config configs/f5.json --data runs/data --input runs/f5/eval --split test --out runs/f5/report --plan runs/f5_plan.json --confirm-plan-sha APPROVED_SHA --execute
+python -m src.run analyze --config configs/f5.json --data ${RUNS}/data --input ${RUNS}/f5/eval --split test --out ${RUNS}/f5/report --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA --execute
 ~~~
 
 確認テンプレートは主要4方式に絞った。公式test予定2491例、16draw×20seedでは1,693,880評価要求、20,000 optimizer updates、320,000学習micro forward。32分割でも2,560評価ジョブとなるため、このまま実行を承認するのではなく、計測に基づきF4でdraw数・ジョブ数・必要計算資源を固定する。分割は総評価数を減らさない。F3の実測時間から計算予算を算出し、承認前に必要な条件と抽出数を調整する。確認開始後は変更不可。欠損・OOM・タイムアウトはUNCERTAINまたは実装FAILとして保存し、有利なseedだけを採用しない。H-F1/F2/F3を独立判定。その他の群は探索比較。近重複の疑いはIDと類似度を監査記録に残す。公式testの完全一致重複を検出した場合は停止・計画見直しとし、黙って除外しない。

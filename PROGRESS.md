@@ -21,6 +21,9 @@
 - [x] CUDA install/preflightにlock Python minorとTorch/CUDA build照合を追加。Colab setup Notebookは未lock環境でresolve→install、以降はlock再利用。Colab実機でのlock生成・install/preflightは未実施。
 - [x] Setup Notebookの環境記録を依存install先のvenvから取得するよう修正し、生成したlockとruntime provenanceをcommit/runtime hash付きでDriveへ保管する経路を追加。Notebook実行・Drive保存は未確認。
 - [x] `.venv-cuda`等の生成環境とresolver用venvをGit対象外に設定し、lockやprovenanceと実行環境artifactを誤って混同しないよう整理。
+- [x] 開発・確認・解析Notebookのデータ、計画、checkpoint、shard、report出力をDriveへ直接向けるよう更新。中断時に最新checkpointが残らない完了後コピー方式を解消する設計。実Drive上のI/O・atomic rename特性はColabで未確認。
+- [x] 検証Notebookのpytest cwdを`experiments/qwen`へ修正し、RUNSをGit除外。
+- [x] Colab RUNBOOKの全実験出力例を永続Driveの`RUNS` rootへ向け、Drive直接保存に関する制限・未検証事項を明記。
 - [x] WSL Linux CPU環境（Python 3.12.3 / torch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）で31件PASS、bash構文検査PASS。ローカルWindows Pythonはtorch 2.10.0+cpuでCUDA不可。WSLからRTX 4060 8GBを検出したが実験使用なし。
 
 ## 未完了・未実施
