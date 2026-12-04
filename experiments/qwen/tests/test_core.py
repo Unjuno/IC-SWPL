@@ -315,6 +315,25 @@ def test_batched_prompt_condition_cache_matches_single_prompt_and_preserves_orde
         prompt_conditions(model,[torch.empty((1,0),dtype=torch.long)],torch.device("cpu"))
 
 
+@pytest.mark.parametrize("embedding_dtype",[torch.float32,torch.bfloat16])
+def test_batched_prompt_condition_cache_matches_mixed_lengths_in_embedding_precision(embedding_dtype):
+    class Model(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.embedding=nn.Embedding(32,7).to(dtype=embedding_dtype)
+        def get_input_embeddings(self):
+            return self.embedding
+
+    torch.manual_seed(77)
+    model=Model()
+    prompts=[torch.tensor([[0,2,3,4]]),torch.tensor([[5]]),
+             torch.tensor([[6,7,8]]),torch.tensor([[9,10]])]
+    batched=prompt_conditions(model,prompts,torch.device("cpu"),batch_size=3)
+    for actual,prompt in zip(batched,prompts):
+        expected=prompt_condition(model,prompt)
+        assert torch.equal(actual,expected)
+
+
 def test_resource_metrics_preserve_training_timing_components(tmp_path):
     components={"setup_seconds_before_training_loop":3.0,
                 "optimizer_update_seconds_total":1.5,

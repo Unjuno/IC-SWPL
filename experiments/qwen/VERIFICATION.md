@@ -1,5 +1,11 @@
 # Phase F 準備検査記録
 
+## Batched prompt condition cache CPU検査（2026-12-04 JST）
+
+- promptごとのsingle embedding lookupを最大8 prompt単位のpadding+length mask付きbatch lookupへ変更。平均はembeddingをFP32化した後に計算し、順序とprompt-only条件ベクトルを保つ。
+- Windows 10 CPU / Python 3.11.9 / PyTorch環境で `python -m pytest -q tests`: 82 passed。FP32とBF16 embedding、長さの異なるprompt、token ID 0の有効なprompt token、端数batchを含む既定batch経路でsingle例実装と完全一致。3 prompt/batch size 2でlookup回数3から2となることを検証。
+- `compileall`と`git diff --check`もPASS。Colab/CUDA kernelでの値・速度・VRAMは未確認。GPU実測改善を主張しない。
+
 ## 副次比較ファミリーの探索的合成校正（2026-12-05 JST）
 
 - `src.calibrate` に比較ファミリーサイズを指定できるようにし、複数のnull比較が同時に0を除外する割合とWilson Monte Carlo区間を記録する指標を追加。対応テストを含む `tests/test_core.py`: 24 passed。
