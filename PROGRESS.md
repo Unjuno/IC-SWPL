@@ -296,3 +296,4 @@
 - 可変長人工例で元token tensor対packed viewのloss・全勾配完全一致テストを追加。全suite 94 passed、compileallと`git diff --check` PASS。Qwen/CUDA実測は未実施。
 - 停止/再開経路を確認。checkpointはdevice cacheではなくcontroller/optimizer、data permutation/cursor、RNG状態を保存し、再開時にcacheを同じmanifest/code/configから再構築する。packed cache化後のresume unit testsもPASS。pack後にeligible元CPU tensorと重複Python referenceを解放し、overlong例のみCPU cacheへ残す。
 - profile validatorを強化し、eligible condition count = staged token example count、4つのdevice token/mask buffer、resident bytes、stage duration、condition batch accountingを検査。欠損/不一致をtraining gateで拒否する回帰を追加。関連23 tests・全94 tests PASS、compileall / diff check PASS。CUDA runなし。
+- 固定ones maskのQwen3/Transformers v4.52.4経路を公式実装で静的照合。maskはcausal maskへ加算され0 paddingだけを隠すため、全onesではcausal制約を保ちpadding除外は起きない。CPU toy modelもmaskをforwardで適用してloss/gradient一致を検証。実Qwen BF16/SDPAは未実測。

@@ -417,20 +417,29 @@ def test_packed_training_inputs_preserve_loss_and_gradients_for_variable_lengths
               (torch.tensor([[4]]),torch.tensor([[4,5,6,7]]),torch.tensor([[-100,5,6,7]]))]
     packed,_,_=pack_training_examples(examples,torch.device("cpu"))
     torch.manual_seed(213)
-    reference=nn.Sequential(nn.Embedding(12,5),nn.Linear(5,12))
-    candidate=nn.Sequential(nn.Embedding(12,5),nn.Linear(5,12))
+    class TinyMaskedLM(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.embedding=nn.Embedding(12,5)
+            self.projection=nn.Linear(5,12)
+        def forward(self,input_ids,attention_mask):
+            return self.projection(self.embedding(input_ids)*attention_mask.unsqueeze(-1))
+    reference=TinyMaskedLM()
+    candidate=TinyMaskedLM()
     candidate.load_state_dict(reference.state_dict())
 
     def objective(model,rows):
         losses=[]
-        for _,full,labels in rows:
-            logits=model(full)
+        for _,full,labels,attention_mask in rows:
+            logits=model(full,attention_mask)
             losses.append(torch.nn.functional.cross_entropy(
                 logits[:,:-1].reshape(-1,12),labels[:,1:].reshape(-1),ignore_index=-100))
         return torch.stack(losses).mean()
 
-    reference_loss=objective(reference,examples)
-    candidate_rows=[(source[0],cached[1],cached[2]) for source,cached in zip(examples,packed)]
+    reference_rows=[(*example,torch.ones_like(example[1])) for example in examples]
+    reference_loss=objective(reference,reference_rows)
+    candidate_rows=[(source[0],cached[1],cached[2],cached[3])
+                    for source,cached in zip(examples,packed)]
     candidate_loss=objective(candidate,candidate_rows)
     reference_loss.backward()
     candidate_loss.backward()
