@@ -1,0 +1,92 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "notebooks"))
+import _qwen_colab_utils as colab_utils
+
+
+LOCK_PATHS = (
+    "experiments/qwen/requirements.lock",
+    "experiments/qwen/requirements.lock.python.txt",
+    "experiments/qwen/requirements.lock.runtime.txt",
+)
+
+
+def git(*args, cwd):
+    return subprocess.check_output(["git", *args], cwd=cwd, text=True).strip()
+
+
+def prepare_repos(tmp_path):
+    origin = tmp_path / "origin.git"
+    seed = tmp_path / "seed"
+    work = tmp_path / "work"
+    subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(origin)], check=True,
+                   capture_output=True)
+    subprocess.run(["git", "init", "--initial-branch=main", str(seed)], check=True,
+                   capture_output=True)
+    git("config", "user.name", "Colab sync test", cwd=seed)
+    git("config", "user.email", "colab-sync@example.invalid", cwd=seed)
+    (seed / "README.md").write_text("test\n", encoding="utf-8")
+    git("add", "README.md", cwd=seed)
+    git("commit", "-m", "initial", cwd=seed)
+    git("remote", "add", "origin", str(origin), cwd=seed)
+    git("push", "-u", "origin", "main", cwd=seed)
+    subprocess.run(["git", "clone", str(origin), str(work)], check=True, capture_output=True)
+    git("config", "user.name", "Colab sync test", cwd=work)
+    git("config", "user.email", "colab-sync@example.invalid", cwd=work)
+
+    payloads = {}
+    for index, rel in enumerate(LOCK_PATHS):
+        payload = f"lock-{index}\n"
+        path = seed / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(payload, encoding="utf-8")
+        payloads[rel] = payload
+    git("add", *LOCK_PATHS, cwd=seed)
+    git("commit", "-m", "add resolved locks", cwd=seed)
+    git("push", "origin", "main", cwd=seed)
+
+    for rel, payload in payloads.items():
+        path = work / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(payload, encoding="utf-8")
+    archive = tmp_path / "drive-locks" / "archived"
+    archive.mkdir(parents=True)
+    for rel, payload in payloads.items():
+        (archive / Path(rel).name).write_text(payload, encoding="utf-8")
+    return work, tmp_path / "drive-locks"
+
+
+def test_sync_checkout_replaces_only_archived_locks_and_fast_forwards(tmp_path):
+    work, archive = prepare_repos(tmp_path)
+    expected = git("rev-parse", "HEAD", cwd=tmp_path / "seed")
+    updated = colab_utils.sync_checkout(work, archive)
+    assert updated == expected == git("rev-parse", "HEAD", cwd=work)
+    assert git("status", "--porcelain", cwd=work) == ""
+    for rel in LOCK_PATHS:
+        assert (work / rel).read_text(encoding="utf-8").startswith("lock-")
+
+
+def test_sync_checkout_keeps_lock_files_when_drive_backup_is_missing(tmp_path):
+    work, archive = prepare_repos(tmp_path)
+    for path in archive.rglob("requirements.lock.runtime.txt"):
+        path.unlink()
+    with pytest.raises(RuntimeError, match="No complete matching lock archive"):
+        colab_utils.sync_checkout(work, archive)
+    assert all((work / rel).is_file() for rel in LOCK_PATHS)
+    assert git("rev-parse", "HEAD", cwd=work) != git("rev-parse", "origin/main", cwd=work)
+
+
+def test_sync_checkout_stops_without_touching_unrelated_changes(tmp_path):
+    work, archive = prepare_repos(tmp_path)
+    note = work / "researcher-note.txt"
+    note.write_text("keep me\n", encoding="utf-8")
+    before = git("rev-parse", "HEAD", cwd=work)
+    with pytest.raises(RuntimeError, match="unrelated changes"):
+        colab_utils.sync_checkout(work, archive)
+    assert note.read_text(encoding="utf-8") == "keep me\n"
+    assert all((work / rel).is_file() for rel in LOCK_PATHS)
+    assert git("rev-parse", "HEAD", cwd=work) == before

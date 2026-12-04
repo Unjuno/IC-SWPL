@@ -26,19 +26,83 @@ def ensure_repo():
     return ROOT
 
 
-def git_commit():
-    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+def git_commit(repo=ROOT):
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
 
 
-def assert_clean_checkout():
+def assert_clean_checkout(repo=ROOT):
     """Require committed code/config/lock provenance before research runs."""
-    status = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True)
+    repo = Path(repo).resolve()
+    status = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True)
     if status.strip():
         raise RuntimeError(
             "Repository has uncommitted or untracked files. Review and commit the lock, "
             "configuration, and code, then reload this exact commit before running experiments."
         )
-    return git_commit()
+    return git_commit(repo)
+
+
+def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
+    """Fast-forward a Colab clone, preserving generated lock files unless verified safe.
+
+    A first setup resolves three untracked lock/provenance files. After those files
+    are archived to Drive and committed from another checkout, the existing Colab
+    clone must be refreshed. Only those exact files may be removed, and only when
+    they match both the remote commit and a complete Drive archive.
+    """
+    repo = Path(repo).resolve()
+    run(["git", "fetch", "origin", branch], cwd=repo)
+    local = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    remote_ref = f"origin/{branch}"
+    remote = subprocess.check_output(["git", "rev-parse", remote_ref], cwd=repo, text=True).strip()
+    if local == remote:
+        return local
+    subprocess.run(["git", "merge-base", "--is-ancestor", local, remote], cwd=repo, check=True)
+
+    status = subprocess.check_output(
+        ["git", "status", "--porcelain", "--untracked-files=all"], cwd=repo, text=True
+    )
+    entries = [(line[:2], line[3:]) for line in status.splitlines()]
+    changed = [path for _, path in entries]
+    rel_lock_files = [
+        "experiments/qwen/requirements.lock",
+        "experiments/qwen/requirements.lock.python.txt",
+        "experiments/qwen/requirements.lock.runtime.txt",
+    ]
+    if changed:
+        if any(code != "??" for code, _ in entries):
+            raise RuntimeError("Lock files are tracked or staged locally; synchronize from a fresh clone")
+        if not set(changed) <= set(rel_lock_files):
+            raise RuntimeError("Colab clone has unrelated changes; archive/review them before updating")
+        remote_bytes = {}
+        for rel in rel_lock_files:
+            remote_bytes[rel] = subprocess.check_output(
+                ["git", "show", f"{remote_ref}:{rel}"], cwd=repo
+            )
+        for rel in changed:
+            local_path = repo / rel
+            if not local_path.is_file() or local_path.read_bytes() != remote_bytes[rel]:
+                raise RuntimeError(f"Local lock differs from fetched commit: {rel}")
+        if lock_archive_root is None:
+            raise RuntimeError("Drive lock archive root is required before replacing local locks")
+        archive_root = Path(lock_archive_root)
+        backed_up = False
+        if archive_root.is_dir():
+            for folder in archive_root.iterdir():
+                if not folder.is_dir():
+                    continue
+                if all((folder / Path(rel).name).is_file() and
+                       (folder / Path(rel).name).read_bytes() == remote_bytes[rel]
+                       for rel in rel_lock_files):
+                    backed_up = True
+                    break
+        if not backed_up:
+            raise RuntimeError("No complete matching lock archive found on Drive; local files kept")
+        for rel in changed:
+            (repo / rel).unlink()
+
+    run(["git", "pull", "--ff-only", "origin", branch], cwd=repo)
+    return assert_clean_checkout(repo)
 
 
 def sha256(path):
