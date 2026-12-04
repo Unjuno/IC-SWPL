@@ -154,3 +154,9 @@
 
 - Notebook 03のF1確認でrun artifactのcommit/code-tree/config/seedを現在のcheckoutと照合。最小・通常F3 profile確認ではprofile commit/code-tree/training-code/config/seed、profile入力のdata-manifest hashを各config/data artifactへ照合してから結果を表示する。Drive上の別run・古い結果の誤使用を早期検出する。
 - Notebook 5件/18 code cells JSON/Python構文検査PASS。WSL tests 66 passed、`git diff --check` PASS。Colab実行未確認。
+
+## 2026-12-04 Colab profile中断・再試行経路
+
+- 03_development NotebookでF1、最小profile、通常F3 profileの出力先を独立した試行番号に分離し、失敗artifactをDriveに残したまま該当条件のみ新しい試行先へ再実行できる手順を追加。F1結果とprofile試行番号は別で、profile再試行時も受入済みF1を再利用する。
+- train/dev data stageはDriveに既存manifestがある場合、config sourceと実ファイルhashを検証して再利用し、部分artifactは上書きせず停止する。profile stagesを別セル化して、F3失敗時に最小profileを再計測しない。
+- WSL tests 66 passed、Notebook全5件/20コードセルJSON/Python構文検査、`git diff --check` PASS。Colab/Driveの実行・I/O特性は未検証。
