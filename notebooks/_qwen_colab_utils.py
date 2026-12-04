@@ -56,7 +56,7 @@ def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
     remote_ref = f"origin/{branch}"
     remote = subprocess.check_output(["git", "rev-parse", remote_ref], cwd=repo, text=True).strip()
     if local == remote:
-        return local
+        return assert_clean_checkout(repo)
     subprocess.run(["git", "merge-base", "--is-ancestor", local, remote], cwd=repo, check=True)
 
     status = subprocess.check_output(

@@ -160,3 +160,19 @@ def test_sync_checkout_keeps_staged_lock_edits(tmp_path):
         colab_utils.sync_checkout(work, archive)
     assert (work / LOCK_PATHS[0]).read_text(encoding="utf-8") == "lock-0\n"
     assert git("rev-parse", "HEAD", cwd=work) == before
+
+
+def test_sync_checkout_requires_clean_tree_when_already_at_remote_head(tmp_path):
+    work, _ = prepare_repos(tmp_path)
+    for rel in LOCK_PATHS:
+        (work / rel).unlink()
+    git("pull", "--ff-only", "origin", "main", cwd=work)
+    before = git("rev-parse", "HEAD", cwd=work)
+    lock = work / LOCK_PATHS[0]
+    lock.write_text("unreviewed lock\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="uncommitted or untracked files"):
+        colab_utils.sync_checkout(work, tmp_path / "drive-locks")
+
+    assert lock.read_text(encoding="utf-8") == "unreviewed lock\n"
+    assert git("rev-parse", "HEAD", cwd=work) == before

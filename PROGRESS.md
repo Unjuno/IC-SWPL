@@ -392,3 +392,9 @@
 - GOAL.mdがHEAD `796c1ab` / 92 tests、READMEがColab lockとQwen/CUDA統合検査を未完了とのみ記載、RUNBOOKが当時の外部環境/lock生成制約を現状記述として残したまま古くなっていた。現状のHEAD・local-CUDA preflight PASS・103 CPU tests・Colab未接続・Qwen実機未検査を分けて反映し、PRETRAIN_OPTIMIZATIONの更新日も同期。
 - Colab setupのlock archiveを、Driveからローカルcloneへ3つのlock/provenanceファイルを移し、研究者がcommit/push後にColabを再同期する手順をRUNBOOKと01_setup Notebookへ明記。dirty/mismatched lockで停止する既存helperの条件と、clean checkoutを要求する03の条件をつないだ。
 - `2026-12-06`と記録していたpreflight/testsの履歴日付を、環境のAsia/Tokyo日付2026-12-05へ訂正。今回の文書変更のみで、model/data取得・Notebook実行・GPU作業・学習・生成・評価なし。
+
+## 2026-12-05 Colab setupのdirty checkout gate
+
+- `sync_checkout()`を監査し、local HEAD == origin HEADの場合にdirty lock/working treeを検査せずreturnする経路を発見。fast-forward時と同じく`assert_clean_checkout()`を通すよう変更し、lock installや後続setupが未commit変更を使わないようにした。
+- HEAD一致かつtracked lockを変更したfixtureで、helperが例外停止し、変更ファイルとHEADをそのまま保つ回帰を追加。local-CUDA venvで`test_colab_sync.py`: 8 passed、全suite: 104 passed。
+- 研究者がDrive lockをローカルcommit/pushするhandoff後、Colab再同期・clean checkoutを要求する文書契約とも一致。Colabは未接続のままで、Notebook・Google API・実験は実行していない。
