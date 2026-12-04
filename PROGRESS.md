@@ -422,3 +422,9 @@
 - 前回のRUNBOOKはtrain rateにupdate境界checkpoint I/Oを含めるよう更新済みだった一方、`src.planning.workload()`のJSON noteは一律にstorage overheadを除外と書き、同じrateを矛盾して説明していた。
 - workload output noteを修正し、train-step rateにはper-update metrics fsync/checkpoint、job overheadにはmodel/data setupと最終artifact等を入れることをCLI結果上にも明記。readiness回帰で両方のnoteを確認。
 - `test_readiness.py`: 12 passed、全suite: 107 passed、`compileall`と`git diff --check` PASS。Qwen・データ・CUDA・Colab・学習/生成/評価は未実行。`planning.py`変更でtraining-code SHAが変わるため、将来の最終コードでprofileを取り直す。
+
+
+## 2026-12-05 train/devデータ準備のオフライン受入テスト
+
+- `src.data.prepare(..., split="dev")`に直接対するfixture testがなかったため、mock `datasets.load_dataset`で固定revision・streaming指定・アクセスsplitを記録する回帰を追加。合成データだけでtrain/dev件数、exact prompt非重複、manifestへのrevision保存、test split非取得、2回のバイト単位再現性を確認する。ネットワークや実データ取得なし。
+- 新規`tests/test_data_preparation.py` PASS。Qwen全suite: 108 passed、`compileall`と`git diff --check` PASS。Notebook/Colab・Qwen・CUDA・学習・生成・評価は未実行。
