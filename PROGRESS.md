@@ -25,6 +25,7 @@
 - [x] 検証Notebookのpytest cwdを`experiments/qwen`へ修正し、RUNSをGit除外。
 - [x] Colab RUNBOOKの全実験出力例を永続Driveの`RUNS` rootへ向け、Drive直接保存に関する制限・未検証事項を明記。
 - [x] CLI全`--execute`経路にclean checkout必須ゲートを追加し、未commit lock/config/codeからrunや確認planが始まるprovenance破損を防止。Notebookにも同ゲートを追加。
+- [x] 確認Notebookに承認plan SHAを使うconfirmation matrix dry-runとDrive上のtest取得セルを分離し、解析Notebookにplan/hash固定のtest解析経路と成功status確認を追加。
 - [x] WSL Linux CPU環境（Python 3.12.3 / torch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）で31件PASS、bash構文検査PASS。ローカルWindows Pythonはtorch 2.10.0+cpuでCUDA不可。WSLからRTX 4060 8GBを検出したが実験使用なし。
 
 ## 未完了・未実施

@@ -41,3 +41,4 @@
 - 全CLIの`--execute`経路でclean git checkoutを要求。dirty/untracked lock/config/codeからのdata/plan/model実験開始を拒否する。Notebook 03/04にもclean gate。生成lockをcommit/push後、runtime再起動でそのcommitをcloneする。
 - 独立する32単体テストがWindows CPUとWSL Linux CPUでPASS。WSLの最終実行32 passed / 2.35秒。Linux `bash -n setup_env.sh` PASS。Pythonソースcompileall、5 NotebookのJSON/Pythonセル構文PASS。最小planは40 train micro-forwards / 384 eval requests。dirty checkoutでconfirmation plan CLIを呼び、data/planアクセス前の拒否を確認。
 - いずれもoffline準備検査。Colab runtime、GPU、実Qwen、実データによる学習・評価・checkpoint復元は未実施。確認計画・予算承認も未実施。
+- 確認Notebookのmatrix経路はf5.templateから1 seed・2 armを指定してdry-runし、shard付きDrive出力コマンド66行を表示、ジョブ未起動を確認。承認済み実plan/hashやtest dataは使っていない。確認解析Notebookのtest経路は静的構文のみで実行していない。
