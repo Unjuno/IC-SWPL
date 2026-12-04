@@ -54,9 +54,10 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     data_manifest={"source":{"fixture":"profile-gate"},"files":{"train":"f"*64}}
     write_json(data_dir/"manifest.json",data_manifest)
     measured=[]
-    for chunk,recompute in PROFILE_VARIANTS:
+    for chunk,recompute,backend in PROFILE_VARIANTS:
         for repeat in (0,1):
-            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,"ok":True,
+            measured.append({"chunk":chunk,"recompute":recompute,"optimizer_backend":backend,
+                "repeat":repeat,"ok":True,
                 "phase":"measured_update",
                 "initial_controller_sha":f"{chunk:08x}"*8,
                 "updated_controller_sha":f"{(chunk+1):08x}"*8,
@@ -67,8 +68,9 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
     profiled_keys=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
-                   "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens")
-    profile={"status":"complete","variants":measured,
+                   "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens",
+                   "optimizer_backend")
+    profile={"schema":2,"status":"complete","variants":measured,
              "profile_inputs":{"data_manifest_sha":digest(data_manifest),
                  "training_data_sha":run.training_data_sha(data_manifest),
                  "measured_candidate_order":{
@@ -80,7 +82,8 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
              "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":digest(c),"seed":101},
              "profile_config":{key:c[key] for key in profiled_keys}}
     profile["summary"]=summarize_profile_variants(measured)
-    decision={"selected_chunk":32768,"selected_recompute":True,"rationale":"measured stable reference",
+    decision={"selected_chunk":32768,"selected_recompute":True,"selected_optimizer_backend":"default",
+              "rationale":"measured stable reference",
               "profile_results_sha256":digest(profile),"reviewed_commit":"a"*40}
     profile_file=tmp_path/"profile.json"; decision_file=tmp_path/"decision.json"
     write_json(profile_file,profile); write_json(decision_file,decision)
@@ -107,6 +110,10 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     current_with_dev_test={**data_manifest,"files":{"train":"f"*64,"dev":"a"*64,"test":"b"*64}}
     write_json(data_dir/"manifest.json",current_with_dev_test)
     run.guard(c,args)
+    c["optimizer_backend"]="fused"
+    with pytest.raises(ValueError,match="does not use the reviewed profile selection"):
+        run.guard(c,args)
+    c["optimizer_backend"]="default"
     write_json(data_dir/"manifest.json",{**data_manifest,"files":{"train":"e"*64}})
     with pytest.raises(ValueError,match="profiled training data differs from current train split"):
         run.guard(c,args)
@@ -128,7 +135,7 @@ def test_training_run_copies_and_binds_optimization_evidence(tmp_path,monkeypatc
     import src.run as run
     profile={"provenance":{"git_commit":"a"*40},"variants":[]}
     decision={"profile_results_sha256":digest(profile),"selected_chunk":32768,
-              "selected_recompute":True}
+              "selected_recompute":True,"selected_optimizer_backend":"default"}
     profile_path=tmp_path/"profile.json";decision_path=tmp_path/"decision.json"
     write_json(profile_path,profile);write_json(decision_path,decision)
     args=SimpleNamespace(command="train",out=str(tmp_path/"run"),arm="swpl_corr",seed=101,
@@ -144,7 +151,8 @@ def test_training_run_copies_and_binds_optimization_evidence(tmp_path,monkeypatc
     assert record["resume_from"]==str(tmp_path/"source_run")
     assert record["optimization"]=={"profile_sha256":digest(profile),
         "decision_sha256":digest(decision),"profile_commit":"a"*40,
-        "selected_chunk":32768,"selected_recompute":True}
+        "selected_chunk":32768,"selected_recompute":True,
+        "selected_optimizer_backend":"default"}
 
 
 def test_execute_requires_clean_committed_checkout(monkeypatch):

@@ -3,26 +3,39 @@ import json
 import pytest
 import torch
 
-from src.profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
+from src.profiling import (COMPUTE_VARIANTS, PROFILE_VARIANTS, controller_difference, controller_sha,
                            profile_order, same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
                            validate_profile_decision)
 from src.data import digest
+from src.run import make_adamw
 
 
-def test_profile_variants_cover_chunk_sizes_and_reference_recompute():
-    assert PROFILE_VARIANTS == (
+def test_profile_variants_cover_compute_and_adamw_backend_candidates():
+    assert COMPUTE_VARIANTS == (
         (65536, True), (32768, True), (131072, True), (65536, False)
     )
+    assert PROFILE_VARIANTS == tuple((chunk, recompute, backend)
+        for chunk, recompute in COMPUTE_VARIANTS for backend in ("default", "fused"))
+
+
+def test_adamw_backend_factory_is_explicit_and_never_silently_falls_back():
+    parameter=torch.nn.Parameter(torch.ones(2))
+    default=make_adamw([parameter],lr=1e-3,weight_decay=0,backend="default")
+    fused=make_adamw([parameter],lr=1e-3,weight_decay=0,backend="fused")
+    assert default.defaults.get("fused") is not True
+    assert fused.defaults["fused"] is True
+    with pytest.raises(ValueError,match="unsupported AdamW backend"):
+        make_adamw([parameter],lr=1e-3,weight_decay=0,backend="unknown")
 
 
 def test_profile_order_centers_reference_and_reverses_candidates():
     first=profile_order(0)
     second=profile_order(1)
-    reference=(65536,True)
+    reference=(65536,True,"default")
     assert len(first)==len(second)==len(PROFILE_VARIANTS)
-    assert first.index(reference)==1 and second.index(reference)==2
-    assert first[:1]==list(reversed(second[-1:]))
-    assert first[2:]==list(reversed(second[:2]))
+    assert first.index(reference)==3 and second.index(reference)==4
+    assert first[:3]==list(reversed(second[-3:]))
+    assert first[4:]==list(reversed(second[:4]))
     assert sorted(first)==sorted(second)==sorted(PROFILE_VARIANTS)
     with pytest.raises(ValueError,match="repeat"):
         profile_order(2)
@@ -97,9 +110,10 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
 
 def test_profile_decision_requires_complete_bound_evidence():
     measured=[]
-    for chunk,recompute in PROFILE_VARIANTS:
+    for chunk,recompute,backend in PROFILE_VARIANTS:
         for repeat in (0,1):
-            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,"ok":True,
+            measured.append({"chunk":chunk,"recompute":recompute,"optimizer_backend":backend,
+                "repeat":repeat,"ok":True,
                 "phase":"measured_update",
                 "initial_controller_sha":f"{chunk:08x}"*8,
                 "updated_controller_sha":f"{(chunk+1+repeat):08x}"*8,
@@ -109,7 +123,7 @@ def test_profile_decision_requires_complete_bound_evidence():
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
-    result={"status":"complete","variants":measured,
+    result={"schema":2,"status":"complete","variants":measured,
             "profile_inputs":{"measured_candidate_order":{
                 str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
                 "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
@@ -117,13 +131,15 @@ def test_profile_decision_requires_complete_bound_evidence():
                 "device_staged_token_examples":32,"device_staged_token_bytes":196608,
                 "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
             "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
-            "profile_config":{"chunk":65536,"grad_accum":4}}
+            "profile_config":{"chunk":65536,"grad_accum":4,"optimizer_backend":"default"}}
     result["summary"]=summarize_profile_variants(measured)
-    decision={"selected_chunk":65536,"selected_recompute":True,
+    decision={"selected_chunk":65536,"selected_recompute":True,"selected_optimizer_backend":"default",
               "rationale":"reference was stable and left sufficient memory headroom",
               "profile_results_sha256":digest(result),"reviewed_commit":"a"*40,
               }
     assert validate_profile_decision(result,decision)==decision
+    with pytest.raises(ValueError,match="unsupported profile result schema"):
+        validate_profile_decision({**result,"schema":1},decision)
     reference=result["summary"][0]
     assert reference["elapsed_seconds"]["samples"]==[2.0,2.0]
     assert reference["elapsed_seconds"]["range_over_median"]==0.0
@@ -171,14 +187,16 @@ def test_profile_decision_requires_complete_bound_evidence():
 
 def test_profile_can_exclude_failed_candidate_but_not_select_it():
     measured=[]
-    for chunk,recompute in PROFILE_VARIANTS:
+    for chunk,recompute,backend in PROFILE_VARIANTS:
         for repeat in (0,1):
-            if (chunk,recompute)==(131072,True):
-                measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+            if (chunk,recompute,backend)==(131072,True,"fused"):
+                measured.append({"chunk":chunk,"recompute":recompute,"optimizer_backend":backend,
+                    "repeat":repeat,
                     "ok":False,"phase":"measured_update","oom":True,
                     "error":"CUDA out of memory"})
                 continue
-            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+            measured.append({"chunk":chunk,"recompute":recompute,"optimizer_backend":backend,
+                "repeat":repeat,
                 "ok":True,"phase":"measured_update",
                 "initial_controller_sha":f"{chunk:08x}"*8,
                 "updated_controller_sha":f"{chunk+1:08x}"*8,
@@ -188,7 +206,7 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
-    result={"status":"complete_with_failures","variants":measured,
+    result={"schema":2,"status":"complete_with_failures","variants":measured,
         "profile_inputs":{"measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
@@ -196,26 +214,29 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
             "device_staged_token_examples":32,"device_staged_token_bytes":196608,
             "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
-        "profile_config":{"chunk":65536,"grad_accum":4}}
+        "profile_config":{"chunk":65536,"grad_accum":4,"optimizer_backend":"default"}}
     result["summary"]=summarize_profile_variants(measured)
-    decision={"selected_chunk":65536,"selected_recompute":True,
+    decision={"selected_chunk":65536,"selected_recompute":True,"selected_optimizer_backend":"default",
         "rationale":"two successful paired updates; failed OOM candidate excluded",
         "profile_results_sha256":digest(result),"reviewed_commit":"a"*40,"decision_commit":"d"*40}
     assert validate_profile_decision(result,decision)==decision
     with pytest.raises(ValueError,match="two successful"):
-        validate_profile_decision(result,{**decision,"selected_chunk":131072})
+        validate_profile_decision(result,{**decision,"selected_chunk":131072,
+            "selected_optimizer_backend":"fused"})
 
 
 @pytest.mark.parametrize("failed_repeat", (0, 1))
 def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(failed_repeat):
     measured=[]
-    for chunk,recompute in PROFILE_VARIANTS:
+    for chunk,recompute,backend in PROFILE_VARIANTS:
         for repeat in (0,1):
-            if (chunk,recompute)==(131072,True) and repeat==failed_repeat:
-                measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+            if (chunk,recompute,backend)==(131072,True,"fused") and repeat==failed_repeat:
+                measured.append({"chunk":chunk,"recompute":recompute,"optimizer_backend":backend,
+                    "repeat":repeat,
                     "ok":False,"phase":"measured_update","oom":True,"error":"CUDA out of memory"})
                 continue
-            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+            measured.append({"chunk":chunk,"recompute":recompute,"optimizer_backend":backend,
+                "repeat":repeat,
                 "ok":True,"phase":"measured_update",
                 "initial_controller_sha":f"{chunk:08x}"*8,
                 "updated_controller_sha":f"{chunk+repeat+1:08x}"*8,
@@ -224,8 +245,9 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
                 "loss_mean_diagnostic_only":1.0,"train_micro_forwards":4,
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
-                   if repeat==1 and not ((chunk,recompute)==(131072,True) and failed_repeat==0) else {})})
-    result={"status":"complete_with_failures","variants":measured,
+                   if repeat==1 and not ((chunk,recompute,backend)==(131072,True,"fused")
+                                         and failed_repeat==0) else {})})
+    result={"schema":2,"status":"complete_with_failures","variants":measured,
         "profile_inputs":{"measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
@@ -234,11 +256,12 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
             "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
             "training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
-        "profile_config":{"chunk":65536,"grad_accum":4}}
+        "profile_config":{"chunk":65536,"grad_accum":4,"optimizer_backend":"default"}}
     result["summary"]=summarize_profile_variants(measured)
-    decision={"selected_chunk":65536,"selected_recompute":True,
+    decision={"selected_chunk":65536,"selected_recompute":True,"selected_optimizer_backend":"default",
         "rationale":"reference has two successful paired updates; single-repeat OOM is excluded",
         "profile_results_sha256":digest(result),"reviewed_commit":"a"*40}
     assert validate_profile_decision(result,decision)==decision
     with pytest.raises(ValueError,match="two successful"):
-        validate_profile_decision(result,{**decision,"selected_chunk":131072})
+        validate_profile_decision(result,{**decision,"selected_chunk":131072,
+            "selected_optimizer_backend":"fused"})

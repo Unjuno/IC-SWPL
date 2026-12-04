@@ -30,7 +30,7 @@ QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" "$HOME/.venvs/ic-swpl-local-cuda
 
 最新の研究者指示では、本生成/本学習に入る前に実行速度・VRAMを最適化し、モデルの評価はローカルで行う。まず [PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md) のF1受け入れとtrain-only profileを実施し、その結果で固定した設定を別commitにする。予備profileは公式testもtask scoreも参照しない。本学習と評価はprofile結果の確認後に進める。
 
-Colabでcontrollerを学習した後、03_development Notebook末尾のhandoff cellでcompleted training runと対応するtrain/dev data artifactをchecksum付きZIPへまとめる。学習runは使用したprofile結果と最適化decisionのJSONを保存し、canonical SHA、profile commit、採用chunk/recomputeをrun/checkpoint metadataで照合する。handoff ZIPにもこの2つの証拠JSONを含め、改変や欠落があればローカルpreflightで拒否する。通常SFT checkpointでは`controller.safetensors`の代わりに`model_manifest.json`とmanifest記載の`model/`ファイルを含める。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。DriveのWeb UIから`.zip`と`.manifest.json`をローカルへダウンロードする（Colab CLI認証が利用できる場合はCLI転送も可）。WSLで`notebooks/_qwen_handoff.py`の`verify_handoff`を呼び、archive全体と各memberのSHA-256を検査してから展開する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
+Colabでcontrollerを学習した後、03_development Notebook末尾のhandoff cellでcompleted training runと対応するtrain/dev data artifactをchecksum付きZIPへまとめる。学習runは使用したprofile結果と最適化decisionのJSONを保存し、canonical SHA、profile commit、採用chunk/recompute/AdamW backendをrun/checkpoint metadataで照合する。handoff ZIPにもこの2つの証拠JSONを含め、改変や欠落があればローカルpreflightで拒否する。通常SFT checkpointでは`controller.safetensors`の代わりに`model_manifest.json`とmanifest記載の`model/`ファイルを含める。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。DriveのWeb UIから`.zip`と`.manifest.json`をローカルへダウンロードする（Colab CLI認証が利用できる場合はCLI転送も可）。WSLで`notebooks/_qwen_handoff.py`の`verify_handoff`を呼び、archive全体と各memberのSHA-256を検査してから展開する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
 
 `eval`はQwenをロードする前にcontroller/SFT artifact checksum、完了状態、train-run/config/code/seed provenance、profile結果とdecisionのhash・完全性・training-code SHA・選択設定とeval configの一致、およびローカルtrain/devファイル本体のmanifest hashを検査する。基準Qwen全重みhashはモデルロード後に照合する。
 
@@ -114,7 +114,7 @@ F3_CONFIG=configs/f3.json
 python -m src.run data --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --split dev --execute
 # F1 PASS後、最小条件と通常F3条件のprofileを、同じclean commit・同じF1受け入れrunの下で続けて実施する。
 # どちらもtrain splitの1 update診断のみで、task評価は行わない。決定/configは両profile完了後に作る。
-python -m src.run profile --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --out ${RUNS}/pretrain-profile --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 900 --execute
+python -m src.run profile --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --out ${RUNS}/pretrain-profile --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 1800 --execute
 ~~~
 
 以下は通常F3へ進む場合の別構成。
@@ -122,9 +122,9 @@ python -m src.run profile --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --o
 ~~~bash
 python -m src.run data --config ${F3_CONFIG} --data ${RUNS}/data --split dev --execute
 # f3.minimumとはgrad_accumが異なるため、通常F3と同じconfig/dataで別途train-only profileする。
-python -m src.run profile --config ${F3_CONFIG} --data ${RUNS}/data --out ${RUNS}/pretrain-profile-f3 --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 900 --execute
-# 両profile結果をレビュー後、それぞれのprofile_results.json SHA・採用chunk/recompute・理由を記録した決定ファイルと選択済configを作る。
-# ${MIN_CONFIG}からf3.minimum.optimized.json、${F3_CONFIG}からf3.optimized.jsonへ測定済みchunk/recomputeだけを反映する。
+python -m src.run profile --config ${F3_CONFIG} --data ${RUNS}/data --out ${RUNS}/pretrain-profile-f3 --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 1800 --execute
+# 両profile結果をレビュー後、それぞれのprofile_results.json SHA・採用chunk/recompute/AdamW backend・理由を記録した決定ファイルと選択済configを作る。
+# ${MIN_CONFIG}からf3.minimum.optimized.json、${F3_CONFIG}からf3.optimized.jsonへ測定済みchunk/recompute/AdamW backendを反映する。
 # decision templateからoptimization_decision.minimum.jsonとoptimization_decision.f3.jsonを作り、4ファイルをcommitする。
 # 学習matrixはprofile結果と決定ファイルを要求する。task評価はWSLローカルで別途実行。
 python -m src.matrix --config configs/f3.minimum.optimized.json --data ${RUNS}/minimum_data --out ${RUNS}/f3_minimum --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision configs/optimization_decision.minimum.json

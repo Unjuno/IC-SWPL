@@ -74,14 +74,14 @@ def test_chunk_and_gradient():
 
 
 def test_chunk_recompute_variants_have_matching_artificial_model_updates():
-    from src.profiling import controller_difference, PROFILE_VARIANTS
+    from src.profiling import controller_difference, COMPUTE_VARIANTS
     torch.manual_seed(77)
     base=torch.randn(12,16)
     condition=torch.randn(8)
     target=torch.randn(12,16)
     reference=None
     results={}
-    for chunk,recompute in PROFILE_VARIANTS:
+    for chunk,recompute in COMPUTE_VARIANTS:
         controller=Controller(12,16,8,d=4,chunk=chunk)
         if reference is None:
             reference={key:value.detach().clone() for key,value in controller.state_dict().items()}

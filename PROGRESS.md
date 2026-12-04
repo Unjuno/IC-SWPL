@@ -521,3 +521,8 @@
 
 - Colab connection status/capabilitiesをread-onlyで再取得。`configured=false` / `connected=false`、eligible GPUなし、execution lifecycle/admission無効。Sites OAuth設定がないためGoogle APIは呼ばれていない。これはGPU Controlの経路であり、Notebookから研究者がColabを直接利用する経路は別だが、本turnでは接続・runtime作成をしていない。
 - 現HEAD `4824a2002764d919581b307316beb2ee3543a652`でQwen全CPU suiteを再実行し、125 passed。Qwen/CUDA統合・Colab/GPU・モデル/データ取得・学習/生成/評価は未実施。
+## 2026-12-05 学習前profileにAdamW backend比較を追加
+
+- 現行profileはchunk/recomputeの4条件のみでoptimizer backendを測定していなかった。controller学習更新を対象に、4 compute条件×AdamW default/fusedの8条件を同一controller初期状態・optimizer設定・入力・RNGからwarmup 1回＋測定2回で比較するprofile経路を実装。最大24 optimizer updates/一profile。fused非対応時はfailureとして記録し、defaultへ暗黙fallbackしない。選択は引き続き研究者の手動レビュー。
+- `optimizer_backend`を全configへ追加し、decision schema、train guard、checkpoint provenance、Colab notebook、handoff検証まで選択backendを照合するよう同期。profile resultをschema 2へ更新し、旧schemaを拒否。RUNBOOK/PRETRAIN_OPTIMIZATIONに最大1800秒のprofile例と候補/費用境界を記録。Qwen/Colab/GPU実行はしていない。
+- `pytest tests -q`: 126 passed。`compileall src tests`, optimization decision templateと03_development notebookのJSON parse、7 configのbackend値検査、`git diff --check` PASS。CPU検査はfused optimizerの設定構築を含むが、CUDA fused kernelの互換性・速度・VRAM効果を検証したものではない。

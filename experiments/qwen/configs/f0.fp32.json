@@ -31,6 +31,7 @@
   "copula_dim": 4,
   "chunk": 65536,
   "recompute": true,
+  "optimizer_backend": "default",
   "lora_rank": 8,
   "dtype": "float32",
   "sft_dtype": "float32",

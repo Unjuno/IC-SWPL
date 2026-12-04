@@ -10,11 +10,17 @@ import torch
 from .data import digest, read_json
 
 
-PROFILE_VARIANTS = (
+COMPUTE_VARIANTS = (
     (65536, True),
     (32768, True),
     (131072, True),
     (65536, False),
+)
+OPTIMIZER_BACKENDS = ("default", "fused")
+PROFILE_VARIANTS = tuple(
+    (chunk, recompute, backend)
+    for chunk, recompute in COMPUTE_VARIANTS
+    for backend in OPTIMIZER_BACKENDS
 )
 
 
@@ -22,12 +28,14 @@ def profile_order(repeat):
     """Keep the reference in a middle slot and reverse candidate order."""
     if repeat not in (0, 1):
         raise ValueError("profile repeat must be 0 or 1")
-    reference=(65536,True)
+    reference=(65536,True,"default")
     others=[variant for variant in PROFILE_VARIANTS if variant!=reference]
     if repeat==0:
-        return others[:1]+[reference]+others[1:]
+        midpoint=len(others)//2
+        return others[:midpoint]+[reference]+others[midpoint:]
     others.reverse()
-    return others[:2]+[reference]+others[2:]
+    midpoint=(len(others)+1)//2
+    return others[:midpoint]+[reference]+others[midpoint:]
 
 
 def summarize_profile_variants(variants):
@@ -35,10 +43,12 @@ def summarize_profile_variants(variants):
     summary=[]
     reference={(item.get("repeat")):item for item in variants
                if item.get("ok") and item.get("phase")=="measured_update"
-               and (item.get("chunk"),item.get("recompute"))==(65536,True)}
-    for chunk,recompute in PROFILE_VARIANTS:
+               and (item.get("chunk"),item.get("recompute"),item.get("optimizer_backend"))
+                   ==(65536,True,"default")}
+    for chunk,recompute,optimizer_backend in PROFILE_VARIANTS:
         records=[item for item in variants
-                 if (item.get("chunk"),item.get("recompute"))==(chunk,recompute)]
+                 if (item.get("chunk"),item.get("recompute"),item.get("optimizer_backend"))
+                    ==(chunk,recompute,optimizer_backend)]
         measured=sorted((item for item in records if item.get("ok")
                          and item.get("phase")=="measured_update"),
                         key=lambda item:item["repeat"])
@@ -52,6 +62,7 @@ def summarize_profile_variants(variants):
                     "reference_over_candidate_seconds":baseline["elapsed_seconds"]/item["elapsed_seconds"],
                     "update_difference_from_reference":item.get("update_difference_from_reference")})
         summary.append({"chunk":chunk,"recompute":recompute,
+            "optimizer_backend":optimizer_backend,
             "successful_updates":len(measured),
             "failures":[{"repeat":item.get("repeat"),"phase":item.get("phase"),
                 "oom":item.get("oom",False),"error_type":item.get("error_type"),
@@ -70,6 +81,8 @@ def summarize_profile_variants(variants):
 
 def validate_profile_decision(results, decision):
     """Require complete, manually reviewed profile evidence before model training."""
+    if results.get("schema") != 2:
+        raise ValueError("unsupported profile result schema")
     if results.get("status") not in {"complete","complete_with_failures"}:
         raise ValueError("profile is not complete")
     provenance=results.get("provenance")
@@ -85,6 +98,8 @@ def validate_profile_decision(results, decision):
         raise ValueError("profile seed provenance is invalid")
     if not isinstance(results.get("profile_config"),dict):
         raise ValueError("profile is missing the settings used for its compute comparison")
+    if results["profile_config"].get("optimizer_backend")!="default":
+        raise ValueError("profile reference configuration must use the default AdamW backend")
     profile_inputs=results.get("profile_inputs")
     expected_orders={str(repeat):[list(item) for item in profile_order(repeat)]
                      for repeat in (0,1)}
@@ -110,15 +125,15 @@ def validate_profile_decision(results, decision):
     variants = results.get("variants")
     if results.get("summary") != summarize_profile_variants(variants):
         raise ValueError("profile summary does not match raw variant measurements")
-    expected = {(chunk, recompute, repeat)
-                for chunk, recompute in PROFILE_VARIANTS for repeat in (0, 1)}
+    expected = {(chunk, recompute, backend, repeat)
+                for chunk, recompute, backend in PROFILE_VARIANTS for repeat in (0, 1)}
     outcomes={}
     for item in variants:
         if item.get("phase")=="measurement_saved":
             raise ValueError("profile contains an interrupted measurement before controller hashing")
         if item.get("phase") == "warmup" or item.get("repeat",-1)<0:
             continue
-        key=(item.get("chunk"),item.get("recompute"),item.get("repeat"))
+        key=(item.get("chunk"),item.get("recompute"),item.get("optimizer_backend"),item.get("repeat"))
         outcomes.setdefault(key,[]).append(item)
     if set(outcomes)!=expected or any(len(items)!=1 for items in outcomes.values()):
         raise ValueError("profile must record one outcome for every candidate and repeat")
@@ -142,8 +157,8 @@ def validate_profile_decision(results, decision):
             raise ValueError("profile measurement lacks a finite diagnostic loss")
         if item.get("train_micro_forwards") != results["profile_config"].get("grad_accum"):
             raise ValueError("profile measurement micro-forward count differs from its recorded config")
-        key=(item["chunk"],item["recompute"],item["repeat"])
-        prior=outcomes.get((item["chunk"],item["recompute"],0),[{}])[0]
+        key=(item["chunk"],item["recompute"],item["optimizer_backend"],item["repeat"])
+        prior=outcomes.get((item["chunk"],item["recompute"],item["optimizer_backend"],0),[{}])[0]
         if item.get("repeat")==1 and prior.get("ok"):
             diff=item.get("repeat_update_difference")
             if not isinstance(diff,dict) or not all(type(diff.get(key)) in (int,float) and math.isfinite(diff[key])
@@ -156,23 +171,25 @@ def validate_profile_decision(results, decision):
     measured = [item for item in variants if item.get("ok")]
     groups = {}
     for item in measured:
-        groups.setdefault((item["chunk"], item["recompute"]), []).append(item)
+        groups.setdefault((item["chunk"], item["recompute"], item["optimizer_backend"]), []).append(item)
     if any(len(items) > 2 or (len(items) == 2 and
            len({x.get("initial_controller_sha") for x in items}) != 1)
            for items in groups.values()):
         raise ValueError("profile variants contain duplicate updates or mismatched initial controller states")
-    successful_keys={(key[0],key[1]) for key,items in outcomes.items() if items[0].get("ok")}
-    if len(groups.get((65536,True),[]))!=2:
+    successful_keys={(key[0],key[1],key[2]) for key,items in outcomes.items() if items[0].get("ok")}
+    if len(groups.get((65536,True,"default"),[]))!=2:
         raise ValueError("profile candidate outcomes are incomplete")
     if not isinstance(decision, dict) or decision.get("selected_chunk") not in {32768, 65536, 131072}:
         raise ValueError("profile decision must select a measured chunk size")
     if type(decision.get("selected_recompute")) is not bool:
         raise ValueError("profile decision must select recompute explicitly")
-    if (decision["selected_chunk"], decision["selected_recompute"]) not in PROFILE_VARIANTS:
-        raise ValueError("profile decision selects a chunk/recompute combination that was not measured")
-    selected=(decision["selected_chunk"],decision["selected_recompute"])
+    if decision.get("selected_optimizer_backend") not in OPTIMIZER_BACKENDS:
+        raise ValueError("profile decision must select a measured AdamW backend")
+    selected=(decision["selected_chunk"],decision["selected_recompute"],decision["selected_optimizer_backend"])
+    if selected not in PROFILE_VARIANTS:
+        raise ValueError("profile decision selects a compute/backend combination that was not measured")
     if selected not in successful_keys or sum(1 for item in measured
-            if (item["chunk"],item["recompute"])==selected)!=2:
+            if (item["chunk"],item["recompute"],item["optimizer_backend"])==selected)!=2:
         raise ValueError("profile decision must select a candidate with two successful measured updates")
     if not str(decision.get("rationale", "")).strip():
         raise ValueError("profile decision requires a written rationale")
@@ -232,7 +249,8 @@ def validate_f1_artifacts(folder, profile_config, commit, code_sha, seed):
     if run.get("git_commit") != commit or run.get("code_tree_sha") != code_sha:
         raise ValueError("F1 smoke code provenance differs from profile checkout")
     for key in ("model", "tokenizer", "layer", "shape", "dtype", "alpha",
-                "copula_dim", "chunk", "recompute", "initial_support_fraction"):
+                "copula_dim", "chunk", "recompute", "optimizer_backend",
+                "initial_support_fraction"):
         if config.get(key) != profile_config.get(key):
             raise ValueError(f"F1 smoke {key} differs from profile configuration")
     cache = summary.get("cache_logits") or {}

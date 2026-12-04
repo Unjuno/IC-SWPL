@@ -34,9 +34,10 @@ def make_bundle(tmp_path, monkeypatch):
     from src.profiling import PROFILE_VARIANTS, profile_order, summarize_profile_variants
     monkeypatch.setattr(run,"training_code_sha",lambda:"e"*64)
     variants=[]
-    for chunk,recompute in PROFILE_VARIANTS:
+    for chunk,recompute,backend in PROFILE_VARIANTS:
         for repeat in (0,1):
-            variants.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,"ok":True,
+            variants.append({"chunk":chunk,"recompute":recompute,"optimizer_backend":backend,
+                "repeat":repeat,"ok":True,
                 "phase":"measured_update","initial_controller_sha":"1"*64,
                 "updated_controller_sha":str(2+repeat)*64,"elapsed_seconds":1.0,
                 "peak_cuda_allocated_bytes":100,"peak_cuda_reserved_bytes":120,
@@ -44,7 +45,7 @@ def make_bundle(tmp_path, monkeypatch):
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":0.0,"rms":0.0,"numel":100}}
                    if repeat else {})})
-    profile={"status":"complete","variants":variants,
+    profile={"schema":2,"status":"complete","variants":variants,
         "profile_inputs":{"measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
@@ -53,14 +54,16 @@ def make_bundle(tmp_path, monkeypatch):
             "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"d"*40,"code_tree_sha":"f"*64,
             "training_code_sha":"e"*64,"config_sha":"9"*64,"seed":101},
-        "profile_config":{"grad_accum":4}}
+        "profile_config":{"grad_accum":4,"optimizer_backend":"default"}}
     profile["summary"]=summarize_profile_variants(variants)
     decision={"profile_results_sha256":digest(profile),"selected_chunk":cfg["chunk"],
-        "selected_recompute":cfg["recompute"],"rationale":"fixture selection",
+        "selected_recompute":cfg["recompute"],
+        "selected_optimizer_backend":cfg["optimizer_backend"],"rationale":"fixture selection",
         "reviewed_commit":"d"*40}
     optimization = {"profile_sha256": digest(profile), "decision_sha256": digest(decision),
                      "profile_commit": "d" * 40, "selected_chunk": cfg["chunk"],
-                     "selected_recompute": cfg["recompute"]}
+                     "selected_recompute": cfg["recompute"],
+                     "selected_optimizer_backend":cfg["optimizer_backend"]}
     write_json(checkpoint / "optimization_profile.json", profile)
     write_json(checkpoint / "optimization_decision.json", decision)
     run_info = {"command": "train", "arm": "swpl_corr", "seed": 101,

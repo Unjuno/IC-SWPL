@@ -27,12 +27,13 @@ def make_handoff_inputs(root):
     profile = {"provenance": {"git_commit": "d" * 40}, "variants": []}
     decision = {"profile_results_sha256": hashlib.sha256(json.dumps(
         profile, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
-        "selected_chunk": 65536, "selected_recompute": True}
+        "selected_chunk": 65536, "selected_recompute": True,
+        "selected_optimizer_backend":"default"}
     optimization = {"profile_sha256": decision["profile_results_sha256"],
                     "decision_sha256": hashlib.sha256(json.dumps(
                         decision, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
                     "profile_commit": "d" * 40, "selected_chunk": 65536,
-                    "selected_recompute": True}
+                    "selected_recompute": True,"selected_optimizer_backend":"default"}
     (run / "optimization_profile.json").write_text(json.dumps(profile), encoding="utf-8")
     (run / "optimization_decision.json").write_text(json.dumps(decision), encoding="utf-8")
     record = {"command": "train", "arm": "swpl_corr", "seed": 101,

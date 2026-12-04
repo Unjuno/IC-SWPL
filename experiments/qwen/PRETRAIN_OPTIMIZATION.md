@@ -27,9 +27,13 @@
 
 F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU・同一token列・同一controller初期状態を使い、以下を比較する。`src.run profile`を追加し、学習用splitから長さ条件を満たす例をseed固定で抽出する。split/manifest・example ID・prompt/target token数を記録するが、公式test/devの例やtask scoreは読まない。
 
-1. `(chunk,recompute)`: (32,768,true), (65,536,true), (131,072,true), (65,536,false)。これは4条件の計測候補であり全設定探索ではない。
-2. 各候補で一回のAdamW update（`grad_accum` micro-forwards）を2反復し、reference `(65,536,true)`を各反復の中央2位置（1-indexedで2番目/3番目）へ交互に置く。他候補の列順も反復間で反転し、前後位置の偏りを軽減する。4候補のため単一の中央位置はない。実行順を`profile_inputs.json`に記録する。各variantのwarmupも`grad_accum` micro-forwards・backward・clip・AdamW stepまで通し、その更新を破棄して計時対象から除く。これによりwarmupと計時updateのgradient accumulation/optimizer形状を揃える。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差はreferenceとの差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。
+1. `(chunk,recompute)`は(32,768,true)、(65,536,true)、(131,072,true)、(65,536,false)の4候補。これにPyTorch既定選択のAdamW backend (`default`) と明示`fused=True`の2候補を交差させ、合計8条件とする。`fused`が未対応なら失敗として記録し、既定実装へ自動fallbackしない。全候補を一度warmupし、2反復測定するため、上限は24 optimizer updates（profile内のwarmup 8、計測16、各gradient accumulation分を含む）。候補は限定的で、全設定探索ではない。
+2. 参照は `(65,536,true,default)`。各反復で候補順を反転し、referenceを中央近くへ置く（8候補なので反復0は4番目、反復1は5番目）。実行順を`profile_inputs.json`に記録する。各variantのwarmupも`grad_accum` micro-forwards・backward・clip・AdamW stepまで通し、その更新を破棄して計時対象から除く。これによりwarmupと計時updateのgradient accumulation/optimizer形状を揃える。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差はreferenceとの差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。
 3. モデル読み込み後のprofile区間を明示同期して計時し、controller生成・Qwen forward/backward・clip・optimizer updateを含む時間とpeak allocated/reserved VRAMを保存する。tokenize/モデル読み込み時間はupdate時間の区間外とし、それぞれ別計測して保存する。計測update直後はphase=`measurement_saved`としてraw time/VRAM/診断値を部分JSONへ保存し、その後にcontroller CPU snapshot/hashを計算してphase=`measured_update`へ遷移するため、測定窓をCPU hashingに含めず中断時の計測値も先に保全する。hash未完了recordはvalidation/学習に使用できない。OOM・非有限値・deadline超過は失敗記録に残す。profile後のcontrollerは破棄し、本学習状態には引き継がない。
+
+このprofileのfused比較はSWPL controllerのparameter形状・更新経路だけを実測対象とし、LoRA/SFTなど異なるparameter集合の速度・VRAM・kernel互換性を検証しない。選択backendは設定/provenance全体へ記録されるが、別系列の性能最適化を実証した意味にはならない。各armの通常開発計測は別途必要。
+
+Profile result schemaはAdamW backend軸の追加に伴って2へ更新し、旧schemaはtrain gateで拒否する。コード変更によりtraining-code SHAが変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。
 
 profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。
 
@@ -37,14 +41,14 @@ profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予�
 python -m src.run smoke --execute --config configs/f0.json --out runs/f1-smoke --seed 101
 python -m src.run profile --execute --config configs/f3.minimum.json \
   --data runs/dev-data --out runs/pretrain-profile --seed 101 --device cuda \
-  --f1-run runs/f1-smoke --max-seconds 900
+  --f1-run runs/f1-smoke --max-seconds 1800
 ~~~
 
 profile CLIは、同一commit/code hash・seed・凍結基準重みの完全hash・model/tokenizer revision・対象層・摂動設定・Python/PyTorch/CUDA/GPU/VRAM/driverを持つ完了済みF1 smoke artifactを要求する。環境またはF1証拠が異なれば、profile forward前に停止する。F1とprofileは同一commitで実施する。
 
 最適化後の`train` CLIもprofile時のPython/platform/PyTorch/CUDA/GPU/VRAM/BF16能力/driver/package identityを再照合し、一つでも違えばQwenをロードする前に停止する。Colabランタイム再接続後に異なるGPU・runtimeが割り当てられた場合は、そのruntime上でF1とprofileを取り直し、旧profileのchunk/recompute選択を流用しない。
 
-`profile_results.json`は各候補/反復の実時間、peak VRAM、loss（診断だけ）、gradient norm、初期/更新controller hash、baseline更新との差分、同一variant反復間の更新差、profile commit/code/config/seedと、後続設定commitをまたいで比較する専用training-code SHAを保存する。更新差分に自動合否閾値や自動winner選択を設けず、結果から都合よく許容差を設定しない。最適設定の採用には数値差・勾配・OOM・VRAM余裕の人手レビューを要する。レビュー記録は結果JSONのSHA、選択したchunk/recompute、理由、profile済commitに結び付ける。決定JSONは結果SHA・選択設定・理由・reviewed profile commitのみを含める（自分自身を含むGit commit SHAは循環参照になるため記録しない）。実行CLIはprofile commitとは異なるclean HEADを要求し、そのHEADをtrain run provenanceへ記録する。以後の`train` CLIはその証拠を検証し、profile結果・選択設定・profile後にcommitされた決定ファイルを照合し、学習実装/依存lockのSHAが同じ場合だけ許可する。さらにprofile入力のsource provenanceとtrain splitのSHA-256を本学習時manifestと照合する。dev/test splitの追加は許すが、train splitまたはdataset source provenanceが変わればprofileを無効化する。configの他条件を変えるときはprofile感度設定（特にgrad accumulation、optimizer、max_tokens）が同じか検証し、異なる場合はそのconfigで再profileする。
+`profile_results.json`は各候補/反復の実時間、peak VRAM、loss（診断だけ）、gradient norm、初期/更新controller hash、baseline更新との差分、同一variant反復間の更新差、profile commit/code/config/seedと、後続設定commitをまたいで比較する専用training-code SHAを保存する。更新差分に自動合否閾値や自動winner選択を設けず、結果から都合よく許容差を設定しない。最適設定の採用には数値差・勾配・OOM・VRAM余裕の人手レビューを要する。レビュー記録は結果JSONのSHA、選択したchunk/recompute/AdamW backend、理由、profile済commitに結び付ける。決定JSONは結果SHA・選択設定・理由・reviewed profile commitのみを含める（自分自身を含むGit commit SHAは循環参照になるため記録しない）。実行CLIはprofile commitとは異なるclean HEADを要求し、そのHEADをtrain run provenanceへ記録する。以後の`train` CLIはその証拠を検証し、profile結果・選択設定・profile後にcommitされた決定ファイルを照合し、学習実装/依存lockのSHAが同じ場合だけ許可する。さらにprofile入力のsource provenanceとtrain splitのSHA-256を本学習時manifestと照合する。dev/test splitの追加は許すが、train splitまたはdataset source provenanceが変わればprofileを無効化する。configの他条件を変えるときはprofile感度設定（特にgrad accumulation、optimizer、max_tokens）が同じか検証し、異なる場合はそのconfigで再profileする。
 
 結果JSONにはraw measurementsに加えて、variantごとの成功update数・失敗記録、反復時間の中央値/範囲、最大peak allocated/reserved VRAM、同一variant反復の更新差、referenceとの対応時間比/更新差を導出したsummaryを保存する。summaryはraw measurementsから再計算して一致を検査し、意思決定の根拠を読みやすくする。候補の順位付けや自動選択はしない。各条件2反復は単発計時のばらつきを見る計算経路診断に限り、信頼区間・有意差・速度の一般化可能な推定には使わない。実測後の手動レビューでこの制約を維持する。
 
@@ -69,7 +73,7 @@ profile CLIとCPU単体検査は準備済み。Colab NotebookはF1 pass、train-
 
 - 学習loopを再確認。各microのinput staging、controllerによる実重み生成、Qwen forward/backward、optimizer stepと更新境界checkpointは既存のprofile/resource記録で識別できる。microごとのloss/token GPU同期、prompt conditionの反復算出、更新ごとのcheckpoint hash再読込は既に除去済み。
 - `h.effective()`は各入力のpromptだけでconditionを作り、一回の実重み抽出後、bind contextをその入力のforward/generate完了まで保持する。評価requestのbatch化は、現行`BoundLinear`が単一の実効行列を保持する設計と「入力ごと一回の独立抽出」に触れるため、単純なbatch化を最適化として採用しない。
-- CUDA fused AdamW/foreach、pinned-memory・nonblocking転送、より大きな転送単位、attention backendの切替は、GPU・PyTorch・Colab割当環境ごとの速度/VRAM測定なしに有効性を選べない。現行profileはcontroller chunk/recompute比較に限定され、これらの選択をカバーしない。根拠なしに設定を変えず、将来候補として残す。
+- 現行profileでAdamW default/fusedは比較候補に追加した。foreach個別指定、pinned-memory・nonblocking転送、より大きな転送単位、attention backendの切替は未計測の候補として残す。Qwen実機profile未実施のため、fusedの効果も未確認。
 - したがって、現在はソフトウェア上の既知同期・CPU前処理の削減を実装済みだが、Qwen本学習/本生成に対する実機最適化完了とは言えない。次の最適化判断にはColab認証、F1実機受け入れ、計算上限承認、および同一GPU上の候補profileが必要。本学習・本生成・評価は未開始。
 - 追加の静的変更: eligible学習token tensorをmicro-forwardごとに転送する代わりに、prompt/full/labelsと固定ones attention maskを各一つの連続bufferへpackしてloop前に一度CUDAへstageする。各例はviewを使い、最大1,024個となる例単位token/mask tensor allocationを4つのbuffer allocationへ減らす。profileも同一方式・全eligible例で計測する。token列、mask値、データ順、loss/更新を変えず、staging bytes/timeとbuffer数をartifactへ残す。CUDA profileで安全余裕と有効性が確認できるまで採用効果を主張しない。CPU regressionは可変長例の値/mask/順序/view共有/storage bytesに加え、元tensor対packed viewでの損失と全勾配一致を確認する。
 - `f3.minimum.json`の最大256 train rows、`max_tokens=512`から、prompt+full+labelsとlong attention maskを含むtoken payload上限は256×(512+512+512+512)×8 = 4,194,304 bytes（4 MiB）。隠れ幅1024のFP32 prompt-condition cache上限は256×1024×4 = 1,048,576 bytes（1 MiB）。合計5 MiBはテンソルpayloadのみの静的上限で、allocator fragmentation・Python/container overhead・モデル・gradient/activation等を含まず、GPU VRAM安全性の証明ではない。run/profile artifactの実bytesとCUDA peakで照合する。

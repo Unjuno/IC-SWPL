@@ -19,7 +19,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在地
 
-今回の監査対象HEAD（2026-12-05）は `a940cb1edde4e046f9fc7734f586ae6a4f606973`。引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。現HEADで全Qwen CPU suiteは125 tests PASS。全NotebookのJSON/code-cell構文と、05_analysisの偽runによるcommand preview / confirmation-plan gate、Notebook 03の再開previewもfixtureで検査した。これは人工fixture上のCLI準備検査で、Colab/Drive/Qwen/CUDA上の再開動作の証明ではない。精度診断ではBF16/FP16 quadrature計算の昇格とQwen対象行列全行にわたる座標抽出を修正・検査した。Colab OAuth read-only statusは未設定・未接続。
+前回の監査対象HEAD（2026-12-05）は `a940cb1edde4e046f9fc7734f586ae6a4f606973`。引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。前回HEADで全Qwen CPU suiteは125 tests PASS。全NotebookのJSON/code-cell構文と、05_analysisの偽runによるcommand preview / confirmation-plan gate、Notebook 03の再開previewもfixtureで検査した。これは人工fixture上のCLI準備検査で、Colab/Drive/Qwen/CUDA上の再開動作の証明ではない。精度診断ではBF16/FP16 quadrature計算の昇格とQwen対象行列全行にわたる座標抽出を修正・検査した。Colab OAuth read-only statusは未設定・未接続。
 
 Colab OAuthはread-only statusで未設定・未接続、Colab用完全lockは対象runtime上で未生成/未commit。Qwen・GSM8K/ARCデータは取得しておらず、F1実機受け入れ、CUDA kernel統合、train-only GPU profile、学習、local real-run評価、独立確認はすべて未実施。実験・生成・評価を成功済みとは扱わない。最初の実機段階は、研究者がColabへ接続し、GPU時間/CU上限を承認した後にF1、その同じruntimeの最小構成profileへ進む。モデル評価は学習後のartifactをhandoffしてローカルで行う。
 
@@ -29,3 +29,7 @@ Colab OAuthはread-only statusで未設定・未接続、Colab用完全lockは�
 ## 実行準備の判定（2026-12-05）
 
 解析CLIの事前指定比較・信頼水準・development-only判定は `experiments/qwen/tests/test_provenance.py` で検査済み。統計kernel/プロファイル検証を含む対象CPU tests 52件がPASS。ただしこれは合成fixture/CPU検査である。最適化手順とゲートは実装済みだが、ColabでのF1実機受け入れ、train-only GPU profile、chunk/recompute選択は未実施のため、Qwen学習・生成に対して「最適化済み」または「実験を回すだけ」とは判定しない。Colab OAuth未接続、Colab lock未生成、GPU時間上限未承認も未達ゲート。
+
+## 学習前profile候補の追加（2026-12-05）
+
+現行profileのchunk/recompute比較に、AdamW defaultとfused backendを交差した8条件を追加した。学習設定・決定ファイル・checkpoint/handoff provenanceまで接続し、旧profile結果を拒否するschema 2へ変更。現HEADのQwen CPU suiteは126件PASSで、Qwen実機profile・速度/VRAM測定・backend選択は未実施。Colab OAuth未設定であり、GPU実験は開始していない。
