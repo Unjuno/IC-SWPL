@@ -312,3 +312,9 @@
 
 - taskごとに各例のdraw平均だけを保持するsummary helperを切り出し、従来の全JSONL行を受ける`analysis.summarize`と人工複数task/複数例/複数drawで一致する回帰テストを追加。空入力の拒否も検査。
 - Windows Python 3.11で全suite 100 passed、compileall / `git diff --check` PASS。実Qwen評価・メモリ/時間実測は未実施。
+
+## 2026-12-05 逐次評価summaryの合成CPUメモリ計測
+
+- 768例×16 draws（12,288結果、各回答文字列96文字）の合成評価で、旧方式（全result dict保持＋`analysis.summarize`）と逐次集計・JSON encode/write経路を`tracemalloc`で比較。各方式別に実行してgc後に計測し、逐次側の出力sinkは内容を保持せず書込文字数のみ数える。
+- 観測peakは旧方式5.841 MiB、逐次方式0.028 MiB。成功率はいずれも0.333333。これはPython allocatorにより追跡される合成集計経路のピークであり、プロセスRSS、実ファイルI/O、実Qwen評価、GPUメモリや評価時間の差を示さない。評価JSONLの全結果出力は保持される。
+- `evaluate()`から使わなくなった旧summary関数importを除去。Windows Python 3.11全suite 100 passed、compileall / `git diff --check` PASS。

@@ -1291,7 +1291,6 @@ def partial_flops(cfg,arm,prompt_tokens,forward_calls):
 def evaluate(args,c,out):
     import torch
     from .distribution import stats
-    from .analysis import summarize
     seed_all(args.seed)
     bundle=None
     if args.arm!="frozen":
