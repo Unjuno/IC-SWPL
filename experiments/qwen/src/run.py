@@ -75,8 +75,8 @@ def read_config(path):
     validate_index(c.get("eval_shards",1),0)
     if c.get("max_job_seconds") is not None:
         positive(c["max_job_seconds"],"max_job_seconds")
-    if c["stage"]=="confirm" and len(c["seeds"])!=20:
-        raise ValueError("confirmation requires 20 prespecified seeds")
+    if c["stage"]=="confirm" and len(c["seeds"])<2:
+        raise ValueError("confirmation requires at least two prespecified seeds for between-seed uncertainty")
     return c
 
 

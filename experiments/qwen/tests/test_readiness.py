@@ -1,5 +1,7 @@
 import torch
 import pytest
+import json
+from pathlib import Path
 from src.distribution import Controller, bounded_cast, knots_from_logits, expected
 from src.precision import rounding_audit, controller_rounding_audit
 from src.planning import workload, PRIMARY
@@ -89,6 +91,21 @@ def test_confirm_count_without_opening_data():
     assert result["estimated_serial_hours"] is None
     with pytest.raises(ValueError):
         workload(c, PRIMARY, [0, 0], test_examples=2491)
+
+
+def test_confirmation_seed_count_is_fixed_by_plan_not_hardcoded_to_twenty(tmp_path):
+    from src.run import read_config
+    config_path = Path(__file__).parents[1] / "configs" / "f5.template.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config["seeds"] = [1001, 1002, 1003]
+    candidate = tmp_path / "confirm.json"
+    candidate.write_text(json.dumps(config), encoding="utf-8")
+    assert len(read_config(candidate)["seeds"]) == 3
+
+    config["seeds"] = [1001]
+    candidate.write_text(json.dumps(config), encoding="utf-8")
+    with pytest.raises(ValueError, match="at least two prespecified seeds"):
+        read_config(candidate)
 
 
 def test_frozen_linear_actual_backward_and_restore():

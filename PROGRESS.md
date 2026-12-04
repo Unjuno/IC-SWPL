@@ -68,3 +68,4 @@
 - HEAD `a80d85015c33ae670f059fdcec4f42d52da06476` がGitHub mainと一致し、開始時worktree cleanを確認。`f3.minimum.json` のoffline workloadはRUNBOOKと一致（10 updates、40 training micro-forwards、384 eval requests）。時間・費用は未指定のまま。
 - Colab notebooksを再点検し、03_developmentでF1 smokeの失敗後もF2セルを実行できるworkflow上の穴を確認。Drive上のterminal statusに加え、ゼロ摂動一致・KV cache一致・controller勾配・基準重み凍結の4項目が全てtrueの場合のみ通過する明示gateを追加。Colab上では未実行。
 - Colab実行、実データ取得、モデル取得、GPU計算はこの更新で行っていない。実機・F2以降は承認予算とColab runtimeが確定後。
+- 確認計画のseed数を監査し、20 seedを固定必須としていたCLI条件が研究計画（20は候補、検出力・予算で選択）と不一致と判明。confirmはseed間成分推定の実装下限2 seedを要求し、実個数はconfig/plan hashで事前固定するよう修正。PROTOCOLとREADINESS_AUDITへ選択・UNCERTAIN条件を明記。回帰テスト追加、WSL CPUで全42 tests PASS、compileall PASS。確認seed数の実データ検出力評価はF3実測後のF4残件。
