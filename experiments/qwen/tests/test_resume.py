@@ -8,7 +8,7 @@ from torch import nn
 
 from src.distribution import Controller
 from src.run import (atomic_torch_save, file_sha, load_training_state,
-                     metrics_chain_digest, metrics_chain_next, rng_for,
+                     make_adamw, metrics_chain_digest, metrics_chain_next, rng_for,
                      save_training_state)
 import src.run as run_module
 
@@ -43,12 +43,13 @@ def _advance(model, optimizer, count, order_rng, order, cursor):
     return order_rng, order, cursor
 
 
-def test_interrupted_resume_matches_uninterrupted(tmp_path):
+@pytest.mark.parametrize("backend", ["default", "fused"])
+def test_interrupted_resume_matches_uninterrupted(tmp_path, backend):
     torch.manual_seed(17)
     random.seed(17)
     np.random.seed(17)
     full = nn.Linear(3, 2)
-    full_opt = torch.optim.AdamW(full.parameters(), lr=0.003)
+    full_opt = make_adamw(full.parameters(), lr=0.003, weight_decay=0.01, backend=backend)
     full_rng = random.Random(23)
     full_order = list(range(8))
     full_rng.shuffle(full_order)
@@ -58,7 +59,7 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path):
     random.seed(17)
     np.random.seed(17)
     partial = nn.Linear(3, 2)
-    partial_opt = torch.optim.AdamW(partial.parameters(), lr=0.003)
+    partial_opt = make_adamw(partial.parameters(), lr=0.003, weight_decay=0.01, backend=backend)
     order_rng = random.Random(23)
     order = list(range(8))
     order_rng.shuffle(order)
@@ -78,7 +79,7 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path):
 
     # Fresh initialization deliberately consumes RNG; restoring the snapshot must undo it.
     resumed = nn.Linear(3, 2)
-    resumed_opt = torch.optim.AdamW(resumed.parameters(), lr=0.003)
+    resumed_opt = make_adamw(resumed.parameters(), lr=0.003, weight_decay=0.01, backend=backend)
     state = load_training_state(base, controller=resumed, optimizer=resumed_opt,
                                 config_sha="c"*64, base_sha="b"*64,
                                 data_sha="d"*64, code_sha="e"*64,

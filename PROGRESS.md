@@ -526,3 +526,8 @@
 - 現行profileはchunk/recomputeの4条件のみでoptimizer backendを測定していなかった。controller学習更新を対象に、4 compute条件×AdamW default/fusedの8条件を同一controller初期状態・optimizer設定・入力・RNGからwarmup 1回＋測定2回で比較するprofile経路を実装。最大24 optimizer updates/一profile。fused非対応時はfailureとして記録し、defaultへ暗黙fallbackしない。選択は引き続き研究者の手動レビュー。
 - `optimizer_backend`を全configへ追加し、decision schema、train guard、checkpoint provenance、Colab notebook、handoff検証まで選択backendを照合するよう同期。profile resultをschema 2へ更新し、旧schemaを拒否。RUNBOOK/PRETRAIN_OPTIMIZATIONに最大1800秒のprofile例と候補/費用境界を記録。Qwen/Colab/GPU実行はしていない。
 - `pytest tests -q`: 126 passed。`compileall src tests`, optimization decision templateと03_development notebookのJSON parse、7 configのbackend値検査、`git diff --check` PASS。CPU検査はfused optimizerの設定構築を含むが、CUDA fused kernelの互換性・速度・VRAM効果を検証したものではない。
+
+## 2026-12-05 AdamW設定を含む中断再開fixture
+
+- CPU人工linear modelの中断・再開一致試験をAdamW `default`と`fused`の両backendへ拡張。controller/optimizer stateを保存・復元し、乱数とデータ順序を戻した後の残り更新が、中断なしの更新列と一致することを確認。CPU PyTorch 2.6.0で`test_interrupted_resume_matches_uninterrupted`: 2 passed、全Qwen CPU suite: 127 passed。
+- この結果はoptimizer checkpoint形式と人工CPUモデルの更新境界再開fixtureの検査であり、Qwen実機・CUDA fused kernel・Colab Drive interruption・exact mid-update resumeを保証しない。Qwen/CUDA/Colabの実行はしていない。
