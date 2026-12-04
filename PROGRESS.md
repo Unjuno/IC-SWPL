@@ -470,3 +470,4 @@
 - CPU人工モデルでchecksum公開直前の失敗を注入し、直前stepから再開できることを追加確認。既存の中断なし/再開一致、破損・pointer復旧testも含め`test_resume.py`: 7 passed。全Qwen CPU suite: 121 passed、`compileall`と`git diff --check` PASS。
 - これはローカルfilesystem上の故障注入。Colab Driveのrename/write durability、CUDA RNG/topology、Qwen実機での再開は未検査。実験・モデル/データ取得なし。
 - 続く監査でRUNBOOKのsnapshot名が旧形式のままなのを検出して更新。故障注入をstep 1の同一step再保存時にchecksum公開を失敗させるケースへ変更し、旧step 1 snapshotからの復元を直接検証。`test_resume.py`: 7 passed、全CPU suite: 121 passed、`compileall`と`git diff --check` PASS。
+- さらにcleanupがchecksum sidecarのない孤立payloadを最新2世代枠へ数え、有効なfallbackを押し出す欠陥を故障シナリオで確認。孤立payloadを保持枠から除外・cleanupし、孤立世代発生→次step保存→最新payload破損の順でも直前の有効stepへ戻るtestを追加。`test_resume.py`: 7 passed、全CPU suite: 121 passed、`compileall`と`git diff --check` PASS。

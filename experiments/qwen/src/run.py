@@ -624,11 +624,20 @@ def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,to
     # bounds storage while keeping a fallback if the newest payload is damaged.
     generation_re=re.compile(re.escape(path.stem)+r"\.step(\d{8})\.(\d{20})"+
                              re.escape(path.suffix)+r"$")
+    all_generations=[p for p in path.parent.glob(f"{path.stem}.step*{path.suffix}")
+                     if generation_re.fullmatch(p.name)]
+    # A crash after publishing the payload but before its checksum leaves an
+    # orphan. It is never resumable and must not consume one of the two
+    # fallback slots, or a later successful save could evict the last good
+    # generation while retaining that orphan.
     generations=sorted(
-        (p for p in path.parent.glob(f"{path.stem}.step*{path.suffix}")
-         if generation_re.fullmatch(p.name)),
+        (p for p in all_generations if Path(str(p)+".sha256").is_file()),
         key=lambda p:(int(generation_re.fullmatch(p.name).group(1)),
                       int(generation_re.fullmatch(p.name).group(2))), reverse=True)
+    keep={p for p in generations[:2]}
+    for orphan in all_generations:
+        if orphan not in keep and not Path(str(orphan)+".sha256").is_file():
+            orphan.unlink(missing_ok=True)
     for old in generations[2:]:
         old.unlink(missing_ok=True)
         Path(str(old)+".sha256").unlink(missing_ok=True)

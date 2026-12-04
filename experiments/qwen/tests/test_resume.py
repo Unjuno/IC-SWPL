@@ -223,8 +223,16 @@ def test_failed_new_generation_publication_preserves_previous_resume(tmp_path, m
         save_training_state(path, step=1, **kwargs)
     monkeypatch.setattr(run_module.os, "replace", original_replace)
 
+    # A later successful update must not let the checksum-less orphan consume
+    # the fallback slot; damage the newest generation to exercise that slot.
+    save_training_state(path, step=2, **kwargs)
+    newest = next(tmp_path.glob("training_state.step00000002.*.pt"))
+    newest.write_bytes(newest.read_bytes()+b"damaged")
+
     state = load_training_state(path, controller=model, optimizer=opt,
                                 config_sha="c"*64, base_sha="b"*64,
                                 data_sha="d"*64, code_sha="e"*64,
                                 device=torch.device("cpu"))
     assert state["step"] == 1
+    assert not any(p.exists() for p in tmp_path.glob("training_state.step00000001.*.pt")
+                   if not Path(str(p)+".sha256").exists())
