@@ -45,10 +45,21 @@ def require_clean_checkout():
 
 def code_tree_sha():
     root=Path(__file__).resolve().parents[1]
-    files=sorted(p for p in root.rglob("*") if p.is_file()
-                 and p.suffix in {".py",".json",".md",".sh",".in",".lock"}
-                 and not any(part.startswith((".venv",".resolver")) or part in {"runs","__pycache__",".pytest_cache"} for part in p.relative_to(root).parts))
+    files=code_tree_files(root)
     return digest({str(p.relative_to(root)):file_sha(p) for p in files})
+
+
+def code_tree_files(root):
+    """List hashed source artifacts while pruning generated/large directories."""
+    root=Path(root)
+    suffixes={".py",".json",".md",".sh",".in",".lock"}
+    files=[]
+    for current,dirs,names in os.walk(root,topdown=True):
+        dirs[:]=sorted(name for name in dirs if not name.startswith((".venv",".resolver"))
+                       and name not in {"runs","__pycache__",".pytest_cache"})
+        files.extend(Path(current)/name for name in names
+                     if Path(name).suffix in suffixes and (Path(current)/name).is_file())
+    return sorted(files)
 
 
 def training_code_sha():

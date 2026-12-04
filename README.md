@@ -20,7 +20,7 @@
 
 [実行手順・環境](experiments/qwen/README.md) · [実験プロトコル・評価条件](experiments/qwen/PROTOCOL.md) · [実装仕様・受け入れテスト](experiments/qwen/IMPLEMENTATION.md)
 
-2026-12-05 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。local-CUDA環境のlock / `pip check` / preflight、およびCPU suite 104件はPASSしているが、Colab用lock生成・Qwen/CUDA F1・profile・学習・生成・実評価は未実施。Colab OAuthも未接続のため、実験可能性・実機最適化を確認済みとは扱わない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](PROGRESS.md)を参照。
+2026-12-05 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。local-CUDA環境のlock / `pip check` / preflight、およびCPU suite 114件はPASSしているが、Colab用lock生成・Qwen/CUDA F1・profile・学習・生成・実評価は未実施。Colab OAuthも未接続のため、実験可能性・実機最適化を確認済みとは扱わない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](PROGRESS.md)を参照。
 
 ## 再実行
 

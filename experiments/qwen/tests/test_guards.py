@@ -157,6 +157,27 @@ def test_execute_requires_clean_committed_checkout(monkeypatch):
     assert run.require_clean_checkout() == "a" * 40
 
 
+def test_code_tree_hash_prunes_large_generated_directories(tmp_path,monkeypatch):
+    import src.run as run
+
+    (tmp_path/"src").mkdir()
+    (tmp_path/"src"/"model.py").write_text("source",encoding="utf-8")
+    for name in (".venv-cuda",".resolver-cache","runs","__pycache__",".pytest_cache"):
+        directory=tmp_path/name
+        directory.mkdir()
+        (directory/"large.lock").write_text("generated",encoding="utf-8")
+    (tmp_path/"notes.txt").write_text("not part of code hash",encoding="utf-8")
+    walked=[]
+    original_walk=run.os.walk
+    def record_walk(root,topdown=True):
+        for current,dirs,names in original_walk(root,topdown=topdown):
+            walked.append(Path(current).relative_to(tmp_path).as_posix())
+            yield current,dirs,names
+    monkeypatch.setattr(run.os,"walk",record_walk)
+    assert [path.relative_to(tmp_path).as_posix() for path in run.code_tree_files(tmp_path)]==["src/model.py"]
+    assert walked==[".","src"]
+
+
 def test_confirm_guard(tmp_path,monkeypatch):
     import src.run as run
     c=read_config(CONFIG/"f5.template.json")
@@ -186,6 +207,45 @@ def test_confirm_guard(tmp_path,monkeypatch):
     with pytest.raises(ValueError):
         guard(c,args)
 
+
+
+def test_test_data_cli_requires_confirmation_plan_before_prepare(tmp_path,monkeypatch):
+    import sys
+    import src.run as run
+
+    c=read_config(CONFIG/"f5.template.json")
+    c["seeds"]=[1001,1002]
+    c["train_per_task"]=1
+    c["dev_per_task"]=1
+    c["steps"]=1
+    c["grad_accum"]=1
+    c["eval_shards"]=1
+    c["confirmation_budget"]={"timing_source":"synthetic gate fixture",
+        "test_examples":2,"test_examples_by_task":{"gsm8k":1,"arc":1},
+        "train_step_seconds":.01,"eval_draw_seconds":.01,
+        "job_overhead_seconds":1,"max_hours":10}
+    config_path=tmp_path/"confirm.json"
+    write_json(config_path,c)
+    data=tmp_path/"data"
+    data.mkdir()
+    for split in ("train","dev"):
+        rows=[make_row("gsm8k",split,0,{"question":f"{split} arithmetic","answer":"#### 1"}),
+              make_row("arc",split,0,{"question":f"{split} science",
+                  "choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"A"})]
+        write_jsonl(data/f"{split}.jsonl",rows)
+    write_json(data/"manifest.json",{"source":manifest_key(c),
+        "files":{split:digest_bytes((data/f"{split}.jsonl").read_bytes()) for split in ("train","dev")}})
+    called=[]
+    monkeypatch.setattr(run,"require_clean_checkout",lambda:"a"*40)
+    monkeypatch.setattr(run,"git_head",lambda:"a"*40)
+    monkeypatch.setattr(run,"code_tree_sha",lambda:"b"*64)
+    monkeypatch.setattr(run,"prepare",lambda *args:called.append(args))
+    monkeypatch.setattr(sys,"argv",["qwen-run","data","--config",str(config_path),
+        "--data",str(data),"--split","test","--execute"])
+    with pytest.raises(ValueError,match="confirmation plan/hash mismatch"):
+        run.main()
+    assert called==[]
+    assert not (data/"test.jsonl").exists()
 
 
 def test_matrix_uses_shard_paths():

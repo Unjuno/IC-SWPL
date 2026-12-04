@@ -446,3 +446,14 @@
 - `experiments/qwen/README.md`の初期計画記述が現状の実装・Notebook・CLIを否定し、未実装TODOや存在しない将来CLIを示していた。現行構成とRUNBOOK優先、112 CPU testsの証拠範囲、Colabでの学習/ローカル評価方針、未実施ゲートを記載する現況案内に置換。
 - `GOAL.md`の古いHEAD・106 tests記録を現在のHEAD `dbe81b3`・112 testsと最新データgate作業へ更新。Colab/Qwen/CUDA実機統合は依然未検査と明記。
 - 今回は案内文書のみの更新。モデル/データ取得、Colab、GPU、学習/生成/評価は実行していない。
+
+## 2026-12-05 トップREADMEのsuite数同期
+
+- トップREADMEが前回の104 testsを最新状態として残していたため、実際に確認済みの112 CPU testsへ更新。GOAL.mdには直近のデータgate監査commitと、その後の現況文書同期commitを区別して記録し、監査commitをHEADと誤認しないようにした。
+- 文書差分のみ。Qwen suiteの直近実行証拠は上記112 passed記録であり、今回は再実行していない。Colab/Qwen/CUDA/GPU実験も未実施。
+
+## 2026-12-05 confirmation CLI gateとprovenance hash走査の検査/最適化
+
+- `data --split test --execute`のplan/hash必須条件は`guard()`に実装済みだったが、実CLIが公式test取得関数を呼ぶ前に止まる回帰がなかった。合成train/dev artifactだけを使うfixtureで確認budgetとrevision fingerprintを通したうえ、plan/hashなしでは`run.main()`が拒否し`prepare()`未呼出し・test.jsonl未作成となることを追加確認。公式test、モデル、ネットワークは使わない。
+- CLI provenance用`code_tree_sha()`が`.venv*`等を結果から除外しつつ、旧`Path.rglob()`では除外前に全中身を走査していた。対象環境のWSL/Windows mountで、修正前の対象列挙単独が52.42秒、prune実装後はファイルhash込みの`code_tree_sha()`が0.21秒。直接比較の計測区間は異なるため改善率は主張せず、除外directoryをwalk時に降りない実装とfixtureを保存した。対象外ディレクトリ内容はtree hashへ入らない既存契約を維持。
+- Qwen全CPU suite: 114 passed、`compileall` PASS、`git diff --check` PASS。今回のrun.py変更でtraining code SHAも変わるため、未実施の将来F1/profileは新しいclean commit上で取り直す。Colab/Qwen/CUDA、データ取得、学習/評価は未実施。
