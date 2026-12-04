@@ -8,7 +8,8 @@ def configuration():
             "grad_accum": 4, "draws": 2, "max_new_tokens": 32, "shape": [1024, 3072],
             "chunk": 65536, "copula_dim": 4, "eval_shards": 4, "max_job_seconds": 100,
             "confirmation_budget": {"timing_source": "test-fixture (not real measurement)",
-                "test_examples": 100, "train_step_seconds": 1, "eval_draw_seconds": .1,
+                "test_examples": 100, "test_examples_by_task":{"gsm8k":60,"arc":40},
+                "train_step_seconds": 1, "eval_draw_seconds": .1,
                 "job_overhead_seconds": 2, "max_hours": 10, "hourly_usd": 1, "max_usd": 10}}
 
 
@@ -33,6 +34,11 @@ def test_confirmation_budget_blocks_unreviewed_or_oversized():
         c = configuration()
         c["confirmation_budget"][field] = value
         with pytest.raises(ValueError):
+            confirmation_budget(c)
+    for counts in (None, {"gsm8k": 99, "arc": 2}, {"gsm8k": 100, "arc": 0}):
+        c=configuration()
+        c["confirmation_budget"]["test_examples_by_task"]=counts
+        with pytest.raises(ValueError,match="counts by task"):
             confirmation_budget(c)
 
 

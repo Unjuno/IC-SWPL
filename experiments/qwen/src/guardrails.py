@@ -16,6 +16,11 @@ def confirmation_budget(cfg):
     b = cfg.get("confirmation_budget")
     if not isinstance(b, dict) or not isinstance(b.get("timing_source"), str) or not b["timing_source"].strip():
         raise ValueError("confirmation requires reviewed timing source and budget; template is not runnable")
+    task_counts=b.get("test_examples_by_task")
+    if (not isinstance(task_counts,dict) or set(task_counts)!={"gsm8k","arc"}
+            or any(type(value) is not int or value<=0 for value in task_counts.values())
+            or sum(task_counts.values())!=b.get("test_examples")):
+        raise ValueError("confirmation budget must fix positive official test counts by task")
     if not set(PRIMARY) <= set(cfg["arms"]) or cfg["draws"] < 2:
         raise ValueError("confirmation requires all primary arms and at least two draws")
     step = positive(b.get("train_step_seconds"), "train_step_seconds")

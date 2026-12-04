@@ -434,3 +434,9 @@
 - `checked_rows()`はmanifestのconfig fingerprint、JSONL hash、行の妥当性を検証していたが、hashが正常に更新された欠損splitをconfig既定のtask別件数と照合していなかった。train/devそれぞれでGSM8KとARCの件数をconfigと比較し、不足・過剰・task偏りを拒否するようにした。
 - train/dev作成fixtureを実データなしでtask別期待件数にも準拠させ、integrated guard/analyze fixturesも同じ契約を守るよう更新。合成train JSONLから1行を削除してmanifest hashも再計算した攻撃fixtureを拒否することを検証した。
 - local-CUDA venvのQwen全suite: 110 passed、`compileall` PASS、`git diff --check` PASS。初回全suiteでは既存fixtureがconfig件数と矛盾して4件失敗したため、契約に合わせfixtureを修正して再実行し全通過。ネットワーク、実データ、Qwen、CUDA演算、Colab、学習・生成・評価は実行していない。
+
+## 2026-12-05 確認データのtask別件数固定
+
+- test splitは承認予算の総数だけで準備・読込され、GSM8K/ARCの配分を照合していなかった。確認budgetに正のtask別件数を必須化し、合計一致をguardで検証、取得時にtask別配分を照合してtestファイル書込み前に止め、読込時にも配分を再検証するよう変更。準備時の保存順をGSM8K・ARC単位に固定。
+- 合成fixtureで総数は正しいがtask mixが異なるtestを拒否しtest.jsonlを作らないこと、hashを再計算したtask偏りtestをread gateが拒否すること、budgetのtask配分が欠落・合計不一致・ゼロ件ならconfirmation gateが拒否することを検査。RUNBOOKへ事前固定フィールドを追加。
+- local-CUDA venvのQwen全suite: 112 passed、`compileall` PASS、`git diff --check` PASS。公式データ・ネットワーク・モデル・GPU・Colab・学習/評価は未使用。確認test配分の件数値は既存PROTOCOLに記録された配布split数を前提とし、実revision上での実データ取得確認は未実施。今回のguardはtestを準備するだけで起動しない。

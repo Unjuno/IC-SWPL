@@ -163,6 +163,7 @@ def test_confirm_guard(tmp_path,monkeypatch):
     c["train_per_task"]=1
     c["dev_per_task"]=1
     c["confirmation_budget"]={"timing_source":"synthetic guard test","test_examples":2491,
+             "test_examples_by_task":{"gsm8k":1319,"arc":1172},
              "train_step_seconds":.01,"eval_draw_seconds":.001,"job_overhead_seconds":1,"max_hours":100}
     monkeypatch.setattr(run,"git_head",lambda:"a"*40)
     monkeypatch.setattr(run,"code_tree_sha",lambda:"b"*64)

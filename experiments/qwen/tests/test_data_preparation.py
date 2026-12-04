@@ -3,7 +3,7 @@ import sys
 import types
 
 from src.data import (checked_rows, digest_bytes, prepare, read_json, read_jsonl,
-                      write_json, write_jsonl)
+                      write_json, write_jsonl, make_row)
 
 
 def _gsm_rows(count):
@@ -108,3 +108,68 @@ def test_prepare_preserves_partial_output_and_never_starts_dataset_access(tmp_pa
         prepare(config, out, "dev")
     assert marker.read_text(encoding="utf-8") == "preserve\n"
     assert calls == []
+
+
+def test_prepare_test_rejects_wrong_task_mix_before_writing(tmp_path, monkeypatch):
+    import pytest
+    from pathlib import Path
+
+    config=json.loads((Path(__file__).resolve().parents[1]/"configs/f5.template.json").read_text(encoding="utf-8"))
+    config["train_per_task"]=2
+    config["dev_per_task"]=2
+    config["confirmation_budget"]={"test_examples":3,"test_examples_by_task":{"gsm8k":2,"arc":1}}
+    train=[make_row("gsm8k","train",0,{"question":"old one","answer":"#### 1"}),
+           make_row("gsm8k","train",1,{"question":"old two","answer":"#### 2"}),
+           make_row("arc","train",0,{"question":"old science 0","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"A"}),
+           make_row("arc","train",1,{"question":"old science 1","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"A"})]
+    out=tmp_path/"prepared"
+    out.mkdir()
+    dev=[make_row("gsm8k","dev",0,{"question":"dev one","answer":"#### 1"}),
+         make_row("gsm8k","dev",1,{"question":"dev two","answer":"#### 2"}),
+         make_row("arc","dev",0,{"question":"dev science 0","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"A"}),
+         make_row("arc","dev",1,{"question":"dev science 1","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"A"})]
+    write_jsonl(out/"train.jsonl",train)
+    write_jsonl(out/"dev.jsonl",dev)
+    manifest={"source":__import__("src.data",fromlist=["manifest_key"]).manifest_key(config),
+              "files":{"train":digest_bytes((out/"train.jsonl").read_bytes()),
+                       "dev":digest_bytes((out/"dev.jsonl").read_bytes())}}
+    write_json(out/"manifest.json",manifest)
+    def fake_load(dataset_id,subset,*,revision,split,streaming):
+        assert split=="test"
+        if dataset_id=="openai/gsm8k":
+            return [{"question":"official a","answer":"work #### 5"}]
+        return [{"question":"official b","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"A"},
+                {"question":"official c","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"B"}]
+    monkeypatch.setitem(sys.modules,"datasets",types.SimpleNamespace(load_dataset=fake_load))
+    with pytest.raises(ValueError,match="task counts differ from approved budget"):
+        prepare(config,out,"test")
+    assert not (out/"test.jsonl").exists()
+
+
+def test_checked_test_rows_requires_prespecified_per_task_budget(tmp_path):
+    import pytest
+    from src.data import manifest_key
+
+    config_path = __import__("pathlib").Path(__file__).resolve().parents[1] / "configs/f5.template.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config["train_per_task"]=2
+    config["dev_per_task"]=2
+    config["confirmation_budget"]={"test_examples":3,"test_examples_by_task":{"gsm8k":2,"arc":1}}
+    rows=[make_row("gsm8k","test",0,{"question":"1+1?","answer":"#### 2"}),
+          make_row("gsm8k","test",1,{"question":"3+1?","answer":"#### 4"}),
+          make_row("arc","test",0,{"question":"choose","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"A"})]
+    out=tmp_path/"test-data"
+    out.mkdir()
+    path=out/"test.jsonl"
+    write_jsonl(path,rows)
+    manifest={"source":manifest_key(config),"files":{"test":digest_bytes(path.read_bytes())}}
+    write_json(out/"manifest.json",manifest)
+    assert len(checked_rows(out,"test",config))==3
+
+    tampered=[rows[0],make_row("arc","test",1,{"question":"different choose","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"B"}),rows[2]]
+    path.unlink()
+    write_jsonl(path,tampered)
+    manifest["files"]["test"]=digest_bytes(path.read_bytes())
+    write_json(out/"manifest.json",manifest)
+    with pytest.raises(ValueError,match="test per-task example counts"):
+        checked_rows(out,"test",config)

@@ -169,6 +169,7 @@ def manifest_key(cfg):
 
 def prepare(cfg, out, split):
     from datasets import load_dataset  # lazy; only after authorization in CLI
+    from collections import Counter
     out = Path(out)
     source = manifest_key(cfg)
     rng = random.Random(cfg["data_seed"])
@@ -207,6 +208,13 @@ def prepare(cfg, out, split):
         rows = load("gsm8k", "test") + load("arc", "test")
         if len(rows) != cfg["confirmation_budget"]["test_examples"]:
             raise ValueError("official test count differs from approved budget; no test file written")
+        counts=cfg["confirmation_budget"].get("test_examples_by_task")
+        if not isinstance(counts,dict) or set(counts)!={"gsm8k","arc"}:
+            raise ValueError("confirmation budget must fix official test examples by task")
+        if Counter(row["task"] for row in rows)!=counts:
+            raise ValueError("official test task counts differ from approved budget; no test file written")
+        by_task={task:[row for row in rows if row["task"]==task] for task in ("gsm8k","arc")}
+        rows=by_task["gsm8k"]+by_task["arc"]
         validate_split(rows)
         overlap = [r["id"] for r in rows if r["prompt_hash"] in known]
         write_json(out / "test_dedup_audit.json",{"method":"word trigram Jaccard >= .85",
@@ -233,11 +241,21 @@ def checked_rows(out, split, cfg):
         raise ValueError("split hash mismatch")
     rows = read_jsonl(path)
     validate_split(rows)
-    if split in {"train", "dev"}:
-        per_task = cfg["train_per_task"] if split == "train" else cfg["dev_per_task"]
+    if split in {"train", "dev", "test"}:
+        if split == "train":
+            per_task = cfg["train_per_task"]
+        elif split == "dev":
+            per_task = cfg["dev_per_task"]
+        else:
+            counts=cfg.get("confirmation_budget",{}).get("test_examples_by_task")
+            if counts is None or set(counts)!={"gsm8k","arc"}:
+                raise ValueError("test per-task counts are not fixed in the confirmation budget")
+            per_task=counts
         expected = {task: per_task for task in ("gsm8k", "arc")}
+        if split == "test":
+            expected=per_task
         if Counter(row["task"] for row in rows) != expected:
-            raise ValueError(f"{split} per-task example counts differ from configuration")
+            raise ValueError(f"{split} per-task example counts differ from configuration/budget")
     if split == "test" and len(rows) != cfg["confirmation_budget"]["test_examples"]:
         raise ValueError("test count differs from approved budget")
     return rows
