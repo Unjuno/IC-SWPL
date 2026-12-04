@@ -124,4 +124,21 @@ def test_calibration_dgp_contract():
     assert [a.shape for a in treated] == [a.shape for a in control] == [(2, 4, 3), (2, 3, 3)]
     report = paired_bootstrap_arrays(treated, control, repeats=100)
     assert len(report["seed_effects"]) == 2
+
+
+def test_unequal_task_array_and_row_bootstrap_match():
+    treated, control = simulate_pair(3, [5, 4], 4, .05, np.random.default_rng(13))
+    row_t, row_c = {}, {}
+    for seed in range(3):
+        row_t[seed], row_c[seed] = [], []
+        for task, name in enumerate(("a", "b")):
+            for example in range(treated[task].shape[1]):
+                for draw in range(treated[task].shape[2]):
+                    common = {"task": name, "id": str(example), "draw": draw}
+                    row_t[seed].append({**common, "success": int(treated[task][seed, example, draw])})
+                    row_c[seed].append({**common, "success": int(control[task][seed, example, draw])})
+    arr = paired_bootstrap_arrays(treated, control, repeats=200, seed=29)
+    rows = paired_bootstrap(row_t, row_c, repeats=200, seed=29)
+    assert arr["effect"] == rows["effect"]
+    assert arr["ci"] == rows["ci"]
     assert _wilson(100, 100)[0] < 1 and _wilson(100, 100)[1] == 1
