@@ -336,3 +336,9 @@
 - Windows側: Python 3.11.9、torch 2.10.0+cpu、`torch.version.cuda=None`、`cuda_available=False`。`nvidia-smi`ではRTX 4060 8,188 MiBとNVIDIA driver 621.01を認識したが、観測時の総使用VRAMは4,140 MiB。PythonからCUDA評価できる状態ではない。
 - WSL側標準Python: torch import不可。WSLから同じRTX 4060は列挙される。現行runbookのLinux/WSL local-CUDA venvは準備・実行されていない。
 - したがってローカル評価環境の実機受入・メモリ余裕は未確認。CUDA対応Python環境の準備と、別途承認されたローカル評価時のGPU可用VRAM確認が必要。今回の照会は環境情報のみでモデル・データ・CUDA kernelは起動していない。
+
+## 2026-12-05 local-CUDA環境の実体確認
+
+- RUNBOOK既定のWSL venv `/home/user/.venvs/ic-swpl-local-cuda` は既に存在し、lock記載のtorch 2.6.0+cu124/CUDA build 12.4、Transformers 4.52.4、datasets 3.6.0、NumPy 2.3.5、safetensors 0.6.2が一致。`pip check` clean、`torch.cuda.is_available=True`、RTX 4060、BF16 supported=True。環境依存の読み取りのみでmodel/dataは未取得、評価/学習/PyTest/preflightは未実施。
+- setup試行中にC:マウント上へ作成された中途venv `experiments/qwen/.venv-local-cuda` は、WSL 9pの遅い展開待ちのため中断。PowerShell再帰削除が自動レビューで拒否され、別shellでの回避をせず残した。C:空き容量は約3.7 GiB（2026-12-05観測時）。これはGit管理対象外の不完全環境で、実験成果物ではない。研究者が空き容量を回復する際に手動削除が必要。
+- 二重に作成したWSL側venv `/home/user/.venvs/icswpl-local-cuda` は今回作成分と絶対パスを確認後、削除済み。正規venvは維持。
