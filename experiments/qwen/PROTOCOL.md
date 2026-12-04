@@ -91,7 +91,7 @@ A[c,s] = mean_t(mean_i(mean_r(Y[c,s,t,i,r])))。
 
 判定候補: PASS = 点推定が+5pt以上かつ対応差の95%CI下限が0より大きい。これは5pt以上の真の効果を証明する条件ではない（その主張には下限5pt以上が必要）。FAIL = CI上限が+5pt未満（実用閾値未達の根拠）。それ以外はUNCERTAIN。実装テスト未達・費用制限・不十分なseed数も理由を付してUNCERTAIN、または実装FAILとして別記。H-F1失敗でもH-F2/F3の結果を隠さない。
 
-uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方を保存する。MC分散をpaired per-draw差から推定しinteraction mean squareから除く。grand-mean分散はtask平均化と各成分の標本数を反映し、seed間分散からseed内のexample/interaction/MC標本化ノイズを控除する。Satterthwaite自由度は近似であり、成分境界・異質性・小seed数での被覆は十分確立していない。percentile bootstrap区間も感度分析用に保存する。数値丸めの影響は引き続き`precision.py`で別途扱う。成分を単純加算しない。確認試験停止は実装失敗、NaN、上限違反、OOMまたは承認予算上限に限り、有利な中間成績では停止しない。
+uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方を保存する。MC分散をpaired per-draw差から推定しinteraction mean squareから除く。grand-mean分散はtask平均化と各成分の標本数を反映する。seed間分散から控除するwithin-seed sampling noiseはinteraction/MC成分のみ。同じtask例を全training seedに共有するため、example主効果はseed平均間の変動には含まれず、grand-mean example成分として別に加算する。Satterthwaite自由度は近似であり、成分境界・異質性・小seed数での被覆は十分確立していない。percentile bootstrap区間も感度分析用に保存する。数値丸めの影響は引き続き`precision.py`で別途扱う。成分を単純加算しない。確認試験停止は実装失敗、NaN、上限違反、OOMまたは承認予算上限に限り、有利な中間成績では停止しない。
 
 ### 旧percentile bootstrapの合成校正（履歴・主解析から除外）
 
@@ -105,11 +105,11 @@ uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方
 
 ### variance-components Satterthwaite-t CIの合成校正（実験結果ではない）
 
-解析commit `38fb715c7203cacee460db00f0858024574027d6`（`analysis.py` SHA256 `329ae4ff4af63fdda5c9ba497391e55c0c916acd72690ea40e5e3824ff4a8312`、`calibrate.py` SHA256 `ecb566cf9b5bb24b9864f1deac3e3aa7239a9a6b0be1165f2da80948a59a52e6`）で実行。WSL2 Ubuntu / Python 3.12.3 / NumPy 2.5.5、CPUのみ。task別N=1319/1172、20 seeds、16 draws、共通seed shift Uniform(-.04,.04)、共通example shift Uniform(-.06,.06)、arm間独立Bernoulli。異質性条件ではcontrol成功確率を.5、treatment成功確率を.5+seed shift+example shift+真の効果とする。seed/example shiftは全seedで同じtask例に共有する。生JSONにCLI、seed、commit、source hashes、runtimeを記録。予算計算・モデル・公式データは使用していない。
+解析commit `8c41f392b07dcad2f241d2156d48eef8d31b6bbc`（`analysis.py` SHA256 `1185f1155a9e3ca1f39ee24018d47ffa254856634fa9579ba26c42de628299c5`、`calibrate.py` SHA256 `ecb566cf9b5bb24b9864f1deac3e3aa7239a9a6b0be1165f2da80948a59a52e6`）で再実行。WSL2 Ubuntu / Python 3.12.3 / NumPy 2.5.5、CPUのみ。task別N=1319/1172、20 seeds、16 draws、共通seed shift Uniform(-.04,.04)、共通example shift Uniform(-.06,.06)、arm間独立Bernoulli。異質性条件ではcontrol成功確率を.5、treatment成功確率を.5+seed shift+example shift+真の効果とする。seed/example shiftは全seedで同じtask例に共有する。生JSONにCLI、seed、commit、source hashes、runtimeを記録。予算計算・モデル・公式データは使用していない。なお、共有example主効果をseed間分散補正から誤って控除していた前版の校正結果は履歴扱いとし、以下の値を差し替えた最終CPU校正とする。
 
-効果0の500反復で95% CI coverageは473/500=94.6%（Wilson 95% MC区間 .923–.963）、CIが0を除外した割合は3.2%（.020–.051）。97.5% CI coverageは483/500=96.6%（.946–.979）、null除外は1.6%（.008–.031）。旧percentile bootstrapのcoverageはそれぞれ93.2%と95.8%、null除外は4.2%と2.2%で、t区間は改善したが、500反復の有限Monte Carlo誤差を含む限定的な校正である。
+効果0の500反復で95% CI coverageは473/500=94.6%（Wilson 95% MC区間 .923–.963）、CIが0を除外した割合は3.2%（.020–.051）。97.5% CI coverageは483/500=96.6%（.946–.979）、null除外は1.6%（.008–.031）。旧percentile bootstrapのcoverageはそれぞれ93.2%と95.8%、null除外は4.2%と2.2%で、t区間はこのDGPで改善したが、500反復の有限Monte Carlo誤差を含む限定的な校正である。corrected command elapsed 175.62秒。
 
-真の効果5%/7.5%の各300反復では、95% CI coverageが93.3%/95.3%、97.5% CIが96.7%/97.0%。現在のPASS規則（点推定が5%以上かつCI下限が0超）を満たした割合は、真の5%で47.0%/51.7%、真の7.5%で300/300。5%時の約半数は点推定にも5%を要求する規則と整合する。これらは合成Bernoulli DGPへの校正結果で、Qwen性能や実データ上の検出力を示さない。異なる効果構造・欠損・計算backendでの被覆保証にはならず、統計レビューと追加校正を確認計画承認前に要する。詳細は [`results/satterthwaite_null_heterogeneous_confirmation.json`](results/satterthwaite_null_heterogeneous_confirmation.json) と [`results/satterthwaite_power_heterogeneous_confirmation.json`](results/satterthwaite_power_heterogeneous_confirmation.json)。
+真の効果5%/7.5%の各300反復では、95% CI coverageが93.3%/95.3%、97.5% CIが96.7%/97.0%。現在のPASS規則（点推定が5%以上かつCI下限が0超）を満たした割合は、真の5%で47.0%/51.7%、真の7.5%で300/300。5%時の約半数は点推定にも5%を要求する規則と整合する。corrected command elapsed 217.66秒。これらは合成Bernoulli DGPへの校正結果で、Qwen性能や実データ上の検出力を示さない。異なる効果構造・欠損・計算backendでの被覆保証にはならず、統計レビューと追加校正を確認計画承認前に要する。詳細は [`results/satterthwaite_null_heterogeneous_confirmation.json`](results/satterthwaite_null_heterogeneous_confirmation.json) と [`results/satterthwaite_power_heterogeneous_confirmation.json`](results/satterthwaite_power_heterogeneous_confirmation.json)。
 
 ## 6. 限界
 

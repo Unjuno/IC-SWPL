@@ -75,11 +75,12 @@
 
 ## Satterthwaite-t CI校正（2026-12-04 JST）
 
-- 解析commit `38fb715c7203cacee460db00f0858024574027d6`、source SHA256はPROTOCOLとJSON参照。WSL2 Ubuntu / Python 3.12.3 / NumPy 2.5.5 CPU。`pytest tests -q`: 39 passed / 2.10秒、`compileall -q src tests`: PASS。
-- task N=1319/1172、20 seeds、16 draws、heterogeneous Bernoulli DGP、null 500反復。新t CIのcoverage 94.6% (95% Wilson MC .923–.963) / 96.6% (.946–.979)、false exclusion 3.2% / 1.6%。percentile sensitivityのcoverage 93.2% / 95.8%、false exclusion 4.2% / 2.2%。CLIのwall time 127.36秒。
-- 効果5%/7.5%を各300反復。coverage 95% CI: 93.3%/95.3%、97.5% CI: 96.7%/97.0%。既定PASS率（点推定>=5%、CI下限>0）は効果5%で47.0%/51.7%、7.5%で300/300。所要156.87秒。
+- 修正版解析commit `8c41f392b07dcad2f241d2156d48eef8d31b6bbc`、source SHA256はPROTOCOLとJSON参照。WSL2 Ubuntu / Python 3.12.3 / NumPy 2.5.5 CPU。`pytest tests -q`: 40 passed、`compileall -q src tests`: PASS。
+- task N=1319/1172、20 seeds、16 draws、heterogeneous Bernoulli DGP、null 500反復。新t CIのcoverage 94.6% (95% Wilson MC .923–.963) / 96.6% (.946–.979)、false exclusion 3.2% / 1.6%。percentile sensitivityのcoverage 93.2% / 95.8%、false exclusion 4.2% / 2.2%。修正版CLIのwall time 175.62秒。
+- 効果5%/7.5%を各300反復。coverage 95% CI: 93.3%/95.3%、97.5% CI: 96.7%/97.0%。既定PASS率（点推定>=5%、CI下限>0）は効果5%で47.0%/51.7%、7.5%で300/300。修正版実行所要217.66秒。
 - raw JSONにgit commit、dirty-at-launch、analysis/calibrate SHA256、CLI、Python/NumPy/OS、wall timeを保存。2結果は [`results/satterthwaite_null_heterogeneous_confirmation.json`](results/satterthwaite_null_heterogeneous_confirmation.json) / [`results/satterthwaite_power_heterogeneous_confirmation.json`](results/satterthwaite_power_heterogeneous_confirmation.json)。旧percentile CIは過去の結果として保存し、新t CIが主要CI。
 - 合成DGPの限定校正。Wilson区間はMonte Carlo誤差を反映し、妥当性の保証ではない。Qwen/GPU/公式データ/確認試験は未実施。
+- 再監査でseed間分散から共有example主効果も誤って控除していた前版を発見。共有example主効果はseed平均間の変動に含まれないため控除対象外とし、interaction/MC成分のみをseed sampling noiseとして控除する。関連テストを追加し、両校正を修正版で再計算。coverage率は同じで、CI幅はごくわずかに変化。旧JSONはGit履歴に残るが、現在の結果JSONは修正版。
 
 ## BF16/FP32の期待重み有限精度CPU検査（2026-12-04 JST）
 

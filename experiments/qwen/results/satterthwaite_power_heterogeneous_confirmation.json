@@ -63,7 +63,7 @@
       ],
       "mean_estimated_effect": 0.04980680854744713,
       "effect_sd": 0.005462584854280192,
-      "mean_ci_width": 0.021789196063441183,
+      "mean_ci_width": 0.021799006403432648,
       "variance_component_calibration": {
         "population_truth": {
           "seed_variance": 0.0005333333333333334,
@@ -141,7 +141,7 @@
       ],
       "mean_estimated_effect": 0.0504298936106069,
       "effect_sd": 0.005005992712469057,
-      "mean_ci_width": 0.025407205166191923,
+      "mean_ci_width": 0.02541853719889163,
       "variance_component_calibration": {
         "population_truth": {
           "seed_variance": 0.0005333333333333334,
@@ -219,7 +219,7 @@
       ],
       "mean_estimated_effect": 0.07466623836427712,
       "effect_sd": 0.005306812406778208,
-      "mean_ci_width": 0.021858920675880373,
+      "mean_ci_width": 0.021868770643064764,
       "variance_component_calibration": {
         "population_truth": {
           "seed_variance": 0.0005333333333333334,
@@ -297,7 +297,7 @@
       ],
       "mean_estimated_effect": 0.0753824512345168,
       "effect_sd": 0.005179707545354433,
-      "mean_ci_width": 0.02571954711513117,
+      "mean_ci_width": 0.025730843839095283,
       "variance_component_calibration": {
         "population_truth": {
           "seed_variance": 0.0005333333333333334,
@@ -372,15 +372,15 @@
       "--out",
       "results/satterthwaite_power_heterogeneous_confirmation.json"
     ],
-    "git_commit_at_launch": "38fb715c7203cacee460db00f0858024574027d6",
+    "git_commit_at_launch": "8c41f392b07dcad2f241d2156d48eef8d31b6bbc",
     "git_worktree_dirty_at_launch": true,
     "source_sha256": {
-      "analysis.py": "329ae4ff4af63fdda5c9ba497391e55c0c916acd72690ea40e5e3824ff4a8312",
+      "analysis.py": "1185f1155a9e3ca1f39ee24018d47ffa254856634fa9579ba26c42de628299c5",
       "calibrate.py": "ecb566cf9b5bb24b9864f1deac3e3aa7239a9a6b0be1165f2da80948a59a52e6"
     },
     "python": "3.12.3",
     "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
     "numpy": "2.5.5",
-    "wall_seconds": 156.86999368999386
+    "wall_seconds": 217.24175449699396
   }
 }
