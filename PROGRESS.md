@@ -324,3 +324,9 @@
 - 例単位のdraw平均リストも保持せず、各taskの成功draw総数・例数の2整数だけを保持する集計へ変更。評価では全例に同じdraw数を適用するため、task accuracyは成功数/(例数×共通draw数)で旧macro-over-examples定義に一致する。総draw数が例数で割り切れない入力は拒否する。合成複数task・複数例・複数drawの旧`analysis.summarize`一致テストを維持。
 - 同一合成条件（768例×16 draws、12,288 result、回答96文字、Python `tracemalloc`、出力を保持しないsink）で旧方式5.841 MiB、最終定数保持方式0.004 MiB、成功率はいずれも0.333333。実RSS/実ファイルI/O/Qwen評価/GPUの削減量・速度差は未計測。
 - 初回テストで総draw数とdraw/例を取り違える回帰を検出して修正。Windows Python 3.11全suite 100 passed、compileall / `git diff --check` PASS。
+
+## 2026-12-05 評価集計の境界検査を追加
+
+- 定数保持集計の入力検査を強化し、空/不正task、非整数や負の件数、例数に対する総draw数の割り切れなさ、成功数が可能なdraw数を超えるケースを拒否する。
+- 複数taskのdraw平均/総draw件数を従来集計と比較し、異常入力テストを追加。実評価では全例に同じdraw数を適用し、合計draw数を総例数で割った共通draw数を使う。
+- 全suite 100 passed、compileall / diff check PASS。Qwen/実データの評価は未実施。

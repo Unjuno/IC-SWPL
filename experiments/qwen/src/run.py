@@ -1224,11 +1224,23 @@ def write_eval_record(stream, result):
 def summarize_evaluation_counts(task_success_counts,draw_count):
     """Summarize per-example draw means from per-task sufficient statistics."""
     import numpy as np
-    example_count=sum(counts[1] for counts in task_success_counts.values())
-    if (not task_success_counts or draw_count < 1 or example_count < 1
-            or draw_count % example_count):
+    if (not isinstance(draw_count,int) or isinstance(draw_count,bool) or draw_count<1
+            or not isinstance(task_success_counts,dict) or not task_success_counts):
+        raise ValueError("empty evaluation or invalid draw count")
+    example_count=0
+    for task,counts in task_success_counts.items():
+        if (not isinstance(task,str) or not task or not isinstance(counts,(tuple,list))
+                or len(counts)!=2 or any(not isinstance(value,int) or isinstance(value,bool)
+                                          for value in counts)
+                or counts[0]<0 or counts[1]<1):
+            raise ValueError("invalid per-task evaluation counts")
+        example_count+=counts[1]
+    if draw_count%example_count:
         raise ValueError("empty evaluation or invalid draw count")
     draws_per_example=draw_count//example_count
+    if draws_per_example<1 or any(successes>examples*draws_per_example
+                                   for successes,examples in task_success_counts.values()):
+        raise ValueError("success count exceeds available evaluation draws")
     task_acc={task:successes/(examples*draws_per_example)
               for task,(successes,examples) in task_success_counts.items()}
     return {"macro_accuracy":float(np.mean(list(task_acc.values()))),

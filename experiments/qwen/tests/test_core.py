@@ -331,6 +331,12 @@ def test_streamed_evaluation_summary_matches_row_based_summary():
 def test_streamed_evaluation_summary_rejects_empty_input():
     with pytest.raises(ValueError,match="empty evaluation"):
         summarize_evaluation_counts({},0)
+    with pytest.raises(ValueError,match="invalid per-task"):
+        summarize_evaluation_counts({"gsm8k":[-1,1]},1)
+    with pytest.raises(ValueError,match="exceeds available"):
+        summarize_evaluation_counts({"gsm8k":[2,1]},1)
+    with pytest.raises(ValueError,match="invalid draw count"):
+        summarize_evaluation_counts({"gsm8k":[0,2]},3)
 
 
 def test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards():
