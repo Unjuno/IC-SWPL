@@ -42,3 +42,12 @@
 - 独立する32単体テストがWindows CPUとWSL Linux CPUでPASS。WSLの最終実行32 passed / 2.35秒。Linux `bash -n setup_env.sh` PASS。Pythonソースcompileall、5 NotebookのJSON/Pythonセル構文PASS。最小planは40 train micro-forwards / 384 eval requests。dirty checkoutでconfirmation plan CLIを呼び、data/planアクセス前の拒否を確認。
 - いずれもoffline準備検査。Colab runtime、GPU、実Qwen、実データによる学習・評価・checkpoint復元は未実施。確認計画・予算承認も未実施。
 - 確認Notebookのmatrix経路はf5.templateから1 seed・2 armを指定してdry-runし、shard付きDrive出力コマンド66行を表示、ジョブ未起動を確認。承認済み実plan/hashやtest dataは使っていない。確認解析Notebookのtest経路は静的構文のみで実行していない。
+
+
+## 統計解析入力契約の修正（2026-12-04 JST）
+
+- 旧 `paired_bootstrap` は群間のdraw数が違うとbroadcast失敗し得る一方、同一群内のseed/exampleごとにdraw数が異なる場合も固定長配列構築時に例外となる暗黙前提だった。
+- seed/task/example/draw indexを検証してから矩形配列を構築し、同じtask/example/seedと等しいdraw countを両群に要求する。欠損、重複、非連続draw ID、異数drawは明示的に拒否する。
+- seedと例は群間で対応再標本化し、armごとの一回抽出MCは独立再標本化する。draw番号は反復位置であり共通乱数を意味しない。
+- WSL Linux CPU隔離環境で `pytest -q tests`: 33 passed / 2.03秒、`compileall` PASS、`git diff --check` PASS。新規テストは異数drawと非連続draw IDの拒否を確認。
+- CI被覆率・検出力のsimulation calibration、実データ解析、Colab/Qwen実機、GPU実験は未実施。bootstrap手法は確認試験前に統計レビュー・校正を要する。

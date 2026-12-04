@@ -12,7 +12,7 @@
 - [x] setup script/preflightのruntime provenance記録とBF16対応状況の報告を整備。
 - [x] Windowsでmatrix dry-runを生成してもColab/Linux向けPOSIXパスを出力。
 - [x] 研究上の恒久ルールとゴールを `AGENTS.md` / `GOAL.md` に記録。
-- [x] `experiments/qwen` からオフラインテスト32件PASS（resume / clean checkout検査を含む）、Python compileall、Notebook JSON、補助Python構文、最小計算量dry-run、`git diff --check` を確認。
+- [x] `experiments/qwen` からオフラインテスト33件PASS（resume / clean checkout / bootstrap入力検査を含む）、Python compileall、Notebook JSON、補助Python構文、最小計算量dry-run、`git diff --check` を確認。
 - [x] Ubuntu WSLで `bash -n experiments/qwen/setup_env.sh` PASS。Windows checkoutのCRLFでbashが失敗することを発見し、`.gitattributes`でシェル・Python・NotebookをLF固定。
 - [x] WSL隔離Linux環境（Python 3.12.3 / PyTorch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）から32件PASS、Python compileall、bash構文検査。
 - [x] GitHub mainにcommit `ee6330c` と `19b60a5` をfast-forward push。Colab clone先からNotebook/実装が取得可能。
@@ -29,6 +29,7 @@
 - [x] WSL Linux CPU環境（Python 3.12.3 / torch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）で32件PASS、bash構文検査PASS。ローカルWindows Pythonはtorch 2.10.0+cpuでCUDA不可。WSLからRTX 4060 8GBを検出したが実験使用なし。
 - [x] 実装仕様・readiness/runbook・進捗記録のresume状態と単体テスト件数を現行実装に合わせて修正。Qwen/CUDA/Drive検証とは明確に区別。
 - [x] Colab依存lockの途中生成時に既存artifactを誤上書きしないよう、resolveはlock・Python provenance・runtime provenanceのいずれかが存在すれば停止。Notebookは3ファイル完備ならinstall、全て不在ならresolve/install、部分集合なら復旧を促して停止する。
+- [x] 統計解析を監査し、群間draw数・矩形性の不一致で区間推定が不正/例外となる経路を修正。seed・task・exampleを対応させて再標本化し、群間MCは独立再標本化する契約を明記。異数draw・欠落・重複を拒否するテストを追加。
 
 ## 未完了・未実施
 
@@ -49,3 +50,5 @@
 - GPU・モデル・実験データへのアクセスはこの準備作業では行っていない。GPU実験・データ取得は研究者の明示承認と予算確認を待つ。
 - GPU上の長時間中断・Drive上での復元・CUDA RNG topologyをまたぐ再開は未検証。完全一致保証は現段階では同一CPU backendの人工モデル試験に限る。
 - lock生成resolverはpip-tools 7.4.1が現在のpipでAPI不整合を起こしたため、Colab overlayではuv==0.10.0を使用。従来のCUDA cu124 lockは生成せず、requirements-colab.inを実行経路に設定した。
+
+- 統計解析の再監査では旧bootstrapの群間draw数不一致でshape errorとなる経路と、変数draw数をrectangular arrayへ直接格納する前提を検出。解析器を完全なseed/task/example/draw矩形の検証後に配列化する方式へ修正。WSL CPUで33件PASS。区間被覆・検出力のモンテカルロ校正は未実施で、確認計画承認前の残件。

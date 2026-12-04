@@ -86,8 +86,18 @@ def test_bootstrap_contract():
     a,b = {},{}
     for s in range(3):
         a[s]=[{"task":"t","id":str(i),"draw":r,"success":True} for i in range(3) for r in range(2)]
-        b[s]=[{"task":"t","id":str(i),"draw":0,"success":False} for i in range(3)]
+        b[s]=[{"task":"t","id":str(i),"draw":r,"success":False} for i in range(3) for r in range(2)]
     result=paired_bootstrap(a,b,repeats=100)
     assert result["effect"] == 1 and result["ci"] == [1,1]
     assert decision(result) == "UNCERTAIN"
     assert decision(result,required_seeds=3) == "PASS"
+
+
+def test_bootstrap_rejects_mismatched_or_ragged_draws():
+    a={0:[{"task":"t","id":"x","draw":r,"success":1} for r in range(2)]}
+    b={0:[{"task":"t","id":"x","draw":0,"success":0}]}
+    with pytest.raises(ValueError,match="different examples or draw counts"):
+        paired_bootstrap(a,b,repeats=100)
+    b[0].append({"task":"t","id":"x","draw":2,"success":0})
+    with pytest.raises(ValueError,match="contiguous range"):
+        paired_bootstrap(a,b,repeats=100)
