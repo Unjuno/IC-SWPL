@@ -6,13 +6,16 @@
 
 リポジトリをcloneし、commitを記録する。Linux x86_64 / Python 3.11 / CUDA 12.4互換ドライバ / BF16対応GPUは従来の候補環境。ColabではランタイムPython・PyTorch CUDA buildが変わり得るため、実際の環境を先に記録し、その環境でlockを解決する。候補pinが互換でない場合は、ColabのPythonに合うPyTorch/Transformers組合せを検討して別lock・別commitとして固定し、Qwen統合を再検査する。24 GiBは候補であって保証値ではない。ディスク空き容量も確認する（フルSFTモデル保存は別予算）。下記は将来の明示的な実行手順。
 
+2026-12-04の公式Colab runtime FAQで一覧上の最新past runtimeは2026.10（Ubuntu 24.04.5、Python 3.13.18、PyTorch 2.11.0）。GPU backend freezeの参照値は `torch==2.11.0+cu130`。Colab用 `requirements.lock` はPython 3.13 / Linux x86_64向けに `requirements-colab.in` overlayをhash固定し、venvはsystem-site-packagesからColab runtimeのCUDA PyTorchを継承する。`requirements.lock.python.txt` はABI minor、`requirements.lock.runtime.txt` はlock作成時のPython/OS/Torch/CUDA buildを記録する。installとpreflightはPython minorおよびTorch/CUDA buildを照合する。Colab実機で依存install・pip check・preflightが通るまでは互換性未確認とする。CUDA非対応の別環境向け候補は `requirements.in`。CPU referenceは別lock。
+
 ~~~bash
 cd IC-SWPL/experiments/qwen
 git rev-parse HEAD
 nvidia-smi
 df -h .
+# 初回だけColab runtime上でresolveし、3つのprovenanceファイルとlockをレビューしてcommitする。
+# 以後の再現実行はcommit済みlockに対してinstallする。
 bash setup_env.sh resolve cuda
-# requirements.lock と requirements.lock.runtime.txt を確認して保存・commitする。
 bash setup_env.sh install cuda
 source .venv-cuda/bin/activate
 python -m src.preflight --backend cuda

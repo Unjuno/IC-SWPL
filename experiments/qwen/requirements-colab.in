@@ -1,0 +1,6 @@
+# Colab runtime supplies the pinned CUDA-enabled PyTorch; lock the project overlay only.
+transformers==4.52.4
+datasets==3.6.0
+numpy==2.3.5
+safetensors==0.6.2
+pytest==8.3.5

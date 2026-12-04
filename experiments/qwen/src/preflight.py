@@ -21,19 +21,32 @@ def main():
         raise SystemExit("target lock requires Linux x86_64")
     runtime=root/("requirements.lock.runtime.txt" if a.backend=="cuda" else "requirements-cpu.lock.runtime.txt")
     runtime_text=runtime.read_text(encoding="utf-8") if runtime.is_file() else ""
-    if not runtime_text or sys.version.split()[0] not in runtime_text:
+    python_record=root/("requirements.lock.python.txt" if a.backend=="cuda" else "requirements-cpu.lock.python.txt")
+    current_python=f"{sys.version_info.major}.{sys.version_info.minor}"
+    if not python_record.is_file() or python_record.read_text(encoding="utf-8").strip()!=current_python:
+        raise SystemExit("lock Python ABI mismatch: resolve a lock for this Python minor")
+    if not runtime_text:
         raise SystemExit("runtime provenance mismatch: resolve a lock for this Python environment")
+    recorded={}
+    for line in runtime_text.splitlines():
+        parts=line.split(maxsplit=1)
+        if len(parts)==2 and parts[0] in {"torch","torch_cuda_build"}:
+            recorded[parts[0]]=parts[1]
     import torch
     packages={name:im.version(name) for name in ("torch","transformers","datasets","numpy","safetensors","pytest","huggingface-hub")}
     from transformers import Qwen3ForCausalLM
-    expected_torch="2.6.0+cu124" if a.backend=="cuda" else "2.6.0+cpu"
-    if packages["torch"]!=expected_torch or packages["transformers"]!="4.52.4":
-        raise SystemExit("candidate pins differ; update reviewed pins and lock for this runtime")
-    subprocess.run([sys.executable,"-m","pip","check"],check=True)
-    report={"packages":packages,"lock_sha256":file_sha(lock),"python":sys.version,"cuda":torch.version.cuda}
+    if packages["transformers"]!="4.52.4":
+        raise SystemExit("candidate Transformers pin differs; update reviewed pins and lock")
     if a.backend=="cuda":
         if not torch.cuda.is_available():
             raise SystemExit("CUDA unavailable")
+        if recorded.get("torch")!=torch.__version__ or recorded.get("torch_cuda_build")!=str(torch.version.cuda):
+            raise SystemExit("Colab base PyTorch/CUDA differs from runtime lock record")
+    elif packages["torch"]!="2.6.0+cpu":
+        raise SystemExit("CPU reference requires torch 2.6.0+cpu")
+    subprocess.run([sys.executable,"-m","pip","check"],check=True)
+    report={"packages":packages,"lock_sha256":file_sha(lock),"python":sys.version,"cuda":torch.version.cuda}
+    if a.backend=="cuda":
         props=torch.cuda.get_device_properties(0)
         report.update(device=props.name,vram_bytes=props.total_memory,
                       bf16_supported=torch.cuda.is_bf16_supported())
