@@ -101,3 +101,10 @@
 - 復元はstep順の数値世代ファイルを走査し、checksum-validな最新世代を選択。pointer欠落・不正path・古いpointerを模擬したCPU回帰テストを追加し、いずれもstep 2を復元。最新世代のpayload破損や空sidecarでは直前の有効世代を選ぶ。
 - `pytest tests/test_resume.py -q`: 3 passed、全体41 passed、compileall PASS。実Qwen/Colab Driveのatomic rename・I/O・電源断特性は未検証。
 - 2026-12-04のGPU Control Colab capability APIはread-onlyで `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`、connected/configured=false、eligible GPUなし、admission=falseを返した。APIはGoogleに問い合わせず、runtime/runは存在しない。接続OAuthや実験は開始していない。手動Notebook経路は別途利用可能。
+
+## Transformers Qwen3 generation CPU integration probe（2026-12-04 JST）
+
+- HEAD `72c46300ead224ca98aa74dc695e2dc3324b25a2` のソースを、repo外の一時WSL venv（Python 3.12.3、PyTorch 2.6.0+cpu、Transformers 4.52.4）で検査。ランダム初期化した小型 `Qwen3ForCausalLM`（2 layers、hidden 32、vocab 64）に既存Harness/BoundLinearを接続し、同一の実効重みで3 token greedy生成を実行。
+- `generate(output_logits=True, return_dict_in_generate=True)`はcache on/off両方で成立。生成系列は一致し、各3ステップのraw logitsを比較できた。最大絶対差 `5.960464477539063e-08`、RMS差 `1.5083760018796966e-08`、最小top-1 margin `0.057578712701797485`。比較関数はbackend-independentな許容差を仮定しない。
+- TransformersがSDPA時のQwen3 sliding-window attentionについて「not implemented」と警告した。ゆえにこの数値は小型合成CPU/SDPA経路に限定したAPI統合証拠であり、sliding-window挙動、Qwen配布重み、対象層形状、BF16/CUDA、実GPU、KV cache実機適合性の合格を意味しない。F1で実際に使うattention backend上の診断を引き続き必須とする。
+- モデル重み・データセットの取得、GPUアクセス、学習、予算消費はなし。実行時一時環境は `requirements-cpu.in` のpinと一致しない（同ファイルはNumPy 2.3.5/safetensors 0.6.2/pytest 8.3.5、今回はNumPy 2.5.5/safetensors 0.8.0/pytest 8.3.5）。この差異も対象環境再現前の制限として記録する。
