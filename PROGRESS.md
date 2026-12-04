@@ -80,3 +80,5 @@
 - 最新HEAD `c8d9882`、作業ツリーclean。Colab GPU Controlのread-only照会は未接続/no admissionのまま。モデル・データ取得、GPU利用、実験予算消費なし。
 - 継続監査でGitHub mainとHEAD `d83ec6b3095de2756dc978df6a9dd75955a20722` の一致・cleanを確認。公式Colab runtime FAQ/release notesの記載差（Past Runtime 2026.10: Python 3.13.18/PyTorch 2.11.0、2026-09更新: Python 3.13.15）を確認し、環境は毎回実測記録する方針を維持。
 - `requirements-colab.in`の現行5 pinを隔離WSL resolver・Python 3.13/Linux x86_64 manylinux_2_28ターゲットでhash lock化できることを確認（37 packages、137,182 bytes）。生成物は一時領域に限り、Colab install/base Torch互換性の証明とは扱わず`VERIFICATION.md`に範囲を記録。Colab GPU/runtime接続なし、実験なし。
+- 最新環境照会: GitHub `origin/main`とHEAD `596aaa6`一致、worktree clean。GPU Control read-only capabilityは再度 `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`（未接続、eligible GPUなし、admissionなし）。WSL `nvidia-smi`はhost上のRTX 4060 8188 MiB / driver 621.01を表示するが、既定WSL Pythonにはtorchがなく、CUDA利用可否を実証していない。Colab runtimeもローカルCUDA実験も開始せず。
+- **状態: 外部入力待ちでBLOCKED。** 再開には (a) Colab Notebookを実行できるGoogle runtime/OAuth接続またはColab 02の環境記録共有、(b) F1実機検査と最小開発試験に許可する具体的な計算予算・時間上限（Colab quota消費が不透明な場合はその明示的受容）が必要。承認前の準備作業に留める。
