@@ -45,6 +45,99 @@ def test_development_notebook_resume_is_gated_and_preview_only():
     assert "subprocess.run(command" not in code
 
 
+def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_path, capsys, monkeypatch):
+    from src.data import digest, write_json
+    import src.run as run_module
+
+    monkeypatch.setattr(run_module, "code_tree_sha", lambda: "fixture-tree-sha")
+    monkeypatch.setattr(run_module, "git_head", lambda: "a" * 40)
+
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    code_cell = next(cell for cell in notebook["cells"] if
+                     cell["cell_type"] == "code" and
+                     "def checkpoint_generations" in "".join(cell.get("source", [])))
+    namespace = {"__name__": "resume_preview_test", "Path": Path}
+    run_root = tmp_path / "runs"
+    qwen_root = tmp_path / "experiments" / "qwen"
+    config = {"steps": 10, "dtype": "bfloat16"}
+    manifest = {"source": "fixture", "files": {"train": "a" * 64, "dev": "b" * 64}}
+    profile = {"status": "complete", "provenance": {"git_commit": "a" * 40}}
+    decision = {"selected_chunk": 2, "selected_recompute": 1}
+
+    candidates = []
+    for label in ("minimum", "f3"):
+        source = run_root / f"source_{label}"
+        source.mkdir(parents=True)
+        data_dir = run_root / f"data_{label}"
+        data_dir.mkdir()
+        write_json(data_dir / "manifest.json", manifest)
+        profile_dir = run_root / f"profile_{label}"
+        profile_dir.mkdir()
+        write_json(profile_dir / "profile_results.json", profile)
+        decision_path = qwen_root / "configs" / f"decision_{label}.json"
+        decision_path.parent.mkdir(parents=True, exist_ok=True)
+        write_json(decision_path, decision)
+        config_path = qwen_root / "configs" / f"config_{label}.json"
+        write_json(config_path, config)
+        write_json(source / "config.json", config)
+        write_json(source / "data_manifest.json", manifest)
+        state = source / "training_state.step00000003.pt"
+        state.write_bytes(b"synthetic-checkpoint")
+        import hashlib
+        (source / f"{state.name}.sha256").write_text(
+            f"{hashlib.sha256(state.read_bytes()).hexdigest()}  {state.name}\n", encoding="ascii")
+        (source / "train_metrics.jsonl").write_text("fixture\n", encoding="utf-8")
+        write_json(source / "status.json", {"state": "running"})
+        write_json(source / "run.json", {
+            "command": "train", "arm": "swpl_corr", "seed": 101,
+            "git_commit": "a" * 40, "code_tree_sha": "fixture-tree-sha",
+            "config_sha": digest(config),
+            "optimization": {"profile_sha256": digest(profile),
+                             "decision_sha256": digest(decision)},
+        })
+        candidates.append((source, data_dir, profile_dir, decision_path, config_path))
+
+    namespace.update(
+        Q=qwen_root, RUNS=run_root, RUN_TAG="fixture", COMMIT="a" * 40,
+        F3_MIN_OUT=run_root / "minimum", F3_OUT=run_root / "f3",
+        DATA_MIN=candidates[0][1], DATA_F3=candidates[1][1],
+        PROFILE_MIN=candidates[0][2], PROFILE_F3=candidates[1][2],
+    )
+    minimum_source, f3_source = candidates[0][0], candidates[1][0]
+    # Place the synthetic source runs at the exact paths used by the notebook.
+    for source, parent in ((minimum_source, run_root / "minimum"),
+                           (f3_source, run_root / "f3")):
+        target = parent / "train" / "swpl_corr_101"
+        target.parent.mkdir(parents=True)
+        source.rename(target)
+
+    for label, candidate in (("minimum", candidates[0]), ("f3", candidates[1])):
+        decision_path = candidate[3]
+        config_path = candidate[4]
+        expected = qwen_root / "configs" / f"optimization_decision.{label}.json"
+        expected_config = qwen_root / "configs" / (
+            "f3.minimum.optimized.json" if label == "minimum" else "f3.optimized.json")
+        expected.parent.mkdir(parents=True, exist_ok=True)
+        expected_config.parent.mkdir(parents=True, exist_ok=True)
+        decision_path.replace(expected)
+        config_path.replace(expected_config)
+
+    exec("".join(next(cell for cell in notebook["cells"] if
+                      cell["cell_type"] == "code" and
+                      "SOURCE_RUNTIME_TERMINATED = False" in "".join(cell.get("source", [])))["source"]), namespace)
+    exec("".join(code_cell["source"]), namespace)
+    assert "set SOURCE_RUNTIME_TERMINATED=True" in capsys.readouterr().out
+    assert not (run_root / "resume_minimum_fixture_attempt01").exists()
+    namespace["SOURCE_RUNTIME_TERMINATED"] = True
+    exec("".join(code_cell["source"]), namespace)
+    output = capsys.readouterr().out
+    assert "latest checksum-valid step=3; preview only" in output
+    assert "--resume-from" in output and "--execute" in output
+    assert "subprocess" not in output
+    assert not (run_root / "resume_minimum_fixture_attempt01").exists()
+
+
 def test_analysis_notebook_previews_and_gates_local_analysis():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/05_analysis.ipynb").read_text(encoding="utf-8"))
