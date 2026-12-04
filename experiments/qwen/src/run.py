@@ -1345,6 +1345,9 @@ def analyze(args,c,out):
             comparisons[baseline]={"decision":"UNCERTAIN","reason":"missing seeds or shards"}
             continue
         report=paired_bootstrap(groups[target],groups[baseline],repeats=c["bootstrap_reps"],confidence=confidence)
+        report["comparison_family"] = ("primary_H-F1_95pct" if baseline=="frozen"
+                                       else "secondary_H-F2_H-F3_Bonferroni_FWER_95pct")
+        report["decision_confidence"] = confidence
         report["decision"]=decision(report,c["threshold"],len(c["seeds"])) if args.split=="test" else "DEVELOPMENT_ONLY"
         if baseline=="swpl_corr_mean_eval":
             report["estimand"]="sampled effective weight versus rounded pre-cast mean weight"

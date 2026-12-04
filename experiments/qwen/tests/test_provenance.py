@@ -17,7 +17,7 @@ def setup_logs(tmp_path, monkeypatch):
     monkeypatch.setattr(run,"code_tree_sha",lambda:"b"*64)
     # No model or numerical backend: this tests provenance, not the already tested statistics.
     fake=SimpleNamespace(
-        paired_bootstrap=lambda a,b,**kw:{"seed_count":len(a),"observations":[sum(map(len,a.values())),sum(map(len,b.values()))]},
+        paired_bootstrap=lambda a,b,**kw:{"seed_count":len(a),"observations":[sum(map(len,a.values())),sum(map(len,b.values()))],"confidence":kw["confidence"]},
         decision=lambda *a:"TEST_FIXTURE",
         summarize=lambda rows:{"draws":len(rows)})
     monkeypatch.setitem(sys.modules,"src.analysis",fake)
@@ -59,6 +59,10 @@ def test_complete_shard_orchestration(tmp_path,monkeypatch):
     assert s["missing_shards"]=={}
     assert s["prespecified"]["frozen"]["observations"]==[8,4]
     assert s["prespecified"]["swpl_corr_ind_eval"]["observations"]==[8,8]
+    assert s["prespecified"]["frozen"]["confidence"]==.95
+    assert s["prespecified"]["frozen"]["comparison_family"]=="primary_H-F1_95pct"
+    assert s["prespecified"]["swpl_corr_ind_eval"]["confidence"]==.975
+    assert s["prespecified"]["swpl_corr_ind_eval"]["comparison_family"]=="secondary_H-F2_H-F3_Bonferroni_FWER_95pct"
     assert s["prespecified"]["swpl_corr_mean_eval"]["stochasticity_attribution"]=="UNCERTAIN"
     assert all(x["decision"]=="DEVELOPMENT_ONLY" for x in s["prespecified"].values())
 
