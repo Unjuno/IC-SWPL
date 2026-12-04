@@ -80,3 +80,9 @@
 - 効果5%/7.5%を各300反復。coverage 95% CI: 93.3%/95.3%、97.5% CI: 96.7%/97.0%。既定PASS率（点推定>=5%、CI下限>0）は効果5%で47.0%/51.7%、7.5%で300/300。所要156.87秒。
 - raw JSONにgit commit、dirty-at-launch、analysis/calibrate SHA256、CLI、Python/NumPy/OS、wall timeを保存。2結果は [`results/satterthwaite_null_heterogeneous_confirmation.json`](results/satterthwaite_null_heterogeneous_confirmation.json) / [`results/satterthwaite_power_heterogeneous_confirmation.json`](results/satterthwaite_power_heterogeneous_confirmation.json)。旧percentile CIは過去の結果として保存し、新t CIが主要CI。
 - 合成DGPの限定校正。Wilson区間はMonte Carlo誤差を反映し、妥当性の保証ではない。Qwen/GPU/公式データ/確認試験は未実施。
+
+## BF16/FP32の期待重み有限精度CPU検査（2026-12-04 JST）
+
+- `tests/test_readiness.py::test_bf16_rounded_expectation_and_fp32_control`で、base=1、摂動分位点[0,.007]、cap=.01を65,536点中点積分。BF16の抽出後期待摂動は0.00345278、理想期待値0.0035との差は4.72e-5、mean-path摂動は0。変化確率44.1956%、最大実現摂動0.0078125でcap内。
+- 同条件FP32では変化確率99.9985%、丸め後期待値と理想平均との差1.09e-10、mean-pathとの差1.53e-8、最大実現摂動0.00699997。
+- CPUの合成1座標診断に限る。Qwen対象層の実測ではなく、積分解像度差は厳密な誤差証明でない。`pytest tests -q`: 40 passed / 2.69秒、compileall PASS。

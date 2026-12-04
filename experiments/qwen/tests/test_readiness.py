@@ -30,6 +30,25 @@ def test_rounding_mean_is_not_rounded_mean_path():
     assert report["quadrature_refinement_rms"] < .00001
 
 
+def test_bf16_rounded_expectation_and_fp32_control():
+    knots = torch.linspace(0, .007, 9)[None, :]
+    base = torch.tensor([1.], dtype=torch.bfloat16)
+    bf16 = rounding_audit(base, knots, .01, 65536)
+    # At 1.0 BF16 rounds a perturbation above half an ULP (1/256) to 1+1/128.
+    exact_changed = (.007 - 1/256) / .007
+    exact_mean = exact_changed / 128
+    assert abs(bf16["mean_changed_probability"] - exact_changed) < 2e-5
+    assert abs(bf16["rounded_mean_vs_ideal_rms"] - abs(.0035 - exact_mean)) < 2e-7
+    assert abs(bf16["rounded_mean_vs_mean_path_rms"] - exact_mean) < 2e-7
+    assert bf16["max_realized_delta"] <= .01
+
+    fp32 = rounding_audit(torch.tensor([1.], dtype=torch.float32), knots, .01, 65536)
+    assert fp32["mean_changed_probability"] > .9999
+    assert fp32["rounded_mean_vs_ideal_rms"] < 2e-9
+    assert fp32["rounded_mean_vs_mean_path_rms"] < 2e-7
+    assert fp32["max_realized_delta"] <= .01
+
+
 def test_fp32_audit_and_marginal_access():
     c = Controller(4, 7, 5)
     base = torch.randn(4, 7)
