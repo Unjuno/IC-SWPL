@@ -1131,6 +1131,14 @@ def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False,
     return output,times[0],sum(times[1:]),len(times)
 
 
+def generate_wall_timed(model,tok,prompt,device,max_new_tokens):
+    """Return end-to-end wall latency only after generation work is synchronized."""
+    started=time.perf_counter()
+    result=generate_timed(model,tok,prompt,device,max_new_tokens,synchronize_after=True)
+    elapsed=time.perf_counter()-started
+    return result[0],elapsed,*result[1:]
+
+
 def write_eval_record(stream, result):
     """Append one JSONL result and let the buffered file flush at close."""
     stream.write(json.dumps(result,ensure_ascii=False)+"\n")
@@ -1246,10 +1254,8 @@ def evaluate(args,c,out):
                     t=time.perf_counter()
                     before=h.wrapper.bind_count if h.wrapper is not None else 0
                     with h.bind(eff):
-                        generated,prefill_s,decode_s,calls=generate_timed(
-                            model,tok,prompt,device,c["max_new_tokens"],synchronize_after=False)
-                        generate_s=time.perf_counter()-t
-                        sync(device)
+                        generated,generate_s,prefill_s,decode_s,calls=generate_wall_timed(
+                            model,tok,prompt,device,c["max_new_tokens"])
                         answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
                         # Cached answer tokens are used only for post-generation NLL; the controller sees prompt alone.
                         if full.shape[1]<=c["max_tokens"]:

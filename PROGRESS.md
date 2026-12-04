@@ -268,6 +268,11 @@
 - GSM8K referenceをdrawごとにDecimal/regex parseしていた処理とARC label list走査を、例ごと一度のprepared scorerへ変更。各drawでgenerated answerを従来同様に採点し、reference/labelsはweight controllerへ渡さない。旧score関数との数値一致テストを追加。
 - CPU microbenchmarkはWindows Python 3.11で同じGSM8K answer/referenceの300,000回採点: 旧方式0.335秒、prepared scorer 0.181秒、約1.85倍。これはCPU関数単位・単回答の測定で、実Qwen評価全体時間を表さない。
 - 全suite 91 passed、compileall / `git diff --check` PASS。GPU/モデル/実験データ未使用。
+
+## 2026-12-05 generation wall timerのCUDA同期順を修正
+
+- 評価コード監査で`generate_timed(synchronize_after=False)`のreturn後に`generation_seconds`を取得し、その後でCUDA同期していたと判明。CUDAでは計時がGPU生成完了を待たず過小になる。`generate_wall_timed`を追加し、計時開始→hookなしgenerate→一度同期→計時終了の順へ変更。
+- CPU mockで同期イベントがtimer終端より前に起こることを回帰検証。既往の評価generation latencyはCUDA上の過小値となり得るため、再解析/速度比較に使わず、修正後の実GPU計測を新規取得する必要がある。過去コードでの実評価runは未実施。
 - raw計測後・controller hash前の中断状態を`measurement_saved` phaseとして残し、profile decision validatorがこの未完了記録を拒否する回帰を追加。89 tests PASS、compileall / diff check PASS。
 - この進捗更新時のHEADは `be2e32ab2220a3b62707e9c54d60072c0fc78ae9`、origin/mainと一致、worktree clean。GOAL.mdの旧HEAD/86 tests記載を現状へ同期。
 - 実機profileは未実施。Colab認証が未接続で、Qwen F1・CUDA検査と研究者によるGPU時間/CU上限承認も未取得。ユーザー指示に従い、本学習・本生成・評価は起動していない。

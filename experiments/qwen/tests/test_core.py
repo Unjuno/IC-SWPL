@@ -13,7 +13,7 @@ from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _s
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
-                    validate_generation_weight_trace, write_eval_record)
+                    validate_generation_weight_trace, write_eval_record, generate_wall_timed)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -255,6 +255,31 @@ def test_generate_timed_default_avoids_forward_hooks_and_cuda_events(monkeypatch
     assert prefill is None and decode is None
     assert syncs==[]
     assert not model._forward_pre_hooks and not model._forward_hooks
+
+
+def test_generation_wall_timer_stops_after_device_synchronization(monkeypatch):
+    import src.run as run
+    events=[]
+    clock=iter((10.0,20.0))
+    monkeypatch.setattr(run.time,"perf_counter",lambda:next(clock))
+    monkeypatch.setattr(run,"sync",lambda device:events.append("sync"))
+
+    class Model(nn.Module):
+        def forward(self,input_ids,attention_mask):
+            return input_ids
+        def generate(self,input_ids,attention_mask,max_new_tokens,**kwargs):
+            events.append("generation_enqueued")
+            return input_ids
+
+    class Tokenizer:
+        pad_token_id=0
+        eos_token_id=1
+
+    _,elapsed,prefill,decode,calls=generate_wall_timed(
+        Model(),Tokenizer(),torch.tensor([[2]]),torch.device("cuda"),1)
+    assert events==["generation_enqueued","sync"]
+    assert elapsed==10.0
+    assert prefill is decode is None and calls is None
 
 
 def test_eval_record_writer_uses_buffered_write_without_per_record_flush():
