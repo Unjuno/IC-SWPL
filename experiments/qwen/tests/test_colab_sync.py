@@ -1,5 +1,6 @@
 import subprocess
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -37,6 +38,41 @@ def test_analysis_notebook_previews_and_gates_local_analysis():
     assert "digest(expected_plan) == CONFIRM_PLAN_SHA" in code
     assert "if RUN_ANALYSIS:" in code and "subprocess.run(command, cwd=Q, check=True)" in code
     assert "'eval'" not in code and "'train'" not in code and "'smoke'" not in code
+
+
+def test_analysis_notebook_dev_preview_is_read_only_and_test_requires_plan(tmp_path):
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/05_analysis.ipynb").read_text(encoding="utf-8"))
+    code_cells = ["".join(cell.get("source", [])) for cell in notebook["cells"]
+                  if cell.get("cell_type") == "code"]
+    data, inputs, output = tmp_path / "data", tmp_path / "eval", tmp_path / "report"
+    data.mkdir(); inputs.mkdir()
+    (data / "manifest.json").write_text("{}", encoding="utf-8")
+    run_dir = inputs / "fixture"
+    run_dir.mkdir()
+    (run_dir / "run.json").write_text(json.dumps(
+        {"arm": "frozen", "seed": 101, "split": "dev"}), encoding="utf-8")
+    (run_dir / "status.json").write_text(json.dumps({"state": "complete"}), encoding="utf-8")
+
+    old_cwd, old_path = Path.cwd(), list(sys.path)
+    namespace = {}
+    try:
+        exec(code_cells[0], namespace)
+        exec(code_cells[1], namespace)
+        namespace.update(CONFIG=namespace["Q"] / "configs/f3.minimum.json", DATA=data,
+                         INPUT=inputs, OUT=output, SPLIT="dev", RUN_ANALYSIS=False)
+        exec(code_cells[2], namespace)
+        exec(code_cells[3], namespace)
+        assert namespace["command"][3] == "analyze"
+        assert not output.exists()
+
+        namespace.update(CONFIG=namespace["Q"] / "configs/f5.template.json", SPLIT="test",
+                         PLAN=None, CONFIRM_PLAN_SHA=None)
+        with pytest.raises(AssertionError, match="Approved confirmation plan file is required"):
+            exec(code_cells[2], namespace)
+    finally:
+        os.chdir(old_cwd)
+        sys.path[:] = old_path
 
 
 def git(*args, cwd):
