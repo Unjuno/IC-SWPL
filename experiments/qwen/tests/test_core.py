@@ -1,4 +1,5 @@
 import math
+import time
 import numpy as np
 import pytest
 import torch
@@ -9,7 +10,8 @@ from src.data import make_row, numeric, score, digest, sample_rows, validate_spl
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
-                    move_training_tensors, prompt_condition, validate_generation_weight_trace)
+                    move_training_tensors, prompt_condition, resource_end,
+                    validate_generation_weight_trace)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -283,6 +285,16 @@ def test_training_tensor_staging_preserves_cached_example():
     moved=move_training_tensors(prompt,full,labels,torch.device("cpu"))
     assert all(torch.equal(source,staged) for source,staged in zip(
         (prompt,full,labels),moved))
+
+
+def test_resource_metrics_preserve_training_timing_components(tmp_path):
+    components={"setup_seconds_before_training_loop":3.0,
+                "optimizer_update_seconds_total":1.5,
+                "update_checkpoint_io_seconds_total":.25,"optimizer_updates":2}
+    resource_end(torch.device("cpu"),time.perf_counter(),tmp_path,components)
+    metrics=read_json(tmp_path/"resource_metrics.json")
+    assert metrics["timing_components"]==components
+    assert metrics["peak_cuda_allocated_bytes"] is None
 
 
 def test_prompt_reference_separation_and_score():

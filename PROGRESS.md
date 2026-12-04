@@ -231,3 +231,8 @@
 - 各optimizer updateで`train_metrics.jsonl`全体を読み直していた累積I/Oを、行単位の連鎖SHA-256へ変更。通常stepは新規log lineだけをhashし、resume時はcheckpoint offsetのprefixを一度再走査して完全性を検証する。
 - log newlineをLF固定し、UTF-8 bytes・metrics offset・checksum chainを一致させる。CPU resumeテストで継続一致、改変、途中行を検査。
 - WSL CPU suite 77 passed、`git diff --check` PASS。Drive I/O時間は未計測。
+
+## 2026-12-04 学習実時間componentの記録
+
+- `resource_metrics.json`にsetup合計、input cache（setup内数）、optimizer update合計、更新後log fsync+checkpoint保存合計、最終推論artifact保存時間を追加。1 step computeと耐久保存のI/Oを実運用で分離し、profile update時間との差を評価可能にする。
+- CPU unit testでresource component出力を検査。WSL CPU suite 78 passed、`git diff --check` PASS。GPU/Drive上の実時間は未測定。

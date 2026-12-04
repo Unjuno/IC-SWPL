@@ -388,10 +388,12 @@ def resource_start(device):
     return time.perf_counter()
 
 
-def resource_end(device,start,out):
+def resource_end(device,start,out,timing_components=None):
     import torch
     sync(device)
     d={"elapsed_seconds":time.perf_counter()-start,"peak_cuda_allocated_bytes":None,"peak_cuda_reserved_bytes":None}
+    if timing_components is not None:
+        d["timing_components"]=timing_components
     if device.type=="cuda":
         d.update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(device),peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved(device))
     write_json(out/"resource_metrics.json",d)
@@ -609,6 +611,7 @@ def load_checkpoint(h,c,args,base_sha,bundle=None):
 
 def train(args,c,out):
     import torch
+    setup_started=time.perf_counter()
     seed_all(args.seed)
     rows=checked_rows(args.data,"train",c)
     model,tok,device=load_model(c,args.device,args.arm)
@@ -676,8 +679,13 @@ def train(args,c,out):
         metrics_sha=state["metrics_sha"]
         log_path.write_bytes(prefix)
     start=resource_start(device)
+    timing_components={"setup_seconds_before_training_loop":time.perf_counter()-setup_started,
+                       "input_cache_preparation_seconds":input_cache_seconds,
+                       "optimizer_update_seconds_total":0.,
+                       "update_checkpoint_io_seconds_total":0.,"optimizer_updates":0}
     with log_path.open("a" if args.resume_from else "x",encoding="utf-8",newline="\n") as log:
         for step in range(step_start,c["steps"]):
+            update_started=time.perf_counter()
             opt.zero_grad(set_to_none=True)
             values=[]
             finite_loss=torch.ones((),dtype=torch.bool,device=device)
@@ -710,9 +718,13 @@ def train(args,c,out):
                 raise RuntimeError("nonfinite loss")
             grad=torch.nn.utils.clip_grad_norm_(h.parameters(),c["grad_clip"],error_if_nonfinite=True)
             opt.step()
+            sync(device)
+            timing_components["optimizer_update_seconds_total"]+=time.perf_counter()-update_started
+            timing_components["optimizer_updates"]+=1
             loss_mean=torch.stack(values).mean().item()
             record=(json.dumps({"step":step+1,"loss":loss_mean,"grad_norm":grad.item(),
                                 "target_tokens":tokens,"length_skips":skipped})+"\n").encode("utf-8")
+            checkpoint_started=time.perf_counter()
             log.write(record.decode("utf-8"))
             log.flush()
             os.fsync(log.fileno())
@@ -722,11 +734,14 @@ def train(args,c,out):
                 order_rng=order_rng,metrics_offset=log.tell(),
                 metrics_sha=metrics_sha,config_sha=digest(c),base_sha=base_sha,
                 data_sha=data_sha,code_sha=code_tree_sha())
+            timing_components["update_checkpoint_io_seconds_total"]+=time.perf_counter()-checkpoint_started
             check_deadline(args)
     if args.arm!="sft" and model_hash(model)!=base_sha:
         raise RuntimeError("frozen base changed")
+    final_artifact_started=time.perf_counter()
     save_checkpoint(h,out,c,args.seed,base_sha)
-    resource_end(device,start,out)
+    timing_components["final_artifact_save_seconds"]=time.perf_counter()-final_artifact_started
+    resource_end(device,start,out,timing_components)
 
 
 def profile_training(args,c,out):
