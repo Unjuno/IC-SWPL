@@ -91,6 +91,9 @@ def test_bootstrap_contract():
         b[s]=[{"task":"t","id":str(i),"draw":r,"success":False} for i in range(3) for r in range(2)]
     result=paired_bootstrap(a,b,repeats=100)
     assert result["effect"] == 1 and result["ci"] == [1,1]
+    components=result["variance_components_by_task"]["t"]
+    assert components["status"] == "ESTIMATED"
+    assert components["grand_mean_variance_components"]["mc"] == 0
     assert decision(result) == "UNCERTAIN"
     assert decision(result,required_seeds=3) == "PASS"
     array_result = paired_bootstrap_arrays(
@@ -117,10 +120,35 @@ def test_bootstrap_preserves_original_seed_labels():
        205:[{"task":"t","id":"x","draw":0,"success":0}]}
     result=paired_bootstrap(a,b,repeats=100)
     assert set(result["seed_effects"]) == {"101", "205"}
+    assert result["variance_components_by_task"]["t"]["status"] == "UNCERTAIN"
+
+
+def test_crossed_variance_components_recover_seed_and_input_effects():
+    rng=np.random.default_rng(71)
+    seeds, examples, draws = 30, 40, 30
+    seed_effect=rng.uniform(-.04,.04,size=seeds)
+    input_effect=rng.uniform(-.06,.06,size=examples)
+    target, baseline = {}, {}
+    for s in range(seeds):
+        target[s], baseline[s] = [], []
+        for i in range(examples):
+            yt=rng.binomial(1,.5+.05+seed_effect[s]+input_effect[i],size=draws)
+            yb=rng.binomial(1,.5,size=draws)
+            for d in range(draws):
+                common={"task":"t","id":str(i),"draw":d}
+                target[s].append({**common,"success":int(yt[d])})
+                baseline[s].append({**common,"success":int(yb[d])})
+    report=paired_bootstrap(target,baseline,repeats=100)
+    vc=report["variance_components_by_task"]["t"]
+    assert vc["status"] == "ESTIMATED"
+    assert vc["nonnegative_variance_components"]["seed_variance"] > 0
+    assert vc["nonnegative_variance_components"]["example_variance"] > 0
+    assert vc["nonnegative_variance_components"]["mc_cell_mean_variance"] > 0
 
 
 def test_calibration_dgp_contract():
-    treated, control = simulate_pair(2, [4, 3], 3, .05, np.random.default_rng(5))
+    treated, control = simulate_pair(2, [4, 3], 3, .05, np.random.default_rng(5),
+                                     effect_heterogeneity=True)
     assert [a.shape for a in treated] == [a.shape for a in control] == [(2, 4, 3), (2, 3, 3)]
     report = paired_bootstrap_arrays(treated, control, repeats=100)
     assert len(report["seed_effects"]) == 2

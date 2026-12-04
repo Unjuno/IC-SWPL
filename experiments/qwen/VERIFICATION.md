@@ -66,3 +66,9 @@
 - task別N=1319/1172、20 seeds、16 draws、100 simulation × 200 bootstrap反復、16条件（効果0/.05/.075/.10、CI .95/.975、MC normal sensitivity on/off）。合計263.01 CPU秒。raw summary、seed、Wilson区間、設定は `results/bootstrap_calibration_confirmation_shape.json`。
 - 既定法のcoverageは名目95%で99/100、100/100、100/100、99/100、97.5%で100/100、99/100、100/100、100/100。効果0のfalse CI exclusionは0/100。+5%効果でprotocol PASSは両CIとも53/100、+7.5%/+10%では100/100だった。全条件のWilson Monte Carlo CIはreportを参照し、100反復なので低精度と扱う。
 - `src.planning`のoffline dry-runはf5.template、N=2491、20 seeds、4 primary armsで1,693,880 evaluation requests、最大54,204,160生成forward、2,560 eval shard jobsを算出。trainは20,000 updates/320,000 micro-forwards。実測レート・費用なしのためserial hours/compute costはnull、予算判定NOT_SPECIFIED。JSONは `results/confirmation_workload_dryrun.json`。データ取得・plan作成・job起動なし。
+
+## 対応不確かさ成分のmethod-of-moments診断（2026-12-04 JST）
+
+- paired analyzerがtaskごとにtraining seed、example、seed×example interaction、within-cell MC varianceを推定し、rawと0以上に切った成分、各grand mean分散寄与をreport JSONへ含める。interaction mean squareからdraw内分散を差し引く二要因random-effects法。単一seed/example/drawでは `UNCERTAIN`。
+- 合成DGPテスト（30 seeds × 40 examples × 30 draws、共有seed/effectとexample/effect、独立Bernoulli outcomes）でseed/input/MC推定値が正になり、CLI出力が元seed IDを維持することを確認。可変task長ではrow APIとarray APIのbootstrap効果・CIが一致。
+- WSL CPUで全37 tests PASS、compileall PASS、diff check PASS。推定量の被覆・componentsのバイアス・効果異質性条件での校正は未実施。これは探索診断でありcomponent CIではない。

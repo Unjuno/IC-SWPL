@@ -91,7 +91,7 @@ A[c,s] = mean_t(mean_i(mean_r(Y[c,s,t,i,r])))。
 
 判定候補: PASS = 点推定が+5pt以上かつ対応差の95%CI下限が0より大きい。これは5pt以上の真の効果を証明する条件ではない（その主張には下限5pt以上が必要）。FAIL = CI上限が+5pt未満（実用閾値未達の根拠）。それ以外はUNCERTAIN。実装テスト未達・費用制限・不十分なseed数も理由を付してUNCERTAIN、または実装FAILとして別記。H-F1失敗でもH-F2/F3の結果を隠さない。
 
-不確かさは学習seed、入力有限性、MC、有限精度を分離して報告する。重複成分を単純二乗和しない。分散成分を識別できる場合のみ合成標準不確かさを示す。確認試験の逐次停止は実装破綻、NaN、上限違反、OOM、承認予算超過等の安全上の理由に限定し、途中の性能で有利な時点を選択しない。
+uncertainty report: paired crossed bootstrap returns the total CI and per-task method-of-moments estimates for training-seed, input/example, seed×example interaction, and within-cell MC components. MC variance is estimated from the paired per-draw differences and removed from the interaction mean square; raw and nonnegative-clipped components are both preserved because finite-sample raw estimates may be negative. The summed approximate grand-mean uncertainty is descriptive and assumes a balanced crossed random-effects model. It is not a component-wise confidence interval, and precision-rounding uncertainty is still separately handled by `precision.py`. Validate component recovery and sensitivity under heterogeneity/missingness before treating the decomposition as confirmatory. Do not simply add overlapping components. Confirmation stopping remains limited to implementation failure, NaN, bound violation, OOM or approved budget ceilings, never favorable interim performance.
 
 ### crossed bootstrapの合成校正（実験結果ではない）
 
