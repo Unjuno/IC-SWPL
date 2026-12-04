@@ -8,7 +8,7 @@
 
 ## 現行コードの確認事項
 
-- 実装詳細: 過長例のtoken列はCPU cacheに保持して順序/skip記録を保ち、GPUへは転送しない。prompt conditionは長さ条件を満たす例だけGPU cacheへ置く。F3 profileのeligible選択もCPU tokenization後に選んだmicro-batchだけdeviceへ転送する。
+- 実装詳細: 過長例のtoken列はCPU cacheに保持して順序/skip記録を保ち、GPUへは転送しない。prompt conditionは長さ条件を満たす例だけGPU cacheへ置く。F3 profileのeligible選択もCPU tokenization後に選んだmicro-batchだけdeviceへ転送し、profileの計時updateでは学習本体と同じhelperで各microごとに転送する。転送時間と一時VRAM割当が計測に含まれる。
 - CUDAの学習ループはgradient accumulationのmicro-batchごとに`loss.item()`、GPU上labelsの`sum().item()`を呼ぶと、各microごとにCPU/GPU同期が発生する。loss finite判定はGPU tensor上でaccumulateし更新前に一度確認、token数は既に得たsequence shapeから数え、loss scalarは更新単位でまとめて取得するよう変更した。train-only profileもmicroごとのloss同期をなくし、更新全体の診断値として取得する。これは計算グラフ/抽出/optimizer更新を変えない静的な同期削減であり、実GPU速度の改善幅は未計測。
 - ローカル評価の`generate_timed`も各decoder forwardの前後で`torch.cuda.synchronize()`していたため、tokenごとの同期をCUDA Event記録へ置換し、生成後にまとめて一度同期する。forward event計時はinstrumentation overheadが残るため、end-to-end値は`generation_seconds`を使い、実スループットのベンチマークとは扱わない。
 - 同じ評価例の複数stochastic drawでprompt/answer tokenizationを繰り返していた処理を例ごと一度にする。各drawの重み生成APIにはprompt tensorだけを渡し、事前にtokenizeしたanswer idsは生成終了後のNLL採点だけに使う。answer token数はmaskを再集計せずsequence shapeから取得する。

@@ -253,6 +253,11 @@ def prompt_condition(model,prompt):
         return model.get_input_embeddings()(prompt).float().mean(dim=1).squeeze(0)
 
 
+def move_training_tensors(prompt,full,labels,device):
+    """Stage one cached CPU example on the training device."""
+    return prompt.to(device),full.to(device),labels.to(device)
+
+
 class Harness:
     def __init__(self,cfg,model,tok,device,arm):
         from .distribution import Controller,BoundLinear,LowRank
@@ -661,9 +666,8 @@ def train(args,c,out):
                     cursor+=1
                     prompt_cpu,full_cpu,labels_cpu,condition_cache=input_cache[row_index]
                     if full_cpu.shape[1]<=c["max_tokens"]:
-                        prompt=prompt_cpu.to(device)
-                        full=full_cpu.to(device)
-                        labels=labels_cpu.to(device)
+                        prompt,full,labels=move_training_tensors(
+                            prompt_cpu,full_cpu,labels_cpu,device)
                         break
                     skipped+=1
                 else:
@@ -729,12 +733,9 @@ def profile_training(args,c,out):
     if len(eligible)<c["grad_accum"]:
         raise RuntimeError("training split lacks enough profile examples within max_tokens")
     fixed=random.Random(args.seed).sample(eligible,c["grad_accum"])
-    fixed=[(row,prompt.to(device),full.to(device),labels.to(device))
-           for row,prompt,full,labels in fixed]
-    sync(device)
     input_preparation_seconds=time.perf_counter()-preparation_started
     condition_started=time.perf_counter()
-    fixed_conditions=[prompt_condition(model,item[1]) for item in fixed]
+    fixed_conditions=[prompt_condition(model,item[1].to(device)) for item in fixed]
     sync(device)
     condition_preparation_seconds=time.perf_counter()-condition_started
     input_preparation_seconds+=condition_preparation_seconds
@@ -790,7 +791,8 @@ def profile_training(args,c,out):
         return harness,state_hash
 
     def one_micro(harness,item,condition,index):
-        _,prompt,full,labels=item
+        _,prompt_cpu,full_cpu,labels_cpu=item
+        prompt,full,labels=move_training_tensors(prompt_cpu,full_cpu,labels_cpu,device)
         eff=harness.effective(prompt,rng_for(device,args.seed,"profile",index),condition=condition)
         with harness.bind(eff):
             loss=model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,

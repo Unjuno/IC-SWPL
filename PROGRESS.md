@@ -222,4 +222,5 @@
 
 - 学習用prompt/full/labelsをCPU上に一度だけtokenizeし、元データ順・skip処理を保って選択時にdeviceへ転送する。凍結Qwenから得るmean prompt embeddingは入力ごとに一度だけ算出してGPU cacheへ保持する。train-only profileも固定micro-batch conditionを候補測定前に一度算出し、準備時間を別記録する。
 - cache有無で同じprompt/reference組の実効重みが一致し、変更answerでpromptとconditionが同じであることを回帰テストで確認。condition tensorのshape・dtype・device検査も追加。
-- WSL CPU suiteと`git diff --check`の最終結果はcommit前に記録。Qwen/CUDA速度・VRAMの差は未測定。
+- profileは選択例をCPU cacheに保持し、実測updateのmicroごとに学習本体と同じtensor staging helperを使う。H2D転送と一時割当をupdate時間/ピークVRAMへ含める。
+- WSL CPU suite 76 passed、`git diff --check` PASS。Qwen/CUDA速度・VRAMの差は未測定。

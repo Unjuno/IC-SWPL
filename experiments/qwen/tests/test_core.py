@@ -9,7 +9,7 @@ from src.data import make_row, numeric, score, digest, sample_rows, validate_spl
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
-                    prompt_condition, validate_generation_weight_trace)
+                    move_training_tensors, prompt_condition, validate_generation_weight_trace)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -274,6 +274,15 @@ def test_controller_effective_weight_cannot_observe_reference_field():
         harness.effective(prompt_a,torch.Generator().manual_seed(31415),
                           condition=torch.zeros(5,dtype=torch.float64))
     assert harness.wrapper.bind_count == 0
+
+
+def test_training_tensor_staging_preserves_cached_example():
+    prompt=torch.tensor([[2,3]])
+    full=torch.tensor([[2,3,4,1]])
+    labels=torch.tensor([[-100,-100,4,1]])
+    moved=move_training_tensors(prompt,full,labels,torch.device("cpu"))
+    assert all(torch.equal(source,staged) for source,staged in zip(
+        (prompt,full,labels),moved))
 
 
 def test_prompt_reference_separation_and_score():
