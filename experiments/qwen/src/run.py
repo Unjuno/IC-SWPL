@@ -274,7 +274,10 @@ def prompt_condition(model,prompt):
         return model.get_input_embeddings()(prompt).float().mean(dim=1).squeeze(0)
 
 
-def prompt_conditions(model,prompts,device,batch_size=8):
+PROMPT_CONDITION_BATCH_SIZE=8
+
+
+def prompt_conditions(model,prompts,device,batch_size=PROMPT_CONDITION_BATCH_SIZE):
     """Build ordered prompt-only mean embeddings with bounded-size batches."""
     import torch
     if batch_size < 1:
@@ -654,7 +657,8 @@ def train(args,c,out):
         token_rows.append((prompt_cpu,full_cpu,labels_cpu))
     eligible_indices=[index for index,(_,full_cpu,_) in enumerate(token_rows)
                       if full_cpu.shape[1]<=c["max_tokens"]]
-    cached_conditions=(prompt_conditions(model,[token_rows[index][0] for index in eligible_indices],device)
+    cached_conditions=(prompt_conditions(model,[token_rows[index][0] for index in eligible_indices],device,
+                                         PROMPT_CONDITION_BATCH_SIZE)
                        if cache_condition else [])
     condition_by_index=dict(zip(eligible_indices,cached_conditions))
     for index,(prompt_cpu,full_cpu,labels_cpu) in enumerate(token_rows):
@@ -671,6 +675,9 @@ def train(args,c,out):
         "prompt_conditions_cached":cache_condition,
         "prompt_condition_count":condition_cache_count,
         "prompt_condition_bytes":condition_cache_bytes,
+        "prompt_condition_batch_size":PROMPT_CONDITION_BATCH_SIZE,
+        "prompt_condition_lookup_batches":((condition_cache_count+PROMPT_CONDITION_BATCH_SIZE-1)
+                                             // PROMPT_CONDITION_BATCH_SIZE),
         "preparation_seconds":input_cache_seconds,
         "conditioning_source":"prompt token IDs only"})
     base_sha=model_hash(model)
@@ -821,7 +828,8 @@ def profile_training(args,c,out):
     fixed=[eligible[index] for index in fixed_indices]
     input_preparation_seconds=time.perf_counter()-preparation_started
     condition_started=time.perf_counter()
-    eligible_conditions=prompt_conditions(model,[item[1] for item in eligible],device)
+    eligible_conditions=prompt_conditions(model,[item[1] for item in eligible],device,
+                                          PROMPT_CONDITION_BATCH_SIZE)
     sync(device)
     condition_preparation_seconds=time.perf_counter()-condition_started
     input_preparation_seconds+=condition_preparation_seconds
@@ -848,6 +856,9 @@ def profile_training(args,c,out):
         "prompt_condition_preparation_seconds":condition_preparation_seconds,
         "prompt_condition_cache_examples":len(eligible_conditions),
         "prompt_condition_cache_bytes":condition_cache_bytes,
+        "prompt_condition_batch_size":PROMPT_CONDITION_BATCH_SIZE,
+        "prompt_condition_lookup_batches":((len(eligible_conditions)+PROMPT_CONDITION_BATCH_SIZE-1)
+                                             // PROMPT_CONDITION_BATCH_SIZE),
         "row_ids":[str(item[0]["id"]) for item in fixed],
         "input_tokens":[int(item[1].shape[1]) for item in fixed],
         "target_tokens":[int((item[3]!=-100).sum().item()) for item in fixed],
