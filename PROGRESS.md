@@ -62,3 +62,9 @@
 - 分散推定の再監査で、全seedに共有したexample主効果をseed間分散の補正から控除していた前版の式を修正（commit `8c41f39`）。shared example主効果はgrand meanのexample成分で計上し、seed内noiseからはinteraction/MCのみ控除。回帰テスト追加、40 CPU tests PASS。null 500・効果条件300ずつを修正版で再校正し、結果JSONとPROTOCOL/VERIFICATIONを更新済み。
 - GPU ControlのColab能力をread-only確認。`GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`、接続/実行受付なし、eligible GPUなし。Google API・runtime・実験は呼び出していない。手動Colab Notebookは残るがCodexからの実機検査は未実施。
 - resume再監査で、latest pointerが未更新/欠落時に有効な世代checkpointを読めない障害を修正。復元時に世代番号順にchecksumを検証し、最新pointer欠落・不正・古い値から回復するテスト追加。resume 3件、全41 CPU tests PASS。Colab Drive上のrename耐性は未検証。
+
+## 2026-12-04 継続監査
+
+- HEAD `a80d85015c33ae670f059fdcec4f42d52da06476` がGitHub mainと一致し、開始時worktree cleanを確認。`f3.minimum.json` のoffline workloadはRUNBOOKと一致（10 updates、40 training micro-forwards、384 eval requests）。時間・費用は未指定のまま。
+- Colab notebooksを再点検し、03_developmentでF1 smokeの失敗後もF2セルを実行できるworkflow上の穴を確認。Drive上のterminal statusに加え、ゼロ摂動一致・KV cache一致・controller勾配・基準重み凍結の4項目が全てtrueの場合のみ通過する明示gateを追加。Colab上では未実行。
+- Colab実行、実データ取得、モデル取得、GPU計算はこの更新で行っていない。実機・F2以降は承認予算とColab runtimeが確定後。
