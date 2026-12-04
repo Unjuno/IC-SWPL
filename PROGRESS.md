@@ -531,3 +531,9 @@
 
 - CPU人工linear modelの中断・再開一致試験をAdamW `default`と`fused`の両backendへ拡張。controller/optimizer stateを保存・復元し、乱数とデータ順序を戻した後の残り更新が、中断なしの更新列と一致することを確認。CPU PyTorch 2.6.0で`test_interrupted_resume_matches_uninterrupted`: 2 passed、全Qwen CPU suite: 127 passed。
 - この結果はoptimizer checkpoint形式と人工CPUモデルの更新境界再開fixtureの検査であり、Qwen実機・CUDA fused kernel・Colab Drive interruption・exact mid-update resumeを保証しない。Qwen/CUDA/Colabの実行はしていない。
+
+## 2026-12-05 Colab依存lock経路の再監査
+
+- HEAD `477459c1ebb27a1e3a5155cee5c1e51431b44141`を監査。Colab用lockはbase PyTorch/CUDAを二重導入しないoverlay設計で、Python minorとTorch/CUDA buildの照合ゲートを持つ。runtime固有lock三点はこのcheckoutには未生成。
+- Colab statusをread-onlyで確認し、`configured=false` / `connected=false` / `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`。`bash -n setup_env.sh`、Colab lock同期とprovenanceのoffline 13 tests、preflight CLI helpがPASS。実Colab install/CUDA互換性は未検証。監査根拠は`experiments/qwen/VERIFICATION.md`。
+- lock生成・installの実証には研究者のColab接続が必要。今回はOAuth/runtime/model/data/GPU操作なし。

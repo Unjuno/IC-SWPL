@@ -213,3 +213,9 @@
 - Profile candidate validation now allows partial failures in unselected variants but still requires two successful paired updates for the chosen and reference variants. Candidate construction/optimizer setup is inside per-candidate failure handling; OOM cleanup avoids an extra sync that could mask the recorded failure. Full offline suite: 67 passed.
 
 - Fixed partial-repeat handling: if repeat 0 fails, repeat 1 can still be recorded without inventing a repeat-difference statistic, while the candidate remains unselectable. Warmup causes no longer retain exception tracebacks; tracebacks are cleared before CUDA cache cleanup. Parameterized tests cover either repeat failing.
+
+## 2026-12-05 Colab dependency-lock path re-audit
+
+- At HEAD `477459c1ebb27a1e3a5155cee5c1e51431b44141`, `requirements-colab.in` intentionally contains only the project overlay; the base Colab Torch/CUDA runtime is inherited by the isolated venv. `setup_env.sh` records Python/OS/Torch/CUDA provenance and requires the lock's Python minor and Torch/CUDA build to match before install. No Colab lock triplet is committed because it must be resolved in the actual selected runtime.
+- Read-only Colab connection status returned `configured=false`, `connected=false`, `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`. The three lock artifacts are absent in this checkout. No OAuth flow, Google API, runtime, model, or data access was started.
+- Offline verification: `bash -n setup_env.sh` passed; `tests/test_colab_sync.py` plus `tests/test_provenance.py` passed (13 tests); `python -m src.preflight --help` passed. These checks do not establish Colab package installation, base-runtime compatibility, or CUDA execution. Next lock evidence must come from the researcher-connected target Colab runtime; commit the resulting files and recheck preflight there.
