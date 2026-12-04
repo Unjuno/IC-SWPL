@@ -16,7 +16,7 @@ def rounding_audit(base, knots, cap, grid=1024):
         u = (torch.arange(n, device=base.device, dtype=knots.dtype) + .5) / n
         delta = quantile(knots[:, None, :].expand(-1, n, -1), u.expand(base.numel(), -1))
         actual = bounded_cast(base[:, None], delta, cap).double() - base.double()[:, None]
-        return actual.mean(1), actual.ne(0).double().mean(1), actual.abs().max().item()
+        return actual.mean(1), actual.ne(0).double().mean(1), actual.abs().amax(1)
     low, _, _ = integrate(grid // 2)
     high, changed, max_delta = integrate(grid)
     ideal = expected(knots).double()
@@ -29,7 +29,11 @@ def rounding_audit(base, knots, cap, grid=1024):
             "rounded_mean_vs_mean_path_rms": rms(high - mean_path),
             "rounded_mean_vs_mean_path_max": (high - mean_path).abs().max().item(),
             "mean_changed_probability": changed.mean().item(),
-            "max_realized_delta": max_delta, "cap_abs": float(cap),
+            "mean_changed_probability_by_coordinate": changed.tolist(),
+            "rounded_mean_minus_ideal_by_coordinate": (high - ideal).tolist(),
+            "rounded_mean_minus_mean_path_by_coordinate": (high - mean_path).tolist(),
+            "max_realized_delta": max_delta.max().item(), "cap_abs": float(cap),
+            "coordinate_base_values": base.tolist(),
             "note": "midpoint quadrature on selected coordinates; not a model-wide certified bound"}
 
 

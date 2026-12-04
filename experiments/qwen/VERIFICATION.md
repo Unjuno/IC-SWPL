@@ -1,5 +1,11 @@
 # Phase F 準備検査記録
 
+## BF16の座標別丸め交絡・scale感度（2026-12-04 JST）
+
+- `rounding_audit`がaggregate RMS/probabilityだけでなく、選択座標ごとのbase weight・摂動後変化確率・理想期待値との差・mean-pathとの差も保存するよう拡張した。実機診断で重みscale/ULPに沿った丸め交絡を識別できる。
+- synthetic診断: BF16 base `[0.5, 1, 2, 4, -0.5, -1, -2, -4]`、各座標の分位点 `[0, 0.000875, ..., 0.007]`、cap=0.01、midpoint grid=65,536。`tests/test_readiness.py`: 10 passed。changed probabilityは座標ごとに `[0.7210, 0.4420, 0, 0, 0.8605, 0.7210, 0.4420, 0]`。base=2/4は摂動が半ULP未満でこの分布の抽出重みが一度も変わらず、ideal expectationとの差は−0.0035。base=1では丸め後平均とmean-pathの差が+0.003453。全realized deltaはcap内。正負対称の丸め方向には小さい浮動小数誤差が残る。
+- これはscale感度を示す人工座標診断で、Qwenの実重み分布・生成器出力・H-F3効果を示さない。実機ではbase値とcontroller knotsを複数行列座標で抽出し、BF16とFP32、sampled expectationとrounded mean pathの対照を同じ分位点で評価する。GPU処理と研究評価は未実施。
+
 ## Batched prompt condition cache CPU検査（2026-12-04 JST）
 
 - promptごとのsingle embedding lookupを最大8 prompt単位のpadding+length mask付きbatch lookupへ変更。平均はembeddingをFP32化した後に計算し、順序とprompt-only条件ベクトルを保つ。

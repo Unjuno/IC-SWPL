@@ -51,6 +51,20 @@ def test_bf16_rounded_expectation_and_fp32_control():
     assert fp32["max_realized_delta"] <= .01
 
 
+def test_bf16_rounding_audit_retains_coordinate_scale_heterogeneity():
+    base=torch.tensor([.5,1.,2.,4.,-.5,-1.,-2.,-4.],dtype=torch.bfloat16)
+    knots=torch.linspace(0,.007,9).expand(base.numel(),-1)
+    report=rounding_audit(base,knots,.01,65536)
+    changed=report["mean_changed_probability_by_coordinate"]
+    ideal_error=report["rounded_mean_minus_ideal_by_coordinate"]
+    mean_path_error=report["rounded_mean_minus_mean_path_by_coordinate"]
+    assert len(changed)==len(ideal_error)==len(mean_path_error)==base.numel()
+    assert max(changed)-min(changed)>.5
+    assert max(ideal_error)-min(ideal_error)>.001
+    assert max(abs(x) for x in mean_path_error)>.003
+    assert report["max_realized_delta"]<=report["cap_abs"]
+
+
 def test_fp32_audit_and_marginal_access():
     c = Controller(4, 7, 5)
     base = torch.randn(4, 7)
