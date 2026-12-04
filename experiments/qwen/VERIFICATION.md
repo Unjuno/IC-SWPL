@@ -1,5 +1,11 @@
 # Phase F 準備検査記録
 
+## BF16丸めquadrature resolution感度（2026-12-04 JST）
+
+- Windows CPU / Python 3.11.9 / PyTorchで、seed `20261204`の16座標BF16 base（`Normal(0,.05)`を丸め）、10 logits由来の不均等9 knot、cap=.0125を固定し、midpoint grid 1,024 / 8,192 / 65,536を比較。人工条件のみでモデル・データ・GPU不使用。
+- 1,024→65,536の選択座標期待値誤差RMSは約`4.06e-7`、8,192→65,536は約`9.00e-8`。coordinate changed probabilityの対reference最大誤差はそれぞれ`7.32e-4`、`7.63e-5`。単一のsynthetic seed/分布の結果なので一般保証ではない。
+- `tests/test_readiness.py`に不均等knotsでgridを上げると期待値および変化確率推定誤差が減る回帰テストを追加。低解像度での期待値差は小さいが、変化確率はgrid幅で量子化される点を実機診断で考慮する。
+
 ## BF16の座標別丸め交絡・scale感度（2026-12-04 JST）
 
 - `rounding_audit`がaggregate RMS/probabilityだけでなく、選択座標ごとのbase weight・摂動後変化確率・理想期待値との差・mean-pathとの差も保存するよう拡張した。実機診断で重みscale/ULPに沿った丸め交絡を識別できる。

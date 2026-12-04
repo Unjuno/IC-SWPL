@@ -65,6 +65,24 @@ def test_bf16_rounding_audit_retains_coordinate_scale_heterogeneity():
     assert report["max_realized_delta"]<=report["cap_abs"]
 
 
+def test_bf16_rounding_quadrature_converges_for_irregular_knots():
+    torch.manual_seed(20261204)
+    base=(torch.randn(16)*.05).to(torch.bfloat16)
+    knots=knots_from_logits(torch.randn(16,10),.0125)
+    low=rounding_audit(base,knots,.0125,1024)
+    medium=rounding_audit(base,knots,.0125,8192)
+    reference=rounding_audit(base,knots,.0125,65536)
+    error_low=torch.tensor(low["rounded_mean_minus_ideal_by_coordinate"])-torch.tensor(
+        reference["rounded_mean_minus_ideal_by_coordinate"])
+    error_medium=torch.tensor(medium["rounded_mean_minus_ideal_by_coordinate"])-torch.tensor(
+        reference["rounded_mean_minus_ideal_by_coordinate"])
+    changed_low=torch.tensor(low["mean_changed_probability_by_coordinate"])
+    changed_medium=torch.tensor(medium["mean_changed_probability_by_coordinate"])
+    changed_reference=torch.tensor(reference["mean_changed_probability_by_coordinate"])
+    assert error_medium.square().mean().sqrt() < error_low.square().mean().sqrt()
+    assert (changed_medium-changed_reference).abs().max() < (changed_low-changed_reference).abs().max()
+
+
 def test_fp32_audit_and_marginal_access():
     c = Controller(4, 7, 5)
     base = torch.randn(4, 7)
