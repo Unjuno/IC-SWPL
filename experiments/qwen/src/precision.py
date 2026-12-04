@@ -14,14 +14,19 @@ def rounding_audit(base, knots, cap, grid=1024):
     """
     if base.ndim != 1 or knots.shape != (base.numel(), 9) or grid < 16 or grid % 2:
         raise ValueError("expected coordinate vector, nine knots, even grid >= 16")
+    # The quadrature grid itself must retain its requested resolution. Building
+    # 65k midpoint coordinates in BF16 collapses many points; FP16 overflows
+    # arange near its maximum. Promote low-precision knots for diagnostics.
+    work_dtype = torch.float64 if knots.dtype == torch.float64 else torch.float32
+    knots_work = knots.to(work_dtype)
     def integrate(n):
-        u = (torch.arange(n, device=base.device, dtype=knots.dtype) + .5) / n
-        delta = quantile(knots[:, None, :].expand(-1, n, -1), u.expand(base.numel(), -1))
+        u = (torch.arange(n, device=base.device, dtype=work_dtype) + .5) / n
+        delta = quantile(knots_work[:, None, :].expand(-1, n, -1), u.expand(base.numel(), -1))
         actual = bounded_cast(base[:, None], delta, cap).double() - base.double()[:, None]
         return actual.mean(1), actual.ne(0).double().mean(1), actual.abs().amax(1)
     low, _, _ = integrate(grid // 2)
     high, changed, max_delta = integrate(grid)
-    ideal = expected(knots).double()
+    ideal = expected(knots_work).double()
     mean_path = bounded_cast(base, ideal, cap).double() - base.double()
     def rms(z):
         return z.square().mean().sqrt().item()

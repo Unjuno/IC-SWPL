@@ -84,6 +84,20 @@ def test_bf16_rounding_quadrature_converges_for_irregular_knots():
     assert (changed_medium-changed_reference).abs().max() < (changed_low-changed_reference).abs().max()
 
 
+@pytest.mark.parametrize("input_dtype", [torch.bfloat16, torch.float16])
+def test_rounding_quadrature_promotes_low_precision_knots(input_dtype):
+    base = torch.tensor([1.0, -0.5], dtype=torch.bfloat16)
+    knots = torch.stack((torch.linspace(0, .007, 9), torch.linspace(-.006, .004, 9)))
+    low_precision = knots.to(input_dtype)
+    actual = rounding_audit(base, low_precision, .01, 65536)
+    reference = rounding_audit(base, low_precision.float(), .01, 65536)
+    assert actual["mean_changed_probability_by_coordinate"] == pytest.approx(
+        reference["mean_changed_probability_by_coordinate"], abs=0)
+    assert actual["rounded_mean_minus_ideal_by_coordinate"] == pytest.approx(
+        reference["rounded_mean_minus_ideal_by_coordinate"], abs=0)
+    assert actual["max_realized_delta"] <= .01
+
+
 def test_fp32_audit_and_marginal_access():
     c = Controller(4, 7, 5)
     base = torch.randn(4, 7)

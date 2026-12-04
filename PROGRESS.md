@@ -466,6 +466,11 @@
 
 ## 2026-12-05 世代checkpointの失敗時復旧強化
 
+### 追加：低精度knots入力でのBF16/FP16精度診断
+
+- `rounding_audit()`が入力knotsのdtypeで積分gridを作るため、BF16では65,536 midpointが1,217 unique値へ潰れ、FP16では`arange`が末尾でoverflowすることをローカルCPUで確認。診断積分をFP32（FP64入力はFP64）へ昇格し、BF16/FP16 knotをFP32 knotへ明示変換したreferenceと各coordinate probability/meanが一致する回帰を追加。
+- `test_readiness.py`: 14 passed、全Qwen CPU suite: 124 passed、`compileall`と`git diff --check` PASS。これは数値diagnostic unit testでQwen/BF16 CUDA統合やモデル性能は未検証。実験・取得なし。
+
 ### 追加：handoff再試行の完了確認
 
 - Colabのread-only capabilities/statusを再確認。OAuth未設定・未接続、eligible GPUなし、execution lifecycle/admission無効でGoogle APIは呼ばれていない。
