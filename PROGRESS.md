@@ -279,3 +279,9 @@
 - raw計測後・controller hash前の中断状態を`measurement_saved` phaseとして残し、profile decision validatorがこの未完了記録を拒否する回帰を追加。89 tests PASS、compileall / diff check PASS。
 - この進捗更新時のHEADは `be2e32ab2220a3b62707e9c54d60072c0fc78ae9`、origin/mainと一致、worktree clean。GOAL.mdの旧HEAD/86 tests記載を現状へ同期。
 - 実機profileは未実施。Colab認証が未接続で、Qwen F1・CUDA検査と研究者によるGPU時間/CU上限承認も未取得。ユーザー指示に従い、本学習・本生成・評価は起動していない。
+
+## 2026-12-05 追加ホットパス監査と実験前最適化境界
+
+- 学習loopと評価のweight-binding経路を再監査。GPU上のloss/token同期、繰り返すprompt/reference tokenization・scoring parse、重複同期、通常生成計時hook、profile後hash前のraw measurement保全など、CPU/staticで安全に判定できる項目は既に実装・回帰確認済み。
+- 現行profileが測るのはcontroller chunk/recompute 4候補。optimizer fused/foreach、pinned/nonblocking H2D、attention backend切替は環境依存のため未変更・未測定。生成を単純batch化すると別入力の実効重みを一つに共有し得るため採用していない。
+- PRETRAIN_OPTIMIZATION.mdに候補とゲートを記録。本学習/本生成/評価を開始しておらず、Qwen CUDA性能の最適化完了とも主張しない。ColabはOAuth未接続でGPU profile未実施。CPU suiteの直近証拠は92 tests PASS（現commit以後にコード変更なし）。

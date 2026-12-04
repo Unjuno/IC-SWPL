@@ -64,3 +64,10 @@ chunkによる数値差が許容できるかは、実測controller差・loss・g
 ## 状態
 
 profile CLIとCPU単体検査は準備済み。Colab NotebookはF1 pass、train-only profile完了、レビュー記録commitの順に進む。実行gateもprofile結果と選択記録を照合してからtrainを許す。F1受け入れ、実GPUのprofile、GPU時間/VRAM計測、最適設定選択は未実施。これは実行可能な手順であり最適化結果ではない。
+
+## 2026-12-05 追加ホットパス監査と未解決項目
+
+- 学習loopを再確認。各microのinput staging、controllerによる実重み生成、Qwen forward/backward、optimizer stepと更新境界checkpointは既存のprofile/resource記録で識別できる。microごとのloss/token GPU同期、prompt conditionの反復算出、更新ごとのcheckpoint hash再読込は既に除去済み。
+- `h.effective()`は各入力のpromptだけでconditionを作り、一回の実重み抽出後、bind contextをその入力のforward/generate完了まで保持する。評価requestのbatch化は、現行`BoundLinear`が単一の実効行列を保持する設計と「入力ごと一回の独立抽出」に触れるため、単純なbatch化を最適化として採用しない。
+- CUDA fused AdamW/foreach、pinned-memory・nonblocking転送、より大きな転送単位、attention backendの切替は、GPU・PyTorch・Colab割当環境ごとの速度/VRAM測定なしに有効性を選べない。現行profileはcontroller chunk/recompute比較に限定され、これらの選択をカバーしない。根拠なしに設定を変えず、将来候補として残す。
+- したがって、現在はソフトウェア上の既知同期・CPU前処理の削減を実装済みだが、Qwen本学習/本生成に対する実機最適化完了とは言えない。次の最適化判断にはColab認証、F1実機受け入れ、計算上限承認、および同一GPU上の候補profileが必要。本学習・本生成・評価は未開始。
