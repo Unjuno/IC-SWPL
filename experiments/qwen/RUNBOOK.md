@@ -101,7 +101,9 @@ python -m src.matrix --config configs/f3.minimum.json --data ${RUNS}/minimum_dat
 
 ~~~bash
 python -m src.run data --config configs/f3.json --data ${RUNS}/data --split dev --execute
-python -m src.run eval --config configs/f3.json --data ${RUNS}/data --split dev --seed 101 --arm frozen --device cuda --out ${RUNS}/f2/frozen_101 --execute
+# Profile完了・結果レビュー・最適設定commit後に初めて学習matrixを生成する。
+python -m src.matrix --config configs/f3.json --data ${RUNS}/data --out ${RUNS}/f3 --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision ${RUNS}/pretrain-profile/optimization_decision.json
+# 固定基準Qwenの評価はColabでなくWSLのlocal-cuda環境から実施する（後述のローカル評価手順）。
 ~~~
 
 dev生成はtrain/devだけを要求する（公式testの採点・利用なし）。公式revisionはconfigに固定。ID・正規化hash・近重複監査・SHA-256で管理する。長すぎる入力は評価分母から黙って除外せず失敗として記録する。GSM8Kは最終数値、ARCは選択肢ラベルを厳格採点。独自の短答greedy評価であり、標準ベンチマークスコアとは区別する。

@@ -27,10 +27,12 @@ def test_config_and_matrix():
     assert [x[3] for x in eval_only]==["eval"]*3
     with pytest.raises(ValueError,match="phase"):
         list(commands(c,"cfg","data","out","cuda",phase="unknown"))
+    import src.matrix as matrix
+    from unittest.mock import patch
+    with patch("sys.argv",["matrix","--config",str(CONFIG/"f3.json"),"--data","d","--out","o","--phase","train"]):
+        assert any("--profile-results" not in x for x in matrix.commands(c,"cfg","d","o","cuda",phase="train"))
     with pytest.raises(SystemExit):
-        import src.matrix as matrix
-        from unittest.mock import patch
-        with patch("sys.argv",["matrix","--config",str(CONFIG/"f3.json"),"--data","d","--out","o","--phase","train"]):
+        with patch("sys.argv",["matrix","--config",str(CONFIG/"f3.json"),"--data","d","--out","o","--phase","train","--profile-results","p"]):
             matrix.main()
 
 
@@ -52,8 +54,8 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     for chunk,recompute in PROFILE_VARIANTS:
         for repeat in (0,1):
             measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
-                "initial_controller_sha":f"init-{chunk}-{recompute}",
-                "updated_controller_sha":f"updated-{chunk}-{recompute}-{repeat}",
+                "initial_controller_sha":f"{chunk:08x}"*8,
+                "updated_controller_sha":f"{(chunk+1):08x}"*8,
                 "elapsed_seconds":1.0,"peak_cuda_allocated_bytes":100,
                 "peak_cuda_reserved_bytes":120})
     profile={"status":"complete","variants":measured,"git_commit":"commit",

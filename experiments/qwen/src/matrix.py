@@ -29,10 +29,13 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
         if phase in {"all","train"}:
             for arm in arms:
                 if arm in TRAIN_ARMS:
+                    train_args=[]
+                    if profile_results and optimization_decision:
+                        train_args=["--profile-results",profile_results,
+                                    "--optimization-decision",optimization_decision]
                     yield [sys.executable,"-m","src.run","train","--config",config,"--data",data,
                            "--seed",str(seed),"--arm",arm,"--device",device,
-                           "--out",f"{out}/train/{arm}_{seed}","--profile-results",profile_results or "",
-                           "--optimization-decision",optimization_decision or "","--execute",*approval]
+                           "--out",f"{out}/train/{arm}_{seed}",*train_args,"--execute",*approval]
         if phase in {"all","eval"}:
             for arm in arms:
                 for index in range(c.get("eval_shards",1)):
@@ -63,8 +66,8 @@ def main():
     a=p.parse_args()
     c=read_config(a.config)
     print("# Review commands and resource budget before manual execution. No jobs launched.")
-    if a.phase in {"all","train"} and (not a.profile_results or not a.optimization_decision):
-        p.error("train command generation requires --profile-results and --optimization-decision")
+    if a.phase in {"all","train"} and bool(a.profile_results)!=bool(a.optimization_decision):
+        p.error("--profile-results and --optimization-decision must be provided together")
     for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
                         a.phase,a.profile_results,a.optimization_decision):
         print(shlex.join(cmd))

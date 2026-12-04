@@ -665,17 +665,22 @@ def profile_training(args,c,out):
         "official_test_read":False,"task_scores_computed":False})
 
     initial_hash=None
-    reference_state=None
+    reference_states={}
     results=[]
+    initial_controller_state=None
 
     def build_harness(chunk,recompute):
-        nonlocal initial_hash
+        nonlocal initial_hash,initial_controller_state
         layer.down_proj=original
         variant=copy.deepcopy(c)
         variant["chunk"]=chunk
         variant["recompute"]=recompute
         seed_all(args.seed)
         harness=Harness(variant,model,tok,device,"swpl_corr")
+        if initial_controller_state is None:
+            initial_controller_state={k:v.detach().cpu().clone() for k,v in harness.controller.state_dict().items()}
+        else:
+            harness.controller.load_state_dict(initial_controller_state)
         state_hash=controller_sha(harness.controller.state_dict())
         if initial_hash is None:
             initial_hash=state_hash
@@ -761,11 +766,11 @@ def profile_training(args,c,out):
                         "peak_cuda_reserved_bytes":torch.cuda.max_memory_reserved(device),
                         "train_micro_forwards":len(fixed)}
                     key=(chunk,recompute)
-                    if repeat==0 and key==(65536,True):
-                        reference_state=updated
-                    if reference_state is not None:
+                    if key==(65536,True):
+                        reference_states[repeat]=updated
+                    if repeat in reference_states:
                         result["update_difference_from_reference"]=(
-                            controller_difference(reference_state,updated))
+                            controller_difference(reference_states[repeat],updated))
                     results.append(result)
                     write_json(out/"profile_results.json",{
                         "schema":1,"status":"partial","variants":results,

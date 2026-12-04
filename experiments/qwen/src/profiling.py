@@ -1,5 +1,6 @@
 """Pure helpers for the pre-training performance profile."""
 import hashlib
+import math
 from pathlib import Path
 
 import torch
@@ -31,17 +32,20 @@ def validate_profile_decision(results, decision):
             continue
         if item.get("oom") or item.get("error"):
             raise ValueError("profile contains a failed or OOM measurement")
-        if not all(isinstance(item.get(key), (int, float)) and item[key] >= 0
+        if not all(type(item.get(key)) in (int, float) and math.isfinite(item[key]) and item[key] > 0
                    for key in ("elapsed_seconds", "peak_cuda_allocated_bytes", "peak_cuda_reserved_bytes")):
             raise ValueError("profile measurement lacks valid timing or memory evidence")
+        if not all(isinstance(item.get(key), str) and len(item[key]) == 64
+                   for key in ("initial_controller_sha", "updated_controller_sha")):
+            raise ValueError("profile measurement lacks controller state hashes")
     measured = [item for item in variants if item.get("phase") != "warmup"]
     groups = {}
     for item in measured:
         groups.setdefault((item["chunk"], item["recompute"]), []).append(item)
     if any(len(items) != 2 or len({x.get("initial_controller_sha") for x in items}) != 1
-           or len({x.get("updated_controller_sha") for x in items}) != 2
+           or len({x.get("updated_controller_sha") for x in items}) != 1
            for items in groups.values()):
-        raise ValueError("profile variants require two comparable updates from the same initial controller")
+        raise ValueError("profile variants require identical paired updates from the same initial state and RNG")
     if not isinstance(decision, dict) or decision.get("selected_chunk") not in {32768, 65536, 131072}:
         raise ValueError("profile decision must select a measured chunk size")
     if decision.get("selected_recompute") not in {True, False}:

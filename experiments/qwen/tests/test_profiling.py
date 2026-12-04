@@ -70,8 +70,8 @@ def test_profile_decision_requires_complete_bound_evidence():
     for chunk,recompute in PROFILE_VARIANTS:
         for repeat in (0,1):
             measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
-                "initial_controller_sha":f"init-{chunk}-{recompute}",
-                "updated_controller_sha":f"updated-{chunk}-{recompute}-{repeat}",
+                "initial_controller_sha":f"{chunk:08x}"*8,
+                "updated_controller_sha":f"{(chunk+1):08x}"*8,
                 "elapsed_seconds":2.0,"peak_cuda_allocated_bytes":100,
                 "peak_cuda_reserved_bytes":120})
     result={"status":"complete","variants":measured,"git_commit":"abc"}
@@ -88,3 +88,6 @@ def test_profile_decision_requires_complete_bound_evidence():
         validate_profile_decision(result,{**decision,"decision_commit":"abc"})
     with pytest.raises(ValueError,match="not measured"):
         validate_profile_decision(result,{**decision,"selected_chunk":32768,"selected_recompute":False})
+    broken=[dict(x) for x in measured];broken[0]["elapsed_seconds"]=0
+    with pytest.raises(ValueError,match="timing or memory"):
+        validate_profile_decision({**result,"variants":broken},decision)
