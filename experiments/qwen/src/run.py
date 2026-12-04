@@ -592,6 +592,7 @@ def train(args,c,out):
     input_cache=[]
     cache_condition=h.wrapper is not None and args.arm!="lora"
     for row in rows:
+        check_deadline(args)
         prompt_cpu,full_cpu,labels_cpu=ids_for(tok,row,torch.device("cpu"),True)
         condition_cache=(prompt_condition(model,prompt_cpu.to(device))
                          if cache_condition and full_cpu.shape[1]<=c["max_tokens"] else None)
