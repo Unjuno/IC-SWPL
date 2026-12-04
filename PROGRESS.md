@@ -380,3 +380,4 @@
 - 2026-12-06 WSLの既存`/home/user/.venvs/ic-swpl-local-cuda`で`src.preflight --backend local-cuda`がPASS。Linux Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4、datasets 3.6.0、pip check clean、RTX 4060 8,585,216,000 bytes、CUDA 12.4、BF16 supported。これは依存/デバイス属性検査で、Qwen model loadやCUDA kernel、空きVRAM、F1受け入れを検証しない。
 - 同環境で計画CLIを非実験実行。minimumは10 optimizer updates/40 train micro-forwards/384 eval requests。通常F3 matrixは1,500 updates/24,000 train micro-forwards/15,360 eval requests（全arm×seed合計）。実測時間/費用入力がないためいずれも`estimated_serial_hours=null`, `estimated_compute_usd=null`。minimumからF1/profileへ進み、計測後に次の計算規模を決める。
 - preflight/計画はいずれもQwen・datasetをロードせず、学習・生成・評価を実行していない。ローカルCUDA backendの互換性が確認されたことと、研究用F1/モデル性能検査済みは区別する。
+- 全5 NotebookをJSONとしてparseし、各code cellからIPythonの`!`/`%`行を除いたPython構文検査を実施（01:7、02:2、03:9、04:2、05:0 code cells）。ローカルCUDA環境で`src.run eval --help`も起動しCLI parserが利用可能なことを確認。Notebook cellの実行・eval request・モデル取得は行っていない。
