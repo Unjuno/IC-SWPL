@@ -509,6 +509,11 @@
 - Controller chunk不変性testの28要素入力は旧chunk=4/28で両方割り切れており、最終部分chunkの座標/RNG対応を検査していなかった。chunk=5（最終chunkは3要素）対chunk=28で同一seed出力とfinite/nonzero controller gradientを検証するfixtureへ変更。
 - 対象test PASS、全Qwen CPU suite 125 passed、`src`/`tests` compileallと`git diff --check` PASS。Qwen対象行列の実GPU演算やColab/profile/学習・評価は未実施。
 
+## 2026-12-05 固定Qwen revisionのattention設定監査
+
+- 現HEAD `bd1b4c595d936a7e556d6f6052ded47c8be28446`（origin/main一致、作業ツリーclean）に対し、設定取得URL `https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/config.json` から固定revisionの軽量`config.json`だけを読み取り確認。`use_sliding_window=false`、`sliding_window=null`、28層すべてattention対象（`max_window_layers=28`）。現行Qwen3実装での`sdpa`/`eager`候補比較に、sliding-window設定由来のマスク差は見つからない。
+- モデル重み・tokenizer・データセットは取得していない。公開設定値の照合だけであり、Transformers実モデルload、logit等価性、CUDA性能・VRAM、実機profileを確認したわけではない。profile候補の採否は引き続きColab実測ゲート後に人手で決める。
+
 
 
 ## 2026-12-05 解析・最適化実行準備の再監査

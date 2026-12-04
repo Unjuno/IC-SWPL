@@ -37,3 +37,7 @@ Colab OAuthはread-only statusで未設定・未接続、Colab用完全lockは�
 ## attention backend比較の追加（2026-12-05）
 
 学習前profileにQwen3 attention `sdpa` / `eager`比較を追加し、chunk/recompute×AdamW×attentionの16条件（最大48 optimizer updates）へ拡張した。設定選択・checkpoint/handoff照合も更新し、profile schema 3へ移行。Transformers 4.52.4の小型ランダムQwen3 CPU forward/backwardは両attentionで許容誤差内。全Qwen CPU suiteは128件PASS。事前学習済Qwen/CUDA性能・VRAM・Colab lock・本学習・ローカル実モデル評価は未検証/未実施。Colab OAuthもread-only statusでは未接続。
+
+## 固定revision attention設定の照合（2026-12-05）
+
+固定revision `c1899de289a04d12100db370d81485cdf75e47ca`の公開`config.json`を取得して確認し、`use_sliding_window=false`、`sliding_window=null`、`max_window_layers=28`を記録した。attention backend候補間でsliding-window設定の不一致はない。設定JSONだけの照合であり、実モデルload/CUDA forwardや性能測定を意味しない。Colab/GPU実験、最適backendの選択、学習/評価は未実施のまま。

@@ -49,4 +49,8 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 3. F3実測後のF4予算確定。20 seedsは候補であり統計的検出力の保証ではない。configは少なくとも2 seedを要求するが、個数は実測予算・追加校正・検出力評価から開発終了後、test閲覧前に固定する。確認例数・効果異質性を模した2/5/10/20 seed感度校正では2 seedの被覆が大きく不足し、5 seedも名目95%未満、10/20 seed間は300反復では判別不能だった。詳細値とMonte Carlo誤差はPROTOCOL/seed_count_power_sensitivity*.json参照。旧percentile CIにnull undercoverage傾向があり、主要CIをvariance-components Satterthwaite-tへ変更。共有example効果をseed間変動と混同していた項を修正し、確認候補例数・異質性の合成校正を再計算した。null 500反復で95%/97.5% CI coverageが94.6%/96.6%、null exclusionが3.2%/1.6%。効果5%/7.5%各300反復のcoverage・PASS率をPROTOCOLとresults JSONへ保存。限定Bernoulli条件で、MC誤差・分散境界・欠損・他の効果構造を含む保証ではない。追加条件の校正と統計レビューは確認計画承認前に残る。
 4. F-C共同学習、多層、H-F4機能容量、Qwen/CUDA/Driveでの長時間resume stress testは別段階。
 
+## 固定Qwen revisionとattention候補の静的照合（2026-12-05）
+
+`Qwen/Qwen3-0.6B`の実験revision `c1899de289a04d12100db370d81485cdf75e47ca`から軽量`config.json`のみを取得して確認した。`use_sliding_window=false`、`sliding_window=null`、`max_window_layers=28`であり、現行profileの`sdpa`/`eager`切替にsliding-window由来のマスク差はない。これはrevision固定の設定JSONの確認であり、重みをloadしたforward/backward、Transformers環境統合、CUDA性能/VRAM、Colab実測の代わりにはならない。実機受入とprofile選択は未達。
+
 [RUNBOOK](RUNBOOK.md) / [検査記録](VERIFICATION.md)
