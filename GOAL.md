@@ -19,7 +19,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在地
 
-2026-12-05の監査開始HEADは `a1762bb7c99c309aa26c4e449764c04f6e4227b9`（当時`origin/main`と一致、作業ツリーclean）。引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。local-CUDA venv上の全CPU suiteは103 tests PASS。全NotebookのJSON/code-cell構文と、05_analysisの偽runによるcommand preview / confirmation-plan gateも検査済み。
+2026-12-05の監査開始HEADは `a1762bb7c99c309aa26c4e449764c04f6e4227b9`（当時`origin/main`と一致、作業ツリーclean）。引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。現HEAD `b9677a32b5992fc1c79741354d96bb631be9063f`までのlocal-CUDA venv上の全CPU suiteは106 tests PASS。全NotebookのJSON/code-cell構文と、05_analysisの偽runによるcommand preview / confirmation-plan gateも検査済み。Notebook 03には中断後の再開コマンドを表示のみで組み立てるゲートを追加し、runtime停止確認・世代checkpoint checksum・profile decision/optimized config整合をfixtureで検証した。これは人工fixture上のCLI準備検査で、Colab/Drive/Qwen/CUDA上の再開動作の証明ではない。
 
 Colab OAuthはread-only statusで未設定・未接続、Colab用完全lockは対象runtime上で未生成/未commit。Qwen・GSM8K/ARCデータは取得しておらず、F1実機受け入れ、CUDA kernel統合、train-only GPU profile、学習、local real-run評価、独立確認はすべて未実施。実験・生成・評価を成功済みとは扱わない。最初の実機段階は、研究者がColabへ接続し、GPU時間/CU上限を承認した後にF1、その同じruntimeの最小構成profileへ進む。モデル評価は学習後のartifactをhandoffしてローカルで行う。
 
