@@ -200,6 +200,7 @@
 
 - 2026-12-04の現端末で既定`colab sessions`を確認。CLI defaultはOAuth2で、未認証時にremote copy/paste consent URLを表示したが、ユーザー同意は行わず中断。ADC providerも資格情報なし。ブラウザinventoryは空で、Colabログイン済みsessionは見つからない。
 - 公式CLI資料に基づき、既定OAuth2がColab・Cloud Platform・Drive file等のscopeを要求しkeyringへtokenを保存すること、`colab auth`はVM-side認証で別操作であることをRUNBOOKへ追記。研究者本人がscopeを確認して認証を完了するまでCLI/API/GPU操作は行わない。CUDA/GPU予算の実行承認も別途必要。
+- 2026-12-04にGPU Controlのread-only connection statusを確認。`configured=false`, `connected=false`, blocking reason `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`。認証開始・OAuth同意・runtime作成・CU消費はしていない。
 
 ## F1実Qwen生成中W_eff固定の実機証跡を強化
 
