@@ -24,6 +24,16 @@ write_runtime_record() {
 }
 current_python=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
 venv_dir="${QWEN_VENV_DIR:-.venv-$backend}"
+if [[ "$backend" == "local-cuda" && "$mode" == "install" ]]; then
+  repo_fs=$(stat -f -c '%T' "$PWD")
+  venv_probe=$(dirname "$venv_dir")
+  while [[ ! -d "$venv_probe" ]]; do venv_probe=$(dirname "$venv_probe"); done
+  venv_fs=$(stat -f -c '%T' "$venv_probe")
+  if [[ "$repo_fs" == "v9fs" && "$venv_fs" == "v9fs" ]]; then
+    echo "Refusing local CUDA environment install on the WSL Windows mount (v9fs); set QWEN_VENV_DIR to the Linux filesystem, e.g. \$HOME/.venvs/ic-swpl-local-cuda" >&2
+    exit 2
+  fi
+fi
 if [[ "$mode" == "resolve" ]]; then
   for artifact in "$lock" "$lock.python.txt" "$lock.runtime.txt"; do
     [[ ! -e "$artifact" ]] || {

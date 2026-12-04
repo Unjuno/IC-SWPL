@@ -342,3 +342,9 @@
 - RUNBOOK既定のWSL venv `/home/user/.venvs/ic-swpl-local-cuda` は既に存在し、lock記載のtorch 2.6.0+cu124/CUDA build 12.4、Transformers 4.52.4、datasets 3.6.0、NumPy 2.3.5、safetensors 0.6.2が一致。`pip check` clean、`torch.cuda.is_available=True`、RTX 4060、BF16 supported=True。環境依存の読み取りのみでmodel/dataは未取得、評価/学習/PyTest/preflightは未実施。
 - setup試行中にC:マウント上へ作成された中途venv `experiments/qwen/.venv-local-cuda` は、WSL 9pの遅い展開待ちのため中断。PowerShell再帰削除が自動レビューで拒否され、別shellでの回避をせず残した。C:空き容量は約3.7 GiB（2026-12-05観測時）。これはGit管理対象外の不完全環境で、実験成果物ではない。研究者が空き容量を回復する際に手動削除が必要。
 - 二重に作成したWSL側venv `/home/user/.venvs/icswpl-local-cuda` は今回作成分と絶対パスを確認後、削除済み。正規venvは維持。
+
+## 2026-12-05 WSL local-CUDA install先の安全ガード
+
+- WSLのworking tree/venvがともにWindows mount `v9fs`上の場合、`setup_env.sh install local-cuda`をvenv作成前に拒否し、Linux filesystemの`QWEN_VENV_DIR`を指定するよう案内する。既存RUNBOOKのLinux-home設定と一致。
+- bash構文検査PASS。v9fs上の既定先では拒否メッセージを確認し、Linux-home指定では先へ進む（unknown-modeで停止させ、pip installは起動しない）ことを確認。モデル・データ・GPU kernel・テストは未実行。
+- 今回作成して削除できなかったWindows mount上の部分venvは別途残存（`C:\\Users\\user\\sw\\experiments\\qwen\\.venv-local-cuda`）。削除は自動レビュー拒否のため迂回せず、C:空き容量の回復には手動cleanupが必要。
