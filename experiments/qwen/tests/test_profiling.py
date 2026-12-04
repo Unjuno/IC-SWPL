@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from src.profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
-                           same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
+                           profile_order, same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
                            validate_profile_decision)
 from src.data import digest
 
@@ -13,6 +13,19 @@ def test_profile_variants_cover_chunk_sizes_and_reference_recompute():
     assert PROFILE_VARIANTS == (
         (65536, True), (32768, True), (131072, True), (65536, False)
     )
+
+
+def test_profile_order_centers_reference_and_reverses_candidates():
+    first=profile_order(0)
+    second=profile_order(1)
+    reference=(65536,True)
+    assert len(first)==len(second)==len(PROFILE_VARIANTS)
+    assert first.index(reference)==1 and second.index(reference)==2
+    assert first[:1]==list(reversed(second[-1:]))
+    assert first[2:]==list(reversed(second[:2]))
+    assert sorted(first)==sorted(second)==sorted(PROFILE_VARIANTS)
+    with pytest.raises(ValueError,match="repeat"):
+        profile_order(2)
 
 
 def test_controller_profile_helpers_are_stable_and_measure_changes():
@@ -97,6 +110,8 @@ def test_profile_decision_requires_complete_bound_evidence():
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
     result={"status":"complete","variants":measured,
+            "profile_inputs":{"measured_candidate_order":{
+                str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)}},
             "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
             "profile_config":{"chunk":65536,"grad_accum":4}}
     result["summary"]=summarize_profile_variants(measured)
@@ -114,6 +129,11 @@ def test_profile_decision_requires_complete_bound_evidence():
     tampered["summary"][0]["elapsed_seconds"]={**tampered["summary"][0]["elapsed_seconds"],"median":999.0}
     with pytest.raises(ValueError,match="summary does not match"):
         validate_profile_decision(tampered,decision)
+    missing_order={**result,"profile_inputs":{}}
+    missing_order["summary"]=summarize_profile_variants(missing_order["variants"])
+    missing_decision={**decision,"profile_results_sha256":digest(missing_order)}
+    with pytest.raises(ValueError,match="candidate-order"):
+        validate_profile_decision(missing_order,missing_decision)
     truncated={**result,"variants":measured[:-1]}
     truncated["summary"]=summarize_profile_variants(truncated["variants"])
     with pytest.raises(ValueError,match="one outcome"):
@@ -149,6 +169,8 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
     result={"status":"complete_with_failures","variants":measured,
+        "profile_inputs":{"measured_candidate_order":{
+            str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)}},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"grad_accum":4}}
     result["summary"]=summarize_profile_variants(measured)
@@ -180,6 +202,8 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 and not ((chunk,recompute)==(131072,True) and failed_repeat==0) else {})})
     result={"status":"complete_with_failures","variants":measured,
+        "profile_inputs":{"measured_candidate_order":{
+            str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)}},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
             "training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"grad_accum":4}}

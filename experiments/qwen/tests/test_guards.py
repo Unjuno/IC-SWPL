@@ -48,7 +48,7 @@ def test_no_execution_by_default():
 
 def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monkeypatch):
     import src.run as run
-    from src.profiling import PROFILE_VARIANTS, summarize_profile_variants
+    from src.profiling import PROFILE_VARIANTS, profile_order, summarize_profile_variants
     c=read_config(CONFIG/"f3.json")
     measured=[]
     for chunk,recompute in PROFILE_VARIANTS:
@@ -66,6 +66,8 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     profiled_keys=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
                    "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens")
     profile={"status":"complete","variants":measured,
+             "profile_inputs":{"measured_candidate_order":{
+                 str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)}},
              "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":digest(c),"seed":101},
              "profile_config":{key:c[key] for key in profiled_keys}}
     profile["summary"]=summarize_profile_variants(measured)

@@ -18,6 +18,18 @@ PROFILE_VARIANTS = (
 )
 
 
+def profile_order(repeat):
+    """Keep the reference in a middle slot and reverse candidate order."""
+    if repeat not in (0, 1):
+        raise ValueError("profile repeat must be 0 or 1")
+    reference=(65536,True)
+    others=[variant for variant in PROFILE_VARIANTS if variant!=reference]
+    if repeat==0:
+        return others[:1]+[reference]+others[1:]
+    others.reverse()
+    return others[:2]+[reference]+others[2:]
+
+
 def summarize_profile_variants(variants):
     """Summarize timings and memory without ranking or selecting candidates."""
     summary=[]
@@ -73,6 +85,11 @@ def validate_profile_decision(results, decision):
         raise ValueError("profile seed provenance is invalid")
     if not isinstance(results.get("profile_config"),dict):
         raise ValueError("profile is missing the settings used for its compute comparison")
+    profile_inputs=results.get("profile_inputs")
+    expected_orders={str(repeat):[list(item) for item in profile_order(repeat)]
+                     for repeat in (0,1)}
+    if not isinstance(profile_inputs,dict) or profile_inputs.get("measured_candidate_order")!=expected_orders:
+        raise ValueError("profile is missing its predeclared candidate-order record")
     variants = results.get("variants")
     if results.get("summary") != summarize_profile_variants(variants):
         raise ValueError("profile summary does not match raw variant measurements")

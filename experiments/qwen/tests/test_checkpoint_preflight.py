@@ -31,7 +31,7 @@ def make_bundle(tmp_path, monkeypatch):
     checkpoint.mkdir()
     controller = checkpoint / "controller.safetensors"
     controller.write_bytes(b"controller fixture")
-    from src.profiling import PROFILE_VARIANTS, summarize_profile_variants
+    from src.profiling import PROFILE_VARIANTS, profile_order, summarize_profile_variants
     monkeypatch.setattr(run,"training_code_sha",lambda:"e"*64)
     variants=[]
     for chunk,recompute in PROFILE_VARIANTS:
@@ -45,6 +45,8 @@ def make_bundle(tmp_path, monkeypatch):
                 **({"repeat_update_difference":{"max_abs":0.0,"rms":0.0,"numel":100}}
                    if repeat else {})})
     profile={"status":"complete","variants":variants,
+        "profile_inputs":{"measured_candidate_order":{
+            str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)}},
         "provenance":{"git_commit":"d"*40,"code_tree_sha":"f"*64,
             "training_code_sha":"e"*64,"config_sha":"9"*64,"seed":101},
         "profile_config":{"grad_accum":4}}

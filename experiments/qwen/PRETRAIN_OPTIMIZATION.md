@@ -25,7 +25,7 @@
 F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU・同一token列・同一controller初期状態を使い、以下を比較する。`src.run profile`を追加し、学習用splitから長さ条件を満たす例をseed固定で抽出する。split/manifest・example ID・prompt/target token数を記録するが、公式test/devの例やtask scoreは読まない。
 
 1. `(chunk,recompute)`: (32,768,true), (65,536,true), (131,072,true), (65,536,false)。これは4条件の計測候補であり全設定探索ではない。
-2. 各候補で一回のAdamW update（`grad_accum` micro-forwards）を2反復し、候補順を反転する。各variantのwarmupも`grad_accum` micro-forwards・backward・clip・AdamW stepまで通し、その更新を破棄して計時対象から除く。これによりwarmupと計時updateのgradient accumulation/optimizer形状を揃える。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。反復0/1は同じ計算を再現し、ばらつきを測る。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差は同じ反復の(65,536,true)との差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。
+2. 各候補で一回のAdamW update（`grad_accum` micro-forwards）を2反復し、reference `(65,536,true)`を各反復の中央2位置（1-indexedで2番目/3番目）へ交互に置く。他候補の列順も反復間で反転し、前後位置の偏りを軽減する。4候補のため単一の中央位置はない。実行順を`profile_inputs.json`に記録する。各variantのwarmupも`grad_accum` micro-forwards・backward・clip・AdamW stepまで通し、その更新を破棄して計時対象から除く。これによりwarmupと計時updateのgradient accumulation/optimizer形状を揃える。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差はreferenceとの差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。
 3. モデル読み込み後のprofile区間を明示同期して計時し、controller生成・Qwen forward/backward・clip・optimizer updateを含む時間とpeak allocated/reserved VRAMを保存する。tokenize/モデル読み込み時間はupdate時間の区間外とし、それぞれ別計測して保存する。OOM・非有限値・deadline超過は失敗記録に残す。profile後のcontrollerは破棄し、本学習状態には引き継がない。
 
 profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。
@@ -47,7 +47,7 @@ profile CLIは、同一commit/code hash・seed・凍結基準重みの完全hash
 
 部分profile結果とrun metadataのJSON更新は一時ファイルを書いてfsyncした後に同一ディレクトリ内でatomic replaceする。切断がreplace前に起きた場合は直前の完全なJSONを維持する。これはprofile全体のexact resumeやDrive側の耐久性を証明せず、部分試行は新規attemptへ退避して原因確認する。
 
-各runでColab runtime/driver/CUDA/PyTorch/Transformers/GPU/VRAM、model revision、config/code hash、初期controller hash、elapsed time、peak allocated/reserved VRAM、loss、gradient norm、更新後controller hash、OOM/非有限値を記録する。CUDA eventか明示同期を使い計時範囲を記録する。モデル読み込み時間とprofile時間を分離する。最低2回の計測を行い、順序効果を避けるため候補順を交互化する。
+各runでColab runtime/driver/CUDA/PyTorch/Transformers/GPU/VRAM、model revision、config/code hash、初期controller hash、elapsed time、peak allocated/reserved VRAM、loss、gradient norm、更新後controller hash、OOM/非有限値を記録する。CUDA eventか明示同期を使い計時範囲を記録する。モデル読み込み時間とprofile時間を分離する。最低2回の計測を行い、referenceの中央2位置を交互化して他候補順を反転する。
 
 chunkによる数値差が許容できるかは、実測controller差・loss・gradient normと再現可能な差分に基づき判断し、結果を見てから都合のよい許容差を設定しない。非有限値、勾配消失、挙動の説明できない差があれば候補を採用せず調査する。最速でもGPUメモリに安全余裕がない候補は選ばない。profile条件の実測後に、設定・選択理由・差分を別commitで固定してからモデル構築へ進む。
 

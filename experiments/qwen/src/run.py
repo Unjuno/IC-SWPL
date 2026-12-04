@@ -818,7 +818,7 @@ def profile_training(args,c,out):
     import copy
     import torch
     from .profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
-                            same_profile_hardware, summarize_profile_variants,
+                            profile_order, same_profile_hardware, summarize_profile_variants,
                             validate_f1_artifacts)
 
     check_deadline(args)
@@ -882,7 +882,9 @@ def profile_training(args,c,out):
         "row_ids":[str(item[0]["id"]) for item in fixed],
         "input_tokens":[int(item[1].shape[1]) for item in fixed],
         "target_tokens":[int((item[3]!=-100).sum().item()) for item in fixed],
-        "official_test_read":False,"task_scores_computed":False})
+        "official_test_read":False,"task_scores_computed":False,
+        "measured_candidate_order":{str(repeat):[list(item) for item in profile_order(repeat)]
+                                    for repeat in (0,1)}})
 
     initial_hash=None
     variant_states={}
@@ -976,9 +978,8 @@ def profile_training(args,c,out):
                 torch.cuda.empty_cache()
 
         rounds=2
-        ordered=list(PROFILE_VARIANTS)
         for repeat in range(rounds):
-            candidates=ordered if repeat%2==0 else list(reversed(ordered))
+            candidates=profile_order(repeat)
             for chunk,recompute in candidates:
                 check_deadline(args)
                 key=(chunk,recompute)
@@ -1076,6 +1077,7 @@ def profile_training(args,c,out):
              "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens")},
         "model_load_seconds":model_load_seconds,
         "input_preparation_seconds":input_preparation_seconds,
+        "profile_inputs":read_json(out/"profile_inputs.json"),
         "summary":summarize_profile_variants(results),
         "selection":"manual review required; no automatic winner",
         "scope":"one optimizer update on fixed train split rows; no dev/test reads or task scoring"})
