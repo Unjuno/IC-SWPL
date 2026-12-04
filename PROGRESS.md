@@ -307,3 +307,8 @@
 - 評価JSONLに全件回答を残すため、出力ディスク量・生成時間は削減しない。CPU常駐メモリの削減量と実評価全体の速度は未計測。本評価・生成・GPUは未実行。
 - Windows Python 3.11で`python -m pytest tests -q`: 98 passed、`python -m compileall -q src`と`git diff --check` PASS。
 - 後続レビューでsuccess集計配列がdraw数に比例していた点を修正。各例のdraw終了時にその例の平均成功率1値だけをtask配列へ追加し、summaryのmacro over examples semanticsを維持しながら保持量を例数に比例させた。全98 tests再PASS。
+
+## 2026-12-05 逐次評価summaryの同値テスト
+
+- taskごとに各例のdraw平均だけを保持するsummary helperを切り出し、従来の全JSONL行を受ける`analysis.summarize`と人工複数task/複数例/複数drawで一致する回帰テストを追加。空入力の拒否も検査。
+- Windows Python 3.11で全suite 100 passed、compileall / `git diff --check` PASS。実Qwen評価・メモリ/時間実測は未実施。

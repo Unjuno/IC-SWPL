@@ -9,14 +9,14 @@ from src.distribution import (Controller, BoundLinear, bounded_cast, copula_unif
                               expected, knots_from_logits, quantile)
 from src.data import (make_row, numeric, score, prepare_scorer, digest, sample_rows,
                       validate_split, write_json, read_json)
-from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
+from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile, summarize
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
                     pack_training_examples,
                     require_finite_update,
                     validate_generation_weight_trace,
-                    write_eval_record, generate_wall_timed)
+                    write_eval_record, generate_wall_timed, summarize_evaluation_examples)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -306,6 +306,30 @@ def test_eval_record_writer_uses_buffered_write_without_per_record_flush():
     assert len(stream.parts)==1 and stream.parts[0].endswith("\n")
     assert json.loads(stream.parts[0])==result
     assert stream.flush_calls==0
+
+
+def test_streamed_evaluation_summary_matches_row_based_summary():
+    rows=[]
+    task_success={}
+    for task,examples in (("gsm8k",((1,0,1),(0,0,1))),
+                          ("arc",((1,1,0),))):
+        task_success[task]=[]
+        for index,outcomes in enumerate(examples):
+            for draw,success in enumerate(outcomes):
+                rows.append({"task":task,"id":f"{task}-{index}",
+                             "draw":draw,"success":success})
+            task_success[task].append(sum(outcomes)/len(outcomes))
+    streamed=summarize_evaluation_examples(task_success,len(rows))
+    reference=summarize(rows)
+    assert streamed["macro_accuracy"]==pytest.approx(reference["macro_accuracy"])
+    assert streamed["task_accuracy"]==pytest.approx(reference["task_accuracy"])
+    assert streamed["examples"]==reference["examples"]
+    assert streamed["draws"]==reference["draws"]
+
+
+def test_streamed_evaluation_summary_rejects_empty_input():
+    with pytest.raises(ValueError,match="empty evaluation"):
+        summarize_evaluation_examples({},0)
 
 
 def test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards():

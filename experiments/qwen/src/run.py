@@ -1221,6 +1221,17 @@ def write_eval_record(stream, result):
     stream.write(json.dumps(result,ensure_ascii=False)+"\n")
 
 
+def summarize_evaluation_examples(task_success,draw_count):
+    """Summarize per-example draw means without retaining individual draws."""
+    import numpy as np
+    task_acc={task:float(np.mean(values)) for task,values in task_success.items()}
+    if not task_acc:
+        raise ValueError("empty evaluation")
+    return {"macro_accuracy":float(np.mean(list(task_acc.values()))),
+            "task_accuracy":task_acc,"examples":sum(map(len,task_success.values())),
+            "draws":draw_count}
+
+
 def compare_generation_outputs(cached, uncached):
     """Compare greedy sequences and raw per-step logits from two generate calls."""
     import torch
@@ -1375,12 +1386,7 @@ def evaluate(args,c,out):
                 write_eval_record(log,result)
             task_success.setdefault(row["task"],[]).append(example_successes/draws)
     check_deadline(args)
-    task_acc={task:float(__import__("numpy").mean(values)) for task,values in task_success.items()}
-    if not task_acc:
-        raise ValueError("empty evaluation")
-    summary={"macro_accuracy":float(__import__("numpy").mean(list(task_acc.values()))),
-             "task_accuracy":task_acc,"examples":sum(map(len,task_success.values())),
-             "draws":draw_count}
+    summary=summarize_evaluation_examples(task_success,draw_count)
     summary["base_sha"]=base_sha
     summary["checkpoint_artifact_sha"]=artifact_sha
     summary["shard_index"]=args.shard_index
