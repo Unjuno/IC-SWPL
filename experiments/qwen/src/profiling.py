@@ -80,9 +80,10 @@ def validate_profile_decision(results, decision):
     groups = {}
     for item in measured:
         groups.setdefault((item["chunk"], item["recompute"]), []).append(item)
-    if any(len(items) != 2 or len({x.get("initial_controller_sha") for x in items}) != 1
+    if any(len(items) > 2 or (len(items) == 2 and
+           len({x.get("initial_controller_sha") for x in items}) != 1)
            for items in groups.values()):
-        raise ValueError("profile variants require paired updates from the same initial controller state")
+        raise ValueError("profile variants contain duplicate updates or mismatched initial controller states")
     successful_keys={(key[0],key[1]) for key,items in outcomes.items() if items[0].get("ok")}
     if len(groups.get((65536,True),[]))!=2:
         raise ValueError("profile candidate outcomes are incomplete")

@@ -128,3 +128,33 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
     assert validate_profile_decision(result,decision)==decision
     with pytest.raises(ValueError,match="two successful"):
         validate_profile_decision(result,{**decision,"selected_chunk":131072})
+
+
+def test_profile_can_retain_single_repeat_failure_for_unselected_candidate():
+    measured=[]
+    for chunk,recompute in PROFILE_VARIANTS:
+        for repeat in (0,1):
+            if (chunk,recompute,repeat)==(131072,True,1):
+                measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+                    "ok":False,"phase":"measured_update","oom":True,"error":"CUDA out of memory"})
+                continue
+            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+                "ok":True,"phase":"measured_update",
+                "initial_controller_sha":f"{chunk:08x}"*8,
+                "updated_controller_sha":f"{chunk+repeat+1:08x}"*8,
+                "elapsed_seconds":2.0,"peak_cuda_allocated_bytes":100,
+                "peak_cuda_reserved_bytes":120,"gradient_norm":0.1,
+                "loss_mean_diagnostic_only":1.0,"train_micro_forwards":4,
+                "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
+                **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
+                   if repeat==1 else {})})
+    result={"status":"complete_with_failures","variants":measured,
+        "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
+            "training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
+        "profile_config":{"chunk":65536,"grad_accum":4}}
+    decision={"selected_chunk":65536,"selected_recompute":True,
+        "rationale":"reference has two successful paired updates; single-repeat OOM is excluded",
+        "profile_results_sha256":digest(result),"reviewed_commit":"a"*40}
+    assert validate_profile_decision(result,decision)==decision
+    with pytest.raises(ValueError,match="two successful"):
+        validate_profile_decision(result,{**decision,"selected_chunk":131072})

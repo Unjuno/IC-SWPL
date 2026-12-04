@@ -746,6 +746,7 @@ def profile_training(args,c,out):
                     raise RuntimeError("invalid warmup controller gradient")
                 if any(p.grad is not None for p in model.parameters()):
                     raise RuntimeError("frozen base received a warmup gradient")
+                sync(device)
             except BaseException as exc:
                 record_failure(chunk,recompute,-1,"warmup",exc)
                 failed_variants[(chunk,recompute)]=exc
@@ -756,7 +757,6 @@ def profile_training(args,c,out):
                 if h is not None:
                     del h
                 model.zero_grad(set_to_none=True)
-                sync(device)
                 torch.cuda.empty_cache()
 
         rounds=2
@@ -769,18 +769,19 @@ def profile_training(args,c,out):
                 if key in failed_variants:
                     record_failure(chunk,recompute,repeat,"skipped_after_warmup",failed_variants[key])
                     continue
-                h,initial_state_sha=build_harness(chunk,recompute)
-                optimizer=torch.optim.AdamW(h.parameters(),lr=c["lr"],weight_decay=c["weight_decay"])
-                optimizer.zero_grad(set_to_none=True)
-                if device.type=="cuda":
-                    torch.cuda.set_rng_state_all(initial_rng_state)
-                else:
-                    torch.set_rng_state(initial_rng_state)
-                sync(device)
-                torch.cuda.reset_peak_memory_stats(device)
-                started=time.perf_counter()
-                losses=[]
+                h=optimizer=None
                 try:
+                    h,initial_state_sha=build_harness(chunk,recompute)
+                    optimizer=torch.optim.AdamW(h.parameters(),lr=c["lr"],weight_decay=c["weight_decay"])
+                    optimizer.zero_grad(set_to_none=True)
+                    if device.type=="cuda":
+                        torch.cuda.set_rng_state_all(initial_rng_state)
+                    else:
+                        torch.set_rng_state(initial_rng_state)
+                    sync(device)
+                    torch.cuda.reset_peak_memory_stats(device)
+                    started=time.perf_counter()
+                    losses=[]
                     for index,item in enumerate(fixed):
                         check_deadline(args)
                         losses.append(one_micro(h,item,index))
@@ -819,8 +820,10 @@ def profile_training(args,c,out):
                 finally:
                     layer.down_proj=original
                     model.zero_grad(set_to_none=True)
-                    del optimizer,h
-                    sync(device)
+                    if optimizer is not None:
+                        del optimizer
+                    if h is not None:
+                        del h
                     torch.cuda.empty_cache()
         for result in results:
             if not result.get("ok"):
