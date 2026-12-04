@@ -164,3 +164,5 @@
 - Local-eval handoff examples now select the exact optimized config used to train the checkpoint. A regression test confirms a changed config is rejected by checkpoint provenance preflight. This prevents the documented eval command from failing at config SHA validation.
 
 - Notebook 03's F1/data/profile commands now run through `subprocess.run(check=True)` so a failed CLI invocation aborts the cell sequence. Syntax and local tests pass; this has not yet been exercised in Colab.
+
+- Notebook 03 result-review cells now check F1 and both profile artifacts against the current commit/code tree, config, seed and data-manifest SHA before showing results. Static syntax and CPU tests pass; Colab behavior remains unverified.

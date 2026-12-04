@@ -149,3 +149,8 @@
 - Notebook 03のF1/data/profile実行をIPython `!`から`subprocess.run(...,check=True)`へ変更し、CLIが失敗した時に次の実験セルへ進まないよう修正。Notebook cell Python構文をそのまま走査できる。
 - RUNBOOKとNotebookで、ローカルeval時は学習に使った最適化済みconfigを必ず指定することを統一。異なるconfigでcheckpoint preflightが止まる回帰テストを追加。
 - WSL tests 66 passed、Notebook全5件/18コードセル構文検査と`git diff --check` PASS。実ColabでのCLI・Drive・GPU挙動は未検証。
+
+## 2026-12-04 Notebook結果artifact provenance gate
+
+- Notebook 03のF1確認でrun artifactのcommit/code-tree/config/seedを現在のcheckoutと照合。最小・通常F3 profile確認ではprofile commit/code-tree/training-code/config/seed、profile入力のdata-manifest hashを各config/data artifactへ照合してから結果を表示する。Drive上の別run・古い結果の誤使用を早期検出する。
+- Notebook 5件/18 code cells JSON/Python構文検査PASS。WSL tests 66 passed、`git diff --check` PASS。Colab実行未確認。
