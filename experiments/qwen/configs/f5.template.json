@@ -80,6 +80,7 @@
   "bootstrap_reps": 2000,
   "initial_support_fraction": 0.25,
   "eval_shards": 32,
+  "eval_shards_per_process": 1,
   "max_job_seconds": 2700,
   "confirmation_budget": null
 }

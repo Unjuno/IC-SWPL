@@ -112,6 +112,9 @@ def read_config(path):
     if not 0 < c.get("initial_support_fraction", .25) < 1:
         raise ValueError("invalid support initialization")
     validate_index(c.get("eval_shards",1),0)
+    validate_index(c.get("eval_shards_per_process",1),0)
+    if c.get("eval_shards_per_process",1)>c.get("eval_shards",1):
+        raise ValueError("eval_shards_per_process cannot exceed eval_shards")
     if c.get("max_job_seconds") is not None:
         positive(c["max_job_seconds"],"max_job_seconds")
     if c["stage"]=="confirm" and len(c["seeds"])<2:
@@ -138,6 +141,14 @@ def guard(c,args):
         raise ValueError("arm outside plan")
     if getattr(args,"command",None)=="eval":
         validate_index(c.get("eval_shards",1),args.shard_index)
+    elif getattr(args,"command",None)=="eval-shards":
+        indices=getattr(args,"shard_indices",None) or range(c.get("eval_shards",1))
+        if not indices or len(set(indices))!=len(indices):
+            raise ValueError("shard indices must be nonempty and unique")
+        if args.arm=="sft" or len(indices)>c.get("eval_shards_per_process",1):
+            raise ValueError("eval-shards exceeds the configured process batch size")
+        for index in indices:
+            validate_index(c.get("eval_shards",1),index)
     if getattr(args,"command",None)=="train":
         decision_path=getattr(args,"optimization_decision",None)
         profile_path=getattr(args,"profile_results",None)
@@ -497,6 +508,7 @@ def initialize_run(args,c):
          "checkpoint":getattr(args,"checkpoint",None),
          "resume_from":getattr(args,"resume_from",None),
          "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1),
+         "eval_batch_id":getattr(args,"_eval_batch_id",None),
          "optimization":optimization})
     if getattr(args,"data",None) and (Path(args.data)/"manifest.json").is_file():
         write_json(out/"data_manifest.json",read_json(Path(args.data)/"manifest.json"))
@@ -1423,20 +1435,129 @@ def partial_flops(cfg,arm,prompt_tokens,forward_calls):
     return {"target_linear_flops_est":target,"controller_dense_flops_est":controller}
 
 
+def evaluate_shards(args,c):
+    """Evaluate independent shards while reusing one frozen base-model load."""
+    import copy
+    model_load_started=time.perf_counter()
+    indices=list(args.shard_indices or range(c.get("eval_shards",1)))
+    if not indices or len(set(indices))!=len(indices):
+        raise ValueError("shard indices must be nonempty and unique")
+    for index in indices:
+        validate_index(c.get("eval_shards",1),index)
+    if args.arm=="sft" or len(indices)>c.get("eval_shards_per_process",1):
+        raise ValueError("eval-shards exceeds the configured process batch size")
+    batch_deadline=Deadline(c.get("max_job_seconds"))
+
+    root=Path(args.out)
+    child_runs=[]
+    for index in indices:
+        name=f"{args.arm}_{args.seed}" if c.get("eval_shards",1)==1 else f"{args.arm}_{args.seed}_shard{index:03d}"
+        destination=root/name
+        if destination.exists():
+            raise FileExistsError(f"evaluation shard output already exists: {destination}")
+        child_runs.append((index,destination))
+
+    root.mkdir(parents=True,exist_ok=True)
+    batch_dir=root/"_batches"
+    batch_dir.mkdir(exist_ok=True)
+    batch_id=f"{args.arm}_{args.seed}_{time.time_ns()}"
+    batch_path=batch_dir/f"{batch_id}.json"
+    batch={"schema":1,"batch_id":batch_id,"status":"running","arm":args.arm,
+        "seed":args.seed,"split":args.split,"shard_indices":indices,
+        "config_sha":digest(c),"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
+        "checkpoint":args.checkpoint,"model_load_seconds":None,"base_sha":None,
+        "completed_shards":[],"failed_shard":None}
+    write_json(batch_path,batch)
+
+    child_args=[]
+    model=None
+    target_mlp=None
+    original_projection=None
+    try:
+        bundle=None
+        if args.arm!="frozen":
+            source="swpl_corr" if args.arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else args.arm
+            bundle=validate_checkpoint_bundle(c,args,source)
+        model,tok,device=load_model(c,args.device,args.arm)
+        sync(device)
+        base_sha=model_hash(model)
+        target_mlp=model.model.layers[c["layer"]].mlp
+        original_projection=target_mlp.down_proj
+        batch.update(model_load_seconds=time.perf_counter()-model_load_started,
+                     base_sha=base_sha,environment=environment(device))
+        write_json(batch_path,batch)
+
+        shared=(model,tok,device)
+        for index,destination in child_runs:
+            current=copy.copy(args)
+            current.command="eval"
+            current.shard_index=index
+            current.shard_indices=None
+            current.out=str(destination)
+            current._shared_model=shared
+            current._shared_base_sha=base_sha
+            current._checkpoint_bundle=bundle
+            current._eval_batch_id=batch_id
+            current._deadline=batch_deadline
+            out=initialize_run(current,c)
+            child_args.append((current,out))
+            try:
+                check_deadline(current)
+                evaluate(current,c,out)
+                check_deadline(current)
+            except BaseException as exc:
+                write_json(out/"status.json",{"state":"failed","error":type(exc).__name__,
+                                               "message":str(exc)})
+                batch.update(status="failed",failed_shard=index,
+                             error_type=type(exc).__name__,error=str(exc))
+                write_json(batch_path,batch)
+                raise
+            else:
+                write_json(out/"status.json",{"state":"complete"})
+                batch["completed_shards"].append(index)
+                write_json(batch_path,batch)
+            finally:
+                target_mlp.down_proj=original_projection
+
+        if model_hash(model)!=base_sha:
+            message="frozen base model changed during sharded evaluation"
+            for _,out in child_args:
+                write_json(out/"status.json",{"state":"failed","error":"BaseModelMutation",
+                                               "message":message})
+            batch.update(status="failed",error_type="BaseModelMutation",error=message)
+            write_json(batch_path,batch)
+            raise RuntimeError(message)
+        batch.update(status="complete",finished_at_ns=time.time_ns())
+        write_json(batch_path,batch)
+    except BaseException as exc:
+        if batch.get("status")=="running":
+            batch.update(status="failed",error_type=type(exc).__name__,error=str(exc))
+            write_json(batch_path,batch)
+        raise
+    finally:
+        if target_mlp is not None:
+            target_mlp.down_proj=original_projection
+
+
 def evaluate(args,c,out):
     import torch
     from .distribution import stats
     seed_all(args.seed)
-    bundle=None
+    bundle=getattr(args,"_checkpoint_bundle",None)
     if args.arm!="frozen":
         if not args.checkpoint:
             raise ValueError("checkpoint required")
-        source="swpl_corr" if args.arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else args.arm
-        bundle=validate_checkpoint_bundle(c,args,source)
+        if bundle is None:
+            source="swpl_corr" if args.arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else args.arm
+            bundle=validate_checkpoint_bundle(c,args,source)
     rows=select_shard(checked_rows(args.data,args.split,c),c.get("eval_shards",1),args.shard_index)
-    model,tok,device=load_model(c,args.device,args.arm)
+    shared=getattr(args,"_shared_model",None)
+    if shared is None:
+        model,tok,device=load_model(c,args.device,args.arm)
+    else:
+        model,tok,device=shared
     h=Harness(c,model,tok,device,args.arm)
-    base_sha=model_hash(model)
+    base_sha=getattr(args,"_shared_base_sha",None) or model_hash(model)
     del model
     if bundle is not None:
         load_checkpoint(h,c,args,base_sha,bundle)
@@ -1716,26 +1837,29 @@ def analyze(args,c,out):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
-    for command in ("data","plan","smoke","profile","train","eval","analyze"):
+    for command in ("data","plan","smoke","profile","train","eval","eval-shards","analyze"):
         a=sub.add_parser(command)
         a.add_argument("--config",required=True)
         a.add_argument("--execute",action="store_true")
         a.add_argument("--plan")
         a.add_argument("--confirm-plan-sha")
-        if command in {"data","plan","train","eval","analyze","profile"}:
+        if command in {"data","plan","train","eval","eval-shards","analyze","profile"}:
             a.add_argument("--data",required=True)
-        if command in {"data","eval","analyze"}:
+        if command in {"data","eval","eval-shards","analyze"}:
             a.add_argument("--split",choices=["dev","test"],default="dev")
         if command!="data":
             a.add_argument("--out",required=True)
-        if command in {"train","eval","smoke","profile"}:
+        if command in {"train","eval","eval-shards","smoke","profile"}:
             a.add_argument("--device",default="cuda")
             a.add_argument("--seed",type=int,required=True)
-        if command in {"train","eval"}:
+        if command in {"train","eval","eval-shards"}:
             a.add_argument("--arm",choices=sorted(TRAIN_ARMS if command=="train" else EVAL_ARMS),required=True)
         if command=="eval":
             a.add_argument("--checkpoint")
             a.add_argument("--shard-index",type=int,default=0)
+        if command=="eval-shards":
+            a.add_argument("--checkpoint")
+            a.add_argument("--shard-indices",type=int,nargs="+")
         if command=="train":
             a.add_argument("--resume-from")
             a.add_argument("--profile-results",required=True,
@@ -1769,6 +1893,9 @@ def main():
     guard(c,args)
     if args.command=="data":
         prepare(c,args.data,args.split)
+        return
+    if args.command=="eval-shards":
+        evaluate_shards(args,c)
         return
     if args.command=="profile":
         args._deadline=Deadline(positive(args.max_seconds,"max_seconds"))

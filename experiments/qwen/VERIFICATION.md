@@ -105,7 +105,7 @@
 - 校正コードcommit `4206887`。Ubuntu 24.04.3 WSL2 / Python 3.12.3 / NumPy 2.5.5 / PyTorch 2.6.0+cpu。Qwen/model/datasetを取得せず、Bernoulli合成値のみ使用。
 - task別N=1319/1172、20 seeds、16 draws、100 simulation × 200 bootstrap反復、16条件（効果0/.05/.075/.10、CI .95/.975、MC normal sensitivity on/off）。合計263.01 CPU秒。raw summary、seed、Wilson区間、設定は `results/bootstrap_calibration_confirmation_shape.json`。
 - 既定法のcoverageは名目95%で99/100、100/100、100/100、99/100、97.5%で100/100、99/100、100/100、100/100。効果0のfalse CI exclusionは0/100。+5%効果でprotocol PASSは両CIとも53/100、+7.5%/+10%では100/100だった。全条件のWilson Monte Carlo CIはreportを参照し、100反復なので低精度と扱う。
-- `src.planning`のoffline dry-runはf5.template、N=2491、20 seeds、4 primary armsで1,693,880 evaluation requests、最大54,204,160生成forward、2,560 eval shard jobsを算出。trainは20,000 updates/320,000 micro-forwards。実測レート・費用なしのためserial hours/compute costはnull、予算判定NOT_SPECIFIED。JSONは `results/confirmation_workload_dryrun.json`。データ取得・plan作成・job起動なし。
+- `src.planning`のoffline dry-runはf5.template、N=2491、20 seeds、4 primary armsで1,693,880 evaluation requests、最大54,204,160生成forward、2,560独立eval shard runs/processes（group size=1）を算出。trainは20,000 updates/320,000 micro-forwards。実測レート・費用なしのためserial hours/compute costはnull、予算判定NOT_SPECIFIED。JSONは `results/confirmation_workload_dryrun.json`。データ取得・plan作成・job起動なし。
 
 ## 対応不確かさ成分のmethod-of-moments診断（2026-12-04 JST）
 

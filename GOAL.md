@@ -45,3 +45,7 @@ GPU Control Site OAuthはread-only statusで未設定・未接続、Colab用完�
 ## 現在地の再確認（2026-12-05、HEAD `5346030d40fb7a1d4e0714d4135dc610d5b96b44`）
 
 Ubuntu/WSL上の既存Qwen venvからCPU suite 128件PASS（51.24秒）。設定監査対象revisionのattention値はPROGRESSとREADINESS_AUDITへ記録済み。WSL Google Colab CLIのADC認証は有効で、`sessions`/`status`の読み取りに成功した。確認された唯一のColab sessionはCPU-only Drive mount (`automation(drivemount)`)で、Qwen実験ではない。依頼された未実行状態を保つためsessionを停止し、CLI一覧0件、active assignments 0、利用率0.00 CU/時とローカルmount processなしを確認。GPU Control Site OAuthは別経路で未接続。Qwen/GPU F1、profile、モデル/データ取得、学習、生成、評価は未実施。実機profileによる最適設定選定とColab用lock作成は未達で、研究者のGPU/CU上限承認後に進める。
+
+## 評価shardのプロセス再利用準備（2026-12-05）
+
+評価shardを一定数ずつ1プロセスで順次実行し、Qwenロードと基準hashを共有する`eval-shards`経路を実装した。各shardは別々のrun/status/results artifactとして残り、process deadlineは全batchとモデルロードを含む。`eval_shards_per_process`は全configで1のため、現時点では挙動・実行計画は従来同等。F3の同一環境実測を見てF4に固定するまでbatch sizeを増やさない。WSL CPU suite 131 tests PASS。速度効果・GPUメモリ・Qwen実機互換性は未検証。本生成・本学習・実データ評価は未開始。

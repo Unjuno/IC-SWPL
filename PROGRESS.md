@@ -556,3 +556,9 @@
 - 選択attentionをtrain guard、config、checkpoint metadata、handoff検証、Colab再開previewまで伝播。profileの基準configはSDPAを要求し、選択結果ではeagerを許容。F1は基準SDPA artifactと一致させる。
 - 小型ランダムQwen3 CPU modelでattention切替後のlogitと全勾配を比較し、許容誤差内を検査。対象profile/guard/checkpoint/handoff/attention tests 48 passed、全Qwen CPU suite 128 passed。compileallと全設定・Notebook JSON parseもPASS。
 - 実Qwen revision・CUDA kernel・GPU速度/VRAMは未検証。実Colab OAuthはread-only statusで未接続。profile/学習/生成/評価を開始していない。
+
+## 2026-12-05 評価shard process再利用を追加
+
+- 多数のローカル評価shardで毎回Qwenと基準重みhashを再初期化する構成を避けるため、`eval_shards_per_process`と`eval-shards`コマンドを追加。group内はモデルを一度ロードし、各shardを独立したrun/status/resultsとして保存し、batch manifestへ共有base hash・完了/失敗状態を記録する。全batchは共通deadlineを共有し、確認budgetは評価プロセス数と最大group要求数で見積もる。
+- 既定/全config group sizeは1。従って現在の評価プロセス数も同じで、実測済み速度改善ではない。F3でモデル起動・shard処理時間とjob上限を実測した後、F4で適切な値を固定する。評価結果・評価回数はgroup sizeで変えない。
+- WSL CPU `pytest tests -q`: 131 passed。Qwen/データ/CUDA/Colabは取得・起動せず、学習・生成・評価は未実施。

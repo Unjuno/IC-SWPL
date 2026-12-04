@@ -36,4 +36,16 @@ def test_budget_shards_change_jobs_not_draws():
     report = workload(c, test_examples=2491)
     assert report["totals"]["eval_requests"] == 1693880
     assert report["totals"]["eval_runs"] == 2560
+    assert report["totals"]["eval_processes"] == 2560
     assert report["max_eval_requests_per_shard"]["swpl_corr"] == 1248
+
+
+def test_budget_accounts_for_bounded_shard_process_batches():
+    c = {"stage":"confirm","arms":PRIMARY,"seeds":list(range(20)),"steps":1000,
+         "grad_accum":16,"draws":16,"max_new_tokens":32,"shape":[1024,3072],
+         "chunk":65536,"copula_dim":4,"eval_shards":32,"eval_shards_per_process":4}
+    report=workload(c,test_examples=2491)
+    assert report["totals"]["eval_runs"]==2560
+    assert report["totals"]["eval_processes"]==640
+    assert report["totals"]["eval_requests"]==1693880
+    assert report["max_eval_requests_per_process"]["swpl_corr"]==4992

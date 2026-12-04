@@ -191,6 +191,7 @@ matrixの既定は通常SFTを除外。既に完了したrunは上書き不可�
 | confirmation_budget.hourly_usd, max_usd | 有料経路では見積単価と承認上限を対で設定 |
 | max_job_seconds | 協調的な1ジョブ時間上限。候補2700秒。外部のハードタイムアウトは別途設定 |
 | eval_shards | 1 seed・1 arm当たりの評価分割数。候補32。F4で固定 |
+| eval_shards_per_process | 1プロセス内で順に処理する分割数。既定1。実測したモデル起動時間・分割処理時間・max_job_secondsからF4で固定 |
 
 予算ガードは合計時間・単一ジョブ時間・指定時の料金を照合して超過見積もりを拒否する。成功表示はPASS_ESTIMATE_ONLYであり、GPUプロバイダの実行許可や実測保証ではない。計測出典の真実性と単価・請求条件は研究者のレビューが必要。設定・lock・コードをcommitし、train/devの監査を終了してから確認計画を生成する。計画hashは実行時に照合される。これは操作ミス防止であり、悪意あるローカル書換えに対するセキュリティ境界ではない。
 
@@ -203,9 +204,9 @@ python -m src.matrix --config configs/f5.json --data ${RUNS}/data --out ${RUNS}/
 python -m src.run analyze --config configs/f5.json --data ${RUNS}/data --input ${RUNS}/f5/eval --split test --out ${RUNS}/f5/report --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA --execute
 ~~~
 
-確認テンプレートは主要4方式に絞った。公式test予定2491例、16draw×20seedでは1,693,880評価要求、20,000 optimizer updates、320,000学習micro forward。32分割でも2,560評価ジョブとなるため、このまま実行を承認するのではなく、計測に基づきF4でdraw数・ジョブ数・必要計算資源を固定する。分割は総評価数を減らさない。F3の実測時間から計算予算を算出し、承認前に必要な条件と抽出数を調整する。確認開始後は変更不可。欠損・OOM・タイムアウトはUNCERTAINまたは実装FAILとして保存し、有利なseedだけを採用しない。H-F1/F2/F3を独立判定。その他の群は探索比較。近重複の疑いはIDと類似度を監査記録に残す。公式testの完全一致重複を検出した場合は停止・計画見直しとし、黙って除外しない。
+確認テンプレートは主要4方式に絞った。公式test予定2491例、16draw×20seedでは1,693,880評価要求、20,000 optimizer updates、320,000学習micro forward。32分割×4 arm×20 seedは独立した2,560 shard出力を作る。テンプレートの`eval_shards_per_process=1`では評価CLIも2,560プロセスである。F4で同一環境の実測をレビューした場合のみ、`eval-shards`で複数shardを1プロセスにまとめ、プロセス数を減らせる。総評価要求は変わらない。batchごとのモデルロードを含む時間が`max_job_seconds`内に収まることを実測から確認し、F4でshard数・group size・draw数・必要計算資源を固定する。分割は総要求数を減らさない。F3の実測時間から計算予算を算出し、承認前に必要な条件と抽出数を調整する。確認開始後は変更不可。欠損・OOM・タイムアウトはUNCERTAINまたは実装FAILとして保存し、有利なseedだけを採用しない。H-F1/F2/F3を独立判定。その他の群は探索比較。近重複の疑いはIDと類似度を監査記録に残す。公式testの完全一致重複を検出した場合は停止・計画見直しとし、黙って除外しない。
 
-分割評価では `--shard-index 0..eval_shards-1` を指定する。matrixは一意な出力ディレクトリを生成。乱数は例ID・seed・arm・drawに結び付け、分割番号には依存しない。集計は全分割のデータID・draw・hash・基準重み・同一介入checkpointを照合し、欠損はUNCERTAINとして記録する。失敗したジョブは新しいrunディレクトリで再実行し、同じarm/seed/shardの完了結果を重複させない。
+分割評価では通常 `--shard-index 0..eval_shards-1` を指定する。レビュー済みgroup sizeが2以上ならmatrixは`eval-shards --shard-indices ...`を出力し、1プロセス内で基準モデルを一度ロードして順次評価する。各shardは独立したrun/status/resultsを持ち、batch manifestは共有したモデルhashと完了shardを記録する。処理は1つの協調deadlineを共有し、モデルロードも`max_job_seconds`に含む。batchが失敗したら完了shard成果を保持し、失敗分だけ新しいattemptの出力先で再実行する。乱数は例ID・seed・arm・drawに結び付け、分割番号やbatch構成には依存しない。集計は全分割のデータID・draw・hash・基準重み・同一介入checkpointを照合し、欠損はUNCERTAINとして記録する。同じarm/seed/shardの完了結果を重複させない。
 
 時間ガードはPythonのmicro step・draw境界等で協調停止する。単一CUDA呼び出し、モデル取得、プロセス強制終了を厳密に制限するものではない。外部のハードタイムアウトと課金上限が別途必要。optimizer/RNG/data cursorを含む更新境界state snapshotとbest-effort continuation pathは実装済み。小型CPU人工モデルでの限定一致試験はQwen/CUDAのexact mid-training resumeを保証しない。Qwen/CUDA/Drive上の復元、書込み時間、device topologyは未検証であり、trainerはexact resumeを提供しない。評価は分割単位で再実行可能。
 

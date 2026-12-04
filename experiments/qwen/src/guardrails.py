@@ -31,10 +31,10 @@ def confirmation_budget(cfg):
     report = workload(cfg, arms=cfg["arms"], test_examples=b.get("test_examples"),
                       train_step_seconds=step, eval_draw_seconds=draw, max_hours=max_hours)
     totals = report["totals"]
-    jobs = totals["training_runs"] + totals["eval_runs"]
+    jobs = totals["training_runs"] + totals["eval_processes"]
     hours = report["estimated_serial_hours"] + jobs * overhead / 3600
     longest_train = cfg["steps"] * step + overhead if totals["training_runs"] else 0
-    longest_eval = max(report["max_eval_requests_per_shard"].values()) * draw + overhead
+    longest_eval = max(report["max_eval_requests_per_process"].values()) * draw + overhead
     if hours > max_hours or max(longest_train, longest_eval) > job_limit:
         raise ValueError("estimated total or individual job exceeds approved time budget")
     hourly, max_usd = b.get("hourly_usd"), b.get("max_usd")

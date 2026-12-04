@@ -37,16 +37,33 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                            "--seed",str(seed),"--arm",arm,"--device",device,
                            "--out",f"{out}/train/{arm}_{seed}",*train_args,"--execute",*approval]
         if phase in {"all","eval"}:
+            shard_count=c.get("eval_shards",1)
+            shards_per_process=c.get("eval_shards_per_process",1)
+            if type(shards_per_process) is not int or not 1<=shards_per_process<=shard_count:
+                raise ValueError("invalid eval_shards_per_process")
             for arm in arms:
-                for index in range(c.get("eval_shards",1)):
-                    name=f"{arm}_{seed}" if c.get("eval_shards",1)==1 else f"{arm}_{seed}_shard{index:03d}"
-                    a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
-                       "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
-                       "--out",f"{out}/eval/{name}","--shard-index",str(index),"--execute",*approval]
-                    if arm!="frozen":
-                        source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
-                        a+=["--checkpoint",f"{out}/train/{source}_{seed}"]
-                    yield a
+                source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
+                checkpoint=None if arm=="frozen" else f"{out}/train/{source}_{seed}"
+                if shards_per_process>1 and arm!="sft":
+                    for start in range(0,shard_count,shards_per_process):
+                        indices=range(start,min(start+shards_per_process,shard_count))
+                        # Reuse the frozen base load within the reviewed process time limit.
+                        a=[sys.executable,"-m","src.run","eval-shards","--config",config,"--data",data,
+                           "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
+                           "--out",f"{out}/eval","--shard-indices",
+                           *[str(index) for index in indices],"--execute",*approval]
+                        if checkpoint:
+                            a+=["--checkpoint",checkpoint]
+                        yield a
+                else:
+                    for index in range(shard_count):
+                        name=f"{arm}_{seed}" if shard_count==1 else f"{arm}_{seed}_shard{index:03d}"
+                        a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
+                           "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
+                           "--out",f"{out}/eval/{name}","--shard-index",str(index),"--execute",*approval]
+                        if checkpoint:
+                            a+=["--checkpoint",checkpoint]
+                        yield a
 
 
 def main():

@@ -33,13 +33,19 @@ def workload(cfg, arms=None, seeds=None, test_examples=None, train_step_seconds=
     shards = cfg.get("eval_shards", 1)
     if type(shards) is not int or not 1 <= shards <= n:
         raise ValueError("invalid eval shard count")
+    shards_per_process=cfg.get("eval_shards_per_process",1)
+    if type(shards_per_process) is not int or not 1<=shards_per_process<=shards:
+        raise ValueError("invalid eval shard process batch size")
     counts = {}
     for arm in arms:
         updates = k * cfg["steps"] if arm in TRAIN else 0
         evaluations = k * n * (cfg["draws"] if arm in STOCHASTIC else 1)
+        group_size=shards_per_process if arm!="sft" else 1
         counts[arm] = {"training_runs": k if arm in TRAIN else 0,
                        "optimizer_updates": updates, "training_micro_forwards": updates * cfg["grad_accum"],
-                       "eval_runs": k * shards, "eval_requests": evaluations,
+                       "eval_runs": k * shards,
+                       "eval_processes": k * math.ceil(shards/group_size),
+                       "eval_requests": evaluations,
                        "generation_forward_calls_upper": evaluations * cfg["max_new_tokens"],
                        "nll_extra_forwards_upper": evaluations}
     totals = {field: sum(v[field] for v in counts.values()) for field in next(iter(counts.values()))}
@@ -49,7 +55,10 @@ def workload(cfg, arms=None, seeds=None, test_examples=None, train_step_seconds=
     estimate = {"phase": cfg["stage"], "examples_per_arm_seed": n, "seeds": seeds,
                 "arms": counts, "totals": totals, "estimated_serial_hours": hours,
                 "eval_shards_per_arm_seed": shards,
+                "eval_shards_per_process": shards_per_process,
                 "max_eval_requests_per_shard": {a: math.ceil(n / shards) * (cfg["draws"] if a in STOCHASTIC else 1) for a in arms},
+                "max_eval_requests_per_process": {a: min(shards_per_process if a!="sft" else 1,shards)
+                    * math.ceil(n / shards) * (cfg["draws"] if a in STOCHASTIC else 1) for a in arms},
                 "estimated_compute_usd": None if hours is None or hourly_usd is None else hours * hourly_usd,
                 "time_budget_check": "NOT_SPECIFIED" if max_hours is None else "UNCERTAIN" if hours is None else "WITHIN_ESTIMATE" if hours <= max_hours else "OVER_ESTIMATE",
                 "individual_tensor_bytes_not_peak": {"target_fp32": m * 4, "target_bf16": m * 2,
