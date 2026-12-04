@@ -5,7 +5,8 @@ import pytest
 import torch
 from torch import nn
 
-from src.run import load_training_state, save_training_state
+from src.distribution import Controller
+from src.run import load_training_state, rng_for, save_training_state
 
 
 def _advance(model, optimizer, count, order_rng, order, cursor):
@@ -65,6 +66,37 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path):
     _advance(resumed, resumed_opt, 5, resumed_order_rng, state["order"], state["cursor"])
     for a, b in zip(full.parameters(), resumed.parameters()):
         assert torch.equal(a, b)
+
+
+def test_checkpoint_restore_reproduces_controller_mean_and_sampled_weights(tmp_path):
+    torch.manual_seed(29)
+    base = torch.randn(4, 5)
+    prompt = torch.randn(3)
+    controller = Controller(4, 5, 3, d=2, chunk=4)
+    optimizer = torch.optim.AdamW(controller.parameters(), lr=1e-3)
+    sampled = controller.effective(base, prompt, .08, rng_for("cpu", 101, "train", 1))
+    sampled.square().mean().backward()
+    optimizer.step()
+
+    expected_sample = controller.effective(base, prompt, .08, rng_for("cpu", 101, "eval", "example", 0))
+    expected_mean = controller.effective(base, prompt, .08, rng_for("cpu", 101, "mean"), mode="mean")
+    metrics_sha = __import__("hashlib").sha256(b"").hexdigest()
+    checkpoint = tmp_path / "controller.pt"
+    save_training_state(checkpoint, controller=controller, optimizer=optimizer, step=1,
+                        order=[0, 1], cursor=1, skipped=0, tokens=2,
+                        order_rng=random.Random(3), metrics_offset=0, metrics_sha=metrics_sha,
+                        config_sha="c"*64, base_sha="b"*64, data_sha="d"*64, code_sha="e"*64)
+
+    restored = Controller(4, 5, 3, d=2, chunk=4)
+    restored_optimizer = torch.optim.AdamW(restored.parameters(), lr=1e-3)
+    state = load_training_state(checkpoint, controller=restored, optimizer=restored_optimizer,
+                                config_sha="c"*64, base_sha="b"*64, data_sha="d"*64,
+                                code_sha="e"*64, device=torch.device("cpu"))
+    assert state["step"] == 1
+    actual_sample = restored.effective(base, prompt, .08, rng_for("cpu", 101, "eval", "example", 0))
+    actual_mean = restored.effective(base, prompt, .08, rng_for("cpu", 101, "mean"), mode="mean")
+    assert torch.equal(actual_sample, expected_sample)
+    assert torch.equal(actual_mean, expected_mean)
 
 
 def test_resume_rejects_corruption_and_provenance_mismatch(tmp_path):
