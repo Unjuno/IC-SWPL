@@ -564,6 +564,187 @@ def train(args,c,out):
     resource_end(device,start,out)
 
 
+def profile_training(args,c,out):
+    """Profile one real-data controller update across fixed compute variants."""
+    import copy
+    import torch
+    from .profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
+                            same_profile_hardware, validate_f1_artifacts)
+
+    check_deadline(args)
+    f1=validate_f1_artifacts(args.f1_run,c,git_head(),code_tree_sha(),args.seed)
+    seed_all(args.seed)
+    rows=checked_rows(args.data,"train",c)
+    model_load_started=time.perf_counter()
+    model,tok,device=load_model(c,args.device,"swpl_corr")
+    sync(device)
+    model_load_seconds=time.perf_counter()-model_load_started
+    if device.type!="cuda":
+        raise ValueError("pre-training performance profile requires an explicitly approved CUDA device")
+    if c["chunk"]!=65536:
+        raise ValueError("profile reference requires the reviewed 65536 controller chunk")
+    preparation_started=time.perf_counter()
+    eligible=[]
+    for row in rows:
+        check_deadline(args)
+        prompt,full,labels=ids_for(tok,row,device,True)
+        if full.shape[1]<=c["max_tokens"]:
+            eligible.append((row,prompt,full,labels))
+    if len(eligible)<c["grad_accum"]:
+        raise RuntimeError("training split lacks enough profile examples within max_tokens")
+    fixed=random.Random(args.seed).sample(eligible,c["grad_accum"])
+    input_preparation_seconds=time.perf_counter()-preparation_started
+
+    layer=model.model.layers[c["layer"]].mlp
+    original=layer.down_proj
+    base_sha=model_hash(model)
+    if base_sha!=f1["base_sha"]:
+        raise ValueError("F1 smoke frozen base weights differ from profile model")
+    base_gradients_absent=not any(p.grad is not None for p in model.parameters())
+    environment_record=environment(device)
+    same_profile_hardware(f1["environment"],environment_record)
+    write_json(out/"environment.json",environment_record)
+    write_json(out/"profile_inputs.json",{
+        "split":"train","data_manifest_sha":digest(read_json(Path(args.data)/"manifest.json")),
+        "sampling":"uniform without replacement from length-eligible train rows using profile seed",
+        "f1_run":str(Path(args.f1_run).resolve()),"f1_run_sha256":f1["run_sha256"],
+        "f1_summary_sha256":f1["summary_sha256"],"f1_base_sha":f1["base_sha"],
+        "model_load_seconds":model_load_seconds,
+        "input_preparation_seconds":input_preparation_seconds,
+        "row_ids":[str(item[0]["id"]) for item in fixed],
+        "input_tokens":[int(item[1].shape[1]) for item in fixed],
+        "target_tokens":[int((item[3]!=-100).sum().item()) for item in fixed],
+        "official_test_read":False,"task_scores_computed":False})
+
+    initial_hash=None
+    reference_state=None
+    results=[]
+
+    def build_harness(chunk,recompute):
+        nonlocal initial_hash
+        layer.down_proj=original
+        variant=copy.deepcopy(c)
+        variant["chunk"]=chunk
+        variant["recompute"]=recompute
+        seed_all(args.seed)
+        harness=Harness(variant,model,tok,device,"swpl_corr")
+        state_hash=controller_sha(harness.controller.state_dict())
+        if initial_hash is None:
+            initial_hash=state_hash
+        elif state_hash!=initial_hash:
+            raise RuntimeError("profile variants did not start from identical controller state")
+        return harness,state_hash
+
+    def one_micro(harness,item,index):
+        _,prompt,full,labels=item
+        eff=harness.effective(prompt,rng_for(device,args.seed,"profile",index))
+        with harness.bind(eff):
+            loss=model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,
+                       use_cache=False).loss
+            if not torch.isfinite(loss):
+                raise RuntimeError("nonfinite profile loss")
+            (loss/c["grad_accum"]).backward()
+        return float(loss.detach())
+
+    def record_failure(chunk,recompute,repeat,phase,exc):
+        results.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+            "phase":phase,"oom":isinstance(exc,torch.cuda.OutOfMemoryError),
+            "error_type":type(exc).__name__,"error":str(exc)})
+        write_json(out/"profile_results.json",{
+            "schema":1,"status":"partial","variants":results,
+            "selection":"manual review required; no automatic winner"})
+
+    try:
+        # Warm each graph shape once. These operations are excluded from measurements.
+        for chunk,recompute in PROFILE_VARIANTS:
+            check_deadline(args)
+            h=None
+            try:
+                h,_=build_harness(chunk,recompute)
+                h.controller.zero_grad(set_to_none=True)
+                one_micro(h,fixed[0],0)
+                if any(p.grad is None or not torch.isfinite(p.grad).all() for p in h.parameters()):
+                    raise RuntimeError("invalid warmup controller gradient")
+                if any(p.grad is not None for p in model.parameters()):
+                    raise RuntimeError("frozen base received a warmup gradient")
+            except BaseException as exc:
+                record_failure(chunk,recompute,-1,"warmup",exc)
+                raise
+            finally:
+                layer.down_proj=original
+                if h is not None:
+                    del h
+                model.zero_grad(set_to_none=True)
+                sync(device)
+                torch.cuda.empty_cache()
+
+        rounds=2
+        ordered=list(PROFILE_VARIANTS)
+        for repeat in range(rounds):
+            candidates=ordered if repeat%2==0 else list(reversed(ordered))
+            for chunk,recompute in candidates:
+                check_deadline(args)
+                h,initial_state_sha=build_harness(chunk,recompute)
+                optimizer=torch.optim.AdamW(h.parameters(),lr=c["lr"],weight_decay=c["weight_decay"])
+                optimizer.zero_grad(set_to_none=True)
+                sync(device)
+                torch.cuda.reset_peak_memory_stats(device)
+                started=time.perf_counter()
+                losses=[]
+                try:
+                    for index,item in enumerate(fixed):
+                        check_deadline(args)
+                        losses.append(one_micro(h,item,index))
+                    if any(p.grad is not None for p in model.parameters()):
+                        raise RuntimeError("frozen base received a profile gradient")
+                    gradient_norm=torch.nn.utils.clip_grad_norm_(
+                        h.parameters(),c["grad_clip"],error_if_nonfinite=True)
+                    optimizer.step()
+                    sync(device)
+                    elapsed=time.perf_counter()-started
+                    updated={k:v.detach().cpu().clone() for k,v in h.controller.state_dict().items()}
+                    result={"chunk":chunk,"recompute":recompute,"repeat":repeat,
+                        "initial_controller_sha":initial_state_sha,
+                        "updated_controller_sha":controller_sha(updated),
+                        "loss_mean_diagnostic_only":sum(losses)/len(losses),
+                        "gradient_norm":float(gradient_norm.detach()),
+                        "elapsed_seconds":elapsed,
+                        "peak_cuda_allocated_bytes":torch.cuda.max_memory_allocated(device),
+                        "peak_cuda_reserved_bytes":torch.cuda.max_memory_reserved(device),
+                        "train_micro_forwards":len(fixed)}
+                    key=(chunk,recompute)
+                    if repeat==0 and key==(65536,True):
+                        reference_state=updated
+                    if reference_state is not None:
+                        result["update_difference_from_reference"]=(
+                            controller_difference(reference_state,updated))
+                    results.append(result)
+                    write_json(out/"profile_results.json",{
+                        "schema":1,"status":"partial","variants":results,
+                        "selection":"manual review required; no automatic winner"})
+                except BaseException as exc:
+                    record_failure(chunk,recompute,repeat,"measured_update",exc)
+                    raise
+                finally:
+                    layer.down_proj=original
+                    model.zero_grad(set_to_none=True)
+                    del optimizer,h
+                    sync(device)
+                    torch.cuda.empty_cache()
+    finally:
+        layer.down_proj=original
+
+    if model_hash(model)!=base_sha or not base_gradients_absent:
+        raise RuntimeError("profile mutated the frozen base or found unexpected gradients")
+    write_json(out/"profile_results.json",{
+        "schema":1,"status":"complete","variants":results,
+        "model_base_sha":base_sha,"controller_initial_sha":initial_hash,
+        "model_load_seconds":model_load_seconds,
+        "input_preparation_seconds":input_preparation_seconds,
+        "selection":"manual review required; no automatic winner",
+        "scope":"one optimizer update on fixed train split rows; no dev/test reads or task scoring"})
+
+
 def generate_timed(model, tok, prompt, device, max_new_tokens):
     """Per-forward synchronized times are diagnostic, not uninstrumented throughput."""
     import torch
@@ -780,7 +961,8 @@ def smoke(args,c,out):
     check_deadline(args)
     write_json(out/"summary.json",{"zero_exact":True,"cache_greedy_equal":True,"cache_logits":cache_audit,
                "controller_gradient_finite":True,
-               "base_frozen":True,"stats":stat,"rounding_audit":precision,"note":"smoke checks only; no optimizer or task evaluation"})
+               "base_frozen":True,"base_sha":base_sha,"stats":stat,"rounding_audit":precision,
+               "note":"smoke checks only; no optimizer or task evaluation"})
     resource_end(device,start,out)
 
 
@@ -882,19 +1064,19 @@ def analyze(args,c,out):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
-    for command in ("data","plan","smoke","train","eval","analyze"):
+    for command in ("data","plan","smoke","profile","train","eval","analyze"):
         a=sub.add_parser(command)
         a.add_argument("--config",required=True)
         a.add_argument("--execute",action="store_true")
         a.add_argument("--plan")
         a.add_argument("--confirm-plan-sha")
-        if command in {"data","plan","train","eval","analyze"}:
+        if command in {"data","plan","train","eval","analyze","profile"}:
             a.add_argument("--data",required=True)
         if command in {"data","eval","analyze"}:
             a.add_argument("--split",choices=["dev","test"],default="dev")
         if command!="data":
             a.add_argument("--out",required=True)
-        if command in {"train","eval","smoke"}:
+        if command in {"train","eval","smoke","profile"}:
             a.add_argument("--device",default="cuda")
             a.add_argument("--seed",type=int,required=True)
         if command in {"train","eval"}:
@@ -904,6 +1086,10 @@ def main():
             a.add_argument("--shard-index",type=int,default=0)
         if command=="train":
             a.add_argument("--resume-from")
+        if command=="profile":
+            a.add_argument("--max-seconds",type=float,default=900)
+            a.add_argument("--f1-run",required=True,
+                           help="completed F1 smoke run directory on this code and GPU runtime")
         if command=="analyze":
             a.add_argument("--input",required=True)
     args=p.parse_args()
@@ -920,17 +1106,22 @@ def main():
         return
     if args.command=="smoke" and c["stage"]!="smoke":
         raise ValueError("smoke configuration required")
+    if args.command=="profile" and (c["stage"] not in {"smoke","dev"} or "swpl_corr" not in c["arms"]):
+        raise ValueError("profile requires a smoke/development config containing the main swpl_corr arm")
     if args.command=="data" and args.split=="dev" and c["stage"]=="confirm":
         raise ValueError("prepare train/dev before confirmation plan")
     guard(c,args)
     if args.command=="data":
         prepare(c,args.data,args.split)
         return
-    args._deadline=Deadline(c.get("max_job_seconds")) if args.command in {"smoke","train","eval"} else None
+    if args.command=="profile":
+        args._deadline=Deadline(positive(args.max_seconds,"max_seconds"))
+    else:
+        args._deadline=Deadline(c.get("max_job_seconds")) if args.command in {"smoke","train","eval"} else None
     out=initialize_run(args,c)
     try:
         check_deadline(args)
-        {"smoke":smoke,"train":train,"eval":evaluate,"analyze":analyze}[args.command](args,c,out)
+        {"smoke":smoke,"profile":profile_training,"train":train,"eval":evaluate,"analyze":analyze}[args.command](args,c,out)
         check_deadline(args)
     except BaseException as exc:
         write_json(out/"status.json",{"state":"failed","error":type(exc).__name__,"message":str(exc)})

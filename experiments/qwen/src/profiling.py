@@ -1,0 +1,111 @@
+"""Pure helpers for the pre-training performance profile."""
+import hashlib
+from pathlib import Path
+
+import torch
+
+from .data import digest, read_json
+
+
+PROFILE_VARIANTS = (
+    (32768, True),
+    (65536, True),
+    (131072, True),
+    (65536, False),
+)
+
+
+def controller_sha(state):
+    """Stable digest of a controller state dict without serializing a file."""
+    digest = hashlib.sha256()
+    for name, tensor in sorted(state.items()):
+        value = tensor.detach().cpu().contiguous()
+        digest.update(name.encode("utf-8"))
+        digest.update(str(value.dtype).encode("ascii"))
+        digest.update(str(tuple(value.shape)).encode("ascii"))
+        digest.update(value.view(torch.uint8).numpy().tobytes())
+    return digest.hexdigest()
+
+
+def controller_difference(reference, candidate):
+    """Report numeric update differences; never auto-select a profile variant."""
+    if reference.keys() != candidate.keys():
+        raise ValueError("controller state keys differ")
+    maximum = torch.zeros((), dtype=torch.float64)
+    squared = torch.zeros((), dtype=torch.float64)
+    count = 0
+    for name in sorted(reference):
+        left = reference[name].detach().cpu().double()
+        right = candidate[name].detach().cpu().double()
+        if left.shape != right.shape:
+            raise ValueError(f"controller state shape differs for {name}")
+        delta = left - right
+        maximum = torch.maximum(maximum, delta.abs().max())
+        squared += delta.square().sum()
+        count += delta.numel()
+    return {"max_abs": maximum.item(), "rms": torch.sqrt(squared / count).item(),
+            "numel": count}
+
+
+def validate_f1_artifacts(folder, profile_config, commit, code_sha, seed):
+    """Require a completed matching F1 smoke artifact before profile compute."""
+    folder = Path(folder)
+    run = read_json(folder / "run.json")
+    config = read_json(folder / "config.json")
+    status = read_json(folder / "status.json")
+    environment = read_json(folder / "environment.json")
+    summary = read_json(folder / "summary.json")
+    if status.get("state") != "complete" or run.get("command") != "smoke":
+        raise ValueError("profile requires a completed F1 smoke run")
+    if config.get("stage") != "smoke" or run.get("config_sha") != digest(config):
+        raise ValueError("F1 smoke configuration provenance is invalid")
+    if run.get("seed") != seed:
+        raise ValueError("F1 smoke seed differs from profile seed")
+    if run.get("git_commit") != commit or run.get("code_tree_sha") != code_sha:
+        raise ValueError("F1 smoke code provenance differs from profile checkout")
+    for key in ("model", "tokenizer", "layer", "shape", "dtype", "alpha",
+                "copula_dim", "chunk", "recompute", "initial_support_fraction"):
+        if config.get(key) != profile_config.get(key):
+            raise ValueError(f"F1 smoke {key} differs from profile configuration")
+    cache = summary.get("cache_logits") or {}
+    stats = summary.get("stats") or {}
+    rounding = summary.get("rounding_audit") or {}
+    if not all(summary.get(key) is True for key in
+               ("zero_exact", "cache_greedy_equal", "controller_gradient_finite", "base_frozen")):
+        raise ValueError("F1 smoke did not pass required integration checks")
+    if cache.get("greedy_sequence_equal") is not True or cache.get("argmax_steps", 0) < 1:
+        raise ValueError("F1 smoke lacks a passing cached/uncached logits comparison")
+    if (stats.get("changed_fraction", 0) <= 0 or stats.get("delta_max", float("inf")) > stats.get("cap_abs", -1)
+            or rounding.get("max_realized_delta", float("inf")) > rounding.get("cap_abs", -1)):
+        raise ValueError("F1 smoke perturbation bounds or nonzero-change check failed")
+    base_sha = summary.get("base_sha")
+    if not isinstance(base_sha, str) or len(base_sha) != 64:
+        raise ValueError("F1 smoke lacks the frozen base-weight hash")
+    return {"run_sha256": file_sha(folder / "run.json"),
+            "summary_sha256": file_sha(folder / "summary.json"),
+            "base_sha": base_sha, "environment": environment}
+
+
+def file_sha(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def same_profile_hardware(smoke_environment, current_environment):
+    """Require stable software/device identity while ignoring dynamic GPU clocks."""
+    for key in ("python", "torch", "cuda", "gpu", "vram_bytes"):
+        if smoke_environment.get(key) != current_environment.get(key):
+            raise ValueError(f"F1 smoke runtime {key} differs from profile runtime")
+
+    def driver_version(record):
+        line = record.get("nvidia_smi")
+        if not line:
+            return None
+        fields = [field.strip() for field in line.splitlines()[0].split(",")]
+        return fields[1] if len(fields) > 1 else None
+
+    if driver_version(smoke_environment) != driver_version(current_environment):
+        raise ValueError("F1 smoke GPU driver differs from profile runtime")

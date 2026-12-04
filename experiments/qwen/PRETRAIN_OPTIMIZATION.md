@@ -14,11 +14,24 @@
 
 ## 予備profileの候補
 
-F1の必須実機受け入れを通した後、Colabで同一Qwen revision・同一GPU・同一token列・同一controller初期状態を使い、以下を比較する。
+F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU・同一token列・同一controller初期状態を使い、以下を比較する。`src.run profile`を追加し、学習用splitから長さ条件を満たす例をseed固定で抽出する。split/manifest・example ID・prompt/target token数を記録するが、公式test/devの例やtask scoreは読まない。
 
-1. chunk: 32,768 / 65,536（現行） / 131,072
-2. controller recompute: 有効 / 無効。ただしOOM時の代替候補として測り、推奨設定はメモリ制約を満たす場合だけ選ぶ。
-3. まず各候補で固定したtrain-only入力を使ったforward+backwardを計測し、次に現行の勾配累積4を1 updateだけ実行して更新後controllerを比較する。候補ごとに初期状態を復元し、同一seed/RNGを使用する。
+1. `(chunk,recompute)`: (32,768,true), (65,536,true), (131,072,true), (65,536,false)。これは4条件の計測候補であり全設定探索ではない。
+2. 各候補で一回のAdamW update（`grad_accum` micro-forwards）を2反復し、候補順を反転する。各条件のwarmup一micro-forwardは計時対象から除く。初期controller stateと各microのsampling RNGを一致させ、候補比較に使う入力も固定する。
+3. モデル読み込み後のprofile区間を明示同期して計時し、controller生成・Qwen forward/backward・clip・optimizer updateを含む時間とpeak allocated/reserved VRAMを保存する。tokenize/モデル読み込み時間はupdate時間の区間外とし、それぞれ別計測して保存する。OOM・非有限値・deadline超過は失敗記録に残す。profile後のcontrollerは破棄し、本学習状態には引き継がない。
+
+profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。
+
+~~~bash
+python -m src.run smoke --execute --config configs/f0.json --out runs/f1-smoke --seed 101
+python -m src.run profile --execute --config configs/f3.minimum.json \
+  --data runs/dev-data --out runs/pretrain-profile --seed 101 --device cuda \
+  --f1-run runs/f1-smoke --max-seconds 900
+~~~
+
+profile CLIは、同一commit/code hash・seed・凍結基準重みの完全hash・model/tokenizer revision・対象層・摂動設定・Python/PyTorch/CUDA/GPU/VRAM/driverを持つ完了済みF1 smoke artifactを要求する。環境またはF1証拠が異なれば、profile forward前に停止する。
+
+`profile_results.json`は各候補/反復の実時間、peak VRAM、loss（診断だけ）、gradient norm、初期/更新controller hash、baseline更新との差分を保存する。更新差分に自動合否閾値や自動winner選択を設けず、結果から都合よく許容差を設定しない。最適設定の採用には数値差・勾配・OOM・VRAM余裕の人手レビューを要する。
 
 各runでColab runtime/driver/CUDA/PyTorch/Transformers/GPU/VRAM、model revision、config/code hash、初期controller hash、elapsed time、peak allocated/reserved VRAM、loss、gradient norm、更新後controller hash、OOM/非有限値を記録する。CUDA eventか明示同期を使い計時範囲を記録する。モデル読み込み時間とprofile時間を分離する。最低2回の計測を行い、順序効果を避けるため候補順を交互化する。
 
@@ -33,4 +46,4 @@ chunkによる数値差が許容できるかは、実測controller差・loss・g
 
 ## 状態
 
-未実施。Colab runtime未割当、GPU時間/VRAM計測なし、最適設定は未選択。これは計画であり最適化結果ではない。
+profile CLIとCPU単体検査は準備済み。F1受け入れ、実GPUのprofile、GPU時間/VRAM計測、最適設定選択は未実施。これは実行可能な手順であり最適化結果ではない。

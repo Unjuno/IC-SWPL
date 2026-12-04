@@ -32,6 +32,7 @@
 - [x] 統計解析を監査し、群間draw数・矩形性の不一致で区間推定が不正/例外となる経路を修正。seed・task・exampleを対応させて再標本化し、群間MCは独立再標本化する契約を明記。異数draw・欠落・重複を拒否するテストを追加。
 - [x] 研究者の「本生成・本学習前に最適化」「評価はローカル」の指定をRUNBOOKと `PRETRAIN_OPTIMIZATION.md` に反映。評価用WSL CUDA環境（Python 3.12.3 / torch 2.6.0+cu124 / CUDA 12.4 / RTX 4060 8 GiB / BF16対応）を専用hash lockから構築し、preflight PASS。lock・Python/runtime provenanceを保存。モデル・データは取得していない。
 - [x] ローカル評価CUDA backendとLinux側venv配置を追加。WSL Windows mount上の展開が約13分停滞したため中断し、途中venvを削除してLinux homeへ導入先を切替。`pytest -q tests`: 50 passed / 5.02秒、`pip check`・CUDA preflight・`bash -n`・`git diff --check` PASS。
+- [x] F1後に使うtrain-only profile CLIを追加。train splitからseed固定の長さ適格例を抽出し、同一初期controller/input/RNGでchunk 32768/65536/131072と65536 recompute offを各2反復。一更新時間、peak VRAM、loss診断、gradient norm、controller hash/差分を記録する。F1完了・コードhash・config・GPU/runtime/driver一致を実行前に強制。GPU profileは未実施。
 
 ## 未完了・未実施
 
@@ -41,7 +42,7 @@
 - [x] checksum付きcheckpoint、atomic latest pointer、復元時のprovenance/log検証、失敗runから新規runへ続けるCLIを実装。
 - [x] 小型人工モデルの8 update連続実行と3+5 update中断再開で重み完全一致を確認。破損checksumと異なるprovenanceの拒否を検査。
 - [ ] GPU上のQwen F1統合検査、BF16/FP32数値検査、VRAM・時間実測。
-- [ ] 本生成・本学習前の実GPU性能/VRAM profileと、結果に基づく計算設定の固定。CUDA環境/preflightは準備検査であり、profile実行ではない。計算時間またはCU上限の明示承認とF1受け入れ検査後に行う。
+- [ ] 本生成・本学習前の実GPU性能/VRAM profileと、結果に基づく計算設定の固定。profile経路のCPU単体検査はPASS。CUDA環境/preflightは準備検査であり、profile実行ではない。計算時間またはCU上限の明示承認とF1受け入れ検査後に行う。
 - [ ] F2最小開発試験、F3開発実験、計測に基づく確認計画と研究者承認、F4/F5確認試験。
 - [ ] 実結果に基づく図表、RESULTS.md、LIMITATIONS.md、論文原稿と再現報告。
 
