@@ -38,6 +38,8 @@ profile CLIは、同一commit/code hash・seed・凍結基準重みの完全hash
 
 結果JSONにはraw measurementsに加えて、variantごとの成功update数・失敗記録、反復時間の中央値/範囲、最大peak allocated/reserved VRAM、同一variant反復の更新差、referenceとの対応時間比/更新差を導出したsummaryを保存する。summaryはraw measurementsから再計算して一致を検査し、意思決定の根拠を読みやすくする。候補の順位付けや自動選択はしない。各条件2反復は単発計時のばらつきを見る計算経路診断に限り、信頼区間・有意差・速度の一般化可能な推定には使わない。実測後の手動レビューでこの制約を維持する。
 
+部分profile結果とrun metadataのJSON更新は一時ファイルを書いてfsyncした後に同一ディレクトリ内でatomic replaceする。切断がreplace前に起きた場合は直前の完全なJSONを維持する。これはprofile全体のexact resumeやDrive側の耐久性を証明せず、部分試行は新規attemptへ退避して原因確認する。
+
 各runでColab runtime/driver/CUDA/PyTorch/Transformers/GPU/VRAM、model revision、config/code hash、初期controller hash、elapsed time、peak allocated/reserved VRAM、loss、gradient norm、更新後controller hash、OOM/非有限値を記録する。CUDA eventか明示同期を使い計時範囲を記録する。モデル読み込み時間とprofile時間を分離する。最低2回の計測を行い、順序効果を避けるため候補順を交互化する。
 
 chunkによる数値差が許容できるかは、実測controller差・loss・gradient normと再現可能な差分に基づき判断し、結果を見てから都合のよい許容差を設定しない。非有限値、勾配消失、挙動の説明できない差があれば候補を採用せず調査する。最速でもGPUメモリに安全余裕がない候補は選ばない。profile条件の実測後に、設定・選択理由・差分を別commitで固定してからモデル構築へ進む。

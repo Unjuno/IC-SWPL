@@ -5,10 +5,23 @@ import torch
 from torch import nn
 from src.distribution import (Controller, BoundLinear, bounded_cast, copula_uniform,
                               expected, knots_from_logits, quantile)
-from src.data import make_row, numeric, score, digest, sample_rows, validate_split
+from src.data import make_row, numeric, score, digest, sample_rows, validate_split, write_json, read_json
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import Harness, compare_generation_outputs, generate_timed, ids_for
+
+
+def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
+    path=tmp_path/"artifact.json"
+    write_json(path,{"generation":1})
+    import src.data as data
+    def fail_replace(source,destination):
+        raise OSError("simulated interruption before atomic replace")
+    monkeypatch.setattr(data.os,"replace",fail_replace)
+    with pytest.raises(OSError,match="simulated interruption"):
+        write_json(path,{"generation":2})
+    assert read_json(path)=={"generation":1}
+    assert not path.with_name(path.name+".tmp").exists()
 
 
 def test_knots_expected():

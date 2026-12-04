@@ -183,3 +183,8 @@
 - Profile結果にvariant別の成功数・失敗内容、反復時間中央値/範囲、最大peak VRAM、同一候補反復差、referenceとの対応時間比/更新差を追加。raw measurementsからsummaryを再生成して照合し、壊れた集計をtraining gateで拒否する。候補の自動順位付け・自動選択は行わない。
 - 2反復は実装条件の計時ばらつきを見る診断であり、信頼区間や有意差推定として解釈しないことを`PRETRAIN_OPTIMIZATION.md`へ明記。
 - WSL CPU suite 68 passed。Qwen/GPU実測と最適化条件の選定は未実施。Colabログイン/GPU実行権限がなく、予算承認もないため開始していない。
+
+## 2026-12-04 中断時JSON成果物の保全
+
+- `write_json`を同一ディレクトリ一時ファイル+fsync+atomic replaceへ変更。profileの途中結果やrun metadataの書込み中にruntimeが止まっても、replace前なら前回の完全なJSONを残す。これはprofileのexact resume、チェックサム照合、Drive耐久性を示すものではない。
+- replace失敗を注入し旧artifactが読め、一時ファイルが残らない回帰テストを追加。WSL CPU suite 69 passed、`git diff --check` PASS。Qwen/GPU/Drive実機検証は未実施。

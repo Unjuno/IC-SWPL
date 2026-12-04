@@ -1,6 +1,7 @@
 """No downloads on import. Explicit CLI prepares immutable data splits."""
 import hashlib
 import json
+import os
 import random
 import re
 from decimal import Decimal, InvalidOperation
@@ -20,7 +21,18 @@ def digest(obj):
 
 
 def write_json(path, obj):
-    Path(path).write_text(json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    """Replace a JSON artifact atomically so interruption preserves the prior file."""
+    path=Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    temporary=path.with_name(path.name+".tmp")
+    try:
+        with temporary.open("w",encoding="utf-8",newline="\n") as stream:
+            stream.write(json.dumps(obj,ensure_ascii=False,sort_keys=True,indent=2)+"\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary,path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def read_json(path):
