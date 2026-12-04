@@ -128,6 +128,24 @@ def test_rounding_audit_samples_rows_and_spreads_across_columns():
     assert len(set(dense.tolist()))==28
 
 
+def test_stratified_coordinate_indices_cover_rectangular_shape_boundaries():
+    for rows in range(1, 13):
+        for cols in range(1, 13):
+            for requested in {1, max(1, rows*cols//2), rows*cols}:
+                indices = stratified_coordinate_indices((rows, cols), requested)
+                count = min(requested, rows*cols)
+                assert indices.numel() == count
+                assert indices.unique().numel() == count
+                assert int(indices.min()) >= 0
+                assert int(indices.max()) < rows*cols
+                if count >= rows:
+                    row_counts = torch.bincount(indices//cols, minlength=rows)
+                    assert int(row_counts.max()-row_counts.min()) <= 1
+                if count >= cols:
+                    col_counts = torch.bincount(indices%cols, minlength=cols)
+                    assert int(col_counts.max()-col_counts.min()) <= 1
+
+
 def configuration(stage="dev"):
     return {"stage": stage, "arms": PRIMARY + ["lora", "sft"], "seeds": [101, 102, 103],
             "dev_per_task": 32, "steps": 10, "grad_accum": 4, "draws": 2,
