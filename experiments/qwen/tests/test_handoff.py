@@ -23,11 +23,23 @@ def make_handoff_inputs(root):
     (data / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     (run / "data_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     controller = run / "controller.safetensors"; controller.write_bytes(b"controller-payload")
+    profile = {"provenance": {"git_commit": "d" * 40}, "variants": []}
+    decision = {"profile_results_sha256": hashlib.sha256(json.dumps(
+        profile, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "selected_chunk": 65536, "selected_recompute": True}
+    optimization = {"profile_sha256": decision["profile_results_sha256"],
+                    "decision_sha256": hashlib.sha256(json.dumps(
+                        decision, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+                    "profile_commit": "d" * 40, "selected_chunk": 65536,
+                    "selected_recompute": True}
+    (run / "optimization_profile.json").write_text(json.dumps(profile), encoding="utf-8")
+    (run / "optimization_decision.json").write_text(json.dumps(decision), encoding="utf-8")
     record = {"command": "train", "arm": "swpl_corr", "seed": 101,
-              "git_commit": "a" * 40, "code_tree_sha": "b" * 64, "config_sha": "c" * 64}
+              "git_commit": "a" * 40, "code_tree_sha": "b" * 64, "config_sha": "c" * 64,
+              "optimization": optimization}
     checkpoint = {"arm": "swpl_corr", "seed": 101, "config_sha": "c" * 64,
                   "git_commit": "a" * 40, "code_tree_sha": "b" * 64,
-                  "artifact_sha": sha(controller)}
+                  "artifact_sha": sha(controller), "optimization": optimization}
     (run / "run.json").write_text(json.dumps(record), encoding="utf-8")
     (run / "checkpoint.json").write_text(json.dumps(checkpoint), encoding="utf-8")
     (run / "status.json").write_text('{"state":"complete"}', encoding="utf-8")
@@ -39,7 +51,7 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
     packed = pack_handoff(run, data, tmp_path / "out", "swpl_corr_101")
     verified = verify_handoff(packed["archive"], packed["manifest"])
     assert verified["verified"] is True
-    assert verified["files"] == 8
+    assert verified["files"] == 10
     assert verified["run"]["git_commit"] == "a" * 40
 
 
@@ -61,6 +73,16 @@ def test_handoff_verification_detects_archive_tampering(tmp_path):
     archive.write_bytes(archive.read_bytes() + b"tampered")
     with pytest.raises(ValueError, match="archive checksum"):
         verify_handoff(archive, packed["manifest"])
+
+
+def test_handoff_rejects_tampered_optimization_evidence(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    decision_path = run / "optimization_decision.json"
+    decision = json.loads(decision_path.read_text(encoding="utf-8"))
+    decision["selected_chunk"] = 32768
+    decision_path.write_text(json.dumps(decision), encoding="utf-8")
+    with pytest.raises(ValueError, match="optimization evidence checksum"):
+        pack_handoff(run, data, tmp_path / "out", "tampered_profile")
 
 
 def test_handoff_rejects_path_traversal_in_manifest(tmp_path):

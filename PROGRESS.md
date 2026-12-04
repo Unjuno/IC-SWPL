@@ -188,3 +188,9 @@
 
 - `write_json`を同一ディレクトリ一時ファイル+fsync+atomic replaceへ変更。profileの途中結果やrun metadataの書込み中にruntimeが止まっても、replace前なら前回の完全なJSONを残す。これはprofileのexact resume、チェックサム照合、Drive耐久性を示すものではない。
 - replace失敗を注入し旧artifactが読め、一時ファイルが残らない回帰テストを追加。WSL CPU suite 69 passed、`git diff --check` PASS。Qwen/GPU/Drive実機検証は未実施。
+
+## 2026-12-04 学習最適化証拠のcheckpoint/handoff追跡
+
+- Train runにprofile結果とoptimization decisionを同梱し、canonical SHA・profile commit・選択chunk/recomputeをrun.json/checkpoint.jsonへ記録。評価前preflightは証拠JSONと両metadataの一致を検査する。
+- ローカルhandoff ZIPにも両証拠を追加。欠落・改変・run/checkpoint間の選択値不一致を拒否し、profileから学習checkpointまで根拠を追えるようにした。
+- checkpoint preflight/handoffとtrain artifact生成の改変検出・hash結合テストを追加。WSL CPU suite 72 passed。Qwen学習・ローカル実評価・Drive転送は未実施。

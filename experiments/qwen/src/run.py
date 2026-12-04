@@ -319,11 +319,22 @@ def initialize_run(args,c):
     out.mkdir(parents=True,exist_ok=False)
     write_json(out/"config.json",c)
     write_json(out/"status.json",{"state":"running","command":args.command})
+    optimization=None
+    if args.command=="train":
+        profile=read_json(args.profile_results)
+        decision=read_json(args.optimization_decision)
+        write_json(out/"optimization_profile.json",profile)
+        write_json(out/"optimization_decision.json",decision)
+        optimization={"profile_sha256":digest(profile),"decision_sha256":digest(decision),
+            "profile_commit":profile["provenance"]["git_commit"],
+            "selected_chunk":decision["selected_chunk"],
+            "selected_recompute":decision["selected_recompute"]}
     write_json(out/"run.json",{"command":args.command,"arm":getattr(args,"arm",None),"seed":getattr(args,"seed",None),
          "split":getattr(args,"split",None),"config_sha":digest(c),"git_commit":git_head(),
          "code_tree_sha":code_tree_sha(),"confirmation_sha":args.confirm_plan_sha,
          "checkpoint":getattr(args,"checkpoint",None),
-         "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1)})
+         "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1),
+         "optimization":optimization})
     if getattr(args,"data",None) and (Path(args.data)/"manifest.json").is_file():
         write_json(out/"data_manifest.json",read_json(Path(args.data)/"manifest.json"))
     return out
@@ -365,8 +376,10 @@ def save_checkpoint(h,out,c,seed,base_sha):
         path=out/"controller.safetensors"
         save_file({k:v.detach().cpu().contiguous() for k,v in h.controller.state_dict().items()},str(path))
         sha=file_sha(path)
+    run_record=read_json(out/"run.json")
     write_json(out/"checkpoint.json",{"arm":h.arm,"seed":seed,"config_sha":digest(c),"base_sha":base_sha,
-               "artifact_sha":sha,"git_commit":git_head(),"code_tree_sha":code_tree_sha()})
+               "artifact_sha":sha,"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
+               "optimization":run_record.get("optimization")})
 
 
 def atomic_torch_save(payload,path):
@@ -493,6 +506,18 @@ def validate_checkpoint_bundle(c,args,source,base_sha=None):
         raise ValueError("checkpoint provenance mismatch")
     if (run.get("command")!="train" or any(run.get(key)!=value for key,value in expected.items())):
         raise ValueError("training run metadata mismatch")
+    optimization=run.get("optimization")
+    if not isinstance(optimization,dict) or info.get("optimization")!=optimization:
+        raise ValueError("checkpoint optimization evidence metadata mismatch")
+    profile=read_json(path/"optimization_profile.json")
+    decision=read_json(path/"optimization_decision.json")
+    if (digest(profile)!=optimization.get("profile_sha256")
+            or digest(decision)!=optimization.get("decision_sha256")
+            or profile.get("provenance",{}).get("git_commit")!=optimization.get("profile_commit")
+            or decision.get("profile_results_sha256")!=optimization.get("profile_sha256")
+            or (decision.get("selected_chunk"),decision.get("selected_recompute"))!=
+               (optimization.get("selected_chunk"),optimization.get("selected_recompute"))):
+        raise ValueError("checkpoint optimization evidence checksum or selection mismatch")
     if base_sha is not None and info.get("base_sha")!=base_sha:
         raise ValueError("checkpoint base weight mismatch")
 

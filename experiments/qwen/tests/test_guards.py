@@ -106,6 +106,28 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
         run.guard(c,bad)
 
 
+def test_training_run_copies_and_binds_optimization_evidence(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import src.run as run
+    profile={"provenance":{"git_commit":"a"*40},"variants":[]}
+    decision={"profile_results_sha256":digest(profile),"selected_chunk":32768,
+              "selected_recompute":True}
+    profile_path=tmp_path/"profile.json";decision_path=tmp_path/"decision.json"
+    write_json(profile_path,profile);write_json(decision_path,decision)
+    args=SimpleNamespace(command="train",out=str(tmp_path/"run"),arm="swpl_corr",seed=101,
+        split=None,confirm_plan_sha=None,checkpoint=None,shard_index=0,data=None,
+        profile_results=str(profile_path),optimization_decision=str(decision_path))
+    monkeypatch.setattr(run,"git_head",lambda:"b"*40)
+    monkeypatch.setattr(run,"code_tree_sha",lambda:"c"*64)
+    out=run.initialize_run(args,read_config(CONFIG/"f3.json"))
+    record=run.read_json(out/"run.json")
+    assert run.read_json(out/"optimization_profile.json")==profile
+    assert run.read_json(out/"optimization_decision.json")==decision
+    assert record["optimization"]=={"profile_sha256":digest(profile),
+        "decision_sha256":digest(decision),"profile_commit":"a"*40,
+        "selected_chunk":32768,"selected_recompute":True}
+
+
 def test_execute_requires_clean_committed_checkout(monkeypatch):
     import src.run as run
     monkeypatch.setattr(run.subprocess, "check_output", lambda *a, **k: " M experiments/qwen/configs/f3.json\n")

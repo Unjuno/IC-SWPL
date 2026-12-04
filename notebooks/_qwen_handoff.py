@@ -66,6 +66,19 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
         if run_record.get(key) != checkpoint.get(key):
             raise ValueError(f"run/checkpoint {key} mismatch")
     required = {"run.json", "checkpoint.json", "status.json", "data_manifest.json"}
+    optimization=run_record.get("optimization")
+    if not isinstance(optimization,dict) or checkpoint.get("optimization")!=optimization:
+        raise ValueError("handoff lacks matching optimization evidence metadata")
+    profile=_json(run/"optimization_profile.json")
+    decision=_json(run/"optimization_decision.json")
+    if (_canonical_sha(profile)!=optimization.get("profile_sha256")
+            or _canonical_sha(decision)!=optimization.get("decision_sha256")
+            or decision.get("profile_results_sha256")!=optimization.get("profile_sha256")
+            or profile.get("provenance",{}).get("git_commit")!=optimization.get("profile_commit")
+            or (decision.get("selected_chunk"),decision.get("selected_recompute"))!=
+               (optimization.get("selected_chunk"),optimization.get("selected_recompute"))):
+        raise ValueError("handoff optimization evidence checksum or selection mismatch")
+    required.update({"optimization_profile.json","optimization_decision.json"})
     if checkpoint.get("arm") == "sft":
         model_manifest = _json(run / "model_manifest.json")
         if _canonical_sha(model_manifest) != checkpoint.get("artifact_sha"):
