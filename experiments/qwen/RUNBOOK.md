@@ -88,11 +88,13 @@ python -m src.matrix --config configs/f3.json --data ${RUNS}/data --out ${RUNS}/
 python -m src.run analyze --config configs/f3.json --data ${RUNS}/data --input ${RUNS}/f3/eval --split dev --out ${RUNS}/f3/report --execute
 ~~~
 
-### 学習の中断・再開
+### 学習状態の保存と継続
 
-学習はoptimizer updateの完了ごとに `training_state.stepNNNNNNNN.pt` を保存し、SHA-256 sidecarとatomicな `training_state.pt.latest` を更新する。現行と直前の2世代を保持する。復元時はポインタを唯一のindexとして扱わず、保存世代を新しい順に探索して最初のchecksum-valid世代を選ぶため、pointer欠落・破損・更新遅延後も復元可能。最新payloadが壊れた場合はchecksumが有効な直前世代へ戻す。状態にはcontroller（SFTではmodel）、optimizer、step、Python/NumPy/PyTorch/CUDA RNG、データ順序とcursor、累積メトリクス、config/base/data/code hashを含める。schedulerは現行trainerでは使用しない。
+各optimizer update後に `training_state.stepNNNNNNNN.pt` とSHA-256 sidecarを保存し、`training_state.pt.latest` を更新する。現行/直前の2世代を保持し、破損世代を検出して直前の検査可能なsnapshotを選ぶ。保存対象はcontroller（SFTではmodel）、optimizer、step、Python/NumPy/PyTorch/CUDA RNG、データ順序/cursor、累積メトリクス、config/base/data/code hash。schedulerは現trainerで未使用。
 
-statusが `failed` のrunをDriveから復元し、同一commit・コード・設定・データ・CUDA device topologyで、新しいrun directoryへ再開する。
+ただし、これはexact mid-training resumeを保証しない。CPU人工モデルの限定試験で一致した結果をQwen/CUDAへ一般化しない。Qwen実学習では同一commitだけでなく、同一runtime・PyTorch/CUDA・GPU kernel・Driveの永続化特性を含む再現性を検証していない。`controller.safetensors`は学習完了後の推論用controllerで、optimizer stateを含まず中断復帰に使えない。`training_state.*`からの`--resume-from`は、失敗runの最新有効なupdate境界から新runへ進めるbest-effort continuationとしてのみ扱い、再開前後のビット一致・学習軌跡一致を主張しない。
+
+既存の継続コマンドは診断・復旧用であり、研究実行前に使う場合も失敗runと新runの両方を保存する。次の主学習は承認済み設定から新規runとして開始する。
 
 ~~~bash
 python -m src.run train --config configs/f3.json --data ${RUNS}/data --arm swpl_corr --seed 101 --device cuda --resume-from ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/resume/swpl_corr_101 --execute
@@ -133,7 +135,7 @@ python -m src.run analyze --config configs/f5.json --data ${RUNS}/data --input $
 
 分割評価では `--shard-index 0..eval_shards-1` を指定する。matrixは一意な出力ディレクトリを生成。乱数は例ID・seed・arm・drawに結び付け、分割番号には依存しない。集計は全分割のデータID・draw・hash・基準重み・同一介入checkpointを照合し、欠損はUNCERTAINとして記録する。失敗したジョブは新しいrunディレクトリで再実行し、同じarm/seed/shardの完了結果を重複させない。
 
-時間ガードはPythonのmicro step・draw境界等で協調停止する。単一CUDA呼び出し、モデル取得、プロセス強制終了を厳密に制限するものではない。外部のハードタイムアウトと課金上限が別途必要。optimizer/RNG/data cursorを含む更新単位checkpointとresume CLIは実装済みで、小型CPU人工モデルでは中断なし実行と中断再開の重み一致を検査済み。Qwen/CUDA/Drive上の長時間復元、書込み時間、device topologyは未検証であり、実機resumeを保証しない。評価は分割単位で再実行可能。
+時間ガードはPythonのmicro step・draw境界等で協調停止する。単一CUDA呼び出し、モデル取得、プロセス強制終了を厳密に制限するものではない。外部のハードタイムアウトと課金上限が別途必要。optimizer/RNG/data cursorを含む更新境界state snapshotとbest-effort continuation pathは実装済み。小型CPU人工モデルでの限定一致試験はQwen/CUDAのexact mid-training resumeを保証しない。Qwen/CUDA/Drive上の復元、書込み時間、device topologyは未検証であり、trainerはexact resumeを提供しない。評価は分割単位で再実行可能。
 
 ## 6. 実装上の選択と計測限界
 

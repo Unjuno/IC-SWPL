@@ -19,4 +19,4 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在地
 
-既存リポジトリの引き継ぎHEADは `0d149df4063adb6cdfffd3af96b493834c73b3f4`。Qwen実機、モデル・データ取得、GPU学習・評価は未実施。Colab Notebookと環境手順を追加し、optimizer/RNG/data cursorを含むcheckpoint resumeとCPU人工モデルの中断一致検査を実装した。Colab/CUDA実機での再現性、性能、予算は未確認。
+既存リポジトリの引き継ぎHEADは `0d149df4063adb6cdfffd3af96b493834c73b3f4`。Qwen実機、モデル・データ取得、GPU学習・評価は未実施。Colab Notebookと環境手順を追加した。trainerにはoptimizer/RNG/data cursorを含む更新境界snapshotとbest-effort continuationがあるが、exact mid-training resumeは提供しない。CPU人工モデルの限定一致検査をQwen/CUDAへ一般化しない。Colab/CUDA実機での再現性、性能、予算は未確認。

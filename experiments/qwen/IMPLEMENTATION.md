@@ -1,5 +1,7 @@
 # Phase F — 実装仕様とQwen実機受け入れ基準
 
+> **再開保証の範囲:** trainerはoptimizer updateごとのstate snapshotとbest-effort continuation pathを持つが、exact mid-training resumeは提供しない。CPU人工モデルでの限定一致試験はQwen/CUDA環境の再開保証ではない。最終`controller.safetensors`は推論用artifactでありoptimizer stateを含まない。
+
 > 2026-12-04追補: 実装準備と再監査を実施。初期支持範囲、有限精度診断、予算・分割・同一checkpoint照合は [READINESS_AUDIT.md](READINESS_AUDIT.md) を優先する。Qwen実機統合は未実施。
 
 本書は数理・実装契約と実機受け入れ基準である。Qwen/CUDA統合と実機性能は未検証だが、CPU単体検査を含む初期実装は存在する。対象は実重みへの直接摂動。LoRAや有限候補の選択を主方式に置き換えない。原案全体をGaussian copula等の特定分布族に限定しない。

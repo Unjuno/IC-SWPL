@@ -121,3 +121,8 @@
 - 認証方式を明示した `colab --auth=adc sessions` は `No active sessions found on server`、`status --session map44m-opt` は `Session not found`。従前のGPU Control OAuth未接続は別認証経路であり、Colab CLI未認証を意味しない。
 - 既存の `colab --auth=adc drivemount --session map44m-opt` プロセスは読み取り時点で約6時間37分稼働、しかしsessionなし、mount表にもColab/Drive mountを確認できず。所有者の対話TTYに関わるため停止・入力はせず、成功したmountとも判定しない。新しいColab VM、GPU、Qwen/data、実験は開始していない。
 - 次に必要なのは明示的なCU/runtime予算上限と実験開始承認。アカウントに残高があることだけでは利用承認とみなさない。
+
+## Resume claim scope correction（2026-12-04 JST）
+
+- 既往のCPU検査で小型人工モデルのAdamW状態を3+5 updateに分けた場合の一致を確認したが、Qwen trainerのexact mid-training resumeを示すものではない。実装のupdate-boundary `training_state.*`はbest-effort continuation snapshotで、最終`controller.safetensors`はoptimizer stateを含まない完了後artifact。
+- `RUNBOOK.md`の再開手順をこの区別に修正。PyTorch/CUDA/GPU kernel環境をまたいだ軌跡一致、Colab Driveでのdurability、Qwen上の更新境界復元は未実証。既往のCPU一致値は取り消さず、適用範囲を限定した。

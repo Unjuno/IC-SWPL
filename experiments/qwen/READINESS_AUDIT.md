@@ -40,7 +40,7 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 ## 3. 研究上の整合性
 
-評価の分割・結合は同一データ・同一設定・同一seed・同一arm・同一checkpointで検証する。H-F2/F3介入は同じ相関checkpointでなければ拒否。主要4群の基準重みhashも一致させる。確認時のbackend情報を照合。欠損・未完了の分割を成功として扱わない。実測時間を含む予算ゲートがなければ確認planを発行しない。協調タイムアウトはハード停止・課金上限を代替しない。optimizer/RNG/data cursorを含む世代checkpointと再開CLIは実装済みで、CPU人工モデルの連続/中断結果一致を検査済み。Qwen/CUDA/Drive上の長時間復元・I/O・device topologyは未検証。
+評価の分割・結合は同一データ・同一設定・同一seed・同一arm・同一checkpointで検証する。H-F2/F3介入は同じ相関checkpointでなければ拒否。主要4群の基準重みhashも一致させる。確認時のbackend情報を照合。欠損・未完了の分割を成功として扱わない。実測時間を含む予算ゲートがなければ確認planを発行しない。協調タイムアウトはハード停止・課金上限を代替しない。optimizer/RNG/data cursorを含む更新境界snapshotとbest-effort continuation CLIは実装済み。CPU人工モデルの限定試験では一致したが、Qwen trainerはexact mid-training resumeを提供せず、bitwise/trajectory一致を保証しない。Qwen/CUDA/Drive上の復元・I/O・device topologyも未検証。
 
 ## 4. 残件
 
