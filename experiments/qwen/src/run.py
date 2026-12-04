@@ -1221,14 +1221,18 @@ def write_eval_record(stream, result):
     stream.write(json.dumps(result,ensure_ascii=False)+"\n")
 
 
-def summarize_evaluation_examples(task_success,draw_count):
-    """Summarize per-example draw means without retaining individual draws."""
+def summarize_evaluation_counts(task_success_counts,draw_count):
+    """Summarize per-example draw means from per-task sufficient statistics."""
     import numpy as np
-    task_acc={task:float(np.mean(values)) for task,values in task_success.items()}
-    if not task_acc:
-        raise ValueError("empty evaluation")
+    example_count=sum(counts[1] for counts in task_success_counts.values())
+    if (not task_success_counts or draw_count < 1 or example_count < 1
+            or draw_count % example_count):
+        raise ValueError("empty evaluation or invalid draw count")
+    draws_per_example=draw_count//example_count
+    task_acc={task:successes/(examples*draws_per_example)
+              for task,(successes,examples) in task_success_counts.items()}
     return {"macro_accuracy":float(np.mean(list(task_acc.values()))),
-            "task_accuracy":task_acc,"examples":sum(map(len,task_success.values())),
+            "task_accuracy":task_acc,"examples":example_count,
             "draws":draw_count}
 
 
@@ -1315,7 +1319,7 @@ def evaluate(args,c,out):
     stochastic=args.arm in {"swpl_corr","swpl_ind","swpl_static","swpl_corr_ind_eval"}
     draws=c["draws"] if stochastic else 1
     start=resource_start(device)
-    task_success={}
+    task_success_counts={}
     draw_count=0
     length_failures=0
     nll_weighted_sum=0.0
@@ -1383,9 +1387,11 @@ def evaluate(args,c,out):
                     nll_weighted_sum+=nll*target_tokens
                     nll_token_count+=target_tokens
                 write_eval_record(log,result)
-            task_success.setdefault(row["task"],[]).append(example_successes/draws)
+            counts=task_success_counts.setdefault(row["task"],[0,0])
+            counts[0]+=example_successes
+            counts[1]+=1
     check_deadline(args)
-    summary=summarize_evaluation_examples(task_success,draw_count)
+    summary=summarize_evaluation_counts(task_success_counts,draw_count)
     summary["base_sha"]=base_sha
     summary["checkpoint_artifact_sha"]=artifact_sha
     summary["shard_index"]=args.shard_index

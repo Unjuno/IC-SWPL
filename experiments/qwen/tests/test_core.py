@@ -16,7 +16,7 @@ from src.run import (Harness, compare_generation_outputs, generate_timed, ids_fo
                     pack_training_examples,
                     require_finite_update,
                     validate_generation_weight_trace,
-                    write_eval_record, generate_wall_timed, summarize_evaluation_examples)
+                    write_eval_record, generate_wall_timed, summarize_evaluation_counts)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -310,16 +310,17 @@ def test_eval_record_writer_uses_buffered_write_without_per_record_flush():
 
 def test_streamed_evaluation_summary_matches_row_based_summary():
     rows=[]
-    task_success={}
+    task_success_counts={}
     for task,examples in (("gsm8k",((1,0,1),(0,0,1))),
                           ("arc",((1,1,0),))):
-        task_success[task]=[]
+        task_success_counts[task]=[0,0]
         for index,outcomes in enumerate(examples):
             for draw,success in enumerate(outcomes):
                 rows.append({"task":task,"id":f"{task}-{index}",
                              "draw":draw,"success":success})
-            task_success[task].append(sum(outcomes)/len(outcomes))
-    streamed=summarize_evaluation_examples(task_success,len(rows))
+            task_success_counts[task][0]+=sum(outcomes)
+            task_success_counts[task][1]+=1
+    streamed=summarize_evaluation_counts(task_success_counts,len(rows))
     reference=summarize(rows)
     assert streamed["macro_accuracy"]==pytest.approx(reference["macro_accuracy"])
     assert streamed["task_accuracy"]==pytest.approx(reference["task_accuracy"])
@@ -329,7 +330,7 @@ def test_streamed_evaluation_summary_matches_row_based_summary():
 
 def test_streamed_evaluation_summary_rejects_empty_input():
     with pytest.raises(ValueError,match="empty evaluation"):
-        summarize_evaluation_examples({},0)
+        summarize_evaluation_counts({},0)
 
 
 def test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards():
