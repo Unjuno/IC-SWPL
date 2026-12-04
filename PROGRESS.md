@@ -469,3 +469,4 @@
 - 同一optimizer stepへの再保存や中断タイミングで、既存payloadと新checksumが不一致になる余地を除くため、各保存をtimestamp付きの固有世代へ書く。payload公開後にchecksum公開が失敗した世代は復元時に除外し、直前のchecksum有効世代へfallbackする。保持世代の順序はstepと世代timestampで決定。
 - CPU人工モデルでchecksum公開直前の失敗を注入し、直前stepから再開できることを追加確認。既存の中断なし/再開一致、破損・pointer復旧testも含め`test_resume.py`: 7 passed。全Qwen CPU suite: 121 passed、`compileall`と`git diff --check` PASS。
 - これはローカルfilesystem上の故障注入。Colab Driveのrename/write durability、CUDA RNG/topology、Qwen実機での再開は未検査。実験・モデル/データ取得なし。
+- 続く監査でRUNBOOKのsnapshot名が旧形式のままなのを検出して更新。故障注入をstep 1の同一step再保存時にchecksum公開を失敗させるケースへ変更し、旧step 1 snapshotからの復元を直接検証。`test_resume.py`: 7 passed、全CPU suite: 121 passed、`compileall`と`git diff --check` PASS。

@@ -155,7 +155,7 @@ python -m src.run analyze --config configs/f3.optimized.json --data ${RUNS}/data
 
 ### 学習状態の保存と継続
 
-各optimizer update後に `training_state.stepNNNNNNNN.pt` とSHA-256 sidecarを保存し、`training_state.pt.latest` を更新する。現行/直前の2世代を保持し、破損世代を検出して直前の検査可能なsnapshotを選ぶ。保存対象はcontroller（SFTではmodel）、optimizer、step、Python/NumPy/PyTorch/CUDA RNG、データ順序/cursor、累積メトリクス、config/base/data/code hash。schedulerは現trainerで未使用。
+各optimizer update後に `training_state.stepNNNNNNNN.<generation-ns>.pt` とSHA-256 sidecarを保存し、`training_state.pt.latest` を更新する。世代名を固有にするため、同一stepの再保存中に中断しても既存payloadを置換しない。現行/直前の2世代を保持し、checksum不一致の未完了世代を除外して直前の検査可能なsnapshotを選ぶ。保存対象はcontroller（SFTではmodel）、optimizer、step、Python/NumPy/PyTorch/CUDA RNG、データ順序/cursor、累積メトリクス、config/base/data/code hash。schedulerは現trainerで未使用。
 
 学習metrics logのcheckpoint checksumは行単位の連鎖SHA-256。各updateでは新しい1行だけをhashへ加えるため、既存ログ全体の再読込を繰り返さない。再開時には保存offsetまでを一度走査して連鎖値を再計算し、prefixの完全性を検証する。
 

@@ -220,7 +220,7 @@ def test_failed_new_generation_publication_preserves_previous_resume(tmp_path, m
 
     monkeypatch.setattr(run_module.os, "replace", fail_checksum_publish)
     with pytest.raises(OSError, match="checksum publication failure"):
-        save_training_state(path, step=2, **kwargs)
+        save_training_state(path, step=1, **kwargs)
     monkeypatch.setattr(run_module.os, "replace", original_replace)
 
     state = load_training_state(path, controller=model, optimizer=opt,
