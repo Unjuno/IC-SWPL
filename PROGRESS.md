@@ -466,6 +466,11 @@
 
 ## 2026-12-05 世代checkpointの失敗時復旧強化
 
+### 追加：handoff再試行の完了確認
+
+- Colabのread-only capabilities/statusを再確認。OAuth未設定・未接続、eligible GPUなし、execution lifecycle/admission無効でGoogle APIは呼ばれていない。
+- manifest publish failure後に同一tagでhandoffを再実行し、archive/manifest checksum検証まで通る回帰assertを追加。`test_handoff.py`: 13 passed、全Qwen CPU suite: 122 passed、`compileall`と`git diff --check` PASS。モデル/データ取得、Colab、GPU、学習・生成・評価は未実施。
+
 ### 追加監査：handoff公開失敗時の再試行可能性
 
 - ZIPを最終名へ移動した後にmanifestを作成する順序では、manifest書込み/rename失敗時に再試行不能なZIPだけが残る。ZIP検査とmanifest書込みを一時ファイルで先に完了し、最終ZIP→manifestの順で公開、2つ目の公開失敗時はこの呼出しで新規公開したZIPだけをrollbackする。

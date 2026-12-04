@@ -136,6 +136,10 @@ def test_handoff_manifest_publish_failure_leaves_no_partial_destination(tmp_path
     assert not manifest_destination.exists()
     assert not list(out.iterdir())
 
+    monkeypatch.setattr(handoff_module.os, "replace", original_replace)
+    packed = pack_handoff(run, data, out, "retryable")
+    assert verify_handoff(packed["archive"], packed["manifest"])["verified"] is True
+
 
 def test_sft_handoff_validates_manifest_and_model_file_hashes(tmp_path):
     run, data = make_handoff_inputs(tmp_path)
