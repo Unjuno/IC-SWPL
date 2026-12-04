@@ -383,3 +383,5 @@
 - 全5 NotebookをJSONとしてparseし、各code cellからIPythonの`!`/`%`行を除いたPython構文検査を実施（01:7、02:2、03:9、04:2、05:0 code cells）。ローカルCUDA環境で`src.run eval --help`も起動しCLI parserが利用可能なことを確認。Notebook cellの実行・eval request・モデル取得は行っていない。
 - 2026-12-06 local-CUDA venv（torch 2.6.0+cu124 / Transformers 4.52.4）から`tests/test_checkpoint_preflight.py tests/test_handoff.py`を実行し12 passed。これはfake artifactとCPU filesystemのcheckpoint/handoff経路検査。CUDA利用可能環境でのQwenロード、CUDA forward、実checkpointは未検査。
 - 同じlocal-CUDA venvから全`experiments/qwen/tests`を再実行し101 passed（5秒）。test suiteにCUDA device/kernel呼出しがないことも検索確認。これはCUDA buildを含むPython依存組合せ上でCPUテストが通る証拠で、CUDA演算の実機統合証拠ではない。
+- 2026-12-06 completion auditで`notebooks/05_analysis.ipynb`が説明用Markdown一つだけで、計画上のローカル解析実行層を欠くことを発見。既存`src.run analyze`を使うNotebookへ補完し、metadata一覧/command previewと既定no-runを追加。test選択時はconfirm config・保存planの現行再計算一致・researcher-provided full plan SHA一致を要求し、開発分析はdev configのみ許す。評価生成・モデル学習は呼ばない。
+- 全5 NotebookのJSON parseとcode cell構文検査PASS（magic行を除く）、新しいNotebook contract testを含めlocal-CUDA venv全102 tests PASS、`compileall`と`git diff --check` PASS。Notebook cell実行・実run分析・test data読み出しなし。

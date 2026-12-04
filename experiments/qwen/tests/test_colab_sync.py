@@ -26,6 +26,19 @@ def test_development_notebook_uses_the_training_data_profile_fingerprint():
     assert "inputs.get('data_manifest_sha')==digest(manifest)" not in code
 
 
+def test_analysis_notebook_previews_and_gates_local_analysis():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/05_analysis.ipynb").read_text(encoding="utf-8"))
+    code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                     if cell.get("cell_type") == "code")
+    assert "RUN_ANALYSIS = False" in code
+    assert "'analyze'" in code and "'--execute'" in code
+    assert "plan_payload(cfg, DATA)" in code
+    assert "digest(expected_plan) == CONFIRM_PLAN_SHA" in code
+    assert "if RUN_ANALYSIS:" in code and "subprocess.run(command, cwd=Q, check=True)" in code
+    assert "'eval'" not in code and "'train'" not in code and "'smoke'" not in code
+
+
 def git(*args, cwd):
     return subprocess.check_output(["git", *args], cwd=cwd, text=True).strip()
 
