@@ -52,15 +52,20 @@ def simulate_pair(seeds, examples, draws, effect, rng, effect_heterogeneity=Fals
 
 
 def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
-              bootstrap_reps=1000, simulation_seed=20261204, effect_heterogeneity=False):
+              bootstrap_reps=1000, simulation_seed=20261204, effect_heterogeneity=False,
+              effects=(0.0, .05, .075, .10), confidences=(.95, .975),
+              mc_modes=(False, True)):
     example_counts = [examples, examples] if isinstance(examples, int) else list(examples)
-    if len(example_counts) != 2 or min([seeds, *example_counts, draws, simulation_reps, bootstrap_reps]) < 1:
+    if (len(example_counts) != 2 or min([seeds, *example_counts, draws, simulation_reps, bootstrap_reps]) < 1
+            or not effects or any(not 0 <= e <= 1 for e in effects)
+            or not confidences or any(not 0 < c < 1 for c in confidences)
+            or not mc_modes):
         raise ValueError("all simulation sizes must be positive")
     rng = np.random.default_rng(simulation_seed)
     scenarios = []
-    for mc_normal_approx in (False, True):
-        for effect in (0.0, .05, .075, .10):
-            for confidence in (.95, .975):
+    for mc_normal_approx in mc_modes:
+        for effect in effects:
+            for confidence in confidences:
                 covered = 0
                 excludes_zero = 0
                 passes_protocol = 0
@@ -124,7 +129,9 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
         "data_generating_process": "2 fixed tasks; shared Uniform(-0.04,0.04) seed and Uniform(-0.06,0.06) example probability shifts; independent Bernoulli arm draws; symmetric probability-scale treatment effect",
         "design": {"seeds": seeds, "examples_per_task_seed": examples, "draws_per_example": draws,
                    "simulation_replicates": simulation_reps, "bootstrap_replicates": bootstrap_reps,
-                   "simulation_seed": simulation_seed, "effect_heterogeneity": effect_heterogeneity},
+                   "simulation_seed": simulation_seed, "effect_heterogeneity": effect_heterogeneity,
+                   "tested_effects": list(effects), "confidence_levels": list(confidences),
+                   "mc_normal_modes": list(mc_modes)},
         "scenarios": scenarios,
         "limitations": ["synthetic Bernoulli outcomes only; task example counts may be unequal", "coverage Monte Carlo error is reported",
                         "does not establish validity under missingness, task-specific effect heterogeneity, other sample-size patterns, non-Bernoulli outcomes, or model misspecification",
@@ -142,10 +149,15 @@ def main():
     p.add_argument("--seed", type=int, default=20261204)
     p.add_argument("--effect-heterogeneity", action="store_true",
                    help="let the treatment effect vary by shared training seed and task input")
+    p.add_argument("--effects", type=float, nargs="+", default=[0.0, .05, .075, .10])
+    p.add_argument("--confidence-levels", type=float, nargs="+", default=[.95, .975])
+    p.add_argument("--mc-mode", choices=("base", "normal", "both"), default="both")
     p.add_argument("--out", required=True)
     a = p.parse_args()
+    mc_modes = {"base": (False,), "normal": (True,), "both": (False, True)}[a.mc_mode]
     result = calibrate(a.seeds, a.examples_per_task, a.draws, a.simulation_reps,
-                       a.bootstrap_reps, a.seed, a.effect_heterogeneity)
+                       a.bootstrap_reps, a.seed, a.effect_heterogeneity,
+                       a.effects, a.confidence_levels, mc_modes)
     path = Path(a.out)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

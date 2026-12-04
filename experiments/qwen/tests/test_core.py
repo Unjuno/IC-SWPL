@@ -7,7 +7,7 @@ from src.distribution import (Controller, BoundLinear, bounded_cast, copula_unif
                               expected, knots_from_logits, quantile)
 from src.data import make_row, numeric, score, digest, sample_rows, validate_split
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision
-from src.calibrate import _wilson, simulate_pair
+from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 
 
 def test_knots_expected():
@@ -156,6 +156,14 @@ def test_calibration_dgp_contract():
         assert abs(components["seed_variance"] - .04**2/3) < .6*(.04**2/3)
         assert abs(components["example_variance"] - .06**2/3) < .6*(.06**2/3)
         assert abs(components["mc_cell_mean_variance"] - (.5-.04**2/3-.06**2/3-.05**2)/100) < .15*.005
+
+
+def test_calibrator_can_select_single_null_scenario():
+    result=run_calibration(seeds=3,examples=[4,3],draws=3,simulation_reps=1,
+                           bootstrap_reps=100,effect_heterogeneity=True,
+                           effects=(0,),confidences=(.95,),mc_modes=(False,))
+    assert result["design"]["examples_per_task_seed"] == [4,3]
+    assert len(result["scenarios"]) == 1
 
 
 def test_unequal_task_array_and_row_bootstrap_match():
