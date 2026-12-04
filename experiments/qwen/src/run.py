@@ -343,6 +343,18 @@ def pack_training_examples(examples,device):
     return staged,payload_bytes,len(buffers)
 
 
+def require_finite_update(finite_loss,gradient_norm):
+    """Transfer one combined finite-status scalar before an optimizer update."""
+    import torch
+    status=((~finite_loss).to(torch.int32)
+            +2*(~torch.isfinite(gradient_norm)).to(torch.int32))
+    failed=int(status.item())
+    if failed & 1:
+        raise RuntimeError("nonfinite loss")
+    if failed & 2:
+        raise RuntimeError("nonfinite gradient norm")
+
+
 class Harness:
     def __init__(self,cfg,model,tok,device,arm):
         from .distribution import Controller,BoundLinear,LowRank
@@ -830,9 +842,8 @@ def train(args,c,out):
                     (loss/c["grad_accum"]).backward()
                 values.append(loss.detach())
                 tokens+=full.shape[1]-prompt.shape[1]
-            if not bool(finite_loss.item()):
-                raise RuntimeError("nonfinite loss")
-            grad=torch.nn.utils.clip_grad_norm_(h.parameters(),c["grad_clip"],error_if_nonfinite=True)
+            grad=torch.nn.utils.clip_grad_norm_(h.parameters(),c["grad_clip"],error_if_nonfinite=False)
+            require_finite_update(finite_loss,grad)
             opt.step()
             sync(device)
             timing_components["optimizer_update_seconds_total"]+=time.perf_counter()-update_started
@@ -1014,13 +1025,16 @@ def profile_training(args,c,out):
                     check_deadline(args)
                     loss=one_micro(h,item,fixed_conditions[index],index)
                     warmup_finite &= torch.isfinite(loss)
-                if not bool(warmup_finite.item()):
-                    raise RuntimeError("nonfinite warmup loss")
-                if any(p.grad is None or not torch.isfinite(p.grad).all() for p in h.parameters()):
+                finite_gradients=torch.ones((),dtype=torch.bool,device=device)
+                if any(p.grad is None for p in h.parameters()):
                     raise RuntimeError("invalid warmup controller gradient")
+                for parameter in h.parameters():
+                    finite_gradients &= torch.isfinite(parameter.grad).all()
                 if any(p.grad is not None for p in model.parameters()):
                     raise RuntimeError("frozen base received a warmup gradient")
-                torch.nn.utils.clip_grad_norm_(h.parameters(),c["grad_clip"],error_if_nonfinite=True)
+                warmup_norm=torch.nn.utils.clip_grad_norm_(
+                    h.parameters(),c["grad_clip"],error_if_nonfinite=False)
+                require_finite_update(warmup_finite & finite_gradients,warmup_norm)
                 optimizer.step()
                 sync(device)
             except BaseException as exc:
@@ -1067,12 +1081,11 @@ def profile_training(args,c,out):
                         loss=one_micro(h,item,fixed_conditions[index],index)
                         losses.append(loss)
                         finite_losses &= torch.isfinite(loss)
-                    if not bool(finite_losses.item()):
-                        raise RuntimeError("nonfinite profile loss")
                     if any(p.grad is not None for p in model.parameters()):
                         raise RuntimeError("frozen base received a profile gradient")
                     gradient_norm=torch.nn.utils.clip_grad_norm_(
-                        h.parameters(),c["grad_clip"],error_if_nonfinite=True)
+                        h.parameters(),c["grad_clip"],error_if_nonfinite=False)
+                    require_finite_update(finite_losses,gradient_norm)
                     optimizer.step()
                     sync(device)
                     elapsed=time.perf_counter()-started

@@ -14,6 +14,7 @@ from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
                     pack_training_examples,
+                    require_finite_update,
                     validate_generation_weight_trace,
                     write_eval_record, generate_wall_timed)
 
@@ -395,6 +396,20 @@ def test_training_tensor_staging_preserves_cached_example():
     moved=move_training_tensors(prompt,full,labels,torch.device("cpu"))
     assert all(torch.equal(source,staged) for source,staged in zip(
         (prompt,full,labels),moved))
+
+
+@pytest.mark.parametrize("finite_loss,gradient_norm,message",[
+    (True,1.0,None),(False,1.0,"nonfinite loss"),
+    (True,float("inf"),"nonfinite gradient norm"),
+    (False,float("nan"),"nonfinite loss")])
+def test_update_finiteness_combines_loss_and_gradient_status(finite_loss,gradient_norm,message):
+    loss_ok=torch.tensor(finite_loss)
+    norm=torch.tensor(gradient_norm)
+    if message is None:
+        assert require_finite_update(loss_ok,norm) is None
+    else:
+        with pytest.raises(RuntimeError,match=message):
+            require_finite_update(loss_ok,norm)
 
 
 def test_packed_training_examples_preserve_values_order_and_share_four_buffers():
