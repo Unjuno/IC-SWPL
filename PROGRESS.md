@@ -160,3 +160,8 @@
 - 03_development NotebookでF1、最小profile、通常F3 profileの出力先を独立した試行番号に分離し、失敗artifactをDriveに残したまま該当条件のみ新しい試行先へ再実行できる手順を追加。F1結果とprofile試行番号は別で、profile再試行時も受入済みF1を再利用する。
 - train/dev data stageはDriveに既存manifestがある場合、config sourceと実ファイルhashを検証して再利用し、部分artifactは上書きせず停止する。profile stagesを別セル化して、F3失敗時に最小profileを再計測しない。
 - WSL tests 66 passed、Notebook全5件/20コードセルJSON/Python構文検査、`git diff --check` PASS。Colab/Driveの実行・I/O特性は未検証。
+
+## 2026-12-04 profile-to-training hardware identity gate
+
+- Training guard now reads the selected profile's `environment.json` and compares it to the current training runtime before model loading. It requires matching Python/platform, PyTorch/CUDA, device, GPU model/VRAM, BF16 support, package versions, and NVIDIA driver (while ignoring dynamic clocks). A newly assigned different Colab GPU/runtime cannot reuse an old chunk/recompute selection.
+- Regression test verifies matching runtime passes and a different GPU is rejected. WSL tests 66 passed; `git diff --check` PASS. No CUDA/model workload started.

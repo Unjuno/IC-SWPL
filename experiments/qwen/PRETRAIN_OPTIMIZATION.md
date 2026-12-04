@@ -32,6 +32,8 @@ python -m src.run profile --execute --config configs/f3.minimum.json \
 
 profile CLIは、同一commit/code hash・seed・凍結基準重みの完全hash・model/tokenizer revision・対象層・摂動設定・Python/PyTorch/CUDA/GPU/VRAM/driverを持つ完了済みF1 smoke artifactを要求する。環境またはF1証拠が異なれば、profile forward前に停止する。F1とprofileは同一commitで実施する。
 
+最適化後の`train` CLIもprofile時のPython/platform/PyTorch/CUDA/GPU/VRAM/BF16能力/driver/package identityを再照合し、一つでも違えばQwenをロードする前に停止する。Colabランタイム再接続後に異なるGPU・runtimeが割り当てられた場合は、そのruntime上でF1とprofileを取り直し、旧profileのchunk/recompute選択を流用しない。
+
 `profile_results.json`は各候補/反復の実時間、peak VRAM、loss（診断だけ）、gradient norm、初期/更新controller hash、baseline更新との差分、同一variant反復間の更新差、profile commit/code/config/seedと、後続設定commitをまたいで比較する専用training-code SHAを保存する。更新差分に自動合否閾値や自動winner選択を設けず、結果から都合よく許容差を設定しない。最適設定の採用には数値差・勾配・OOM・VRAM余裕の人手レビューを要する。レビュー記録は結果JSONのSHA、選択したchunk/recompute、理由、profile済commitに結び付ける。決定JSONは結果SHA・選択設定・理由・reviewed profile commitのみを含める（自分自身を含むGit commit SHAは循環参照になるため記録しない）。実行CLIはprofile commitとは異なるclean HEADを要求し、そのHEADをtrain run provenanceへ記録する。以後の`train` CLIはその証拠を検証し、profile結果・選択設定・profile後にcommitされた決定ファイルを照合し、学習実装/依存lockのSHAが同じ場合だけ許可する。configの他条件を変えるときはprofile感度設定（特にgrad accumulation、optimizer、max_tokens）が同じか検証し、異なる場合はそのconfigで再profileする。
 
 各runでColab runtime/driver/CUDA/PyTorch/Transformers/GPU/VRAM、model revision、config/code hash、初期controller hash、elapsed time、peak allocated/reserved VRAM、loss、gradient norm、更新後controller hash、OOM/非有限値を記録する。CUDA eventか明示同期を使い計時範囲を記録する。モデル読み込み時間とprofile時間を分離する。最低2回の計測を行い、順序効果を避けるため候補順を交互化する。

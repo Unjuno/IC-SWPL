@@ -168,3 +168,5 @@
 - Notebook 03 result-review cells now check F1 and both profile artifacts against the current commit/code tree, config, seed and data-manifest SHA before showing results. Static syntax and CPU tests pass; Colab behavior remains unverified.
 
 - Notebook 03 now uses separate attempt IDs/output paths for F1, minimum profile, and F3 profile. Existing train/dev data is reused only after manifest and file hash validation; partial data stops without overwrite. Profile stages are separate cells for targeted retries. CPU/static checks pass; Drive behavior is still unverified.
+
+- Training now enforces exact profile-to-training runtime identity before loading Qwen (Python/platform, PyTorch/CUDA, device/GPU/VRAM, BF16, package versions and driver). This protects the hardware-specific optimization selection across Colab reconnects. A guard regression test passes; no GPU job was started.

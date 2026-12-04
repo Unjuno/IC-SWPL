@@ -186,9 +186,10 @@ def file_sha(path):
 
 def same_profile_hardware(smoke_environment, current_environment):
     """Require stable software/device identity while ignoring dynamic GPU clocks."""
-    for key in ("python", "torch", "cuda", "gpu", "vram_bytes", "packages"):
+    for key in ("python", "platform", "torch", "cuda", "device", "gpu", "vram_bytes",
+                "bf16_supported", "packages"):
         if smoke_environment.get(key) != current_environment.get(key):
-            raise ValueError(f"F1 smoke runtime {key} differs from profile runtime")
+            raise ValueError(f"profile runtime {key} differs from current training runtime")
 
     def driver_version(record):
         line = record.get("nvidia_smi")
@@ -198,4 +199,4 @@ def same_profile_hardware(smoke_environment, current_environment):
         return fields[1] if len(fields) > 1 else None
 
     if driver_version(smoke_environment) != driver_version(current_environment):
-        raise ValueError("F1 smoke GPU driver differs from profile runtime")
+        raise ValueError("profile GPU driver differs from current training runtime")

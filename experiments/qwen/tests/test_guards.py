@@ -72,11 +72,17 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
               "profile_results_sha256":digest(profile),"reviewed_commit":"a"*40}
     profile_file=tmp_path/"profile.json"; decision_file=tmp_path/"decision.json"
     write_json(profile_file,profile); write_json(decision_file,decision)
+    profile_environment={"python":"3.12.3","platform":"Linux-test","torch":"2.6.0+cu124",
+        "cuda":"12.4","device":"cuda","gpu":"Test GPU","vram_bytes":8_000_000_000,
+        "bf16_supported":True,"packages":{"torch":"2.6.0+cu124","transformers":"4.52.4"},
+        "nvidia_smi":"Test GPU, 621.01, 1000 MHz, 8000 MHz, 8000 MiB"}
+    write_json(tmp_path/"environment.json",profile_environment)
     monkeypatch.setattr(run,"git_head",lambda:"d"*40)
     monkeypatch.setattr(run,"training_code_sha",lambda:"c"*64)
+    monkeypatch.setattr(run,"environment",lambda device:profile_environment)
     args=SimpleNamespace(execute=True,command="train",seed=101,arm="swpl_corr",
         profile_results=str(profile_file),optimization_decision=str(decision_file),
-        resume_from=None,split=None,data="data",plan=None,confirm_plan_sha=None)
+        resume_from=None,split=None,data="data",plan=None,confirm_plan_sha=None,device="cuda")
     with pytest.raises(ValueError,match="does not use"):
         run.guard(c,args)
     c["chunk"]=32768;c["recompute"]=True
@@ -87,6 +93,10 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
         run.guard(c,args)
     monkeypatch.setattr(run,"training_code_sha",lambda:"c"*64)
     run.guard(c,args)
+    monkeypatch.setattr(run,"environment",lambda device:{**profile_environment,"gpu":"Different GPU"})
+    with pytest.raises(ValueError,match="runtime gpu differs"):
+        run.guard(c,args)
+    monkeypatch.setattr(run,"environment",lambda device:profile_environment)
     monkeypatch.setattr(run,"git_head",lambda:"a"*40)
     with pytest.raises(ValueError,match="must be committed after the profile run"):
         run.guard(c,args)

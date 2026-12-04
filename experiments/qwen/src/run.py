@@ -123,6 +123,11 @@ def guard(c,args):
             raise ValueError("profiled training implementation or dependency lock changed")
         if git_head()==provenance.get("git_commit"):
             raise ValueError("optimization config/decision must be committed after the profile run")
+        from .profiling import same_profile_hardware
+        profile_environment=read_json(Path(profile_path).parent/"environment.json")
+        import torch
+        current_environment=environment(torch.device(getattr(args,"device","cuda")))
+        same_profile_hardware(profile_environment,current_environment)
         for key in ("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
                     "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum",
                     "max_tokens"):
