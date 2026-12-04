@@ -13,10 +13,13 @@ cd IC-SWPL/experiments/qwen
 git rev-parse HEAD
 nvidia-smi
 df -h .
-# 初回だけColab runtime上でresolveし、3つのprovenanceファイルとlockをレビューしてcommitする。
-# 以後の再現実行はcommit済みlockに対してinstallする。
-bash setup_env.sh resolve cuda
-bash setup_env.sh install cuda
+# 初回はColab runtime上でresolve/installする。NotebookがlockとprovenanceをDriveへ保存する。
+# 3ファイルをレビューしてrepoへcommitした後、以後の再現実行はそのlockをinstallする。
+if [[ -s requirements.lock && -s requirements.lock.python.txt && -s requirements.lock.runtime.txt ]]; then
+  bash setup_env.sh install cuda
+else
+  bash setup_env.sh resolve cuda && bash setup_env.sh install cuda
+fi
 source .venv-cuda/bin/activate
 python -m src.preflight --backend cuda
 python -m pytest -q tests

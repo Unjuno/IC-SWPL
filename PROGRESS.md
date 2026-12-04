@@ -19,6 +19,7 @@
 - [x] Colab公式runtime FAQとPyTorch公式wheel indexを確認。FAQの最新past runtime 2026.10はPython 3.13.18 / PyTorch 2.11.0。PyTorch 2.6.0+cu124のcp313 Linux wheelは提供される。FP32 fallback configとBF16 capabilityによるNotebook選択を追加。
 - [x] Colab overlay依存のcp313/Linux wheel可用性をPyPI dry-runで検査。公式Colab freezeとpip-toolsの互換性を照合し、uv 0.10.0で37 packageのhash lock解決が可能と確認（候補lock 137,030 bytes）。この候補lockはColab実測Torch/CUDA provenanceを持たないため破棄し、repoには保存していない。TorchはColab base runtimeから継承する方式。
 - [x] CUDA install/preflightにlock Python minorとTorch/CUDA build照合を追加。Colab setup Notebookは未lock環境でresolve→install、以降はlock再利用。Colab実機でのlock生成・install/preflightは未実施。
+- [x] Setup Notebookの環境記録を依存install先のvenvから取得するよう修正し、生成したlockとruntime provenanceをcommit/runtime hash付きでDriveへ保管する経路を追加。Notebook実行・Drive保存は未確認。
 - [x] WSL Linux CPU環境（Python 3.12.3 / torch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）で31件PASS、bash構文検査PASS。ローカルWindows Pythonはtorch 2.10.0+cpuでCUDA不可。WSLからRTX 4060 8GBを検出したが実験使用なし。
 
 ## 未完了・未実施
@@ -34,7 +35,6 @@
 
 ## 検証上の注記
 
-- 起動時にリポジトリ直下からpytestを実行すると、既存テストの `src` importが失敗した。RUNBOOKどおり `experiments/qwen` をcwdとして実行した結果は29件PASS。
 - 初回のCUDA index込みpip-compileは5分超で完了せず、I/Oを見て停止。direct wheel方式も巨大wheel読込みで複数GB書込みになったため停止。後にuvでColab overlayのhash lockを生成した。Torch/CUDAはColabから継承する設計で、Colab install/preflight未実施。
 - WSLからRTX 4060 8GBを確認。観測時点で約4.1GB使用中。PyTorch CUDA実行環境のpreflight・Qwen実機検査は未実施。Colab FAQのruntime表とwheel掲載は互換性の間接証拠でありColab実機検証の代替ではない。
 - リポジトリ直下からpytestを起動すると既存testsの `src` importが失敗する。`experiments/qwen` cwdからWindows/WSL各31件PASS。
