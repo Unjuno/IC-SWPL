@@ -40,13 +40,13 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 ## 3. 研究上の整合性
 
-評価の分割・結合は同一データ・同一設定・同一seed・同一arm・同一checkpointで検証する。H-F2/F3介入は同じ相関checkpointでなければ拒否。主要4群の基準重みhashも一致させる。確認時のbackend情報を照合。欠損・未完了の分割を成功として扱わない。実測時間を含む予算ゲートがなければ確認planを発行しない。協調タイムアウトはハード停止・課金上限を代替しない。学習の厳密なresumeは未実装。
+評価の分割・結合は同一データ・同一設定・同一seed・同一arm・同一checkpointで検証する。H-F2/F3介入は同じ相関checkpointでなければ拒否。主要4群の基準重みhashも一致させる。確認時のbackend情報を照合。欠損・未完了の分割を成功として扱わない。実測時間を含む予算ゲートがなければ確認planを発行しない。協調タイムアウトはハード停止・課金上限を代替しない。optimizer/RNG/data cursorを含む世代checkpointと再開CLIは実装済みで、CPU人工モデルの連続/中断結果一致を検査済み。Qwen/CUDA/Drive上の長時間復元・I/O・device topologyは未検証。
 
 ## 4. 残件
 
 1. GPU Control接続（再確認でもGITHUB_APP_NOT_CONFIGURED）と専用マニフェスト仕様。現時点の手動runbookにプロバイダ契約を推測して書き込まない。
 2. 対象環境のhash lock生成と実際のTransformers/Qwen統合、F1数値/VRAM/時間検査。外部boxはディスク不足、ローカルCPUコンテナは外部パッケージ取得不可。
 3. F3実測後のF4予算確定。20 seedsは候補であり統計的検出力の保証ではない。対応bootstrapは探索段階の手法であり、交差seed/入力/MCの不確かさ・区間被覆の校正は確認前の追加検討事項。
-4. F-C共同学習、多層、H-F4機能容量、長時間学習のresumeは別段階。
+4. F-C共同学習、多層、H-F4機能容量、Qwen/CUDA/Driveでの長時間resume stress testは別段階。
 
 [RUNBOOK](RUNBOOK.md) / [検査記録](VERIFICATION.md)

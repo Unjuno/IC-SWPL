@@ -133,7 +133,7 @@ python -m src.run analyze --config configs/f5.json --data ${RUNS}/data --input $
 
 分割評価では `--shard-index 0..eval_shards-1` を指定する。matrixは一意な出力ディレクトリを生成。乱数は例ID・seed・arm・drawに結び付け、分割番号には依存しない。集計は全分割のデータID・draw・hash・基準重み・同一介入checkpointを照合し、欠損はUNCERTAINとして記録する。失敗したジョブは新しいrunディレクトリで再実行し、同じarm/seed/shardの完了結果を重複させない。
 
-時間ガードはPythonのmicro step・draw境界等で協調停止する。単一CUDA呼び出し、モデル取得、プロセス強制終了を厳密に制限するものではない。外部のハードタイムアウトと課金上限が別途必要。中断学習のoptimizer/RNGを含む厳密なresumeは未実装のため、学習は1ジョブの範囲に収まる更新数を選ぶ。評価は分割単位で再実行可能。
+時間ガードはPythonのmicro step・draw境界等で協調停止する。単一CUDA呼び出し、モデル取得、プロセス強制終了を厳密に制限するものではない。外部のハードタイムアウトと課金上限が別途必要。optimizer/RNG/data cursorを含む更新単位checkpointとresume CLIは実装済みで、小型CPU人工モデルでは中断なし実行と中断再開の重み一致を検査済み。Qwen/CUDA/Drive上の長時間復元、書込み時間、device topologyは未検証であり、実機resumeを保証しない。評価は分割単位で再実行可能。
 
 ## 6. 実装上の選択と計測限界
 

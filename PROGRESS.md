@@ -12,9 +12,9 @@
 - [x] setup script/preflightのruntime provenance記録とBF16対応状況の報告を整備。
 - [x] Windowsでmatrix dry-runを生成してもColab/Linux向けPOSIXパスを出力。
 - [x] 研究上の恒久ルールとゴールを `AGENTS.md` / `GOAL.md` に記録。
-- [x] `experiments/qwen` からオフラインテスト31件PASS（resume検査2件を追加）、Python compileall、Notebook JSON、補助Python構文、最小計算量dry-run、`git diff --check` を確認。
+- [x] `experiments/qwen` からオフラインテスト32件PASS（resume / clean checkout検査を含む）、Python compileall、Notebook JSON、補助Python構文、最小計算量dry-run、`git diff --check` を確認。
 - [x] Ubuntu WSLで `bash -n experiments/qwen/setup_env.sh` PASS。Windows checkoutのCRLFでbashが失敗することを発見し、`.gitattributes`でシェル・Python・NotebookをLF固定。
-- [x] WSL隔離Linux環境（Python 3.12.3 / PyTorch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）から31件PASS、Python compileall、bash構文検査。
+- [x] WSL隔離Linux環境（Python 3.12.3 / PyTorch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）から32件PASS、Python compileall、bash構文検査。
 - [x] GitHub mainにcommit `ee6330c` と `19b60a5` をfast-forward push。Colab clone先からNotebook/実装が取得可能。
 - [x] Colab公式runtime FAQとPyTorch公式wheel indexを確認。FAQの最新past runtime 2026.10はPython 3.13.18 / PyTorch 2.11.0。PyTorch 2.6.0+cu124のcp313 Linux wheelは提供される。FP32 fallback configとBF16 capabilityによるNotebook選択を追加。
 - [x] Colab overlay依存のcp313/Linux wheel可用性をPyPI dry-runで検査。公式Colab freezeとpip-toolsの互換性を照合し、uv 0.10.0で37 packageのhash lock解決が可能と確認（候補lock 137,030 bytes）。この候補lockはColab実測Torch/CUDA provenanceを持たないため破棄し、repoには保存していない。TorchはColab base runtimeから継承する方式。
@@ -26,7 +26,8 @@
 - [x] Colab RUNBOOKの全実験出力例を永続Driveの`RUNS` rootへ向け、Drive直接保存に関する制限・未検証事項を明記。
 - [x] CLI全`--execute`経路にclean checkout必須ゲートを追加し、未commit lock/config/codeからrunや確認planが始まるprovenance破損を防止。Notebookにも同ゲートを追加。
 - [x] 確認Notebookに承認plan SHAを使うconfirmation matrix dry-runとDrive上のtest取得セルを分離し、解析Notebookにplan/hash固定のtest解析経路と成功status確認を追加。
-- [x] WSL Linux CPU環境（Python 3.12.3 / torch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）で31件PASS、bash構文検査PASS。ローカルWindows Pythonはtorch 2.10.0+cpuでCUDA不可。WSLからRTX 4060 8GBを検出したが実験使用なし。
+- [x] WSL Linux CPU環境（Python 3.12.3 / torch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）で32件PASS、bash構文検査PASS。ローカルWindows Pythonはtorch 2.10.0+cpuでCUDA不可。WSLからRTX 4060 8GBを検出したが実験使用なし。
+- [x] 実装仕様・readiness/runbook・進捗記録のresume状態と単体テスト件数を現行実装に合わせて修正。Qwen/CUDA/Drive検証とは明確に区別。
 
 ## 未完了・未実施
 
@@ -43,7 +44,7 @@
 
 - 初回のCUDA index込みpip-compileは5分超で完了せず、I/Oを見て停止。direct wheel方式も巨大wheel読込みで複数GB書込みになったため停止。後にuvでColab overlayのhash lockを生成した。Torch/CUDAはColabから継承する設計で、Colab install/preflight未実施。
 - WSLからRTX 4060 8GBを確認。観測時点で約4.1GB使用中。PyTorch CUDA実行環境のpreflight・Qwen実機検査は未実施。Colab FAQのruntime表とwheel掲載は互換性の間接証拠でありColab実機検証の代替ではない。
-- リポジトリ直下からpytestを起動すると既存testsの `src` importが失敗する。`experiments/qwen` cwdからWindows/WSL各31件PASS。
+- リポジトリ直下からpytestを起動すると既存testsの `src` importが失敗する。`experiments/qwen` cwdからWindows/WSL各32件PASS。
 - GPU・モデル・実験データへのアクセスはこの準備作業では行っていない。GPU実験・データ取得は研究者の明示承認と予算確認を待つ。
 - GPU上の長時間中断・Drive上での復元・CUDA RNG topologyをまたぐ再開は未検証。完全一致保証は現段階では同一CPU backendの人工モデル試験に限る。
 - lock生成resolverはpip-tools 7.4.1が現在のpipでAPI不整合を起こしたため、Colab overlayではuv==0.10.0を使用。従来のCUDA cu124 lockは生成せず、requirements-colab.inを実行経路に設定した。
