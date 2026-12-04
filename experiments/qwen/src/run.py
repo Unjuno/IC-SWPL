@@ -3,6 +3,7 @@ import argparse
 from contextlib import nullcontext
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -489,6 +490,12 @@ def resource_end(device,start,out,timing_components=None):
     sync(device)
     d={"elapsed_seconds":time.perf_counter()-start,"peak_cuda_allocated_bytes":None,"peak_cuda_reserved_bytes":None}
     if timing_components is not None:
+        samples=timing_components.get("optimizer_update_checkpoint_seconds_samples")
+        updates=timing_components.get("optimizer_updates")
+        if (not isinstance(samples,list) or type(updates) is not int or len(samples)!=updates
+                or any(not isinstance(value,(int,float)) or not math.isfinite(value) or value<=0
+                       for value in samples)):
+            raise ValueError("per-update training/checkpoint timing samples are incomplete or invalid")
         d["timing_components"]=timing_components
     if device.type=="cuda":
         d.update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(device),peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved(device))
@@ -827,6 +834,7 @@ def train(args,c,out):
                        "training_step_start":step_start,
                        "training_steps_target":c["steps"],
                        "optimizer_update_seconds_total":0.,
+                       "optimizer_update_checkpoint_seconds_samples":[],
                        "update_checkpoint_io_seconds_total":0.,"update_checkpoint_bytes_total":0,
                        "update_checkpoint_bytes_max":0,
                        "update_checkpoint_hash_read_bytes_avoided_total":0,"optimizer_updates":0}
@@ -885,6 +893,8 @@ def train(args,c,out):
             timing_components["update_checkpoint_bytes_max"] = max(
                 timing_components["update_checkpoint_bytes_max"],checkpoint_bytes)
             timing_components["update_checkpoint_io_seconds_total"]+=time.perf_counter()-checkpoint_started
+            timing_components["optimizer_update_checkpoint_seconds_samples"].append(
+                time.perf_counter()-update_started)
             check_deadline(args)
     if args.arm!="sft" and model_hash(model)!=base_sha:
         raise RuntimeError("frozen base changed")

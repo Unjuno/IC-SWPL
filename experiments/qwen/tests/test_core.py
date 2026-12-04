@@ -549,6 +549,7 @@ def test_batched_prompt_condition_cache_matches_mixed_lengths_in_embedding_preci
 def test_resource_metrics_preserve_training_timing_components(tmp_path):
     components={"setup_seconds_before_training_loop":3.0,
                 "optimizer_update_seconds_total":1.5,
+                "optimizer_update_checkpoint_seconds_samples":[1.1,1.3],
                 "update_checkpoint_io_seconds_total":.25,
                 "update_checkpoint_bytes_total":8192,
                 "update_checkpoint_bytes_max":4096,
@@ -558,6 +559,16 @@ def test_resource_metrics_preserve_training_timing_components(tmp_path):
     metrics=read_json(tmp_path/"resource_metrics.json")
     assert metrics["timing_components"]==components
     assert metrics["peak_cuda_allocated_bytes"] is None
+
+
+def test_resource_metrics_reject_missing_or_invalid_per_update_samples(tmp_path):
+    start=time.perf_counter()
+    with pytest.raises(ValueError,match="timing samples are incomplete or invalid"):
+        resource_end(torch.device("cpu"),start,tmp_path,
+                     {"optimizer_updates":1,"optimizer_update_checkpoint_seconds_samples":[]})
+    with pytest.raises(ValueError,match="timing samples are incomplete or invalid"):
+        resource_end(torch.device("cpu"),start,tmp_path,
+                     {"optimizer_updates":1,"optimizer_update_checkpoint_seconds_samples":[float("nan")]})
 
 
 def test_prompt_reference_separation_and_score():

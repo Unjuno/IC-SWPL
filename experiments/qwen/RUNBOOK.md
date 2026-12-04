@@ -181,9 +181,9 @@ matrixの既定は通常SFTを除外。既に完了したrunは上書き不可�
 |---|---|
 | confirmation_budget.timing_source | 参照した開発run・計測条件・採用した保守的な見積もりの出典 |
 | confirmation_budget.test_examples | 版固定済み公式testの予定件数。取得後に件数が違えば停止 |
-| confirmation_budget.train_step_seconds | 勾配累積を含む1 optimizer updateの保守的秒数 |
+| confirmation_budget.train_step_seconds | 勾配累積、metrics fsync、Driveを含む更新境界checkpointの書込みまで含めた1 optimizer updateの保守的秒数。完了済み開発runの`resource_metrics.json`に記録された`timing_components.optimizer_update_checkpoint_seconds_samples`の最大値を下回らず、runtime差の余裕を加える |
 | confirmation_budget.eval_draw_seconds | 一回の重み抽出・回答生成・NLL評価・診断を含む保守的秒数 |
-| confirmation_budget.job_overhead_seconds | モデル取得/ロード、fingerprint、保存等の1ジョブの追加秒数 |
+| confirmation_budget.job_overhead_seconds | dataset準備、モデル取得/ロード、fingerprint、最終artifact保存等、各更新に含めない1ジョブの追加秒数 |
 | confirmation_budget.max_hours | 承認された総GPU時間 |
 | confirmation_budget.hourly_usd, max_usd | 有料経路では見積単価と承認上限を対で設定 |
 | max_job_seconds | 協調的な1ジョブ時間上限。候補2700秒。外部のハードタイムアウトは別途設定 |
