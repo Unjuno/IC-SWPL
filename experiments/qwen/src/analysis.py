@@ -39,10 +39,9 @@ def paired_bootstrap(a, b, repeats=2000, seed=741, confidence=.95, mc_normal_app
     """Crossed bootstrap over paired training seeds/examples and independent MC draws.
 
     Draw indices identify replicate positions, not common random numbers. The
-    seed/example bootstrap is crossed; conditional arm-specific MC variance is
-    added with a normal approximation to the aggregate within-cell draw means.
-    Every task/seed/example cell must be complete and rectangular, and both arms
-    must evaluate the same examples with equal draws.
+    seed/example bootstrap is crossed. Optional conditional arm-specific MC
+    variance is added with a normal approximation. Every task/seed/example cell
+    must be complete and rectangular, and both arms must use equal draw counts.
     """
     if sorted(a) != sorted(b) or not a or repeats < 100:
         raise ValueError("unpaired seeds or insufficient bootstrap replicates")
@@ -94,17 +93,28 @@ def paired_bootstrap(a, b, repeats=2000, seed=741, confidence=.95, mc_normal_app
 
 
 def paired_bootstrap_arrays(a, b, repeats=2000, seed=741, confidence=.95, mc_normal_approx=False):
-    """Array interface for simulation: binary outcomes shaped seed/task/example/draw."""
+    """Binary array interface; ndarray or per-task arrays shaped seed/example/draw."""
     if repeats < 100 or not 0 < confidence < 1:
         raise ValueError("invalid bootstrap replicates or confidence")
-    aa, bb = np.asarray(a), np.asarray(b)
-    if aa.ndim != 4 or aa.shape != bb.shape or min(aa.shape) < 1:
-        raise ValueError("arrays must have matching non-empty seed/task/example/draw shape")
-    if not np.isin(aa, (0, 1)).all() or not np.isin(bb, (0, 1)).all():
-        raise ValueError("success arrays must be binary")
-    arrays = [(aa[:, task].sum(axis=-1), bb[:, task].sum(axis=-1), aa.shape[-1])
-              for task in range(aa.shape[1])]
-    return _bootstrap_core(arrays, aa.shape[0], repeats, seed, confidence, mc_normal_approx)
+    if isinstance(a, (list, tuple)) or isinstance(b, (list, tuple)):
+        if not isinstance(a, (list, tuple)) or not isinstance(b, (list, tuple)) or not a or len(a) != len(b):
+            raise ValueError("arms must contain matching non-empty task arrays")
+        task_pairs = [(np.asarray(x), np.asarray(y)) for x, y in zip(a, b)]
+    else:
+        aa, bb = np.asarray(a), np.asarray(b)
+        if aa.ndim != 4 or aa.shape != bb.shape:
+            raise ValueError("arrays must have matching seed/task/example/draw shape")
+        task_pairs = [(aa[:, task], bb[:, task]) for task in range(aa.shape[1])]
+    seed_count = task_pairs[0][0].shape[0] if task_pairs[0][0].ndim == 3 else 0
+    arrays = []
+    for aa, bb in task_pairs:
+        if (aa.ndim != 3 or aa.shape != bb.shape or min(aa.shape) < 1
+                or aa.shape[0] != seed_count or aa.shape[-1] != task_pairs[0][0].shape[-1]):
+            raise ValueError("task arrays must match seed/draw dimensions and have non-empty examples")
+        if not np.isin(aa, (0, 1)).all() or not np.isin(bb, (0, 1)).all():
+            raise ValueError("success arrays must be binary")
+        arrays.append((aa.sum(axis=-1), bb.sum(axis=-1), aa.shape[-1]))
+    return _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_approx)
 
 
 def _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_approx):

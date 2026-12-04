@@ -28,22 +28,25 @@ def simulate_pair(seeds, examples, draws, effect, rng):
     The probability-scale treatment effect is exactly ``effect``; arm outcomes
     are otherwise independent.
     """
-    control = np.empty((seeds, 2, examples, draws), dtype=np.uint8)
-    treated = np.empty_like(control)
+    example_counts = [examples, examples] if isinstance(examples, int) else list(examples)
+    if len(example_counts) != 2 or min(example_counts) < 1:
+        raise ValueError("provide positive example counts for both tasks")
+    control = [np.empty((seeds, count, draws), dtype=np.uint8) for count in example_counts]
+    treated = [np.empty_like(task) for task in control]
     for seed in range(seeds):
-        seed_shift = rng.uniform(-.04, .04)
-        for task in range(2):
-            example_shift = rng.uniform(-.06, .06, size=examples)
-            base = .5 + seed_shift + example_shift
+        seed_shift = rng.uniform(-.04, .04, size=2)
+        for task, count in enumerate(example_counts):
+            example_shift = rng.uniform(-.06, .06, size=count)
+            base = .5 + seed_shift[task] + example_shift
             p0 = base - effect / 2
             p1 = base + effect / 2
-            y0 = rng.binomial(1, p0[:, None], size=(examples, draws))
-            y1 = rng.binomial(1, p1[:, None], size=(examples, draws))
-            control[seed, task], treated[seed, task] = y0, y1
+            y0 = rng.binomial(1, p0[:, None], size=(count, draws))
+            y1 = rng.binomial(1, p1[:, None], size=(count, draws))
+            control[task][seed], treated[task][seed] = y0, y1
     return treated, control
 
 
-def calibrate(seeds=20, examples=128, draws=16, simulation_reps=500,
+def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
               bootstrap_reps=1000, simulation_seed=20261204):
     if min(seeds, examples, draws, simulation_reps, bootstrap_reps) < 1:
         raise ValueError("all simulation sizes must be positive")
@@ -100,14 +103,14 @@ def calibrate(seeds=20, examples=128, draws=16, simulation_reps=500,
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seeds", type=int, default=20)
-    p.add_argument("--examples", type=int, default=128)
+    p.add_argument("--examples-per-task", type=int, nargs=2, default=[128, 128])
     p.add_argument("--draws", type=int, default=16)
     p.add_argument("--simulation-reps", type=int, default=500)
     p.add_argument("--bootstrap-reps", type=int, default=1000)
     p.add_argument("--seed", type=int, default=20261204)
     p.add_argument("--out", required=True)
     a = p.parse_args()
-    result = calibrate(a.seeds, a.examples, a.draws, a.simulation_reps,
+    result = calibrate(a.seeds, a.examples_per_task, a.draws, a.simulation_reps,
                        a.bootstrap_reps, a.seed)
     path = Path(a.out)
     path.parent.mkdir(parents=True, exist_ok=True)

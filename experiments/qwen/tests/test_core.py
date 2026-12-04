@@ -111,6 +111,8 @@ def test_bootstrap_rejects_mismatched_or_ragged_draws():
 
 
 def test_calibration_dgp_contract():
-    treated, control = simulate_pair(2, 4, 3, .05, np.random.default_rng(5))
-    assert treated.shape == control.shape == (2, 2, 4, 3)
+    treated, control = simulate_pair(2, [4, 3], 3, .05, np.random.default_rng(5))
+    assert [a.shape for a in treated] == [a.shape for a in control] == [(2, 4, 3), (2, 3, 3)]
+    report = paired_bootstrap_arrays(treated, control, repeats=100)
+    assert len(report["seed_effects"]) == 2
     assert _wilson(100, 100)[0] < 1 and _wilson(100, 100)[1] == 1
