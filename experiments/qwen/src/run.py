@@ -882,12 +882,10 @@ def profile_training(args,c,out):
                 h,_=build_harness(chunk,recompute)
                 optimizer=torch.optim.AdamW(h.parameters(),lr=c["lr"],weight_decay=c["weight_decay"])
                 optimizer.zero_grad(set_to_none=True)
-                warmup_losses=[]
                 warmup_finite=torch.ones((),dtype=torch.bool,device=device)
                 for index,item in enumerate(fixed):
                     check_deadline(args)
                     loss=one_micro(h,item,fixed_conditions[index],index)
-                    warmup_losses.append(loss)
                     warmup_finite &= torch.isfinite(loss)
                 if not bool(warmup_finite.item()):
                     raise RuntimeError("nonfinite warmup loss")
