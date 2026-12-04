@@ -187,6 +187,27 @@ def model_hash(model):
     return h.hexdigest()
 
 
+def metrics_chain_next(previous,record):
+    """Advance a line-chained SHA-256 checksum for append-only training logs."""
+    try:
+        prior=bytes.fromhex(previous)
+    except (TypeError,ValueError) as exc:
+        raise ValueError("invalid prior metrics chain digest") from exc
+    if len(prior)!=32 or not record.endswith(b"\n"):
+        raise ValueError("invalid metrics chain input")
+    return hashlib.sha256(b"IC-SWPL-metrics-v1\0"+prior+record).hexdigest()
+
+
+def metrics_chain_digest(contents):
+    """Recompute a metrics chain once when validating a resume prefix."""
+    digest=hashlib.sha256(b"").hexdigest()
+    if contents and not contents.endswith(b"\n"):
+        raise ValueError("metrics prefix is not a complete line")
+    for record in contents.splitlines(keepends=True):
+        digest=metrics_chain_next(digest,record)
+    return digest
+
+
 def local_checkpoint(cfg):
     spec=cfg["model"]
     if not spec.get("local_checkpoint"):
@@ -625,6 +646,7 @@ def train(args,c,out):
     order_rng.shuffle(order)
     cursor,skipped,tokens=0,0,0
     step_start=0
+    metrics_sha=hashlib.sha256(b"").hexdigest()
     log_path=out/"train_metrics.jsonl"
     data_manifest=read_json(Path(args.data)/"manifest.json")
     data_sha=digest(data_manifest)
@@ -649,11 +671,12 @@ def train(args,c,out):
         prefix=source_log.read_bytes()[:state["metrics_offset"]]
         if prefix and not prefix.endswith(b"\n"):
             raise ValueError("resume metric offset is not a record boundary")
-        if hashlib.sha256(prefix).hexdigest()!=state["metrics_sha"]:
+        if metrics_chain_digest(prefix)!=state["metrics_sha"]:
             raise ValueError("resume training log checksum mismatch")
+        metrics_sha=state["metrics_sha"]
         log_path.write_bytes(prefix)
     start=resource_start(device)
-    with log_path.open("a" if args.resume_from else "x",encoding="utf-8") as log:
+    with log_path.open("a" if args.resume_from else "x",encoding="utf-8",newline="\n") as log:
         for step in range(step_start,c["steps"]):
             opt.zero_grad(set_to_none=True)
             values=[]
@@ -688,14 +711,16 @@ def train(args,c,out):
             grad=torch.nn.utils.clip_grad_norm_(h.parameters(),c["grad_clip"],error_if_nonfinite=True)
             opt.step()
             loss_mean=torch.stack(values).mean().item()
-            log.write(json.dumps({"step":step+1,"loss":loss_mean,"grad_norm":grad.item(),
-                                  "target_tokens":tokens,"length_skips":skipped})+"\n")
+            record=(json.dumps({"step":step+1,"loss":loss_mean,"grad_norm":grad.item(),
+                                "target_tokens":tokens,"length_skips":skipped})+"\n").encode("utf-8")
+            log.write(record.decode("utf-8"))
             log.flush()
             os.fsync(log.fileno())
+            metrics_sha=metrics_chain_next(metrics_sha,record)
             save_training_state(checkpoint_path,controller=h.model if args.arm=="sft" else h.controller,
                 optimizer=opt,step=step+1,order=order,cursor=cursor,skipped=skipped,tokens=tokens,
                 order_rng=order_rng,metrics_offset=log.tell(),
-                metrics_sha=hashlib.sha256(log_path.read_bytes()).hexdigest(),config_sha=digest(c),base_sha=base_sha,
+                metrics_sha=metrics_sha,config_sha=digest(c),base_sha=base_sha,
                 data_sha=data_sha,code_sha=code_tree_sha())
             check_deadline(args)
     if args.arm!="sft" and model_hash(model)!=base_sha:

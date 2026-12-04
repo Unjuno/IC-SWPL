@@ -6,7 +6,8 @@ import torch
 from torch import nn
 
 from src.distribution import Controller
-from src.run import load_training_state, rng_for, save_training_state
+from src.run import (load_training_state, metrics_chain_digest, metrics_chain_next,
+                     rng_for, save_training_state)
 
 
 def _advance(model, optimizer, count, order_rng, order, cursor):
@@ -50,7 +51,7 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path):
     save_training_state(base, controller=partial, optimizer=partial_opt, step=3,
                         order=order, cursor=cursor, skipped=0, tokens=9,
                         order_rng=order_rng, metrics_offset=log.stat().st_size,
-                        metrics_sha=__import__("hashlib").sha256(log.read_bytes()).hexdigest(),
+                        metrics_sha=metrics_chain_digest(log.read_bytes()),
                         config_sha="c"*64, base_sha="b"*64,
                         data_sha="d"*64, code_sha="e"*64)
 
@@ -66,6 +67,20 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path):
     _advance(resumed, resumed_opt, 5, resumed_order_rng, state["order"], state["cursor"])
     for a, b in zip(full.parameters(), resumed.parameters()):
         assert torch.equal(a, b)
+
+
+def test_metrics_chain_is_incremental_and_rejects_partial_or_tampered_lines():
+    import hashlib
+    first=b'{"step":1}\n'
+    second=b'{"step":2}\n'
+    chain=metrics_chain_next(hashlib.sha256(b"").hexdigest(),first)
+    chain=metrics_chain_next(chain,second)
+    assert chain==metrics_chain_digest(first+second)
+    assert chain!=metrics_chain_digest(first+b'{"step":3}\n')
+    with pytest.raises(ValueError,match="complete line"):
+        metrics_chain_digest(first+b'{"step":2}')
+    with pytest.raises(ValueError,match="invalid metrics chain input"):
+        metrics_chain_next(chain,b"incomplete")
 
 
 def test_checkpoint_restore_reproduces_controller_mean_and_sampled_weights(tmp_path):

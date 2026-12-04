@@ -225,3 +225,9 @@
 - profileは選択例をCPU cacheに保持し、実測updateのmicroごとに学習本体と同じtensor staging helperを使う。H2D転送と一時割当をupdate時間/ピークVRAMへ含める。
 - profile再監査で常駐condition cacheが固定micro-batch分だけだった差を検出し、全eligible例分の条件ベクトル数・bytesを記録して保持するよう修正。GPU peak計測時のcache常駐量を本学習経路に一致させる。
 - WSL CPU suite 76 passed、`git diff --check` PASS。Qwen/CUDA速度・VRAMの差は未測定。
+
+## 2026-12-04 学習metrics logの増分checksum
+
+- 各optimizer updateで`train_metrics.jsonl`全体を読み直していた累積I/Oを、行単位の連鎖SHA-256へ変更。通常stepは新規log lineだけをhashし、resume時はcheckpoint offsetのprefixを一度再走査して完全性を検証する。
+- log newlineをLF固定し、UTF-8 bytes・metrics offset・checksum chainを一致させる。CPU resumeテストで継続一致、改変、途中行を検査。
+- WSL CPU suite 77 passed、`git diff --check` PASS。Drive I/O時間は未計測。
