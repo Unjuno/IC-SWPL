@@ -2,6 +2,7 @@
   "selected_chunk": null,
   "selected_recompute": null,
   "selected_optimizer_backend": null,
+  "selected_attention_backend": null,
   "rationale": "",
   "profile_results_sha256": null,
   "reviewed_commit": null

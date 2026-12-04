@@ -32,6 +32,7 @@
   "chunk": 65536,
   "recompute": true,
   "optimizer_backend": "default",
+  "attention_backend": "sdpa",
   "lora_rank": 8,
   "dtype": "bfloat16",
   "sft_dtype": "float32",

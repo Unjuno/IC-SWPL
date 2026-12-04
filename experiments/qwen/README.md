@@ -20,6 +20,6 @@
 
 ## 現在地
 
-2026-12-05時点で、local-CUDA venv上のCPU suiteは127件PASSし、Colab用Notebookとhandoff helperの静的/fixture検査も整備されている。前処理・CPU最適化は進行中だが、Qwenのダウンロード/forward、Colab環境lockの実機生成、GPU F1、GPU性能profile、学習、ローカル実モデル評価、独立確認試験は未実施。これらを実施済みまたは動作保証済みとは扱わない。最新の詳細状態と現HEADはリポジトリ上位の`GOAL.md`および`PROGRESS.md`を参照。
+2026-12-05時点で、local-CUDA venv上のCPU suiteは128件PASSし、Colab用Notebookとhandoff helperの静的/fixture検査も整備されている。前処理・CPU最適化は進行中だが、Qwenのダウンロード/forward、Colab環境lockの実機生成、GPU F1、GPU性能profile、学習、ローカル実モデル評価、独立確認試験は未実施。これらを実施済みまたは動作保証済みとは扱わない。最新の詳細状態と現HEADはリポジトリ上位の`GOAL.md`および`PROGRESS.md`を参照。
 
 GPU実行・モデル/データ取得・課金計算は研究者の承認後のみ行う。Colabではモデル構築/学習を行い、評価はchecksum付きhandoff後にローカルで行う。最適化profileの結果だけでモデル品質を判定せず、10-update minimumも研究仮説の検証とみなさない。

@@ -1,0 +1,29 @@
+import torch
+from transformers import Qwen3Config, Qwen3ForCausalLM
+
+
+def test_qwen3_attention_backend_can_switch_per_profile_variant_and_preserves_outputs():
+    torch.manual_seed(29)
+    config=Qwen3Config(vocab_size=32,hidden_size=16,intermediate_size=32,
+        num_hidden_layers=1,num_attention_heads=4,num_key_value_heads=2,
+        head_dim=4,max_position_embeddings=32,use_sliding_window=False,
+        eos_token_id=2,pad_token_id=0)
+    model=Qwen3ForCausalLM(config).eval()
+    tokens=torch.tensor([[1,4,7,9],[2,5,8,11]])
+    records={}
+    for backend in ("eager","sdpa"):
+        model.config._attn_implementation=backend
+        assert model.model.layers[0].self_attn.config._attn_implementation==backend
+        model.zero_grad(set_to_none=True)
+        logits=model(input_ids=tokens,use_cache=False).logits
+        loss=logits.float().square().mean()
+        loss.backward()
+        records[backend]=(logits.detach().clone(),
+            {name:param.grad.detach().clone() for name,param in model.named_parameters()
+             if param.grad is not None})
+    eager_logits,eager_grads=records["eager"]
+    sdpa_logits,sdpa_grads=records["sdpa"]
+    assert torch.allclose(eager_logits,sdpa_logits,rtol=1e-5,atol=1e-6)
+    assert eager_grads.keys()==sdpa_grads.keys()
+    for name in eager_grads:
+        assert torch.allclose(eager_grads[name],sdpa_grads[name],rtol=2e-5,atol=2e-6),name

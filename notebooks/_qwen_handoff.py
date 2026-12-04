@@ -79,9 +79,9 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
             or decision.get("profile_results_sha256")!=optimization.get("profile_sha256")
             or profile.get("provenance",{}).get("git_commit")!=optimization.get("profile_commit")
             or (decision.get("selected_chunk"),decision.get("selected_recompute"),
-                decision.get("selected_optimizer_backend"))!=
+                decision.get("selected_optimizer_backend"),decision.get("selected_attention_backend"))!=
                (optimization.get("selected_chunk"), optimization.get("selected_recompute"),
-                optimization.get("selected_optimizer_backend"))):
+                optimization.get("selected_optimizer_backend"),optimization.get("selected_attention_backend"))):
         raise ValueError("handoff optimization evidence checksum or selection mismatch")
     required.update({"optimization_profile.json","optimization_decision.json"})
     if checkpoint.get("arm") == "sft":

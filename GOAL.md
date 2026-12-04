@@ -33,3 +33,7 @@ Colab OAuthはread-only statusで未設定・未接続、Colab用完全lockは�
 ## 学習前profile候補の追加（2026-12-05）
 
 現行profileのchunk/recompute比較に、AdamW defaultとfused backendを交差した8条件を追加した。学習設定・決定ファイル・checkpoint/handoff provenanceまで接続し、旧profile結果を拒否するschema 2へ変更。現HEADのQwen CPU suiteは126件PASSで、Qwen実機profile・速度/VRAM測定・backend選択は未実施。Colab OAuth未設定であり、GPU実験は開始していない。
+
+## attention backend比較の追加（2026-12-05）
+
+学習前profileにQwen3 attention `sdpa` / `eager`比較を追加し、chunk/recompute×AdamW×attentionの16条件（最大48 optimizer updates）へ拡張した。設定選択・checkpoint/handoff照合も更新し、profile schema 3へ移行。Transformers 4.52.4の小型ランダムQwen3 CPU forward/backwardは両attentionで許容誤差内。全Qwen CPU suiteは128件PASS。事前学習済Qwen/CUDA性能・VRAM・Colab lock・本学習・ローカル実モデル評価は未検証/未実施。Colab OAuthもread-only statusでは未接続。

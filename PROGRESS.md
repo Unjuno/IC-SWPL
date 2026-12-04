@@ -537,3 +537,10 @@
 - HEAD `477459c1ebb27a1e3a5155cee5c1e51431b44141`を監査。Colab用lockはbase PyTorch/CUDAを二重導入しないoverlay設計で、Python minorとTorch/CUDA buildの照合ゲートを持つ。runtime固有lock三点はこのcheckoutには未生成。
 - Colab statusをread-onlyで確認し、`configured=false` / `connected=false` / `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`。`bash -n setup_env.sh`、Colab lock同期とprovenanceのoffline 13 tests、preflight CLI helpがPASS。実Colab install/CUDA互換性は未検証。監査根拠は`experiments/qwen/VERIFICATION.md`。
 - lock生成・installの実証には研究者のColab接続が必要。今回はOAuth/runtime/model/data/GPU操作なし。
+
+## 2026-12-05 学習前profileにQwen3 attention backend比較を追加
+
+- Qwen3の固定Transformers 4.52.4実装でattention forwardが`config._attn_implementation`からdispatchされることを確認。学習・評価configへ`attention_backend`を追加し、`sdpa` / `eager`候補をchunk/recompute×AdamWのprofile格子へ組み込み、16条件・warmup 16＋測定32（最大48 updates）に拡張。profile schemaを3へ更新。
+- 選択attentionをtrain guard、config、checkpoint metadata、handoff検証、Colab再開previewまで伝播。profileの基準configはSDPAを要求し、選択結果ではeagerを許容。F1は基準SDPA artifactと一致させる。
+- 小型ランダムQwen3 CPU modelでattention切替後のlogitと全勾配を比較し、許容誤差内を検査。対象profile/guard/checkpoint/handoff/attention tests 48 passed、全Qwen CPU suite 128 passed。compileallと全設定・Notebook JSON parseもPASS。
+- 実Qwen revision・CUDA kernel・GPU速度/VRAMは未検証。実Colab OAuthはread-only statusで未接続。profile/学習/生成/評価を開始していない。

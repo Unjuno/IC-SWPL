@@ -98,6 +98,8 @@ def read_config(path):
         raise ValueError("invalid dtype")
     if c.get("optimizer_backend") not in {"default","fused"}:
         raise ValueError("optimizer_backend must be default or fused")
+    if c.get("attention_backend") not in {"sdpa","eager"}:
+        raise ValueError("attention_backend must be sdpa or eager")
     if not 0<=c["alpha"]<=.5 or c["chunk"]<=0 or c["copula_dim"]<=0:
         raise ValueError("invalid distribution configuration")
     for k in ("steps","grad_accum","max_tokens","max_new_tokens","draws","train_per_task","dev_per_task"):
@@ -169,9 +171,10 @@ def guard(c,args):
                 raise ValueError(f"profiled training-relevant setting differs: {key}")
         if provenance.get("seed") not in c["seeds"]:
             raise ValueError("profile seed is outside training configuration")
-        if (c.get("chunk"),c.get("recompute"),c.get("optimizer_backend")) != (
+        if (c.get("chunk"),c.get("recompute"),c.get("optimizer_backend"),
+                c.get("attention_backend")) != (
                 decision["selected_chunk"],decision["selected_recompute"],
-                decision["selected_optimizer_backend"]):
+                decision["selected_optimizer_backend"],decision["selected_attention_backend"]):
             raise ValueError("training config does not use the reviewed profile selection")
     if getattr(args,"split",None)=="test" or c["stage"]=="confirm":
         if c["stage"]!="confirm" or not getattr(args,"data",None):
@@ -285,7 +288,7 @@ def load_model(cfg,device_name,arm):
     local=local_checkpoint(cfg)
     model=AutoModelForCausalLM.from_pretrained(str(local) if local else cfg["model"]["id"],
               **({"revision":cfg["model"]["revision"]} if not local else {}),
-              torch_dtype=dtype,attn_implementation="sdpa",trust_remote_code=False,
+              torch_dtype=dtype,attn_implementation=cfg["attention_backend"],trust_remote_code=False,
               use_safetensors=True).to(device)
     tok=AutoTokenizer.from_pretrained(cfg["tokenizer"]["id"],revision=cfg["tokenizer"]["revision"],trust_remote_code=False)
     model.config.use_cache=False
@@ -486,7 +489,8 @@ def initialize_run(args,c):
             "profile_commit":profile["provenance"]["git_commit"],
             "selected_chunk":decision["selected_chunk"],
             "selected_recompute":decision["selected_recompute"],
-            "selected_optimizer_backend":decision["selected_optimizer_backend"]}
+            "selected_optimizer_backend":decision["selected_optimizer_backend"],
+            "selected_attention_backend":decision["selected_attention_backend"]}
     write_json(out/"run.json",{"command":args.command,"arm":getattr(args,"arm",None),"seed":getattr(args,"seed",None),
          "split":getattr(args,"split",None),"config_sha":digest(c),"git_commit":git_head(),
          "code_tree_sha":code_tree_sha(),"confirmation_sha":args.confirm_plan_sha,
@@ -733,11 +737,14 @@ def validate_checkpoint_bundle(c,args,source,base_sha=None):
             or (decision.get("selected_chunk"),decision.get("selected_recompute"))!=
                (optimization.get("selected_chunk"),optimization.get("selected_recompute"))
             or decision.get("selected_optimizer_backend")!=optimization.get("selected_optimizer_backend")
+            or decision.get("selected_attention_backend")!=optimization.get("selected_attention_backend")
             or (decision.get("selected_chunk"),decision.get("selected_recompute"))!=
                (c.get("chunk"),c.get("recompute"))):
         raise ValueError("checkpoint optimization evidence checksum or selection mismatch")
     if c.get("optimizer_backend")!=optimization.get("selected_optimizer_backend"):
         raise ValueError("checkpoint AdamW backend differs from reviewed optimization selection")
+    if c.get("attention_backend")!=optimization.get("selected_attention_backend"):
+        raise ValueError("checkpoint attention backend differs from reviewed optimization selection")
     from .profiling import validate_profile_decision
     validate_profile_decision(profile,decision)
     if base_sha is not None and info.get("base_sha")!=base_sha:
@@ -784,7 +791,7 @@ def load_checkpoint(h,c,args,base_sha,bundle=None):
         del h.model
         from transformers import AutoModelForCausalLM
         h.model=AutoModelForCausalLM.from_pretrained(path/"model",torch_dtype=getattr(torch,c["dtype"]),
-                 attn_implementation="sdpa",trust_remote_code=False,use_safetensors=True).to(h.device)
+                 attn_implementation=c["attention_backend"],trust_remote_code=False,use_safetensors=True).to(h.device)
         h.model.requires_grad_(False)
     else:
         h.controller.load_state_dict(load_file(str(path/"controller.safetensors")),strict=True)
@@ -966,7 +973,7 @@ def train(args,c,out):
 
 
 def profile_training(args,c,out):
-    """Profile fixed controller chunk/recompute and AdamW backend candidates."""
+    """Profile controller chunk/recompute, AdamW, and Qwen attention candidates."""
     import copy
     import torch
     from .profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
@@ -1089,28 +1096,32 @@ def profile_training(args,c,out):
             (loss/c["grad_accum"]).backward()
         return loss.detach()
 
-    def record_failure(chunk,recompute,optimizer_backend,repeat,phase,exc):
+    reference_attention_backend=model.config._attn_implementation
+
+    def record_failure(chunk,recompute,optimizer_backend,attention_backend,repeat,phase,exc):
         if isinstance(exc,tuple) and len(exc)==3:
             error_type,error_message,is_oom=exc
         else:
             error_type,error_message,is_oom=type(exc).__name__,str(exc),isinstance(exc,torch.cuda.OutOfMemoryError)
         results.append({"chunk":chunk,"recompute":recompute,
-            "optimizer_backend":optimizer_backend,"repeat":repeat,
+            "optimizer_backend":optimizer_backend,"attention_backend":attention_backend,
+            "repeat":repeat,
             "ok":False,
             "phase":phase,"oom":is_oom,
             "error_type":error_type,"error":error_message})
         write_json(out/"profile_results.json",{
-            "schema":2,"status":"partial","variants":results,
+            "schema":3,"status":"partial","variants":results,
             "selection":"manual review required; no automatic winner"})
 
     failed_variants={}
     try:
         # Warm the exact gradient-accumulated optimizer-update shape used below.
         # These updates are discarded and excluded from measurements.
-        for chunk,recompute,optimizer_backend in PROFILE_VARIANTS:
+        for chunk,recompute,optimizer_backend,attention_backend in PROFILE_VARIANTS:
             check_deadline(args)
             h=optimizer=None
             try:
+                model.config._attn_implementation=attention_backend
                 h,_=build_harness(chunk,recompute)
                 optimizer=make_adamw(h.parameters(),lr=c["lr"],weight_decay=c["weight_decay"],
                                      backend=optimizer_backend)
@@ -1133,8 +1144,8 @@ def profile_training(args,c,out):
                 optimizer.step()
                 sync(device)
             except BaseException as exc:
-                record_failure(chunk,recompute,optimizer_backend,-1,"warmup",exc)
-                failed_variants[(chunk,recompute,optimizer_backend)]=(type(exc).__name__,str(exc),
+                record_failure(chunk,recompute,optimizer_backend,attention_backend,-1,"warmup",exc)
+                failed_variants[(chunk,recompute,optimizer_backend,attention_backend)]=(type(exc).__name__,str(exc),
                     isinstance(exc,torch.cuda.OutOfMemoryError))
                 if isinstance(exc,(TimeoutError,KeyboardInterrupt,SystemExit)):
                     raise
@@ -1151,14 +1162,16 @@ def profile_training(args,c,out):
         rounds=2
         for repeat in range(rounds):
             candidates=profile_order(repeat)
-            for chunk,recompute,optimizer_backend in candidates:
+            for chunk,recompute,optimizer_backend,attention_backend in candidates:
                 check_deadline(args)
-                key=(chunk,recompute,optimizer_backend)
+                key=(chunk,recompute,optimizer_backend,attention_backend)
                 if key in failed_variants:
-                    record_failure(chunk,recompute,optimizer_backend,repeat,"skipped_after_warmup",failed_variants[key])
+                    record_failure(chunk,recompute,optimizer_backend,attention_backend,repeat,
+                                   "skipped_after_warmup",failed_variants[key])
                     continue
                 h=optimizer=None
                 try:
+                    model.config._attn_implementation=attention_backend
                     h,initial_state_sha=build_harness(chunk,recompute)
                     optimizer=make_adamw(h.parameters(),lr=c["lr"],weight_decay=c["weight_decay"],
                                          backend=optimizer_backend)
@@ -1186,7 +1199,8 @@ def profile_training(args,c,out):
                     sync(device)
                     elapsed=time.perf_counter()-started
                     result={"chunk":chunk,"recompute":recompute,
-                        "optimizer_backend":optimizer_backend,"repeat":repeat,
+                        "optimizer_backend":optimizer_backend,"attention_backend":attention_backend,
+                        "repeat":repeat,
                         "ok":True,"phase":"measurement_saved",
                         "initial_controller_sha":initial_state_sha,
                         "loss_mean_diagnostic_only":torch.stack(losses).mean().item(),
@@ -1198,7 +1212,7 @@ def profile_training(args,c,out):
                     results.append(result)
                     # Preserve the completed measurement before CPU-side analysis.
                     write_json(out/"profile_results.json",{
-                        "schema":2,"status":"partial","variants":results,
+                        "schema":3,"status":"partial","variants":results,
                         "selection":"manual review required; no automatic winner"})
                     updated={k:v.detach().cpu().clone() for k,v in h.controller.state_dict().items()}
                     result["updated_controller_sha"]=controller_sha(updated)
@@ -1210,10 +1224,11 @@ def profile_training(args,c,out):
                         result["repeat_update_difference"]=(
                             controller_difference(variant_states[key],updated))
                     write_json(out/"profile_results.json",{
-                        "schema":2,"status":"partial","variants":results,
+                        "schema":3,"status":"partial","variants":results,
                         "selection":"manual review required; no automatic winner"})
                 except Exception as exc:
-                    record_failure(chunk,recompute,optimizer_backend,repeat,"measured_update",exc)
+                    record_failure(chunk,recompute,optimizer_backend,attention_backend,repeat,
+                                   "measured_update",exc)
                     if isinstance(exc,TimeoutError):
                         raise
                     exc.__traceback__=None
@@ -1228,25 +1243,29 @@ def profile_training(args,c,out):
         for result in results:
             if not result.get("ok"):
                 continue
-            reference=repeat_reference_states.get(result["repeat"],{}).get((65536,True,"default"))
+            reference=repeat_reference_states.get(result["repeat"],{}).get(
+                (65536,True,"default","sdpa"))
             if reference is None:
                 continue
             candidate=repeat_reference_states[result["repeat"]][
-                (result["chunk"],result["recompute"],result["optimizer_backend"])]
+                (result["chunk"],result["recompute"],result["optimizer_backend"],
+                 result["attention_backend"])]
             result["update_difference_from_reference"]=controller_difference(reference,candidate)
     finally:
         layer.down_proj=original
+        model.config._attn_implementation=reference_attention_backend
 
     if model_hash(model)!=base_sha or not base_gradients_absent:
         raise RuntimeError("profile mutated the frozen base or found unexpected gradients")
     expected=set(PROFILE_VARIANTS)
-    all_succeeded=all((65536,True,"default") in repeat_reference_states.get(repeat,{})
+    all_succeeded=all((65536,True,"default","sdpa") in repeat_reference_states.get(repeat,{})
                       for repeat in (0,1)) and all(
         sum(1 for item in results if item.get("ok") and
-            (item["chunk"],item["recompute"],item["optimizer_backend"])==key)==2
+            (item["chunk"],item["recompute"],item["optimizer_backend"],
+             item["attention_backend"])==key)==2
         for key in expected)
     write_json(out/"profile_results.json",{
-        "schema":2,"status":"complete" if all_succeeded else "complete_with_failures","variants":results,
+        "schema":3,"status":"complete" if all_succeeded else "complete_with_failures","variants":results,
         "model_base_sha":base_sha,"controller_initial_sha":initial_hash,
         "provenance":{"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
                       "training_code_sha":training_code_sha(),
@@ -1254,7 +1273,7 @@ def profile_training(args,c,out):
         "profile_config":{key:c.get(key) for key in
             ("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
              "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens",
-             "optimizer_backend")},
+             "optimizer_backend","attention_backend")},
         "model_load_seconds":model_load_seconds,
         "input_preparation_seconds":input_preparation_seconds,
         "profile_inputs":read_json(out/"profile_inputs.json"),

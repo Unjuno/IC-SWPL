@@ -42,7 +42,7 @@ def test_development_notebook_resume_is_gated_and_preview_only():
     assert '"--resume-from",str(source)' in code
     assert "validate_profile_decision(profile,decision)" in code
     assert 'profile.get("provenance",{}).get("training_code_sha")==training_code_sha()' in code
-    assert '(config.get("chunk"),config.get("recompute"),config.get("optimizer_backend"))==(decision.get("selected_chunk"),decision.get("selected_recompute"),decision.get("selected_optimizer_backend"))' in code
+    assert '(config.get("chunk"),config.get("recompute"),config.get("optimizer_backend"),config.get("attention_backend"))==(decision.get("selected_chunk"),decision.get("selected_recompute"),decision.get("selected_optimizer_backend"),decision.get("selected_attention_backend"))' in code
     assert "assert not destination.exists()" in code
     assert "print(shlex.join(command))" in code
     assert "subprocess.run(command" not in code
@@ -67,12 +67,12 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     run_root = tmp_path / "runs"
     qwen_root = tmp_path / "experiments" / "qwen"
     config = {"steps": 10, "dtype": "bfloat16", "chunk": 65536, "recompute": True,
-              "optimizer_backend":"default"}
+              "optimizer_backend":"default","attention_backend":"sdpa"}
     manifest = {"source": "fixture", "files": {"train": "a" * 64, "dev": "b" * 64}}
     profile = {"status": "complete", "provenance": {
         "git_commit": "a" * 40, "training_code_sha": "fixture-training-sha"}}
     decision = {"selected_chunk": 65536, "selected_recompute": True,
-                "selected_optimizer_backend":"default"}
+                "selected_optimizer_backend":"default","selected_attention_backend":"sdpa"}
 
     candidates = []
     for label in ("minimum", "f3"):

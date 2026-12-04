@@ -27,13 +27,15 @@
 
 F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU・同一token列・同一controller初期状態を使い、以下を比較する。`src.run profile`を追加し、学習用splitから長さ条件を満たす例をseed固定で抽出する。split/manifest・example ID・prompt/target token数を記録するが、公式test/devの例やtask scoreは読まない。
 
-1. `(chunk,recompute)`は(32,768,true)、(65,536,true)、(131,072,true)、(65,536,false)の4候補。これにPyTorch既定選択のAdamW backend (`default`) と明示`fused=True`の2候補を交差させ、合計8条件とする。`fused`が未対応なら失敗として記録し、既定実装へ自動fallbackしない。全候補を一度warmupし、2反復測定するため、上限は24 optimizer updates（profile内のwarmup 8、計測16、各gradient accumulation分を含む）。候補は限定的で、全設定探索ではない。
-2. 参照は `(65,536,true,default)`。各反復で候補順を反転し、referenceを中央近くへ置く（8候補なので反復0は4番目、反復1は5番目）。実行順を`profile_inputs.json`に記録する。各variantのwarmupも`grad_accum` micro-forwards・backward・clip・AdamW stepまで通し、その更新を破棄して計時対象から除く。これによりwarmupと計時updateのgradient accumulation/optimizer形状を揃える。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差はreferenceとの差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。
+1. `(chunk,recompute)`は(32,768,true)、(65,536,true)、(131,072,true)、(65,536,false)の4候補。AdamWはPyTorch既定 (`default`) / 明示`fused=True`、attentionはQwen3がサポートする`sdpa` / `eager`を交差させ、合計16条件とする。`fused`未対応は失敗として記録し、既定実装へfallbackしない。全候補を一度warmupし、2反復測定するため、上限は48 optimizer updates（warmup 16、計測32、各gradient accumulation分を含む）。profileはattention configをvariantごとに切替える。Transformers 4.52.4のQwen3 attention forwardはconfigの実装名からdispatchするが、target revision・CUDAでのkernel可用性と数値はF1/profileで確認する。
+2. 参照は `(65,536,true,default,sdpa)`。各反復で候補順を反転し、referenceを中央近くへ置く（16候補なので反復0は8番目、反復1は9番目）。実行順を`profile_inputs.json`に記録する。各variantのwarmupも`grad_accum` micro-forwards・backward・clip・AdamW stepまで通し、その更新を破棄して計時対象から除く。これによりwarmupと計時updateのgradient accumulation/optimizer形状を揃える。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差はreferenceとの差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。
 3. モデル読み込み後のprofile区間を明示同期して計時し、controller生成・Qwen forward/backward・clip・optimizer updateを含む時間とpeak allocated/reserved VRAMを保存する。tokenize/モデル読み込み時間はupdate時間の区間外とし、それぞれ別計測して保存する。計測update直後はphase=`measurement_saved`としてraw time/VRAM/診断値を部分JSONへ保存し、その後にcontroller CPU snapshot/hashを計算してphase=`measured_update`へ遷移するため、測定窓をCPU hashingに含めず中断時の計測値も先に保全する。hash未完了recordはvalidation/学習に使用できない。OOM・非有限値・deadline超過は失敗記録に残す。profile後のcontrollerは破棄し、本学習状態には引き継がない。
 
-このprofileのfused比較はSWPL controllerのparameter形状・更新経路だけを実測対象とし、LoRA/SFTなど異なるparameter集合の速度・VRAM・kernel互換性を検証しない。選択backendは設定/provenance全体へ記録されるが、別系列の性能最適化を実証した意味にはならない。各armの通常開発計測は別途必要。
+このprofileのfused比較とattention比較は、SWPL controllerのparameter形状・Qwen forward/backward経路だけを実測対象とし、LoRA/SFTなど異なるparameter集合・全層勾配の速度・VRAM・kernel互換性を検証しない。選択backendは設定/provenance全体へ記録されるが、別系列の性能最適化を実証した意味にはならない。各armの通常開発計測は別途必要。
 
-Profile result schemaはAdamW backend軸の追加に伴って2へ更新し、旧schemaはtrain gateで拒否する。コード変更によりtraining-code SHAが変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。
+このprofileは対象Qwen/controller更新の計算経路を比較する実装profileであり、task性能を評価しない。`eager`/`sdpa`の差によるlogit・loss・controller更新差はraw diagnosticsに残し、結果を見てから都合のよい許容差を定めない。採用したattentionも決定JSON/config/checkpoint/handoffで照合する。
+
+Profile result schemaはattention backend軸の追加に伴って3へ更新し、旧schemaはtrain gateで拒否する。コード変更によりtraining-code SHAが変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。
 
 profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。
 
