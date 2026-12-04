@@ -381,3 +381,4 @@
 - 同環境で計画CLIを非実験実行。minimumは10 optimizer updates/40 train micro-forwards/384 eval requests。通常F3 matrixは1,500 updates/24,000 train micro-forwards/15,360 eval requests（全arm×seed合計）。実測時間/費用入力がないためいずれも`estimated_serial_hours=null`, `estimated_compute_usd=null`。minimumからF1/profileへ進み、計測後に次の計算規模を決める。
 - preflight/計画はいずれもQwen・datasetをロードせず、学習・生成・評価を実行していない。ローカルCUDA backendの互換性が確認されたことと、研究用F1/モデル性能検査済みは区別する。
 - 全5 NotebookをJSONとしてparseし、各code cellからIPythonの`!`/`%`行を除いたPython構文検査を実施（01:7、02:2、03:9、04:2、05:0 code cells）。ローカルCUDA環境で`src.run eval --help`も起動しCLI parserが利用可能なことを確認。Notebook cellの実行・eval request・モデル取得は行っていない。
+- 2026-12-06 local-CUDA venv（torch 2.6.0+cu124 / Transformers 4.52.4）から`tests/test_checkpoint_preflight.py tests/test_handoff.py`を実行し12 passed。これはfake artifactとCPU filesystemのcheckpoint/handoff経路検査。CUDA利用可能環境でのQwenロード、CUDA forward、実checkpointは未検査。
