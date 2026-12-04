@@ -89,11 +89,15 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
         write_json(config_path, config)
         write_json(source / "config.json", config)
         write_json(source / "data_manifest.json", manifest)
-        state = source / "training_state.step00000003.pt"
-        state.write_bytes(b"synthetic-checkpoint")
         import hashlib
-        (source / f"{state.name}.sha256").write_text(
-            f"{hashlib.sha256(state.read_bytes()).hexdigest()}  {state.name}\n", encoding="ascii")
+        for step, payload in ((2, b"previous-valid-checkpoint"), (3, b"latest-corrupt-checkpoint")):
+            state = source / f"training_state.step{step:08d}.pt"
+            state.write_bytes(payload)
+            checksum = hashlib.sha256(payload).hexdigest()
+            if step == 3:
+                checksum = "0" * 64
+            (source / f"{state.name}.sha256").write_text(
+                f"{checksum}  {state.name}\n", encoding="ascii")
         (source / "train_metrics.jsonl").write_text("fixture\n", encoding="utf-8")
         write_json(source / "status.json", {"state": "running"})
         write_json(source / "run.json", {
@@ -154,7 +158,7 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     write_json(minimum_run / "run.json", run_record)
     exec("".join(code_cell["source"]), namespace)
     output = capsys.readouterr().out
-    assert "latest checksum-valid step=3; preview only" in output
+    assert "latest checksum-valid step=2; preview only" in output
     assert "--resume-from" in output and "--execute" in output
     assert "subprocess" not in output
     assert not (run_root / "resume_minimum_fixture_attempt01").exists()
