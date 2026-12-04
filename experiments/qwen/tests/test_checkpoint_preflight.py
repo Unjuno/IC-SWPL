@@ -31,9 +31,27 @@ def make_bundle(tmp_path, monkeypatch):
     checkpoint.mkdir()
     controller = checkpoint / "controller.safetensors"
     controller.write_bytes(b"controller fixture")
-    profile = {"provenance": {"git_commit": "d" * 40}, "variants": []}
-    decision = {"profile_results_sha256": digest(profile), "selected_chunk": cfg["chunk"],
-                "selected_recompute": cfg["recompute"]}
+    from src.profiling import PROFILE_VARIANTS, summarize_profile_variants
+    monkeypatch.setattr(run,"training_code_sha",lambda:"e"*64)
+    variants=[]
+    for chunk,recompute in PROFILE_VARIANTS:
+        for repeat in (0,1):
+            variants.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,"ok":True,
+                "phase":"measured_update","initial_controller_sha":"1"*64,
+                "updated_controller_sha":str(2+repeat)*64,"elapsed_seconds":1.0,
+                "peak_cuda_allocated_bytes":100,"peak_cuda_reserved_bytes":120,
+                "gradient_norm":0.1,"loss_mean_diagnostic_only":1.0,"train_micro_forwards":4,
+                "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
+                **({"repeat_update_difference":{"max_abs":0.0,"rms":0.0,"numel":100}}
+                   if repeat else {})})
+    profile={"status":"complete","variants":variants,
+        "provenance":{"git_commit":"d"*40,"code_tree_sha":"f"*64,
+            "training_code_sha":"e"*64,"config_sha":"9"*64,"seed":101},
+        "profile_config":{"grad_accum":4}}
+    profile["summary"]=summarize_profile_variants(variants)
+    decision={"profile_results_sha256":digest(profile),"selected_chunk":cfg["chunk"],
+        "selected_recompute":cfg["recompute"],"rationale":"fixture selection",
+        "reviewed_commit":"d"*40}
     optimization = {"profile_sha256": digest(profile), "decision_sha256": digest(decision),
                      "profile_commit": "d" * 40, "selected_chunk": cfg["chunk"],
                      "selected_recompute": cfg["recompute"]}
@@ -65,6 +83,17 @@ def test_checkpoint_preflight_requires_the_exact_optimized_config(tmp_path, monk
     cfg["chunk"] *= 2
     with pytest.raises(ValueError, match="checkpoint provenance mismatch"):
         run.validate_checkpoint_bundle(cfg, args, "swpl_corr")
+
+
+def test_checkpoint_preflight_requires_profile_selection_to_match_config(tmp_path, monkeypatch):
+    cfg,args,_=make_bundle(tmp_path,monkeypatch)
+    changed={**cfg,"recompute":not cfg["recompute"]}
+    for name in ("run.json","checkpoint.json"):
+        record=run.read_json(args.checkpoint/name)
+        record["config_sha"]=digest(changed)
+        write_json(args.checkpoint/name,record)
+    with pytest.raises(ValueError,match="optimization evidence checksum or selection"):
+        run.validate_checkpoint_bundle(changed,args,"swpl_corr")
 
 
 def test_checkpoint_preflight_rejects_corrupt_unselected_train_split(tmp_path, monkeypatch):

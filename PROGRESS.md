@@ -194,3 +194,4 @@
 - Train runにprofile結果とoptimization decisionを同梱し、canonical SHA・profile commit・選択chunk/recomputeをrun.json/checkpoint.jsonへ記録。評価前preflightは証拠JSONと両metadataの一致を検査する。
 - ローカルhandoff ZIPにも両証拠を追加。欠落・改変・run/checkpoint間の選択値不一致を拒否し、profileから学習checkpointまで根拠を追えるようにした。
 - checkpoint preflight/handoffとtrain artifact生成の改変検出・hash結合テストを追加。WSL CPU suite 72 passed。Qwen学習・ローカル実評価・Drive転送は未実施。
+- 評価前checkpoint preflightでもprofile validatorを再実行し、最適化選択値が評価config、profile時training-code SHAと一致することを要求。profile選択とconfigの食い違いを検出する回帰テストを追加。WSL CPU suite 73 passed。

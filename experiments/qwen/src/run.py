@@ -514,10 +514,15 @@ def validate_checkpoint_bundle(c,args,source,base_sha=None):
     if (digest(profile)!=optimization.get("profile_sha256")
             or digest(decision)!=optimization.get("decision_sha256")
             or profile.get("provenance",{}).get("git_commit")!=optimization.get("profile_commit")
+            or profile.get("provenance",{}).get("training_code_sha")!=training_code_sha()
             or decision.get("profile_results_sha256")!=optimization.get("profile_sha256")
             or (decision.get("selected_chunk"),decision.get("selected_recompute"))!=
-               (optimization.get("selected_chunk"),optimization.get("selected_recompute"))):
+               (optimization.get("selected_chunk"),optimization.get("selected_recompute"))
+            or (decision.get("selected_chunk"),decision.get("selected_recompute"))!=
+               (c.get("chunk"),c.get("recompute"))):
         raise ValueError("checkpoint optimization evidence checksum or selection mismatch")
+    from .profiling import validate_profile_decision
+    validate_profile_decision(profile,decision)
     if base_sha is not None and info.get("base_sha")!=base_sha:
         raise ValueError("checkpoint base weight mismatch")
 

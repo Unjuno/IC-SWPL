@@ -26,7 +26,7 @@ QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" "$HOME/.venvs/ic-swpl-local-cuda
 
 Colabでcontrollerを学習した後、03_development Notebook末尾のhandoff cellでcompleted training runと対応するtrain/dev data artifactをchecksum付きZIPへまとめる。学習runは使用したprofile結果と最適化decisionのJSONを保存し、canonical SHA、profile commit、採用chunk/recomputeをrun/checkpoint metadataで照合する。handoff ZIPにもこの2つの証拠JSONを含め、改変や欠落があればローカルpreflightで拒否する。通常SFT checkpointでは`controller.safetensors`の代わりに`model_manifest.json`とmanifest記載の`model/`ファイルを含める。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。DriveのWeb UIから`.zip`と`.manifest.json`をローカルへダウンロードする（Colab CLI認証が利用できる場合はCLI転送も可）。WSLで`notebooks/_qwen_handoff.py`の`verify_handoff`を呼び、archive全体と各memberのSHA-256を検査してから展開する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
 
-`eval`はQwenをロードする前にcontroller/SFT artifact checksum、完了状態、train-run/config/code/seed provenance、およびローカルtrain/devファイル本体のmanifest hashを検査する。基準Qwen全重みhashはモデルロード後に照合する。
+`eval`はQwenをロードする前にcontroller/SFT artifact checksum、完了状態、train-run/config/code/seed provenance、profile結果とdecisionのhash・完全性・training-code SHA・選択設定とeval configの一致、およびローカルtrain/devファイル本体のmanifest hashを検査する。基準Qwen全重みhashはモデルロード後に照合する。
 
 開発評価はWSL/Linux上で次のように実行する。`DATA`はColabのtrain/dev artifact、`CHECKPOINT`は`train/swpl_corr_101`の展開先に置き換える。実験コード・config・lockのcommitはcheckpointのcommitと一致させ、`--execute`に必要なclean checkoutを保つ。
 
