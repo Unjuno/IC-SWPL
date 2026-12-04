@@ -114,3 +114,10 @@
 - Googleのruntime FAQはPast Runtime 2026.10としてUbuntu 24.04.5 / Python 3.13.18 / PyTorch 2.11.0を掲載。Colab release notesは2026-09-16のruntime更新でPython 3.13.15への移行を記載している（[runtime FAQ](https://research.google.com/colaboratory/runtime-version-faq.html), [release notes](https://colab.research.google.com/notebooks/relnotes.ipynb)）。runtime選択肢・GPU imageの版差があり得るため、実行時値はNotebookが採取する。
 - `requirements-colab.in`の現在の5 pinを、隔離WSL resolverで `uv==0.10.0`, `--python-version 3.13`, `--python-platform x86_64-manylinux_2_28`, PyPI indexによりhash lock解決。37 packages、lock 137,182 bytes。主要pin (Transformers 4.52.4, datasets 3.6.0, NumPy 2.3.5, safetensors 0.6.2, pytest 8.3.5)を維持して解決成功。
 - lockはrepo外の一時領域にのみ生成し、repoへは追加していない。これはresolverのPython/ABIターゲット解決証拠で、Colab runtimeでのwheel install/import、base PyTorch 2.11との実行互換性、CUDA/GPU適合を証明しない。実Colabでlockを再生成し、Torch/CUDA provenance照合、pip check、preflightを実行する必要がある。
+
+## Colab CLI ADC/session status recheck（2026-12-04 JST）
+
+- WSLのColab CLI 0.8.0で `colab --auth=adc whoami` が成功。ADC identityのemailは表示から除外し、openid / cloud-platform / userinfo.email / colaboratory scopesと約59分の有効期限を確認。`colab --auth=adc usage` はread-onlyで正のCU balanceとactive assignments 0を返した。CU残高は予算承認とはみなさず、アカウント残高の数値はGitへ保存しない。
+- 認証方式を明示した `colab --auth=adc sessions` は `No active sessions found on server`、`status --session map44m-opt` は `Session not found`。従前のGPU Control OAuth未接続は別認証経路であり、Colab CLI未認証を意味しない。
+- 既存の `colab --auth=adc drivemount --session map44m-opt` プロセスは読み取り時点で約6時間37分稼働、しかしsessionなし、mount表にもColab/Drive mountを確認できず。所有者の対話TTYに関わるため停止・入力はせず、成功したmountとも判定しない。新しいColab VM、GPU、Qwen/data、実験は開始していない。
+- 次に必要なのは明示的なCU/runtime予算上限と実験開始承認。アカウントに残高があることだけでは利用承認とみなさない。
