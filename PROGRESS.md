@@ -353,3 +353,8 @@
 
 - `test_core.py`のknot期待値/quantile gradcheckをCPUで実行し2 passed。`test_readiness.py`のBF16/FP32丸め、四分位点精度収束、rounding audit条件を実行し6 passed。
 - 対象は人工tensorと解析分布のみ。Qwen、実データ、CUDA kernel、学習、生成、性能・VRAM計測は実行していない。実行時のBF16 GPU演算一致は未検証。
+
+## 2026-12-05 CPU統計・多重比較・shard provenance回帰
+
+- paired bootstrap contract/ragged rejection/original seed labels、crossed variance-component recovery、synthetic DGP contract/family-wise null exclusion APIに関するCPU test 7件PASS。`test_provenance.py` 3件PASSし、analysis orchestrationのprimary 95% CI、secondary H-F2/H-F3 Bonferroni 97.5%、欠損shardのUNCERTAIN、checkpoint/base provenance拒否を確認。
+- これは既存解析コードと小型人工データの回帰確認で、被覆率・検出力・Qwen性能の新規simulation結果ではない。PROTOCOL記載の合成校正には依然DGP依存/MC誤差の限界があり、独立確認計画承認前の追加統計レビューは未完了。実データ、公式test、Qwen、GPUは未使用。
