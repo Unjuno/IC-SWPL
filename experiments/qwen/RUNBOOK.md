@@ -157,6 +157,8 @@ python -m src.run analyze --config configs/f3.optimized.json --data ${RUNS}/data
 
 学習metrics logのcheckpoint checksumは行単位の連鎖SHA-256。各updateでは新しい1行だけをhashへ加えるため、既存ログ全体の再読込を繰り返さない。再開時には保存offsetまでを一度走査して連鎖値を再計算し、prefixの完全性を検証する。
 
+各train runの`run.json`は`resume_from`と実際の`training_step_start`/`training_steps_target`を記録する。`resource_metrics.json`のelapsedはそのrunのtraining loop開始から最終artifact保存までで、継続元runの時間を含まない。setup時間とinput cache準備時間を分ける際、input cacheはsetup時間の内数。
+
 ただし、これはexact mid-training resumeを保証しない。CPU人工モデルの限定試験で一致した結果をQwen/CUDAへ一般化しない。Qwen実学習では同一commitだけでなく、同一runtime・PyTorch/CUDA・GPU kernel・Driveの永続化特性を含む再現性を検証していない。`controller.safetensors`は学習完了後の推論用controllerで、optimizer stateを含まず中断復帰に使えない。`training_state.*`からの`--resume-from`は、失敗runの最新有効なupdate境界から新runへ進めるbest-effort continuationとしてのみ扱い、再開前後のビット一致・学習軌跡一致を主張しない。
 
 既存の継続コマンドは診断・復旧用であり、研究実行前に使う場合も失敗runと新runの両方を保存する。次の主学習は承認済み設定から新規runとして開始する。

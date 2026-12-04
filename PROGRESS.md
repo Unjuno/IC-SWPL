@@ -235,4 +235,5 @@
 ## 2026-12-04 学習実時間componentの記録
 
 - `resource_metrics.json`にsetup合計、input cache（setup内数）、optimizer update合計、更新後log fsync+checkpoint保存合計、最終推論artifact保存時間を追加。1 step computeと耐久保存のI/Oを実運用で分離し、profile update時間との差を評価可能にする。
+- resume元runと実際のstep start/targetをrun metadataとresource recordに残す。elapsedは継続runのみで元run累積とは区別する。optimizer updateの計時開始をprofileと同様にzero_grad後へ揃える。
 - CPU unit testでresource component出力を検査。WSL CPU suite 78 passed、`git diff --check` PASS。GPU/Drive上の実時間は未測定。

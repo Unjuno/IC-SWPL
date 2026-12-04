@@ -367,6 +367,7 @@ def initialize_run(args,c):
          "split":getattr(args,"split",None),"config_sha":digest(c),"git_commit":git_head(),
          "code_tree_sha":code_tree_sha(),"confirmation_sha":args.confirm_plan_sha,
          "checkpoint":getattr(args,"checkpoint",None),
+         "resume_from":getattr(args,"resume_from",None),
          "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1),
          "optimization":optimization})
     if getattr(args,"data",None) and (Path(args.data)/"manifest.json").is_file():
@@ -678,15 +679,20 @@ def train(args,c,out):
             raise ValueError("resume training log checksum mismatch")
         metrics_sha=state["metrics_sha"]
         log_path.write_bytes(prefix)
+    run_info=read_json(out/"run.json")
+    run_info.update(training_step_start=step_start,training_steps_target=c["steps"])
+    write_json(out/"run.json",run_info)
     start=resource_start(device)
     timing_components={"setup_seconds_before_training_loop":time.perf_counter()-setup_started,
                        "input_cache_preparation_seconds":input_cache_seconds,
+                       "training_step_start":step_start,
+                       "training_steps_target":c["steps"],
                        "optimizer_update_seconds_total":0.,
                        "update_checkpoint_io_seconds_total":0.,"optimizer_updates":0}
     with log_path.open("a" if args.resume_from else "x",encoding="utf-8",newline="\n") as log:
         for step in range(step_start,c["steps"]):
-            update_started=time.perf_counter()
             opt.zero_grad(set_to_none=True)
+            update_started=time.perf_counter()
             values=[]
             finite_loss=torch.ones((),dtype=torch.bool,device=device)
             for micro in range(c["grad_accum"]):

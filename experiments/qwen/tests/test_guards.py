@@ -116,6 +116,7 @@ def test_training_run_copies_and_binds_optimization_evidence(tmp_path,monkeypatc
     write_json(profile_path,profile);write_json(decision_path,decision)
     args=SimpleNamespace(command="train",out=str(tmp_path/"run"),arm="swpl_corr",seed=101,
         split=None,confirm_plan_sha=None,checkpoint=None,shard_index=0,data=None,
+        resume_from=str(tmp_path/"source_run"),
         profile_results=str(profile_path),optimization_decision=str(decision_path))
     monkeypatch.setattr(run,"git_head",lambda:"b"*40)
     monkeypatch.setattr(run,"code_tree_sha",lambda:"c"*64)
@@ -123,6 +124,7 @@ def test_training_run_copies_and_binds_optimization_evidence(tmp_path,monkeypatc
     record=run.read_json(out/"run.json")
     assert run.read_json(out/"optimization_profile.json")==profile
     assert run.read_json(out/"optimization_decision.json")==decision
+    assert record["resume_from"]==str(tmp_path/"source_run")
     assert record["optimization"]=={"profile_sha256":digest(profile),
         "decision_sha256":digest(decision),"profile_commit":"a"*40,
         "selected_chunk":32768,"selected_recompute":True}
