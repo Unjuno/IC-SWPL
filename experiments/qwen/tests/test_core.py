@@ -157,6 +157,17 @@ def test_calibration_dgp_contract():
         assert abs(components["seed_variance"] - .04**2/3) < .6*(.04**2/3)
         assert abs(components["example_variance"] - .06**2/3) < .6*(.06**2/3)
         assert abs(components["mc_cell_mean_variance"] - (.5-.04**2/3-.06**2/3-.05**2)/100) < .15*.005
+    # Examples are the same across seeds; their main effect is not noise in
+    # the across-seed variance, though it remains a grand-mean variance term.
+    expected_seed_noise = sum(
+        (task["nonnegative_variance_components"]["seed_example_variance"]
+         + task["nonnegative_variance_components"]["mc_cell_mean_variance"])
+        / (len(treated) ** 2 * task["examples"])
+        for task in report["variance_components_by_task"].values()
+    )
+    combined = report["combined_variance_components"]
+    assert combined["seed_sampling_noise_removed"] == pytest.approx(expected_seed_noise)
+    assert combined["grand_mean_variance_components"]["example"] > 0
 
 
 def test_calibrator_can_select_single_null_scenario():

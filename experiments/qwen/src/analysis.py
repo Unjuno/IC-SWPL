@@ -294,7 +294,9 @@ def _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_app
             interaction = values["seed_example_variance"]
             mc = values["mc_cell_mean_variance"]
             input_term = values["example_variance"] / (scale * n_count)
-            seed_sampling_noise += input_term + (interaction + mc) / (scale * n_count)
+            # The same task examples are shared across training seeds, so their
+            # main effect does not contribute to the variance of seed means.
+            seed_sampling_noise += (interaction + mc) / (scale * n_count)
             interaction_term = interaction / (scale * seed_count * n_count)
             mc_term = mc / (scale * seed_count * n_count)
             mean_variance["example"] += input_term
