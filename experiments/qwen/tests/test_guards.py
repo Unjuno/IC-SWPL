@@ -20,6 +20,12 @@ def test_config_and_matrix():
     assert "runs/f3/train/swpl_corr_101" in cmd[2]
     with pytest.raises(ValueError):
         list(commands(c,"c","d","o","cuda",seeds=[999]))
+    train_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train"))
+    eval_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="eval"))
+    assert [x[3] for x in train_only]==["train"]
+    assert [x[3] for x in eval_only]==["eval"]*3
+    with pytest.raises(ValueError,match="phase"):
+        list(commands(c,"cfg","data","out","cuda",phase="unknown"))
 
 
 def test_no_execution_by_default():

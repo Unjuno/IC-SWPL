@@ -6,7 +6,9 @@ from pathlib import Path
 from .run import read_config, TRAIN_ARMS
 
 
-def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=None):
+def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=None,phase="all"):
+    if phase not in {"all","train","eval"}:
+        raise ValueError("phase must be all, train, or eval")
     if c["stage"]=="smoke":
         raise ValueError("use explicit smoke CLI")
     arms=arms or [arm for arm in c["arms"] if arm!="sft"]
@@ -23,21 +25,23 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     # when generated from a Windows development checkout.
     out=Path(out).as_posix()
     for seed in seeds:
-        for arm in arms:
-            if arm in TRAIN_ARMS:
-                yield [sys.executable,"-m","src.run","train","--config",config,"--data",data,
-                       "--seed",str(seed),"--arm",arm,"--device",device,
-                       "--out",f"{out}/train/{arm}_{seed}","--execute",*approval]
-        for arm in arms:
-            for index in range(c.get("eval_shards",1)):
-                name=f"{arm}_{seed}" if c.get("eval_shards",1)==1 else f"{arm}_{seed}_shard{index:03d}"
-                a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
-                   "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
-                   "--out",f"{out}/eval/{name}","--shard-index",str(index),"--execute",*approval]
-                if arm!="frozen":
-                    source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
-                    a+=["--checkpoint",f"{out}/train/{source}_{seed}"]
-                yield a
+        if phase in {"all","train"}:
+            for arm in arms:
+                if arm in TRAIN_ARMS:
+                    yield [sys.executable,"-m","src.run","train","--config",config,"--data",data,
+                           "--seed",str(seed),"--arm",arm,"--device",device,
+                           "--out",f"{out}/train/{arm}_{seed}","--execute",*approval]
+        if phase in {"all","eval"}:
+            for arm in arms:
+                for index in range(c.get("eval_shards",1)):
+                    name=f"{arm}_{seed}" if c.get("eval_shards",1)==1 else f"{arm}_{seed}_shard{index:03d}"
+                    a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
+                       "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
+                       "--out",f"{out}/eval/{name}","--shard-index",str(index),"--execute",*approval]
+                    if arm!="frozen":
+                        source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
+                        a+=["--checkpoint",f"{out}/train/{source}_{seed}"]
+                    yield a
 
 
 def main():
@@ -50,10 +54,12 @@ def main():
     p.add_argument("--confirm-plan-sha")
     p.add_argument("--arms",nargs="+")
     p.add_argument("--seeds",type=int,nargs="+")
+    p.add_argument("--phase",choices=("all","train","eval"),default="all",
+                   help="print all jobs or only the training/evaluation subset")
     a=p.parse_args()
     c=read_config(a.config)
     print("# Review commands and resource budget before manual execution. No jobs launched.")
-    for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds):
+    for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,a.phase):
         print(shlex.join(cmd))
 
 
