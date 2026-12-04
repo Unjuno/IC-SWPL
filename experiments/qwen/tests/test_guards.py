@@ -334,3 +334,4 @@ def test_eval_shards_reuses_one_model_and_writes_independent_runs(tmp_path,monke
     assert batch["model_load_seconds"]>=0
     assert batch["dataset_validation_seconds"]>=0
     assert batch["base_hash_seconds"]>=0
+    assert batch["elapsed_seconds"]>=batch["preparation_seconds"]
