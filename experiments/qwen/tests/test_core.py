@@ -403,6 +403,17 @@ def test_calibrator_can_select_single_null_scenario():
                            effects=(0,),confidences=(.95,),mc_modes=(False,))
     assert result["design"]["examples_per_task_seed"] == [4,3]
     assert len(result["scenarios"]) == 1
+    assert result["scenarios"][0]["family_size"] == 1
+    assert 0 <= result["scenarios"][0]["familywise_null_exclusion_rate"] <= 1
+
+
+def test_calibrator_estimates_two_comparison_family_false_exclusion():
+    result=run_calibration(seeds=3,examples=[4,3],draws=3,simulation_reps=2,
+                           bootstrap_reps=100,effect_heterogeneity=True,
+                           effects=(0,),confidences=(.95,),mc_modes=(False,),family_size=2)
+    scenario=result["scenarios"][0]
+    assert scenario["family_size"] == 2
+    assert 0 <= scenario["familywise_null_exclusion_rate"] <= scenario["ci_excludes_zero_rate"]
 
 
 def test_student_t_quantile_reference_values():

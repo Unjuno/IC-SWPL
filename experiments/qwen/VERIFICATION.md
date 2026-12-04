@@ -1,5 +1,13 @@
 # Phase F 準備検査記録
 
+## 副次比較ファミリーの探索的合成校正（2026-12-05 JST）
+
+- `src.calibrate` に比較ファミリーサイズを指定できるようにし、複数のnull比較が同時に0を除外する割合とWilson Monte Carlo区間を記録する指標を追加。対応テストを含む `tests/test_core.py`: 24 passed。
+- Windows 10 / Python 3.11.9 / NumPy 2.4.6 CPUで、seed=10、task例数120/100、8 draws、80 simulation反復、各区間100 bootstrap反復、異質効果DGP、独立null比較ファミリー2件を実行。elapsed 2.55秒。全条件とsource SHA-256は [`results/secondary_family_synthetic_calibration.json`](results/secondary_family_synthetic_calibration.json)。
+- 真の効果0では、95%個別区間の被覆78/80、単一区間のnull排除2/80、二比較同時排除0/80（95% Wilson上限4.58%）。97.5%区間は被覆80/80、単一区間と同時排除はいずれも0/80（同上限4.58%）。真の効果5%では現行PASS率37/80（95% CI条件）、41/80（97.5%条件）。反復数が小さく信頼区間が広いため参考値に限る。
+- これは独立比較・縮小例数の合成DGPである。実際のH-F2/H-F3の依存性・候補test例数・Qwen由来の効果分散を校正せず、FWER保証、確認試験の検出力、統計的妥当性を証明しない。20 seed・実候補例数・多数反復での校正と統計レビューは確認計画固定前に残る。
+- 以前試みた候補例数×200 bootstrapの実行はCPU競合により中断し、数値として採用していない。モデル、ベンチマーク実データ、GPU、学習、評価は未使用。
+
 2026-12-04 JST / **本実験未実施**。
 
 ## 検査結果

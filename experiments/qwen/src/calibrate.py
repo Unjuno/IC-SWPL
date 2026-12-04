@@ -59,12 +59,12 @@ def simulate_pair(seeds, examples, draws, effect, rng, effect_heterogeneity=Fals
 def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
               bootstrap_reps=1000, simulation_seed=20261204, effect_heterogeneity=False,
               effects=(0.0, .05, .075, .10), confidences=(.95, .975),
-              mc_modes=(False, True)):
+              mc_modes=(False, True), family_size=1):
     example_counts = [examples, examples] if isinstance(examples, int) else list(examples)
     if (len(example_counts) != 2 or min([seeds, *example_counts, draws, simulation_reps, bootstrap_reps]) < 1
             or not effects or any(not 0 <= e <= 1 for e in effects)
             or not confidences or any(not 0 < c < 1 for c in confidences)
-            or not mc_modes):
+            or not mc_modes or family_size < 1):
         raise ValueError("all simulation sizes must be positive")
     rng = np.random.default_rng(simulation_seed)
     scenarios = []
@@ -74,6 +74,7 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                 covered = 0
                 excludes_zero = 0
                 passes_protocol = 0
+                family_excludes_zero = 0
                 bootstrap_covered = 0
                 bootstrap_excludes_zero = 0
                 bootstrap_passes = 0
@@ -90,6 +91,16 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                     blo, bhi = report["bootstrap_ci"]
                     covered += lo <= effect <= hi
                     excludes_zero += lo > 0
+                    family_null = lo > 0 or hi < 0
+                    for _ in range(family_size - 1):
+                        ft, fc = simulate_pair(seeds, examples, draws, 0.0,
+                                               np.random.default_rng(int(rng.integers(2**31))),
+                                               effect_heterogeneity=effect_heterogeneity)
+                        fr = paired_bootstrap_arrays(ft, fc, repeats=bootstrap_reps,
+                                                     seed=int(rng.integers(2**31)), confidence=confidence,
+                                                     mc_normal_approx=mc_normal_approx)
+                        family_null = family_null and (fr["ci"][0] > 0 or fr["ci"][1] < 0)
+                    family_excludes_zero += family_null
                     passes_protocol += effect >= .05 and report["effect"] >= .05 and lo > 0
                     bootstrap_covered += blo <= effect <= bhi
                     bootstrap_excludes_zero += blo > 0
@@ -131,6 +142,9 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                     "bootstrap_coverage_mc_wilson95": _wilson(bootstrap_covered, simulation_reps),
                     "ci_excludes_zero_rate": excludes_zero / simulation_reps,
                     "ci_excludes_zero_mc_wilson95": _wilson(excludes_zero, simulation_reps),
+                    "family_size": family_size,
+                    "familywise_null_exclusion_rate": family_excludes_zero / simulation_reps,
+                    "familywise_null_exclusion_mc_wilson95": _wilson(family_excludes_zero, simulation_reps),
                     "bootstrap_ci_excludes_zero_rate": bootstrap_excludes_zero / simulation_reps,
                     "bootstrap_ci_excludes_zero_mc_wilson95": _wilson(bootstrap_excludes_zero, simulation_reps),
                     "protocol_pass_rate": passes_protocol / simulation_reps,
@@ -169,6 +183,8 @@ def main():
                    help="let the treatment effect vary by shared training seed and task input")
     p.add_argument("--effects", type=float, nargs="+", default=[0.0, .05, .075, .10])
     p.add_argument("--confidence-levels", type=float, nargs="+", default=[.95, .975])
+    p.add_argument("--family-size", type=int, default=1,
+                   help="number of independent null comparisons calibrated per family")
     p.add_argument("--mc-mode", choices=("base", "normal", "both"), default="both")
     p.add_argument("--out", required=True)
     a = p.parse_args()
@@ -176,7 +192,7 @@ def main():
     started = time.perf_counter()
     result = calibrate(a.seeds, a.examples_per_task, a.draws, a.simulation_reps,
                        a.bootstrap_reps, a.seed, a.effect_heterogeneity,
-                       a.effects, a.confidence_levels, mc_modes)
+                       a.effects, a.confidence_levels, mc_modes, a.family_size)
     root = Path(__file__).resolve().parents[1]
     try:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True,
