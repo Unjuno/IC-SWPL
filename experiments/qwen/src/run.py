@@ -1379,6 +1379,20 @@ def summarize_evaluation_counts(task_success_counts,draw_count):
             "draws":draw_count}
 
 
+def summarize_eval_request_times(seconds):
+    """Summarize end-to-end request wall samples for later budget review."""
+    import numpy as np
+    values=np.asarray(seconds,dtype=np.float64)
+    if (values.ndim!=1 or values.size==0 or not np.isfinite(values).all()
+            or np.any(values<0)):
+        raise ValueError("evaluation request timings must be a nonempty finite nonnegative vector")
+    return {"count":int(values.size),"mean_seconds":float(values.mean()),
+            "median_seconds":float(np.median(values)),
+            "p95_seconds":float(np.quantile(values,.95)),
+            "max_seconds":float(values.max()),
+            "note":"host wall time from before per-example tokenization on draw 0 through request scoring; excludes JSONL write time"}
+
+
 def compare_generation_outputs(cached, uncached):
     """Compare greedy sequences and raw per-step logits from two generate calls."""
     import torch
@@ -1620,9 +1634,11 @@ def evaluate(args,c,out):
     nll_weighted_sum=0.0
     nll_token_count=0
     nll_missing_draws=0
+    request_times=[]
     diagnostics={}
     with torch.inference_mode(),(out/"eval_items.jsonl").open("x",encoding="utf-8") as log:
         for row in rows:
+            row_started=time.perf_counter()
             prompt,full,labels=ids_for(tok,row,device,True)
             score_answer=prepare_scorer(row["task"],row["reference"],row["labels"])
             example_successes=0
@@ -1632,6 +1648,7 @@ def evaluate(args,c,out):
             full_attention_mask=(torch.ones_like(full)
                                  if request_fits and full.shape[1]<=c["max_tokens"] else None)
             for draw in range(draws):
+                request_started=row_started if draw==0 else time.perf_counter()
                 check_deadline(args)
                 fail_length=not request_fits
                 if fail_length:
@@ -1667,9 +1684,13 @@ def evaluate(args,c,out):
                             target_tokens=0
                     if h.wrapper is not None and h.wrapper.bind_count-before!=1:
                         raise RuntimeError("weight binding count != 1")
+                success=bool(not fail_length and score_answer(answer))
+                request_seconds=time.perf_counter()-request_started
+                request_times.append(request_seconds)
                 result={"id":row["id"],"task":row["task"],"draw":draw,"answer":answer,
-                        "success":bool(not fail_length and score_answer(answer)),
+                        "success":success,
                         "length_failure":bool(fail_length),"controller_seconds":controller_s,"generation_seconds":generate_s,
+                        "evaluation_request_seconds":request_seconds,
                         "prefill_forward_seconds":prefill_s,"decode_forward_seconds":decode_s,"generation_forward_calls":calls,
                         "answer_token_nll":nll,"answer_tokens":target_tokens,
                         "partial_flops":partial_flops(c,args.arm,prompt.shape[1],calls) if not fail_length else None}
@@ -1685,6 +1706,7 @@ def evaluate(args,c,out):
             counts=task_success_counts.setdefault(row["task"],[0,0])
             counts[0]+=example_successes
             counts[1]+=1
+    evaluation_loop_seconds=time.perf_counter()-start
     check_deadline(args)
     summary=summarize_evaluation_counts(task_success_counts,draw_count)
     summary["base_sha"]=base_sha
@@ -1703,8 +1725,11 @@ def evaluate(args,c,out):
         "model_load_seconds":model_load_seconds,
         "base_hash_seconds":base_hash_seconds,
         "checkpoint_load_seconds":checkpoint_load_seconds}
+    summary["evaluation_request_timing"]=summarize_eval_request_times(request_times)
+    summary["evaluation_loop_seconds"]=evaluation_loop_seconds
+    summary["evaluation_loop_mean_seconds_per_request"]=evaluation_loop_seconds/draw_count
     summary["evaluation_total_seconds"]=time.perf_counter()-evaluation_started
-    summary["timing_note"]="generation_seconds is synchronized end-to-end generation latency without per-forward hooks or CUDA events; one outer synchronization closes the timed generation region. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
+    summary["timing_note"]="evaluation_request_seconds is synchronized host wall time through scoring and includes per-example tokenization/scorer preparation on draw 0, but excludes JSONL writes; evaluation_loop_seconds includes the full loop and JSONL close, so use it as a logging-inclusive average cross-check. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
     write_json(out/"summary.json",summary)
     resource_end(device,start,out)
 

@@ -564,3 +564,4 @@
 - WSL CPU `pytest tests -q`: 131 passed。Qwen/データ/CUDA/Colabは取得・起動せず、学習・生成・評価は未実施。
 - 追加監査で各shard processの`checked_rows`がsplit全体を再hash/read/validateしていることを確認。`eval-shards`内で一度だけ行い、shared rowsを各独立shardへ渡すよう修正した。評価summaryにsetup/checkpoint validation/data validation/model load/base hash/checkpoint loadの内訳秒数とtotalを追加し、batch manifestにもdata/model/hash準備時間を追加した。対象テスト18 passed。全suiteは追加後に再実行予定。GPU/モデル/データ実験は引き続き未実施。
 - 予算見積りに使うprocess単位時間が必要なため、batch manifestに全shard処理の`elapsed_seconds`を成功/失敗時とも記録するよう追加。単独評価model load計時もCUDA同期後に確定する。WSL CPU suiteは追加差分後も131 passed、`compileall`と`git diff --check`もPASS。実機性能の計測値はまだない。
+- F4のeval draw rateを実測から保守的に選ぶため、各drawの要求wall timeを`eval_items.jsonl`へ保存。tokenize/scorer準備は各例の最初のdrawに含め、summaryはp95/maxを報告。JSONL closeを含む全loop時間/要求数も併記し、RUNBOOKはその平均とp95の大きい方にruntime余裕を加える手順を明記した。関連52 tests PASS、全CPU suite 132 passed、compileallとdiff check PASS。Qwen実機計測値は未取得。

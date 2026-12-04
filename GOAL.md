@@ -49,3 +49,5 @@ Ubuntu/WSL上の既存Qwen venvからCPU suite 128件PASS（51.24秒）。設定
 ## 評価shardのプロセス再利用準備（2026-12-05）
 
 評価shardを一定数ずつ1プロセスで順次実行し、Qwenロード、基準hash、split検証と読み込みを共有する`eval-shards`経路を実装した。各shardは別々のrun/status/results artifactとして残り、process deadlineは全batchとモデルロードを含む。評価setupの内訳時間、全batch wall timeをartifactに保存する。`eval_shards_per_process`は全configで1のため、現時点では評価計画上のプロセス数は従来同等。F3の同一環境実測を見てF4に固定するまでbatch sizeを増やさない。WSL CPU suite 131件PASS。速度効果・GPUメモリ・Qwen実機互換性は未検証。本生成・本学習・実データ評価は未開始。
+
+評価要求単位のhost wall timeを`eval_items.jsonl`へ記録し、summaryにp95/max、loop全体（JSONL close込み）の平均要求時間を追加した。確認用`eval_draw_seconds`は両指標の大きい方を基礎に余裕を足して選ぶ手順をRUNBOOKへ明記。WSL全CPU suite 132 tests PASS、compileall PASS。これは計測経路の追加で、Qwen/GPUの実測値はまだない。

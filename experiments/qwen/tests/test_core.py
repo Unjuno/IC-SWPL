@@ -16,7 +16,8 @@ from src.run import (Harness, compare_generation_outputs, generate_timed, ids_fo
                     pack_training_examples,
                     require_finite_update,
                     validate_generation_weight_trace,
-                    write_eval_record, generate_wall_timed, summarize_evaluation_counts)
+                    write_eval_record, generate_wall_timed, summarize_evaluation_counts,
+                    summarize_eval_request_times)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -595,6 +596,19 @@ def test_prepared_scorer_matches_reference_scorer_for_repeated_draws():
             score(task,answer,reference,labels) for answer in answers]
     with pytest.raises(ValueError,match="unknown"):
         prepare_scorer("unknown","x")
+
+
+def test_eval_request_timing_summary_reports_tail_and_rejects_invalid_samples():
+    report=summarize_eval_request_times([1.0,2.0,3.0,4.0])
+    assert report["count"]==4
+    assert report["mean_seconds"]==2.5
+    assert report["median_seconds"]==2.5
+    assert report["p95_seconds"]==pytest.approx(np.quantile([1,2,3,4],.95))
+    assert report["max_seconds"]==4
+    with pytest.raises(ValueError,match="nonempty finite nonnegative"):
+        summarize_eval_request_times([])
+    with pytest.raises(ValueError,match="nonempty finite nonnegative"):
+        summarize_eval_request_times([1,float("nan")])
 
 
 def test_bootstrap_contract():
