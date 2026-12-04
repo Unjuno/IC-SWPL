@@ -216,10 +216,10 @@ def test_generate_timed_default_avoids_forward_hooks_and_cuda_events(monkeypatch
 
     model=Model()
     output,prefill,decode,calls=generate_timed(
-        model,Tokenizer(),torch.tensor([[2]]),torch.device("cuda"),3)
+        model,Tokenizer(),torch.tensor([[2]]),torch.device("cuda"),3,synchronize_after=False)
     assert output.shape==(1,4) and calls is None
     assert prefill is None and decode is None
-    assert syncs==["cuda"]
+    assert syncs==[]
     assert not model._forward_pre_hooks and not model._forward_hooks
 
 

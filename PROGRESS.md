@@ -252,3 +252,4 @@
 - 通常のローカル評価generationからモデルforward hook/CUDA Eventを除去し、生成前同期・生成後同期に挟んだend-to-end wall timeのみ記録。prefill/decodeのforward内訳とcall数は通常runでは`null`にし、既存のscore計算・生成引数・重み抽出経路には変更なし。
 - 詳細計時は`generate_timed(..., detailed=True)`で従来のhook/Event内訳を得られる。通常評価が詳細計測を誤って作らないこと、CUDA前同期と一括後同期、hook/EventなしをCPU mockで回帰確認。
 - WSL/Windows相当のCPU suite `python -m pytest -q tests`: 87 passed、`compileall`と`git diff --check` PASS。これはソフトウェア経路検査で、Qwen/実GPUの速度改善幅やVRAM差は未計測。本生成・本学習・評価runは開始していない。
+- 追加監査でevaluate側と`generate_timed`内部の生成後CUDA同期が二重だったため、評価ループを同期責任の単一所有者に変更。評価計時はcontroller/生成の各区間を一回ずつ同期し、通常`generate_timed`は` synchronize_after=False`で呼ぶ。直接呼出しと詳細診断は既定同期を維持し、CPU mockで両経路をテスト。

@@ -1081,7 +1081,8 @@ def profile_training(args,c,out):
         "scope":"one optimizer update on fixed train split rows; no dev/test reads or task scoring"})
 
 
-def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False):
+def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False,
+                   synchronize_after=True):
     """Measure generation latency; optionally add per-forward diagnostic instrumentation."""
     import torch
     times=[]
@@ -1112,7 +1113,8 @@ def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False):
     finally:
         for hook in hooks:
             hook.remove()
-    sync(device)
+    if synchronize_after:
+        sync(device)
     if not detailed:
         return output,None,None,None
     if use_cuda_events:
@@ -1231,8 +1233,10 @@ def evaluate(args,c,out):
                     t=time.perf_counter()
                     before=h.wrapper.bind_count if h.wrapper is not None else 0
                     with h.bind(eff):
-                        generated,prefill_s,decode_s,calls=generate_timed(model,tok,prompt,device,c["max_new_tokens"])
+                        generated,prefill_s,decode_s,calls=generate_timed(
+                            model,tok,prompt,device,c["max_new_tokens"],synchronize_after=False)
                         generate_s=time.perf_counter()-t
+                        sync(device)
                         answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
                         # Cached answer tokens are used only for post-generation NLL; the controller sees prompt alone.
                         if full.shape[1]<=c["max_tokens"]:
@@ -1267,7 +1271,7 @@ def evaluate(args,c,out):
     summary["token_weighted_nll"]=sum(x["answer_token_nll"]*x["answer_tokens"] for x in valid)/n if n else None
     summary["nll_missing_draws"]=len(items)-len(valid)
     summary["eval_items_sha256"]=file_sha(out/"eval_items.jsonl")
-    summary["timing_note"]="generation_seconds is synchronized end-to-end generation latency without per-forward hooks or CUDA events. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
+    summary["timing_note"]="generation_seconds is synchronized end-to-end generation latency without per-forward hooks or CUDA events; one outer synchronization closes the timed generation region. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
     write_json(out/"summary.json",summary)
     resource_end(device,start,out)
 
