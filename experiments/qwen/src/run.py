@@ -246,6 +246,13 @@ def ids_for(tok,row,device,training=False):
     return p,full,labels
 
 
+def prompt_condition(model,prompt):
+    """Frozen mean token embedding used by the controller; prompt only."""
+    import torch
+    with torch.no_grad():
+        return model.get_input_embeddings()(prompt).float().mean(dim=1).squeeze(0)
+
+
 class Harness:
     def __init__(self,cfg,model,tok,device,arm):
         from .distribution import Controller,BoundLinear,LowRank
@@ -277,15 +284,17 @@ class Harness:
             return list(self.model.parameters())
         return list(self.controller.parameters()) if self.controller is not None else []
 
-    def effective(self,prompt,rng,mode=None,cap=None):
+    def effective(self,prompt,rng,mode=None,cap=None,condition=None):
         import torch
         if self.wrapper is None:
             return None
         base=self.wrapper.base.weight
         if self.arm=="lora":
             return self.controller.effective(base)
-        with torch.no_grad():
-            h=self.model.get_input_embeddings()(prompt).float().mean(dim=1).squeeze(0)
+        h=prompt_condition(self.model,prompt) if condition is None else condition
+        if (tuple(h.shape)!=(self.model.config.hidden_size,) or h.dtype!=torch.float32
+                or h.device!=base.device):
+            raise ValueError("prompt condition shape, dtype, or device mismatch")
         if mode is None:
             mode={"swpl_ind":"ind","swpl_corr_ind_eval":"ind","swpl_corr_mean_eval":"mean","det":"mean"}.get(self.arm,"corr")
         return self.controller.effective(base,h,self.cap if cap is None else cap,rng,mode,
@@ -296,10 +305,9 @@ class Harness:
         from .precision import controller_rounding_audit
         if self.wrapper is None or self.arm=="lora":
             return None
-        with torch.no_grad():
-            h=self.model.get_input_embeddings()(prompt).float().mean(dim=1).squeeze(0)
-            return controller_rounding_audit(self.controller,self.wrapper.base.weight,h,self.cap,
-                                             static=self.arm=="swpl_static")
+        h=prompt_condition(self.model,prompt)
+        return controller_rounding_audit(self.controller,self.wrapper.base.weight,h,self.cap,
+                                         static=self.arm=="swpl_static")
 
     def bind(self,eff):
         return self.wrapper.bind(eff) if self.wrapper is not None else nullcontext()
@@ -579,6 +587,26 @@ def train(args,c,out):
     rows=checked_rows(args.data,"train",c)
     model,tok,device=load_model(c,args.device,args.arm)
     h=Harness(c,model,tok,device,args.arm)
+    sync(device)
+    cache_started=time.perf_counter()
+    input_cache=[]
+    cache_condition=h.wrapper is not None and args.arm!="lora"
+    for row in rows:
+        prompt_cpu,full_cpu,labels_cpu=ids_for(tok,row,torch.device("cpu"),True)
+        condition_cache=(prompt_condition(model,prompt_cpu.to(device))
+                         if cache_condition and full_cpu.shape[1]<=c["max_tokens"] else None)
+        input_cache.append((prompt_cpu,full_cpu,labels_cpu,condition_cache))
+    sync(device)
+    input_cache_seconds=time.perf_counter()-cache_started
+    input_cache_bytes=sum(t.numel()*t.element_size() for entry in input_cache
+                          for t in entry if isinstance(t,torch.Tensor))
+    condition_cache_count=sum(entry[3] is not None for entry in input_cache)
+    write_json(out/"input_cache.json",{
+        "examples":len(input_cache),"tensor_bytes":input_cache_bytes,
+        "prompt_conditions_cached":cache_condition,
+        "prompt_condition_count":condition_cache_count,
+        "preparation_seconds":input_cache_seconds,
+        "conditioning_source":"prompt token IDs only"})
     base_sha=model_hash(model)
     write_json(out/"environment.json",environment(device))
     write_json(out/"parameter_counts.json",h.counts())
@@ -627,15 +655,20 @@ def train(args,c,out):
                     if cursor==len(order):
                         order_rng.shuffle(order)
                         cursor=0
-                    row=rows[order[cursor]]
+                    row_index=order[cursor]
+                    row=rows[row_index]
                     cursor+=1
-                    prompt,full,labels=ids_for(tok,row,device,True)
-                    if full.shape[1]<=c["max_tokens"]:
+                    prompt_cpu,full_cpu,labels_cpu,condition_cache=input_cache[row_index]
+                    if full_cpu.shape[1]<=c["max_tokens"]:
+                        prompt=prompt_cpu.to(device)
+                        full=full_cpu.to(device)
+                        labels=labels_cpu.to(device)
                         break
                     skipped+=1
                 else:
                     raise RuntimeError("no eligible training examples")
-                eff=h.effective(prompt,rng_for(device,args.seed,step,micro,"train"))
+                condition=condition_cache
+                eff=h.effective(prompt,rng_for(device,args.seed,step,micro,"train"),condition=condition)
                 with h.bind(eff):
                     loss=model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,use_cache=False).loss
                     finite_loss &= torch.isfinite(loss.detach())
@@ -689,13 +722,21 @@ def profile_training(args,c,out):
     eligible=[]
     for row in rows:
         check_deadline(args)
-        prompt,full,labels=ids_for(tok,row,device,True)
+        prompt,full,labels=ids_for(tok,row,torch.device("cpu"),True)
         if full.shape[1]<=c["max_tokens"]:
             eligible.append((row,prompt,full,labels))
     if len(eligible)<c["grad_accum"]:
         raise RuntimeError("training split lacks enough profile examples within max_tokens")
     fixed=random.Random(args.seed).sample(eligible,c["grad_accum"])
+    fixed=[(row,prompt.to(device),full.to(device),labels.to(device))
+           for row,prompt,full,labels in fixed]
+    sync(device)
     input_preparation_seconds=time.perf_counter()-preparation_started
+    condition_started=time.perf_counter()
+    fixed_conditions=[prompt_condition(model,item[1]) for item in fixed]
+    sync(device)
+    condition_preparation_seconds=time.perf_counter()-condition_started
+    input_preparation_seconds+=condition_preparation_seconds
 
     layer=model.model.layers[c["layer"]].mlp
     original=layer.down_proj
@@ -714,6 +755,7 @@ def profile_training(args,c,out):
         "train_data_load_seconds":train_data_load_seconds,
         "model_load_seconds":model_load_seconds,
         "input_preparation_seconds":input_preparation_seconds,
+        "prompt_condition_preparation_seconds":condition_preparation_seconds,
         "row_ids":[str(item[0]["id"]) for item in fixed],
         "input_tokens":[int(item[1].shape[1]) for item in fixed],
         "target_tokens":[int((item[3]!=-100).sum().item()) for item in fixed],
@@ -746,9 +788,9 @@ def profile_training(args,c,out):
             raise RuntimeError("profile variants did not start from identical controller state")
         return harness,state_hash
 
-    def one_micro(harness,item,index):
+    def one_micro(harness,item,condition,index):
         _,prompt,full,labels=item
-        eff=harness.effective(prompt,rng_for(device,args.seed,"profile",index))
+        eff=harness.effective(prompt,rng_for(device,args.seed,"profile",index),condition=condition)
         with harness.bind(eff):
             loss=model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,
                        use_cache=False).loss
@@ -777,7 +819,7 @@ def profile_training(args,c,out):
             try:
                 h,_=build_harness(chunk,recompute)
                 h.controller.zero_grad(set_to_none=True)
-                one_micro(h,fixed[0],0)
+                one_micro(h,fixed[0],fixed_conditions[0],0)
                 if any(p.grad is None or not torch.isfinite(p.grad).all() for p in h.parameters()):
                     raise RuntimeError("invalid warmup controller gradient")
                 if any(p.grad is not None for p in model.parameters()):
@@ -823,7 +865,7 @@ def profile_training(args,c,out):
                     finite_losses=torch.ones((),dtype=torch.bool,device=device)
                     for index,item in enumerate(fixed):
                         check_deadline(args)
-                        loss=one_micro(h,item,index)
+                        loss=one_micro(h,item,fixed_conditions[index],index)
                         losses.append(loss)
                         finite_losses &= torch.isfinite(loss)
                     if not bool(finite_losses.item()):

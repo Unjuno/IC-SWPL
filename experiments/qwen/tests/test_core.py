@@ -9,7 +9,7 @@ from src.data import make_row, numeric, score, digest, sample_rows, validate_spl
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
-                    validate_generation_weight_trace)
+                    prompt_condition, validate_generation_weight_trace)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -265,7 +265,14 @@ def test_controller_effective_weight_cannot_observe_reference_field():
     harness = Harness(cfg, TinyQwen(), tok, torch.device("cpu"), "swpl_corr")
     weight_a = harness.effective(prompt_a, torch.Generator().manual_seed(31415))
     weight_b = harness.effective(prompt_b, torch.Generator().manual_seed(31415))
+    cached_condition=prompt_condition(harness.model,prompt_a)
+    weight_cached=harness.effective(prompt_b,torch.Generator().manual_seed(31415),
+                                    condition=cached_condition)
     assert torch.equal(weight_a, weight_b)
+    assert torch.equal(weight_a, weight_cached)
+    with pytest.raises(ValueError,match="prompt condition shape, dtype, or device mismatch"):
+        harness.effective(prompt_a,torch.Generator().manual_seed(31415),
+                          condition=torch.zeros(5,dtype=torch.float64))
     assert harness.wrapper.bind_count == 0
 
 

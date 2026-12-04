@@ -217,3 +217,9 @@
 - 同じ評価例の抽出ごとのprompt/reference再トークン化を例ごと一回にまとめ、answer tokensはNLL採点だけに使う。weight controllerには引き続きprompt tensorのみを渡す。
 - CUDA Event経路をCUDA APIモックで検査し、複数forward後の同期1回と計時集計を確認。WSL CPU suite 75 passed、`git diff --check` PASS。
 - `PRETRAIN_OPTIMIZATION.md`に変更と計測上の限界を記録。実Qwen/CUDAでの速度・VRAM差は未計測。
+
+## 2026-12-04 学習入力・prompt条件のキャッシュ
+
+- 学習用prompt/full/labelsをCPU上に一度だけtokenizeし、元データ順・skip処理を保って選択時にdeviceへ転送する。凍結Qwenから得るmean prompt embeddingは入力ごとに一度だけ算出してGPU cacheへ保持する。train-only profileも固定micro-batch conditionを候補測定前に一度算出し、準備時間を別記録する。
+- cache有無で同じprompt/reference組の実効重みが一致し、変更answerでpromptとconditionが同じであることを回帰テストで確認。condition tensorのshape・dtype・device検査も追加。
+- WSL CPU suiteと`git diff --check`の最終結果はcommit前に記録。Qwen/CUDA速度・VRAMの差は未測定。
