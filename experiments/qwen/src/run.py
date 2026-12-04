@@ -1305,7 +1305,13 @@ def evaluate(args,c,out):
     stochastic=args.arm in {"swpl_corr","swpl_ind","swpl_static","swpl_corr_ind_eval"}
     draws=c["draws"] if stochastic else 1
     start=resource_start(device)
-    items,diagnostics=[],{}
+    task_success={}
+    draw_count=0
+    length_failures=0
+    nll_weighted_sum=0.0
+    nll_token_count=0
+    nll_missing_draws=0
+    diagnostics={}
     with torch.inference_mode(),(out/"eval_items.jsonl").open("x",encoding="utf-8") as log:
         for row in rows:
             prompt,full,labels=ids_for(tok,row,device,True)
@@ -1357,20 +1363,30 @@ def evaluate(args,c,out):
                         "prefill_forward_seconds":prefill_s,"decode_forward_seconds":decode_s,"generation_forward_calls":calls,
                         "answer_token_nll":nll,"answer_tokens":target_tokens,
                         "partial_flops":partial_flops(c,args.arm,prompt.shape[1],calls) if not fail_length else None}
-                items.append(result)
+                task_success.setdefault(row["task"],[]).append(int(result["success"]))
+                draw_count+=1
+                length_failures+=int(result["length_failure"])
+                if nll is None:
+                    nll_missing_draws+=1
+                else:
+                    nll_weighted_sum+=nll*target_tokens
+                    nll_token_count+=target_tokens
                 write_eval_record(log,result)
     check_deadline(args)
-    summary=summarize(items)
+    task_acc={task:float(__import__("numpy").mean(values)) for task,values in task_success.items()}
+    if not task_acc:
+        raise ValueError("empty evaluation")
+    summary={"macro_accuracy":float(__import__("numpy").mean(list(task_acc.values()))),
+             "task_accuracy":task_acc,"examples":sum(map(len,task_success.values())),
+             "draws":draw_count}
     summary["base_sha"]=base_sha
     summary["checkpoint_artifact_sha"]=artifact_sha
     summary["shard_index"]=args.shard_index
     summary["eval_shards"]=c.get("eval_shards",1)
-    summary["length_failures"]=sum(x["length_failure"] for x in items)
+    summary["length_failures"]=length_failures
     summary["weight_diagnostic_first_example_per_task"]=diagnostics
-    valid=[x for x in items if x["answer_token_nll"] is not None]
-    n=sum(x["answer_tokens"] for x in valid)
-    summary["token_weighted_nll"]=sum(x["answer_token_nll"]*x["answer_tokens"] for x in valid)/n if n else None
-    summary["nll_missing_draws"]=len(items)-len(valid)
+    summary["token_weighted_nll"]=nll_weighted_sum/nll_token_count if nll_token_count else None
+    summary["nll_missing_draws"]=nll_missing_draws
     summary["eval_items_sha256"]=file_sha(out/"eval_items.jsonl")
     summary["timing_note"]="generation_seconds is synchronized end-to-end generation latency without per-forward hooks or CUDA events; one outer synchronization closes the timed generation region. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
     write_json(out/"summary.json",summary)

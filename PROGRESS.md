@@ -299,3 +299,10 @@
 - 固定ones maskのQwen3/Transformers v4.52.4経路を公式実装で静的照合。maskはcausal maskへ加算され0 paddingだけを隠すため、全onesではcausal制約を保ちpadding除外は起きない。CPU toy modelもmaskをforwardで適用してloss/gradient一致を検証。実Qwen BF16/SDPAは未実測。
 - train/profileのfinite loss checkと`clip_grad_norm_(error_if_nonfinite=True)`に分かれていたPython syncを一つへ集約。profile warmupのparameterごとのgradient finite Python boolもGPU上のaggregateへ変更し、optimizer更新前にcombined statusを一度判定。failure時にoptimizerを更新しない点を維持。CPU condition tests PASS、実CUDA同期数/速度は未測定。
 - ローカル評価でdrawごとに生成していたprompt maskとNLL maskをrequest単位へ移し、draw間再利用。generation timerに既成maskを受け取るoptional引数を追加。mockでmask objectがforward間に保たれることを確認。全98 tests PASS、compileall / diff check PASS。Qwen/CUDA実測はしていない。Colab read-only status再確認も`configured=false` / `connected=false`、OAuth未設定でGoogle API未呼出し。
+
+## 2026-12-05 ローカル評価の集計メモリを削減（未実機計測）
+
+- `evaluate()`が全request/drawのresult辞書と、summary用のgroupedコピーをメモリ保持していた経路を逐次集計へ変更。taskごとの例単位success、draw/length failure件数、token weighted NLLの分子・分母とmissing件数のみ保持し、各answer/詳細は従来どおりbuffered `eval_items.jsonl`へ全件書く。
+- `checked_rows()`/`validate_split()`がsplit ID重複を拒否する既存契約の下で、summaryの例マクロ平均とdraw件数は従来`analysis.summarize`と同じ定義。`analysis.summarize`自体はshard merge/analyze用に変更していない。
+- 評価JSONLに全件回答を残すため、出力ディスク量・生成時間は削減しない。CPU常駐メモリの削減量と実評価全体の速度は未計測。本評価・生成・GPUは未実行。
+- Windows Python 3.11で`python -m pytest tests -q`: 98 passed、`python -m compileall -q src`と`git diff --check` PASS。
