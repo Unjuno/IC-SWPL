@@ -8,6 +8,7 @@ from src.distribution import (Controller, BoundLinear, bounded_cast, copula_unif
 from src.data import make_row, numeric, score, digest, sample_rows, validate_split
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
+from src.run import generate_timed
 
 
 def test_knots_expected():
@@ -68,6 +69,43 @@ def test_rounding_and_binding():
         with wrapper.bind(eff):
             raise RuntimeError("abort")
     assert wrapper._effective is None
+
+
+def test_generation_keeps_one_effective_weight_across_all_forwards():
+    base = nn.Linear(4, 3, bias=False)
+    wrapper = BoundLinear(base)
+
+    class TinyAutoregressiveModel(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.proj = wrapper
+            self.bound_ids = []
+
+        def forward(self, input_ids, attention_mask=None):
+            self.bound_ids.append(id(self.proj._effective))
+            return self.proj(torch.ones(1, 4))
+
+        def generate(self, input_ids, attention_mask, max_new_tokens, **kwargs):
+            for _ in range(max_new_tokens):
+                self(input_ids=input_ids, attention_mask=attention_mask)
+                input_ids = torch.cat((input_ids, torch.ones_like(input_ids[:, :1])), dim=1)
+            return input_ids
+
+    class TinyTokenizer:
+        pad_token_id = 0
+        eos_token_id = 1
+
+    model = TinyAutoregressiveModel()
+    prompt = torch.tensor([[2]], dtype=torch.long)
+    effective = base.weight.detach().clone()
+    with wrapper.bind(effective):
+        output, _, _, calls = generate_timed(model, TinyTokenizer(), prompt, torch.device("cpu"), 4)
+        assert wrapper._effective is effective
+    assert output.shape == (1, 5)
+    assert calls == 4
+    assert model.bound_ids == [id(effective)] * calls
+    assert wrapper.bind_count == 1 and wrapper._effective is None
+    assert not model._forward_pre_hooks and not model._forward_hooks
 
 
 def test_prompt_reference_separation_and_score():
