@@ -13,7 +13,8 @@ from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _s
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
-                    stage_training_example, validate_generation_weight_trace,
+                    pack_training_examples,
+                    validate_generation_weight_trace,
                     write_eval_record, generate_wall_timed)
 
 
@@ -394,9 +395,19 @@ def test_training_tensor_staging_preserves_cached_example():
     moved=move_training_tensors(prompt,full,labels,torch.device("cpu"))
     assert all(torch.equal(source,staged) for source,staged in zip(
         (prompt,full,labels),moved))
-    staged,size=stage_training_example(prompt,full,labels,torch.device("cpu"))
-    assert all(source is result for source,result in zip((prompt,full,labels),staged))
-    assert size==sum(t.numel()*t.element_size() for t in (prompt,full,labels))
+
+
+def test_packed_training_examples_preserve_values_order_and_share_three_buffers():
+    examples=[(torch.tensor([[1,2]]),torch.tensor([[1,2,3]]),torch.tensor([[-100,2,3]])),
+              (torch.tensor([[4]]),torch.tensor([[4,5,6,7]]),torch.tensor([[-100,5,6,7]]))]
+    packed,size,buffers=pack_training_examples(examples,torch.device("cpu"))
+    assert len(packed)==2 and buffers==3
+    assert size==sum(t.numel()*t.element_size() for example in examples for t in example)
+    for source,staged in zip(examples,packed):
+        assert all(torch.equal(a,b) for a,b in zip(source,staged))
+    for column in range(3):
+        assert packed[0][column].untyped_storage().data_ptr()==packed[1][column].untyped_storage().data_ptr()
+    assert pack_training_examples([],torch.device("cpu"))==([],0,0)
 
 
 def test_batched_prompt_condition_cache_matches_single_prompt_and_preserves_order():

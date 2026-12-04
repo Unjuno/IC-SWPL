@@ -308,10 +308,34 @@ def move_training_tensors(prompt,full,labels,device):
     return prompt.to(device),full.to(device),labels.to(device)
 
 
-def stage_training_example(prompt,full,labels,device):
-    """Move one immutable tokenized example to its device-resident training cache."""
-    staged=move_training_tensors(prompt,full,labels,device)
-    return staged,sum(t.numel()*t.element_size() for t in staged)
+def pack_training_examples(examples,device):
+    """Pack variable-length prompt/full/label tensors into three device buffers."""
+    import torch
+    if not examples:
+        return [],0,0
+    offsets=[]
+    for prompt,full,labels in examples:
+        if any(t.ndim!=2 or t.shape[0]!=1 for t in (prompt,full,labels)):
+            raise ValueError("training examples must be single-row token tensors")
+        if full.shape!=labels.shape or prompt.shape[1]>full.shape[1]:
+            raise ValueError("training token and label shapes differ")
+        offsets.append((prompt.numel(),full.numel(),labels.numel()))
+    buffers=[]
+    for column in range(3):
+        parts=[example[column].reshape(-1) for example in examples]
+        if len({part.dtype for part in parts})!=1:
+            raise ValueError("training token tensor dtypes differ")
+        buffers.append(torch.cat(parts).to(device))
+    staged=[]
+    positions=[0,0,0]
+    for example,lengths in zip(examples,offsets):
+        views=[]
+        for column,length in enumerate(lengths):
+            views.append(buffers[column][positions[column]:positions[column]+length].view_as(example[column]))
+            positions[column]+=length
+        staged.append(tuple(views))
+    payload_bytes=sum(buffer.numel()*buffer.element_size() for buffer in buffers)
+    return staged,payload_bytes,len(buffers)
 
 
 class Harness:
@@ -687,11 +711,15 @@ def train(args,c,out):
                        if cache_condition else [])
     condition_by_index=dict(zip(eligible_indices,cached_conditions))
     token_stage_started=time.perf_counter()
+    staged_token_rows,token_payload_bytes,token_buffer_count=pack_training_examples(
+        [token_rows[index] for index in eligible_indices],device)
+    staged_by_index=dict(zip(eligible_indices,staged_token_rows))
     for index,(prompt_cpu,full_cpu,labels_cpu) in enumerate(token_rows):
-        if index in eligible_index_set and device.type=="cuda":
-            prompt_cpu,full_cpu,labels_cpu,_=stage_training_example(
-                prompt_cpu,full_cpu,labels_cpu,device)
+        if index in eligible_index_set:
+            prompt_cpu,full_cpu,labels_cpu=staged_by_index[index]
         input_cache.append((prompt_cpu,full_cpu,labels_cpu,condition_by_index.get(index)))
+    del token_rows,staged_token_rows,staged_by_index,condition_by_index,cached_conditions
+    del eligible_indices,eligible_index_set
     sync(device)
     token_stage_seconds=time.perf_counter()-token_stage_started
     input_cache_seconds=time.perf_counter()-cache_started
@@ -706,8 +734,8 @@ def train(args,c,out):
         "prompt_condition_count":condition_cache_count,
         "prompt_condition_bytes":condition_cache_bytes,
         "device_staged_examples":sum(entry[0].device.type=="cuda" for entry in input_cache),
-        "device_staged_token_bytes":sum(t.numel()*t.element_size() for entry in input_cache
-            for t in entry[:3] if t.device.type=="cuda"),
+        "device_staged_token_bytes":token_payload_bytes if device.type=="cuda" else 0,
+        "device_token_buffer_count":token_buffer_count if device.type=="cuda" else 0,
         "device_token_stage_seconds":token_stage_seconds,
         "prompt_condition_batch_size":PROMPT_CONDITION_BATCH_SIZE,
         "prompt_condition_lookup_batches":((condition_cache_count+PROMPT_CONDITION_BATCH_SIZE-1)
@@ -870,13 +898,10 @@ def profile_training(args,c,out):
     fixed_conditions=[eligible_conditions[index] for index in fixed_indices]
     condition_cache_bytes=sum(t.numel()*t.element_size() for t in eligible_conditions)
     token_stage_started=time.perf_counter()
-    staged_eligible=[]
-    token_cache_device_bytes=0
-    for row,prompt,full,labels in eligible:
-        prompt,full,labels,staged_bytes=stage_training_example(prompt,full,labels,device)
-        staged_eligible.append((row,prompt,full,labels))
-        if device.type=="cuda":
-            token_cache_device_bytes+=staged_bytes
+    staged_token_rows,token_cache_device_bytes,token_buffer_count=pack_training_examples(
+        [(prompt,full,labels) for _,prompt,full,labels in eligible],device)
+    staged_eligible=[(row,*tokens) for (row,_,_,_),tokens in zip(eligible,staged_token_rows)]
+    del staged_token_rows,eligible
     sync(device)
     token_cache_stage_seconds=time.perf_counter()-token_stage_started
     fixed=[staged_eligible[index] for index in fixed_indices]
@@ -903,7 +928,8 @@ def profile_training(args,c,out):
         "prompt_condition_cache_examples":len(eligible_conditions),
         "prompt_condition_cache_bytes":condition_cache_bytes,
         "device_staged_token_examples":len(staged_eligible) if device.type=="cuda" else 0,
-        "device_staged_token_bytes":token_cache_device_bytes,
+        "device_staged_token_bytes":token_cache_device_bytes if device.type=="cuda" else 0,
+        "device_token_buffer_count":token_buffer_count if device.type=="cuda" else 0,
         "device_token_stage_seconds":token_cache_stage_seconds,
         "prompt_condition_batch_size":PROMPT_CONDITION_BATCH_SIZE,
         "prompt_condition_lookup_batches":((len(eligible_conditions)+PROMPT_CONDITION_BATCH_SIZE-1)
