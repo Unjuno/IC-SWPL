@@ -147,11 +147,15 @@ def test_crossed_variance_components_recover_seed_and_input_effects():
 
 
 def test_calibration_dgp_contract():
-    treated, control = simulate_pair(2, [4, 3], 3, .05, np.random.default_rng(5),
+    treated, control = simulate_pair(80, [80, 80], 100, .05, np.random.default_rng(5),
                                      effect_heterogeneity=True)
-    assert [a.shape for a in treated] == [a.shape for a in control] == [(2, 4, 3), (2, 3, 3)]
+    assert [a.shape for a in treated] == [a.shape for a in control] == [(80, 80, 100), (80, 80, 100)]
     report = paired_bootstrap_arrays(treated, control, repeats=100)
-    assert len(report["seed_effects"]) == 2
+    for task in report["variance_components_by_task"].values():
+        components=task["nonnegative_variance_components"]
+        assert abs(components["seed_variance"] - .04**2/3) < .6*(.04**2/3)
+        assert abs(components["example_variance"] - .06**2/3) < .6*(.06**2/3)
+        assert abs(components["mc_cell_mean_variance"] - (.5-.04**2/3-.06**2/3-.05**2)/100) < .15*.005
 
 
 def test_unequal_task_array_and_row_bootstrap_match():

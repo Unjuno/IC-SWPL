@@ -33,11 +33,12 @@ def simulate_pair(seeds, examples, draws, effect, rng, effect_heterogeneity=Fals
         raise ValueError("provide positive example counts for both tasks")
     control = [np.empty((seeds, count, draws), dtype=np.uint8) for count in example_counts]
     treated = [np.empty_like(task) for task in control]
+    # Each task's sampled evaluation examples are shared across training seeds.
+    example_shifts = [rng.uniform(-.06, .06, size=count) for count in example_counts]
     for seed in range(seeds):
         seed_shift = rng.uniform(-.04, .04)
         for task, count in enumerate(example_counts):
-            example_shift = rng.uniform(-.06, .06, size=count)
-            base = .5 + seed_shift + example_shift
+            base = .5 + seed_shift + example_shifts[task]
             if effect_heterogeneity:
                 p0 = np.full(count, .5)
                 p1 = base + effect
