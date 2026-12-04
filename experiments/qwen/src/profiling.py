@@ -1,6 +1,7 @@
 """Pure helpers for the pre-training performance profile."""
 import hashlib
 import math
+import re
 from pathlib import Path
 
 import torch
@@ -18,48 +19,89 @@ PROFILE_VARIANTS = (
 
 def validate_profile_decision(results, decision):
     """Require complete, manually reviewed profile evidence before model training."""
-    if results.get("status") != "complete":
+    if results.get("status") not in {"complete","complete_with_failures"}:
         raise ValueError("profile is not complete")
+    provenance=results.get("provenance")
+    if not isinstance(provenance,dict) or any(not provenance.get(key) for key in
+            ("git_commit","code_tree_sha","training_code_sha","config_sha","seed")):
+        raise ValueError("profile is missing commit, code, config, or seed provenance")
+    if not re.fullmatch(r"[0-9a-f]{40}",provenance["git_commit"]):
+        raise ValueError("profile commit is not a full Git SHA")
+    if any(not re.fullmatch(r"[0-9a-f]{64}",provenance[key])
+           for key in ("code_tree_sha","training_code_sha","config_sha")):
+        raise ValueError("profile provenance contains an invalid SHA-256")
+    if type(provenance["seed"]) is not int:
+        raise ValueError("profile seed provenance is invalid")
+    if not isinstance(results.get("profile_config"),dict):
+        raise ValueError("profile is missing the settings used for its compute comparison")
     variants = results.get("variants")
     expected = {(chunk, recompute, repeat)
                 for chunk, recompute in PROFILE_VARIANTS for repeat in (0, 1)}
-    actual = {(item.get("chunk"), item.get("recompute"), item.get("repeat"))
-              for item in variants or [] if item.get("phase") not in {"warmup"}}
-    if actual != expected:
-        raise ValueError("profile does not contain exactly two measured updates per variant")
+    outcomes={}
     for item in variants:
-        if item.get("phase") == "warmup":
+        if item.get("phase") == "warmup" or item.get("repeat",-1)<0:
+            continue
+        key=(item.get("chunk"),item.get("recompute"),item.get("repeat"))
+        outcomes.setdefault(key,[]).append(item)
+    if set(outcomes)!=expected or any(len(items)!=1 for items in outcomes.values()):
+        raise ValueError("profile must record one outcome for every candidate and repeat")
+    has_failures=any(not items[0].get("ok") for items in outcomes.values())
+    if (results.get("status")=="complete") == has_failures:
+        raise ValueError("profile terminal status does not match candidate outcomes")
+    for item in variants:
+        if item.get("phase") in {"warmup","skipped_after_warmup"} or not item.get("ok"):
             continue
         if item.get("oom") or item.get("error"):
-            raise ValueError("profile contains a failed or OOM measurement")
+            raise ValueError("successful profile measurement contains a failure marker")
         if not all(type(item.get(key)) in (int, float) and math.isfinite(item[key]) and item[key] > 0
                    for key in ("elapsed_seconds", "peak_cuda_allocated_bytes", "peak_cuda_reserved_bytes")):
             raise ValueError("profile measurement lacks valid timing or memory evidence")
         if not all(isinstance(item.get(key), str) and len(item[key]) == 64
                    for key in ("initial_controller_sha", "updated_controller_sha")):
             raise ValueError("profile measurement lacks controller state hashes")
-    measured = [item for item in variants if item.get("phase") != "warmup"]
+        if type(item.get("gradient_norm")) not in (int,float) or not math.isfinite(item["gradient_norm"]):
+            raise ValueError("profile measurement lacks a finite gradient norm")
+        if type(item.get("loss_mean_diagnostic_only")) not in (int,float) or not math.isfinite(item["loss_mean_diagnostic_only"]):
+            raise ValueError("profile measurement lacks a finite diagnostic loss")
+        if item.get("train_micro_forwards") != results["profile_config"].get("grad_accum"):
+            raise ValueError("profile measurement micro-forward count differs from its recorded config")
+        key=(item["chunk"],item["recompute"],item["repeat"])
+        prior=outcomes.get((item["chunk"],item["recompute"],0),[{}])[0]
+        if item.get("repeat")==1 and prior.get("ok"):
+            diff=item.get("repeat_update_difference")
+            if not isinstance(diff,dict) or not all(type(diff.get(key)) in (int,float) and math.isfinite(diff[key])
+                    for key in ("max_abs","rms")):
+                raise ValueError("profile repeat-to-repeat update difference is missing")
+        baseline=item.get("update_difference_from_reference")
+        if not isinstance(baseline,dict) or not all(type(baseline.get(key)) in (int,float) and math.isfinite(baseline[key])
+                for key in ("max_abs","rms")):
+            raise ValueError("profile update difference from paired baseline is missing")
+    measured = [item for item in variants if item.get("ok")]
     groups = {}
     for item in measured:
         groups.setdefault((item["chunk"], item["recompute"]), []).append(item)
     if any(len(items) != 2 or len({x.get("initial_controller_sha") for x in items}) != 1
-           or len({x.get("updated_controller_sha") for x in items}) != 1
            for items in groups.values()):
-        raise ValueError("profile variants require identical paired updates from the same initial state and RNG")
+        raise ValueError("profile variants require paired updates from the same initial controller state")
+    successful_keys={(key[0],key[1]) for key,items in outcomes.items() if items[0].get("ok")}
+    if len(groups.get((65536,True),[]))!=2:
+        raise ValueError("profile candidate outcomes are incomplete")
     if not isinstance(decision, dict) or decision.get("selected_chunk") not in {32768, 65536, 131072}:
         raise ValueError("profile decision must select a measured chunk size")
-    if decision.get("selected_recompute") not in {True, False}:
+    if type(decision.get("selected_recompute")) is not bool:
         raise ValueError("profile decision must select recompute explicitly")
     if (decision["selected_chunk"], decision["selected_recompute"]) not in PROFILE_VARIANTS:
         raise ValueError("profile decision selects a chunk/recompute combination that was not measured")
+    selected=(decision["selected_chunk"],decision["selected_recompute"])
+    if selected not in successful_keys or sum(1 for item in measured
+            if (item["chunk"],item["recompute"])==selected)!=2:
+        raise ValueError("profile decision must select a candidate with two successful measured updates")
     if not str(decision.get("rationale", "")).strip():
         raise ValueError("profile decision requires a written rationale")
     if decision.get("profile_results_sha256") != digest(results):
         raise ValueError("profile decision does not bind to these results")
-    if decision.get("reviewed_commit") != results.get("git_commit"):
+    if decision.get("reviewed_commit") != provenance.get("git_commit"):
         raise ValueError("profile decision must cite the profiled checkout")
-    if not decision.get("decision_commit") or decision.get("decision_commit") == results.get("git_commit"):
-        raise ValueError("profile decision must be committed after the profile run")
     return decision
 
 
@@ -144,7 +186,7 @@ def file_sha(path):
 
 def same_profile_hardware(smoke_environment, current_environment):
     """Require stable software/device identity while ignoring dynamic GPU clocks."""
-    for key in ("python", "torch", "cuda", "gpu", "vram_bytes"):
+    for key in ("python", "torch", "cuda", "gpu", "vram_bytes", "packages"):
         if smoke_environment.get(key) != current_environment.get(key):
             raise ValueError(f"F1 smoke runtime {key} differs from profile runtime")
 

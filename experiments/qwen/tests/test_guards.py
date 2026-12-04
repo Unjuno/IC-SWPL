@@ -53,27 +53,43 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     measured=[]
     for chunk,recompute in PROFILE_VARIANTS:
         for repeat in (0,1):
-            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,"ok":True,
+                "phase":"measured_update",
                 "initial_controller_sha":f"{chunk:08x}"*8,
                 "updated_controller_sha":f"{(chunk+1):08x}"*8,
                 "elapsed_seconds":1.0,"peak_cuda_allocated_bytes":100,
-                "peak_cuda_reserved_bytes":120})
-    profile={"status":"complete","variants":measured,"git_commit":"commit",
-             "config_sha":digest(c),"seed":101}
+                "peak_cuda_reserved_bytes":120,"gradient_norm":0.1,
+                "loss_mean_diagnostic_only":1.0,"train_micro_forwards":c["grad_accum"],
+                "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
+                **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
+                   if repeat==1 else {})})
+    profiled_keys=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
+                   "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens")
+    profile={"status":"complete","variants":measured,
+             "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":digest(c),"seed":101},
+             "profile_config":{key:c[key] for key in profiled_keys}}
     decision={"selected_chunk":32768,"selected_recompute":True,"rationale":"measured stable reference",
-              "profile_results_sha256":digest(profile),"reviewed_commit":"commit","decision_commit":"later"}
+              "profile_results_sha256":digest(profile),"reviewed_commit":"a"*40}
     profile_file=tmp_path/"profile.json"; decision_file=tmp_path/"decision.json"
     write_json(profile_file,profile); write_json(decision_file,decision)
-    monkeypatch.setattr(run,"git_head",lambda:"commit")
+    monkeypatch.setattr(run,"git_head",lambda:"d"*40)
+    monkeypatch.setattr(run,"training_code_sha",lambda:"c"*64)
     args=SimpleNamespace(execute=True,command="train",seed=101,arm="swpl_corr",
         profile_results=str(profile_file),optimization_decision=str(decision_file),
         resume_from=None,split=None,data="data",plan=None,confirm_plan_sha=None)
     with pytest.raises(ValueError,match="does not use"):
         run.guard(c,args)
     c["chunk"]=32768;c["recompute"]=True
-    profile["config_sha"]=digest(c);write_json(profile_file,profile)
+    profile["provenance"]["config_sha"]=digest(c);profile["profile_config"]={key:c[key] for key in profiled_keys};write_json(profile_file,profile)
     decision["profile_results_sha256"]=digest(profile);write_json(decision_file,decision)
+    monkeypatch.setattr(run,"training_code_sha",lambda:"e"*64)
+    with pytest.raises(ValueError,match="implementation or dependency lock changed"):
+        run.guard(c,args)
+    monkeypatch.setattr(run,"training_code_sha",lambda:"c"*64)
     run.guard(c,args)
+    monkeypatch.setattr(run,"git_head",lambda:"a"*40)
+    with pytest.raises(ValueError,match="must be committed after the profile run"):
+        run.guard(c,args)
     bad=SimpleNamespace(**vars(args));bad.profile_results=None
     with pytest.raises(ValueError,match="requires reviewed"):
         run.guard(c,bad)

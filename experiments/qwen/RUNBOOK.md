@@ -90,19 +90,23 @@ python -m src.planning --config configs/f5.template.json --test-examples 2491
 ~~~bash
 # 承認後のみ。最小データは通常F3と別ディレクトリ。
 python -m src.run data --config configs/f3.minimum.json --data ${RUNS}/minimum_data --split dev --execute
-# F1 PASS後、profileを先に実施。これはtrain splitの1 update診断のみで、task評価は行わない。
+# F1 PASS後、最小条件と通常F3条件のprofileを、同じclean commit・同じF1受け入れrunの下で続けて実施する。
+# どちらもtrain splitの1 update診断のみで、task評価は行わない。決定/configは両profile完了後に作る。
 python -m src.run profile --config configs/f3.minimum.json --data ${RUNS}/minimum_data --out ${RUNS}/pretrain-profile --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 900 --execute
-# profile結果をレビューし、profile_results.json SHA・採用chunk/recompute・理由を記録した決定ファイルと選択済configをcommitする。
-# 学習matrixはprofile結果と決定ファイルを要求する。task評価はWSLローカルで別途実行。
-python -m src.matrix --config configs/f3.minimum.json --data ${RUNS}/minimum_data --out ${RUNS}/f3_minimum --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision ${RUNS}/pretrain-profile/optimization_decision.json
 ~~~
 
 以下は通常F3へ進む場合の別構成。
 
 ~~~bash
 python -m src.run data --config configs/f3.json --data ${RUNS}/data --split dev --execute
-# Profile完了・結果レビュー・最適設定commit後に初めて学習matrixを生成する。
-python -m src.matrix --config configs/f3.json --data ${RUNS}/data --out ${RUNS}/f3 --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision ${RUNS}/pretrain-profile/optimization_decision.json
+# f3.minimumとはgrad_accumが異なるため、通常F3と同じconfig/dataで別途train-only profileする。
+python -m src.run profile --config configs/f3.json --data ${RUNS}/data --out ${RUNS}/pretrain-profile-f3 --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 900 --execute
+# 両profile結果をレビュー後、それぞれのprofile_results.json SHA・採用chunk/recompute・理由を記録した決定ファイルと選択済configを作る。
+# configs/f3.minimum.jsonからf3.minimum.optimized.json、configs/f3.jsonからf3.optimized.jsonへ測定済みchunk/recomputeだけを反映する。
+# decision templateからoptimization_decision.minimum.jsonとoptimization_decision.f3.jsonを作り、4ファイルをcommitする。
+# 学習matrixはprofile結果と決定ファイルを要求する。task評価はWSLローカルで別途実行。
+python -m src.matrix --config configs/f3.minimum.optimized.json --data ${RUNS}/minimum_data --out ${RUNS}/f3_minimum --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision configs/optimization_decision.minimum.json
+python -m src.matrix --config configs/f3.optimized.json --data ${RUNS}/data --out ${RUNS}/f3 --phase train --profile-results ${RUNS}/pretrain-profile-f3/profile_results.json --optimization-decision configs/optimization_decision.f3.json
 # 固定基準Qwenの評価はColabでなくWSLのlocal-cuda環境から実施する（後述のローカル評価手順）。
 ~~~
 
@@ -113,18 +117,18 @@ dev生成はtrain/devだけを要求する（公式testの採点・利用なし�
 まず1方式・1seedのみ。実際の時間/VRAMを見て次の計算予算を決める。
 
 ~~~bash
-python -m src.run train --config configs/f3.json --data ${RUNS}/data --arm swpl_corr --seed 101 --device cuda --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision ${RUNS}/pretrain-profile/optimization_decision.json --out ${RUNS}/f3/train/swpl_corr_101 --execute
-python -m src.run eval --config configs/f3.json --data ${RUNS}/data --split dev --arm swpl_corr --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_101 --execute
-python -m src.run eval --config configs/f3.json --data ${RUNS}/data --split dev --arm swpl_corr_mean_eval --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_mean_eval_101 --execute
-python -m src.run eval --config configs/f3.json --data ${RUNS}/data --split dev --arm swpl_corr_ind_eval --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_ind_eval_101 --execute
+python -m src.run train --config configs/f3.optimized.json --data ${RUNS}/data --arm swpl_corr --seed 101 --device cuda --profile-results ${RUNS}/pretrain-profile-f3/profile_results.json --optimization-decision configs/optimization_decision.f3.json --out ${RUNS}/f3/train/swpl_corr_101 --execute
+python -m src.run eval --config configs/f3.optimized.json --data ${RUNS}/data --split dev --arm swpl_corr --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_101 --execute
+python -m src.run eval --config configs/f3.optimized.json --data ${RUNS}/data --split dev --arm swpl_corr_mean_eval --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_mean_eval_101 --execute
+python -m src.run eval --config configs/f3.optimized.json --data ${RUNS}/data --split dev --arm swpl_corr_ind_eval --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_ind_eval_101 --execute
 ~~~
 
 全方式のコマンド生成（表示のみ、自動実行なし）:
 
 ~~~bash
-python -m src.matrix --config configs/f3.json --data ${RUNS}/data --out ${RUNS}/f3 --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision ${RUNS}/pretrain-profile/optimization_decision.json > ${RUNS}/f3_commands.sh
+python -m src.matrix --config configs/f3.optimized.json --data ${RUNS}/data --out ${RUNS}/f3 --profile-results ${RUNS}/pretrain-profile-f3/profile_results.json --optimization-decision configs/optimization_decision.f3.json > ${RUNS}/f3_commands.sh
 # 内容とGPU予算を確認し、承認済みのコマンドだけ個別に実行する。
-python -m src.run analyze --config configs/f3.json --data ${RUNS}/data --input ${RUNS}/f3/eval --split dev --out ${RUNS}/f3/report --execute
+python -m src.run analyze --config configs/f3.optimized.json --data ${RUNS}/data --input ${RUNS}/f3/eval --split dev --out ${RUNS}/f3/report --execute
 ~~~
 
 ### 学習状態の保存と継続
@@ -136,7 +140,7 @@ python -m src.run analyze --config configs/f3.json --data ${RUNS}/data --input $
 既存の継続コマンドは診断・復旧用であり、研究実行前に使う場合も失敗runと新runの両方を保存する。次の主学習は承認済み設定から新規runとして開始する。
 
 ~~~bash
-python -m src.run train --config configs/f3.json --data ${RUNS}/data --arm swpl_corr --seed 101 --device cuda --resume-from ${RUNS}/f3/train/swpl_corr_101 --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision ${RUNS}/pretrain-profile/optimization_decision.json --out ${RUNS}/f3/resume/swpl_corr_101 --execute
+python -m src.run train --config configs/f3.optimized.json --data ${RUNS}/data --arm swpl_corr --seed 101 --device cuda --resume-from ${RUNS}/f3/train/swpl_corr_101 --profile-results ${RUNS}/pretrain-profile-f3/profile_results.json --optimization-decision configs/optimization_decision.f3.json --out ${RUNS}/f3/resume/swpl_corr_101 --execute
 ~~~
 
 完了runからの再開、チェックサム不一致、データ・設定・基盤重み・コード不一致、異なるCUDA RNG device数は拒否する。世代checkpointの保存量と書込み時間は実機計測が必要。CPUの小型人工モデルでは中断なしと再開後の重み一致を検査するが、Qwen/CUDA/Driveでのresumeは実機確認前。

@@ -57,6 +57,8 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
     assert len(result["summary_sha256"]) == 64
     same_profile_hardware(environment, dict(environment, nvidia_smi=
         "RTX 4060, 621.01, 2000 MHz, 8000 MHz, 8192 MiB"))
+    with pytest.raises(ValueError,match="packages"):
+        same_profile_hardware(environment,dict(environment,packages={"transformers":"changed"}))
 
     with pytest.raises(ValueError, match="code provenance"):
         validate_f1_artifacts(tmp_path, config, "other", "tree", 101)
@@ -69,25 +71,60 @@ def test_profile_decision_requires_complete_bound_evidence():
     measured=[]
     for chunk,recompute in PROFILE_VARIANTS:
         for repeat in (0,1):
-            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,"ok":True,
+                "phase":"measured_update",
                 "initial_controller_sha":f"{chunk:08x}"*8,
-                "updated_controller_sha":f"{(chunk+1):08x}"*8,
+                "updated_controller_sha":f"{(chunk+1+repeat):08x}"*8,
                 "elapsed_seconds":2.0,"peak_cuda_allocated_bytes":100,
-                "peak_cuda_reserved_bytes":120})
-    result={"status":"complete","variants":measured,"git_commit":"abc"}
+                "peak_cuda_reserved_bytes":120,"gradient_norm":0.1,
+                "loss_mean_diagnostic_only":1.0,"train_micro_forwards":4,
+                "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
+                **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
+                   if repeat==1 else {})})
+    result={"status":"complete","variants":measured,
+            "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
+            "profile_config":{"chunk":65536,"grad_accum":4}}
     decision={"selected_chunk":65536,"selected_recompute":True,
               "rationale":"reference was stable and left sufficient memory headroom",
-              "profile_results_sha256":digest(result),"reviewed_commit":"abc",
-              "decision_commit":"def"}
+              "profile_results_sha256":digest(result),"reviewed_commit":"a"*40,
+              }
     assert validate_profile_decision(result,decision)==decision
-    with pytest.raises(ValueError,match="exactly two"):
+    with pytest.raises(ValueError,match="one outcome"):
         validate_profile_decision({**result,"variants":measured[:-1]},decision)
     with pytest.raises(ValueError,match="bind"):
         validate_profile_decision(result,{**decision,"profile_results_sha256":"0"*64})
-    with pytest.raises(ValueError,match="committed"):
-        validate_profile_decision(result,{**decision,"decision_commit":"abc"})
     with pytest.raises(ValueError,match="not measured"):
         validate_profile_decision(result,{**decision,"selected_chunk":32768,"selected_recompute":False})
     broken=[dict(x) for x in measured];broken[0]["elapsed_seconds"]=0
     with pytest.raises(ValueError,match="timing or memory"):
         validate_profile_decision({**result,"variants":broken},decision)
+
+
+def test_profile_can_exclude_failed_candidate_but_not_select_it():
+    measured=[]
+    for chunk,recompute in PROFILE_VARIANTS:
+        for repeat in (0,1):
+            if (chunk,recompute)==(131072,True):
+                measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+                    "ok":False,"phase":"measured_update","oom":True,
+                    "error":"CUDA out of memory"})
+                continue
+            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+                "ok":True,"phase":"measured_update",
+                "initial_controller_sha":f"{chunk:08x}"*8,
+                "updated_controller_sha":f"{chunk+1:08x}"*8,
+                "elapsed_seconds":2.0,"peak_cuda_allocated_bytes":100,
+                "peak_cuda_reserved_bytes":120,"gradient_norm":0.1,
+                "loss_mean_diagnostic_only":1.0,"train_micro_forwards":4,
+                "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
+                **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
+                   if repeat==1 else {})})
+    result={"status":"complete_with_failures","variants":measured,
+        "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
+        "profile_config":{"chunk":65536,"grad_accum":4}}
+    decision={"selected_chunk":65536,"selected_recompute":True,
+        "rationale":"two successful paired updates; failed OOM candidate excluded",
+        "profile_results_sha256":digest(result),"reviewed_commit":"a"*40,"decision_commit":"d"*40}
+    assert validate_profile_decision(result,decision)==decision
+    with pytest.raises(ValueError,match="two successful"):
+        validate_profile_decision(result,{**decision,"selected_chunk":131072})

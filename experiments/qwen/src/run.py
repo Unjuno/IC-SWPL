@@ -50,6 +50,16 @@ def code_tree_sha():
     return digest({str(p.relative_to(root)):file_sha(p) for p in files})
 
 
+def training_code_sha():
+    """Hash executable training sources and dependency locks, excluding configs/docs."""
+    root=Path(__file__).resolve().parents[1]
+    paths=[p for p in (root/"src").rglob("*.py") if p.is_file()]
+    paths += [p for p in root.glob("setup_env.sh") if p.is_file()]
+    paths += [p for p in root.glob("requirements*.lock") if p.is_file()]
+    paths += [p for p in root.glob("requirements*.in") if p.is_file()]
+    return digest({str(p.relative_to(root)):file_sha(p) for p in sorted(paths)})
+
+
 def read_config(path):
     c=read_json(path)
     if c["stage"] not in {"smoke","dev","confirm"}:
@@ -108,11 +118,17 @@ def guard(c,args):
         profile=read_json(profile_path)
         decision=read_json(decision_path)
         validate_profile_decision(profile,decision)
-        if profile.get("git_commit")!=git_head():
-            raise ValueError("profiled code must match the training checkout; commit optimized config and profile evidence first")
-        if profile.get("config_sha")!=digest(c):
-            raise ValueError("profiled config differs from training config")
-        if profile.get("seed") not in c["seeds"]:
+        provenance=profile["provenance"]
+        if provenance.get("training_code_sha")!=training_code_sha():
+            raise ValueError("profiled training implementation or dependency lock changed")
+        if git_head()==provenance.get("git_commit"):
+            raise ValueError("optimization config/decision must be committed after the profile run")
+        for key in ("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
+                    "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum",
+                    "max_tokens"):
+            if profile.get("profile_config",{}).get(key)!=c.get(key):
+                raise ValueError(f"profiled training-relevant setting differs: {key}")
+        if provenance.get("seed") not in c["seeds"]:
             raise ValueError("profile seed is outside training configuration")
         if (c.get("chunk"),c.get("recompute"))!=(decision["selected_chunk"],decision["selected_recompute"]):
             raise ValueError("training config does not use the reviewed profile selection")
@@ -665,12 +681,14 @@ def profile_training(args,c,out):
         "official_test_read":False,"task_scores_computed":False})
 
     initial_hash=None
-    reference_states={}
+    variant_states={}
     results=[]
     initial_controller_state=None
+    initial_rng_state=None
+    repeat_reference_states={}
 
     def build_harness(chunk,recompute):
-        nonlocal initial_hash,initial_controller_state
+        nonlocal initial_hash,initial_controller_state,initial_rng_state
         layer.down_proj=original
         variant=copy.deepcopy(c)
         variant["chunk"]=chunk
@@ -679,6 +697,7 @@ def profile_training(args,c,out):
         harness=Harness(variant,model,tok,device,"swpl_corr")
         if initial_controller_state is None:
             initial_controller_state={k:v.detach().cpu().clone() for k,v in harness.controller.state_dict().items()}
+            initial_rng_state=torch.cuda.get_rng_state_all() if device.type=="cuda" else torch.get_rng_state()
         else:
             harness.controller.load_state_dict(initial_controller_state)
         state_hash=controller_sha(harness.controller.state_dict())
@@ -701,12 +720,14 @@ def profile_training(args,c,out):
 
     def record_failure(chunk,recompute,repeat,phase,exc):
         results.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+            "ok":False,
             "phase":phase,"oom":isinstance(exc,torch.cuda.OutOfMemoryError),
             "error_type":type(exc).__name__,"error":str(exc)})
         write_json(out/"profile_results.json",{
             "schema":1,"status":"partial","variants":results,
             "selection":"manual review required; no automatic winner"})
 
+    failed_variants={}
     try:
         # Warm each graph shape once. These operations are excluded from measurements.
         for chunk,recompute in PROFILE_VARIANTS:
@@ -722,7 +743,9 @@ def profile_training(args,c,out):
                     raise RuntimeError("frozen base received a warmup gradient")
             except BaseException as exc:
                 record_failure(chunk,recompute,-1,"warmup",exc)
-                raise
+                failed_variants[(chunk,recompute)]=exc
+                if isinstance(exc,(TimeoutError,KeyboardInterrupt,SystemExit)):
+                    raise
             finally:
                 layer.down_proj=original
                 if h is not None:
@@ -737,9 +760,17 @@ def profile_training(args,c,out):
             candidates=ordered if repeat%2==0 else list(reversed(ordered))
             for chunk,recompute in candidates:
                 check_deadline(args)
+                key=(chunk,recompute)
+                if key in failed_variants:
+                    record_failure(chunk,recompute,repeat,"skipped_after_warmup",failed_variants[key])
+                    continue
                 h,initial_state_sha=build_harness(chunk,recompute)
                 optimizer=torch.optim.AdamW(h.parameters(),lr=c["lr"],weight_decay=c["weight_decay"])
                 optimizer.zero_grad(set_to_none=True)
+                if device.type=="cuda":
+                    torch.cuda.set_rng_state_all(initial_rng_state)
+                else:
+                    torch.set_rng_state(initial_rng_state)
                 sync(device)
                 torch.cuda.reset_peak_memory_stats(device)
                 started=time.perf_counter()
@@ -757,6 +788,7 @@ def profile_training(args,c,out):
                     elapsed=time.perf_counter()-started
                     updated={k:v.detach().cpu().clone() for k,v in h.controller.state_dict().items()}
                     result={"chunk":chunk,"recompute":recompute,"repeat":repeat,
+                        "ok":True,"phase":"measured_update",
                         "initial_controller_sha":initial_state_sha,
                         "updated_controller_sha":controller_sha(updated),
                         "loss_mean_diagnostic_only":sum(losses)/len(losses),
@@ -765,35 +797,53 @@ def profile_training(args,c,out):
                         "peak_cuda_allocated_bytes":torch.cuda.max_memory_allocated(device),
                         "peak_cuda_reserved_bytes":torch.cuda.max_memory_reserved(device),
                         "train_micro_forwards":len(fixed)}
-                    key=(chunk,recompute)
-                    if key==(65536,True):
-                        reference_states[repeat]=updated
-                    if repeat in reference_states:
-                        result["update_difference_from_reference"]=(
-                            controller_difference(reference_states[repeat],updated))
+                    repeat_reference_states.setdefault(repeat,{})[key]=updated
+                    if repeat==0:
+                        variant_states[key]=updated
+                    else:
+                        result["repeat_update_difference"]=(
+                            controller_difference(variant_states[key],updated))
                     results.append(result)
                     write_json(out/"profile_results.json",{
                         "schema":1,"status":"partial","variants":results,
                         "selection":"manual review required; no automatic winner"})
-                except BaseException as exc:
+                except Exception as exc:
                     record_failure(chunk,recompute,repeat,"measured_update",exc)
-                    raise
+                    if isinstance(exc,TimeoutError):
+                        raise
                 finally:
                     layer.down_proj=original
                     model.zero_grad(set_to_none=True)
                     del optimizer,h
                     sync(device)
                     torch.cuda.empty_cache()
+        for result in results:
+            if not result.get("ok"):
+                continue
+            reference=repeat_reference_states.get(result["repeat"],{}).get((65536,True))
+            if reference is None:
+                continue
+            candidate=repeat_reference_states[result["repeat"]][(result["chunk"],result["recompute"])]
+            result["update_difference_from_reference"]=controller_difference(reference,candidate)
     finally:
         layer.down_proj=original
 
     if model_hash(model)!=base_sha or not base_gradients_absent:
         raise RuntimeError("profile mutated the frozen base or found unexpected gradients")
+    expected=set(PROFILE_VARIANTS)
+    all_succeeded=all((65536,True) in repeat_reference_states.get(repeat,{})
+                      for repeat in (0,1)) and all(
+        sum(1 for item in results if item.get("ok") and (item["chunk"],item["recompute"])==key)==2
+        for key in expected)
     write_json(out/"profile_results.json",{
-        "schema":1,"status":"complete","variants":results,
+        "schema":1,"status":"complete" if all_succeeded else "complete_with_failures","variants":results,
         "model_base_sha":base_sha,"controller_initial_sha":initial_hash,
-        "git_commit":git_head(),"code_tree_sha":code_tree_sha(),
-        "config_sha":digest(c),"seed":args.seed,
+        "provenance":{"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
+                      "training_code_sha":training_code_sha(),
+                      "config_sha":digest(c),"seed":args.seed},
+        "profile_config":{key:c.get(key) for key in
+            ("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
+             "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens")},
         "model_load_seconds":model_load_seconds,
         "input_preparation_seconds":input_preparation_seconds,
         "selection":"manual review required; no automatic winner",

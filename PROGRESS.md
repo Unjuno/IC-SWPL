@@ -110,3 +110,12 @@
 - CLIの`train`とmatrix train-only command生成にprofile結果・決定JSONを必須化。profile実行commit/config/seedと学習configのchunk/recomputeが合わなければ拒否する。RUNBOOKの最小試験、F3、resumeコマンドも証拠引数を追加。
 - WSL Python 3.12.3 / torch 2.6.0+cu124のCPU単体tests 59件PASS。Notebook 5件のJSON/Pythonセル構文走査PASS。`git diff --check` PASS。Qwen/データ取得、CUDA実験、profile計測、task評価は未実施。
 - 次段階: diffをcommit/pushし、承認済み計算上限とColab runtimeが設定された後、F1と本学習前profileを実行。結果レビュー後の最適configを別commitで固定するまで学習開始不可。
+
+## 2026-12-04 profile再現性・順序修正
+
+- profileは同じ候補を反転順序で2周測り、各候補に同一初期controller状態・CPU/CUDA RNG・固定入力を与える。反復間更新差と各周の基準候補（65,536/recompute on）との差を別々に保存し、手動レビューする。OOM/失敗候補を記録して継続し、基準/選択候補は両反復成功を要求。
+- 学習CLIはprofileと異なるcommit上の最適化決定/config、profile commitとtraining-code/dependency SHA一致、profile対象の設定一致を要求する。決定JSONの自己commit参照は循環するため除去。
+- F1 artifact検証を追加・強化し、commit/code hash/seed/config/revision、GPU/runtime/package identity、ゼロ摂動・cache logits・有限勾配・凍結基準・上限を照合。profile結果検証は各候補/反復の結果・更新hash・時間/VRAM・更新差・決定理由/result SHAを確認し、OOM候補の除外にはレビューを要求。
+- RUNBOOKの順序を修正。最小条件・通常F3条件のprofileを同じclean checkout/F1 artifact上で先に完了し、その後に2つの決定記録とoptimized configをcommitする。profile結果は未測定なので、採用設定はまだ存在しない。
+- WSL Python 3.12.3 / PyTorch 2.6.0+cu124環境の`pytest -q tests`: 60 passed。5 Notebook / 17 code cellsをJSON読込・IPython magic行を除くPython AST構文検査。`git diff --check` PASS。
+- Colab実機、Qwen取得、GPU profile、主学習、ローカルtask評価は未実施。予算承認とGPU枠なしのため、測定値・最適設定は報告しない。
