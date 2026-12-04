@@ -1,6 +1,6 @@
 # Phase F 実行・停止手順（準備コードあり／本実験未実施）
 
-2026-12-04。IC-SWPLを事後学習済みの単一Qwen3-0.6Bへ移植するための初期実装。パイロット結果は既存のまま。F-A主系列では通常SFTなしで基準を凍結し、IC-SWPL・決定論的補正・LoRAを学習する。F-Bの通常SFTは任意の独立系列。本書のコマンドを実行するには別途研究者の承認が必要。今回の準備では公開済みモデルの重み、実験用データセット、学習、推論、GPUジョブを取得・実行しない。
+2026-12-05。IC-SWPLを事後学習済みの単一Qwen3-0.6Bへ移植するための初期実装。パイロット結果は既存のまま。F-A主系列では通常SFTなしで基準を凍結し、IC-SWPL・決定論的補正・LoRAを学習する。F-Bの通常SFTは任意の独立系列。本書のコマンドを実行するには別途研究者の承認が必要。今回の準備では公開済みモデルの重み、実験用データセット、学習、推論、GPUジョブを取得・実行しない。
 
 ## 1. 環境（実行開始時）
 
@@ -9,6 +9,8 @@
 2026-12-04の公式Colab runtime FAQで一覧上の最新past runtimeは2026.10（Ubuntu 24.04.5、Python 3.13.18、PyTorch 2.11.0）。GPU backend freezeの参照値は `torch==2.11.0+cu130`。Colab用 `requirements.lock` はPython 3.13 / Linux x86_64向けに `requirements-colab.in` overlayをhash固定し、venvはsystem-site-packagesからColab runtimeのCUDA PyTorchを継承する。`requirements.lock.python.txt` はABI minor、`requirements.lock.runtime.txt` はlock作成時のPython/OS/Torch/CUDA buildを記録する。installとpreflightはPython minorおよびTorch/CUDA buildを照合する。Colab実機で依存install・pip check・preflightが通るまでは互換性未確認とする。CUDA非対応の別環境向け候補は `requirements.in`。CPU referenceは別lock。
 
 Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` を永続run rootとする。Notebookはdataset、計画、optimizer checkpoint、評価shard、解析結果をこのrootへ直接書くため、各optimizer updateの完了checkpointがDriveに残る設計。Drive上のI/O速度とatomic renameを伴うcheckpoint復元は実機検証が必要。
+
+Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Driveの`IC-SWPL/locks/<commit>-<lock-sha>-<runtime-sha>/`へ保存する。研究者は表示されたフォルダから`requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`をローカルcloneの`experiments/qwen/`へコピーし、内容を確認して通常のGit操作でcommit/pushする。認証tokenをNotebookやrepositoryへ保存しない。Colabへ戻りsetup cellを再実行すると、同期helperがlock三ファイルの内容とDrive archiveを照合してcommit済み`origin/main`へfast-forwardする。その後runtimeを再起動し、clean checkout・依存lock・preflightを確認してから03へ進む。ローカルとremoteのlockが一致しない、またはarchiveが欠ける場合はhelperがファイルを残したまま停止する。`03_development.ipynb`の開始cellはclean checkoutを要求するため、lock未commitのままF1/profileへ進めない。
 
 ### Colab CLI認証（ローカル端末）
 
@@ -79,7 +81,7 @@ python -m src.preflight --backend cuda
 python -m pytest -q tests
 ~~~
 
-CPU参照は resolve/install の引数を cpu に置換する。GPU用とCPU用の依存ロックは別。requirements.in は直接依存の候補固定であり、生成済み完全hash lockではない。現在のコンテナは外部パッケージ取得不可、外部boxのディスクも不足しており、完全lock生成・CUDA・Transformersの実機統合検査は未完了。実際の環境でpreflightとpip checkを通過させること。GPU ControlのGitHub App設定も未解消のため、現段階では手動GPU経路向け。自動実行workflowや課金ジョブは作成しない。
+CPU参照は resolve/install の引数を cpu に置換する。GPU用とCPU用の依存ロックは別。`requirements.in`は直接依存の候補固定であり、生成済み完全hash lockではない。2026-12-05時点でWSLのlocal-CUDA lockは専用venv上の`pip check`と`src.preflight --backend local-cuda`にPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認した。これはパッケージとdevice属性の確認で、Qwen model load・CUDA kernel・F1を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。read-only Colab statusはOAuth未設定/未接続で、GPU Control経路は利用できない。Notebookを研究者が直接使うColab経路はあるが、接続・GPU上限承認後にF1から開始し、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
 
 ## 2. 初回GPU動作検査 F1（承認後のみ）
 

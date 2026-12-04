@@ -377,12 +377,18 @@
 - 今回はNotebookを実行していない。Qwen取得・データ取得・学習・生成・評価・GPU profileなし。ローカルCUDA学習環境は依存とCUDA可用性の読み取り記録があるが、Qwen preflightは未実施。ローカル評価経路もhandoff/データなしで未受入。
 - 研究全体のゴールは継続中。次段階には研究者本人のColab認証/Google Drive接続とGPU時間上限承認が必要。GPUなしでもNotebook JSON・fingerprint contract・CPU unit suiteの静的/CPU確認は続行できる。
 - read-only capability/statusを再照会し、`configured=false`, `connected=false`, `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`を確認（Google API呼出しなし）。Notebookのfingerprintを通常importへ整理し、Notebookと学習gateのデータ照合契約がずれた場合に検出する静的CPU回帰を追加。
-- 2026-12-06 WSLの既存`/home/user/.venvs/ic-swpl-local-cuda`で`src.preflight --backend local-cuda`がPASS。Linux Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4、datasets 3.6.0、pip check clean、RTX 4060 8,585,216,000 bytes、CUDA 12.4、BF16 supported。これは依存/デバイス属性検査で、Qwen model loadやCUDA kernel、空きVRAM、F1受け入れを検証しない。
+- 2026-12-05 WSLの既存`/home/user/.venvs/ic-swpl-local-cuda`で`src.preflight --backend local-cuda`がPASS。Linux Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4、datasets 3.6.0、pip check clean、RTX 4060 8,585,216,000 bytes、CUDA 12.4、BF16 supported。これは依存/デバイス属性検査で、Qwen model loadやCUDA kernel、空きVRAM、F1受け入れを検証しない。
 - 同環境で計画CLIを非実験実行。minimumは10 optimizer updates/40 train micro-forwards/384 eval requests。通常F3 matrixは1,500 updates/24,000 train micro-forwards/15,360 eval requests（全arm×seed合計）。実測時間/費用入力がないためいずれも`estimated_serial_hours=null`, `estimated_compute_usd=null`。minimumからF1/profileへ進み、計測後に次の計算規模を決める。
 - preflight/計画はいずれもQwen・datasetをロードせず、学習・生成・評価を実行していない。ローカルCUDA backendの互換性が確認されたことと、研究用F1/モデル性能検査済みは区別する。
 - 全5 NotebookをJSONとしてparseし、各code cellからIPythonの`!`/`%`行を除いたPython構文検査を実施（01:7、02:2、03:9、04:2、05:0 code cells）。ローカルCUDA環境で`src.run eval --help`も起動しCLI parserが利用可能なことを確認。Notebook cellの実行・eval request・モデル取得は行っていない。
-- 2026-12-06 local-CUDA venv（torch 2.6.0+cu124 / Transformers 4.52.4）から`tests/test_checkpoint_preflight.py tests/test_handoff.py`を実行し12 passed。これはfake artifactとCPU filesystemのcheckpoint/handoff経路検査。CUDA利用可能環境でのQwenロード、CUDA forward、実checkpointは未検査。
+- 2026-12-05 local-CUDA venv（torch 2.6.0+cu124 / Transformers 4.52.4）から`tests/test_checkpoint_preflight.py tests/test_handoff.py`を実行し12 passed。これはfake artifactとCPU filesystemのcheckpoint/handoff経路検査。CUDA利用可能環境でのQwenロード、CUDA forward、実checkpointは未検査。
 - 同じlocal-CUDA venvから全`experiments/qwen/tests`を再実行し101 passed（5秒）。test suiteにCUDA device/kernel呼出しがないことも検索確認。これはCUDA buildを含むPython依存組合せ上でCPUテストが通る証拠で、CUDA演算の実機統合証拠ではない。
-- 2026-12-06 completion auditで`notebooks/05_analysis.ipynb`が説明用Markdown一つだけで、計画上のローカル解析実行層を欠くことを発見。既存`src.run analyze`を使うNotebookへ補完し、metadata一覧/command previewと既定no-runを追加。test選択時はconfirm config・保存planの現行再計算一致・researcher-provided full plan SHA一致を要求し、開発分析はdev configのみ許す。評価生成・モデル学習は呼ばない。
+- 2026-12-05 completion auditで`notebooks/05_analysis.ipynb`が説明用Markdown一つだけで、計画上のローカル解析実行層を欠くことを発見。既存`src.run analyze`を使うNotebookへ補完し、metadata一覧/command previewと既定no-runを追加。test選択時はconfirm config・保存planの現行再計算一致・researcher-provided full plan SHA一致を要求し、開発分析はdev configのみ許す。評価生成・モデル学習は呼ばない。
 - 全5 NotebookのJSON parseとcode cell構文検査PASS（magic行を除く）、新しいNotebook contract testを含めlocal-CUDA venv全102 tests PASS、`compileall`と`git diff --check` PASS。Notebook cell実行・実run分析・test data読み出しなし。
 - Notebook 05のdev command-preview/read-only挙動と、test分析でapproved planなしに停止する挙動を一時metadata fixtureで検査し、回帰テストに追加。local-CUDA venv全suite 103 passed、compileall/diff check PASS。これは分析CLI preview gateであり、結果summary作成や公式test data利用ではない。
+
+## 2026-12-05 状態文書とColab lock handoffを同期
+
+- GOAL.mdがHEAD `796c1ab` / 92 tests、READMEがColab lockとQwen/CUDA統合検査を未完了とのみ記載、RUNBOOKが当時の外部環境/lock生成制約を現状記述として残したまま古くなっていた。現状のHEAD・local-CUDA preflight PASS・103 CPU tests・Colab未接続・Qwen実機未検査を分けて反映し、PRETRAIN_OPTIMIZATIONの更新日も同期。
+- Colab setupのlock archiveを、Driveからローカルcloneへ3つのlock/provenanceファイルを移し、研究者がcommit/push後にColabを再同期する手順をRUNBOOKと01_setup Notebookへ明記。dirty/mismatched lockで停止する既存helperの条件と、clean checkoutを要求する03の条件をつないだ。
+- `2026-12-06`と記録していたpreflight/testsの履歴日付を、環境のAsia/Tokyo日付2026-12-05へ訂正。今回の文書変更のみで、model/data取得・Notebook実行・GPU作業・学習・生成・評価なし。

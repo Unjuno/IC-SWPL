@@ -20,7 +20,7 @@
 
 [実行手順・環境](experiments/qwen/README.md) · [実験プロトコル・評価条件](experiments/qwen/PROTOCOL.md) · [実装仕様・受け入れテスト](experiments/qwen/IMPLEMENTATION.md)
 
-2026-12-04 JST: 準備コードを追加。**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、モデル・データrevision固定、オフライン単体テスト、実行ガードを整備。再監査で有限精度診断、最小開発構成、確認予算・評価分割・checkpoint照合を追加（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。依存lockの実機生成・Qwen/CUDA統合検査・GPU Control設定は未完了。モデルの推論・学習・GPUジョブは未実施。
+2026-12-05 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。local-CUDA環境のlock / `pip check` / preflight、およびCPU suite 103件はPASSしているが、Colab用lock生成・Qwen/CUDA F1・profile・学習・生成・実評価は未実施。Colab OAuthも未接続のため、実験可能性・実機最適化を確認済みとは扱わない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](PROGRESS.md)を参照。
 
 ## 再実行
 
