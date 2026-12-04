@@ -412,6 +412,6 @@
 ## 2026-12-05 学習予算rateへ更新境界保存時間を反映
 
 - 計算予算の`train_step_seconds`定義を実装計測と照合。profileが測るoptimizer update区間は各step後のmetrics fsync・Drive checkpoint書込みを含まず、profile rateを流用すると学習予算を過小評価しうることを確認した。
-- trainerの`resource_metrics.json`へ各optimizer update開始から更新・metrics保存・checkpoint保存完了までのwall-time sampleを記録し、sample件数が成功optimizer update数と一致し、全値が有限かつ正の場合だけresource artifactを書き出すようにした。RUNBOOKは開発runの最大sampleを基準にColab runtime差のmarginを加える手順へ更新。model/data setupと最終artifact保存はジョブoverheadとして別計上する。
+- trainerの`resource_metrics.json`へ各optimizer update開始から更新・metrics保存・checkpoint保存完了までのwall-time sampleを記録し、sample件数が成功optimizer update数と一致し、全値が有限かつ正の場合だけresource artifactを書き出すようにした。RUNBOOKは同一runtime/GPU・dtype・保存先の通常開発train（最低100 updates）の全代表run最大sampleを基準にColab runtime差のmarginを加え、evaluation draw rateはdev実測から取りstartupをjob overheadへ分ける手順へ更新。10-update minimumと単発profile timingだけではrateを決めない。model/data setupと最終artifact保存はジョブoverheadとして別計上する。
 - `tests/test_core.py`: 41 passed、全suite: 107 passed、`compileall`と`git diff --check` PASS。model/data取得、Notebook、Qwen、CUDA forward、学習・生成・評価・profileは未実行。
 - `run.py`変更でtraining-code SHAが変わるため、将来の開発trainは最終commit上のF1/profileと手動承認済みdecisionを新たに要求する。既存profile/成果はなく、再利用で失敗する実験結果はない。
