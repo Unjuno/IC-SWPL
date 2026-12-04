@@ -399,20 +399,30 @@ def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,to
 def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha,code_sha,device):
     import torch
     path=Path(path)
-    latest=Path(str(path)+".latest")
-    if latest.is_file():
-        name=latest.read_text(encoding="ascii").strip()
-        if not name or Path(name).name!=name:
-            raise ValueError("invalid latest resume checkpoint pointer")
-        pointed=path.parent/name
-        candidates=[pointed]+[p for p in sorted(path.parent.glob(f"{path.stem}.step*{path.suffix}"),reverse=True)
-                              if p.name<pointed.name]
-    else:
-        candidates=[path]
+    # Generation files are written and checksummed before the latest pointer is
+    # atomically replaced. A runtime can stop in that gap, or the pointer itself
+    # can be lost on Drive; scan all retained generations and recover the newest
+    # checksum-valid one instead of trusting the pointer as the only index.
+    prefix=f"{path.stem}.step"
+    generations=sorted(
+        (p for p in path.parent.glob(f"{prefix}????????{path.suffix}")
+         if p.name.endswith(path.suffix)
+         and p.name[len(prefix):-len(path.suffix) if path.suffix else None].isdigit()),
+        reverse=True)
+    candidates=generations+[path]
+    def checksum_valid(candidate):
+        checksum=Path(str(candidate)+".sha256")
+        try:
+            fields=checksum.read_text(encoding="ascii").split()
+            if (len(fields)!=2 or fields[1]!=candidate.name or len(fields[0])!=64):
+                return False
+            int(fields[0],16)
+            return fields[0]==file_sha(candidate)
+        except (OSError, UnicodeError, ValueError):
+            return False
     valid=[]
     for candidate in candidates:
-        checksum=Path(str(candidate)+".sha256")
-        if candidate.is_file() and checksum.is_file() and checksum.read_text(encoding="ascii").split()[0]==file_sha(candidate):
+        if candidate.is_file() and checksum_valid(candidate):
             valid.append(candidate)
             break
     if not valid:

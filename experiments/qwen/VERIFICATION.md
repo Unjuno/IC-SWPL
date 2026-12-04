@@ -93,4 +93,10 @@
 - 5 notebooksは全てJSONとして解析でき、nbformat 4、合計41 cells / 24 code cells、保存済み実行結果なし。全Qwen JSON configを解析。これはColab kernelでの実行検査ではない。
 - `_qwen_colab_utils.assert_clean_checkout`はGitHubのsparse clean cloneでcommit検査を通過。`environment_record`はLinux CPU環境でPython/Torch/CUDA、Git commit、config/model/dataset revision・hash、GPU/VRAMとdiskを記録。psutilが無いCPU venvではRAMが未記録となるケースを発見し、POSIX `sysconf` fallbackを追加。追加後のRAM値は25,203,195,904 bytes total / 14,755,557,376 availableの実値を取得。
 - 現在のCPU runtimeはTorch 2.6.0+cpu、CUDA利用不可。`nvidia-smi`のRTX 4060表示はあるがCUDA PyTorchで利用しておらず、GPU実機検査とはみなさない。
+
+## Interrupted checkpoint pointer recovery（2026-12-04 JST）
+
+- 再開コード監査で、世代checkpoint本体とchecksumの永続後、`latest` pointer更新前に停止した場合やpointerを喪失した場合に、復元がbase pathだけを見て失敗する経路を発見。
+- 復元はstep順の数値世代ファイルを走査し、checksum-validな最新世代を選択。pointer欠落・不正path・古いpointerを模擬したCPU回帰テストを追加し、いずれもstep 2を復元。最新世代のpayload破損や空sidecarでは直前の有効世代を選ぶ。
+- `pytest tests/test_resume.py -q`: 3 passed、全体41 passed、compileall PASS。実Qwen/Colab Driveのatomic rename・I/O・電源断特性は未検証。
 - 2026-12-04のGPU Control Colab capability APIはread-onlyで `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`、connected/configured=false、eligible GPUなし、admission=falseを返した。APIはGoogleに問い合わせず、runtime/runは存在しない。接続OAuthや実験は開始していない。手動Notebook経路は別途利用可能。

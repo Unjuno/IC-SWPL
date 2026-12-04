@@ -90,7 +90,7 @@ python -m src.run analyze --config configs/f3.json --data ${RUNS}/data --input $
 
 ### 学習の中断・再開
 
-学習はoptimizer updateの完了ごとに `training_state.stepNNNNNNNN.pt` を保存し、SHA-256 sidecarとatomicな `training_state.pt.latest` を更新する。現行と直前の2世代を保持し、最新世代が壊れていればchecksumが有効な直前世代へ戻す。状態にはcontroller（SFTではmodel）、optimizer、step、Python/NumPy/PyTorch/CUDA RNG、データ順序とcursor、累積メトリクス、config/base/data/code hashを含める。schedulerは現行trainerでは使用しない。
+学習はoptimizer updateの完了ごとに `training_state.stepNNNNNNNN.pt` を保存し、SHA-256 sidecarとatomicな `training_state.pt.latest` を更新する。現行と直前の2世代を保持する。復元時はポインタを唯一のindexとして扱わず、保存世代を新しい順に探索して最初のchecksum-valid世代を選ぶため、pointer欠落・破損・更新遅延後も復元可能。最新payloadが壊れた場合はchecksumが有効な直前世代へ戻す。状態にはcontroller（SFTではmodel）、optimizer、step、Python/NumPy/PyTorch/CUDA RNG、データ順序とcursor、累積メトリクス、config/base/data/code hashを含める。schedulerは現行trainerでは使用しない。
 
 statusが `failed` のrunをDriveから復元し、同一commit・コード・設定・データ・CUDA device topologyで、新しいrun directoryへ再開する。
 

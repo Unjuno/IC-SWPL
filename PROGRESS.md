@@ -61,3 +61,4 @@
 - Colab成果物5 notebooks（nbformat 4、41 cells、24 code cells）のJSON構造と全config JSONを静的確認。clean sparse cloneで実行前commit guardを確認。環境記録helperにpsutil不在時のPOSIX RAM fallbackを追加し、CPU実環境で取得できることを確認。これはColab実行・依存install・GPU検証ではない。
 - 分散推定の再監査で、全seedに共有したexample主効果をseed間分散の補正から控除していた前版の式を修正（commit `8c41f39`）。shared example主効果はgrand meanのexample成分で計上し、seed内noiseからはinteraction/MCのみ控除。回帰テスト追加、40 CPU tests PASS。null 500・効果条件300ずつを修正版で再校正し、結果JSONとPROTOCOL/VERIFICATIONを更新済み。
 - GPU ControlのColab能力をread-only確認。`GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`、接続/実行受付なし、eligible GPUなし。Google API・runtime・実験は呼び出していない。手動Colab Notebookは残るがCodexからの実機検査は未実施。
+- resume再監査で、latest pointerが未更新/欠落時に有効な世代checkpointを読めない障害を修正。復元時に世代番号順にchecksumを検証し、最新pointer欠落・不正・古い値から回復するテスト追加。resume 3件、全41 CPU tests PASS。Colab Drive上のrename耐性は未検証。

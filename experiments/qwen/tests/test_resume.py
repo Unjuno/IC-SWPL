@@ -97,3 +97,33 @@ def test_resume_rejects_corruption_and_provenance_mismatch(tmp_path):
                                    data_sha="d"*64, code_sha="e"*64,
                                    device=torch.device("cpu"))
     assert restored["step"] == 1
+
+
+def test_resume_recovers_when_latest_pointer_is_missing_corrupt_or_stale(tmp_path):
+    model = nn.Linear(2, 1)
+    opt = torch.optim.AdamW(model.parameters())
+    order_rng = random.Random(9)
+    path = tmp_path / "training_state.pt"
+    for step in (1, 2):
+        save_training_state(path, controller=model, optimizer=opt, step=step,
+                            order=[0, 1], cursor=step, skipped=0, tokens=2*step,
+                            order_rng=order_rng, metrics_offset=0,
+                            metrics_sha=__import__("hashlib").sha256(b"").hexdigest(),
+                            config_sha="c"*64, base_sha="b"*64,
+                            data_sha="d"*64, code_sha="e"*64)
+    latest = tmp_path / "training_state.pt.latest"
+
+    def resume():
+        return load_training_state(path, controller=model, optimizer=opt,
+                                  config_sha="c"*64, base_sha="b"*64,
+                                  data_sha="d"*64, code_sha="e"*64,
+                                  device=torch.device("cpu"))
+
+    latest.unlink()
+    assert resume()["step"] == 2
+    latest.write_text("../outside.pt\n", encoding="ascii")
+    assert resume()["step"] == 2
+    latest.write_text("training_state.step00000001.pt\n", encoding="ascii")
+    assert resume()["step"] == 2
+    (tmp_path / "training_state.step00000002.pt.sha256").write_text("", encoding="ascii")
+    assert resume()["step"] == 1
