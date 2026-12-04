@@ -410,6 +410,33 @@ def test_packed_training_examples_preserve_values_order_and_share_three_buffers(
     assert pack_training_examples([],torch.device("cpu"))==([],0,0)
 
 
+def test_packed_training_inputs_preserve_loss_and_gradients_for_variable_lengths():
+    examples=[(torch.tensor([[1,2]]),torch.tensor([[1,2,3]]),torch.tensor([[-100,-100,3]])),
+              (torch.tensor([[4]]),torch.tensor([[4,5,6,7]]),torch.tensor([[-100,5,6,7]]))]
+    packed,_,_=pack_training_examples(examples,torch.device("cpu"))
+    torch.manual_seed(213)
+    reference=nn.Sequential(nn.Embedding(12,5),nn.Linear(5,12))
+    candidate=nn.Sequential(nn.Embedding(12,5),nn.Linear(5,12))
+    candidate.load_state_dict(reference.state_dict())
+
+    def objective(model,rows):
+        losses=[]
+        for _,full,labels in rows:
+            logits=model(full)
+            losses.append(torch.nn.functional.cross_entropy(
+                logits[:,:-1].reshape(-1,12),labels[:,1:].reshape(-1),ignore_index=-100))
+        return torch.stack(losses).mean()
+
+    reference_loss=objective(reference,examples)
+    candidate_rows=[(source[0],cached[1],cached[2]) for source,cached in zip(examples,packed)]
+    candidate_loss=objective(candidate,candidate_rows)
+    reference_loss.backward()
+    candidate_loss.backward()
+    assert torch.equal(reference_loss,candidate_loss)
+    for expected,actual in zip(reference.parameters(),candidate.parameters()):
+        assert torch.equal(expected.grad,actual.grad)
+
+
 def test_batched_prompt_condition_cache_matches_single_prompt_and_preserves_order():
     class CountingEmbedding(nn.Embedding):
         def __init__(self):

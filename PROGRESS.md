@@ -293,3 +293,4 @@
 - CPU testで同device stagingのobject再利用・byte accountingを追加。計算グラフ/抽出/optimizer/data orderを変更しない。CUDA speedup/VRAM安全余裕は未確認のため、実機profileで測るまで性能改善を主張しない。
 - `f3.minimum.json`からtoken payload上限3 MiB、condition cache上限1 MiB、合計4 MiB（テンソルのみ）の保守的静的上限を導出し、profileの実測peak VRAMとは区別して記録。モデル/activation/allocator分は含まない。
 - per-example CUDA allocationが3×eligible件数となる点を追加で発見。prompt/full/labelsを各一つの連続flat bufferへpackしてからdevice転送し、例ごとは同じ値を持つviewで参照。profile側も同じ3 buffersを保持する。CPU回帰は複数長/順序/value/storage共有/bytesを検査。実GPU時間とallocator挙動は未測定。
+- 可変長人工例で元token tensor対packed viewのloss・全勾配完全一致テストを追加。全suite 94 passed、compileallと`git diff --check` PASS。Qwen/CUDA実測は未実施。
