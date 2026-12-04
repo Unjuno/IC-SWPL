@@ -21,7 +21,12 @@ write_runtime_record() {
 }
 current_python=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
 if [[ "$mode" == "resolve" ]]; then
-  [[ ! -e "$lock" ]] || { echo "Existing lock; review before replacing" >&2; exit 2; }
+  for artifact in "$lock" "$lock.python.txt" "$lock.runtime.txt"; do
+    [[ ! -e "$artifact" ]] || {
+      echo "Existing or partial lock set ($artifact); inspect/archive and remove the complete three-file set before resolving again" >&2
+      exit 2
+    }
+  done
   python3 -m venv ".resolver-$backend"
   if [[ "$backend" == "cuda" ]]; then
     ".resolver-$backend/bin/python" -m pip install 'uv==0.10.0'

@@ -28,10 +28,11 @@
 - [x] 確認Notebookに承認plan SHAを使うconfirmation matrix dry-runとDrive上のtest取得セルを分離し、解析Notebookにplan/hash固定のtest解析経路と成功status確認を追加。
 - [x] WSL Linux CPU環境（Python 3.12.3 / torch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）で32件PASS、bash構文検査PASS。ローカルWindows Pythonはtorch 2.10.0+cpuでCUDA不可。WSLからRTX 4060 8GBを検出したが実験使用なし。
 - [x] 実装仕様・readiness/runbook・進捗記録のresume状態と単体テスト件数を現行実装に合わせて修正。Qwen/CUDA/Drive検証とは明確に区別。
+- [x] Colab依存lockの途中生成時に既存artifactを誤上書きしないよう、resolveはlock・Python provenance・runtime provenanceのいずれかが存在すれば停止。Notebookは3ファイル完備ならinstall、全て不在ならresolve/install、部分集合なら復旧を促して停止する。
 
 ## 未完了・未実施
 
-- [ ] Colabで依存lockを生成・installし、pip checkとpreflightを実行。現在repoにlockはなく、Colab初回実行時に対象runtimeのprovenanceと共に生成する。
+- [ ] Colabで依存lockを生成・installし、pip checkとpreflightを実行。現在repoにlockはなく、Colab初回実行時に対象runtimeのprovenanceと共に生成する。部分生成artifactの安全な復旧経路は追加済み。
 - [ ] Notebookを実際のColabランタイムで通す。Transformer 4.52.4をColabのPyTorch 2.11.0+cu130へ組み合わせた実機互換性は未確認。
 - [x] optimizer update単位でmodel/controller、optimizer、step、Python/NumPy/PyTorch/CUDA乱数、データ順序/cursor、config/base/data/code hash、学習ログ位置/hashを世代別atomic checkpointへ保存。schedulerは現状未使用。
 - [x] checksum付きcheckpoint、atomic latest pointer、復元時のprovenance/log検証、失敗runから新規runへ続けるCLIを実装。
