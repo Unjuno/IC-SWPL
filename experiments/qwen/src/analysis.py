@@ -35,7 +35,7 @@ def _collect(group, seeds):
     return out
 
 
-def paired_bootstrap(a, b, repeats=2000, seed=741, confidence=.95):
+def paired_bootstrap(a, b, repeats=2000, seed=741, confidence=.95, mc_normal_approx=False):
     """Crossed bootstrap over paired training seeds/examples and independent MC draws.
 
     Draw indices identify replicate positions, not common random numbers. The
@@ -90,10 +90,10 @@ def paired_bootstrap(a, b, repeats=2000, seed=741, confidence=.95):
         # approximation to the aggregate of within-cell sample means below.
         arrays.append((aa.sum(axis=-1), bb.sum(axis=-1), draws_per_cell))
 
-    return _bootstrap_core(arrays, len(seeds), repeats, seed, confidence)
+    return _bootstrap_core(arrays, len(seeds), repeats, seed, confidence, mc_normal_approx)
 
 
-def paired_bootstrap_arrays(a, b, repeats=2000, seed=741, confidence=.95):
+def paired_bootstrap_arrays(a, b, repeats=2000, seed=741, confidence=.95, mc_normal_approx=False):
     """Array interface for simulation: binary outcomes shaped seed/task/example/draw."""
     if repeats < 100 or not 0 < confidence < 1:
         raise ValueError("invalid bootstrap replicates or confidence")
@@ -104,11 +104,16 @@ def paired_bootstrap_arrays(a, b, repeats=2000, seed=741, confidence=.95):
         raise ValueError("success arrays must be binary")
     arrays = [(aa[:, task].sum(axis=-1), bb[:, task].sum(axis=-1), aa.shape[-1])
               for task in range(aa.shape[1])]
-    return _bootstrap_core(arrays, aa.shape[0], repeats, seed, confidence)
+    return _bootstrap_core(arrays, aa.shape[0], repeats, seed, confidence, mc_normal_approx)
 
 
-def _bootstrap_core(arrays, seed_count, repeats, seed, confidence):
-    """Shared vectorized crossed-bootstrap kernel over validated task arrays."""
+def _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_approx):
+    """Shared vectorized crossed-bootstrap kernel over validated task arrays.
+
+    Resampling crossed seed/example cell means carries their observed MC noise.
+    Optional normal MC variance is a sensitivity mode, not added by default, to
+    avoid double counting within-cell noise in this crossed resampling design.
+    """
     observed_by_seed = np.zeros(seed_count, dtype=float)
     for aa_count, bb_count, draw_count in arrays:
         observed_by_seed += ((aa_count.mean(axis=1) - bb_count.mean(axis=1)) /
@@ -128,8 +133,10 @@ def _bootstrap_core(arrays, seed_count, repeats, seed, confidence):
             pb = bb_count[ss[:, :, None], ii[:, None, :]] / draw_count
             base = (pa - pb).mean(axis=(1, 2))
             cells = seed_count * aa_count.shape[1]
-            mc_variance = (pa * (1 - pa) + pb * (1 - pb)).sum(axis=(1, 2)) / (draw_count * cells**2)
-            task_effects += rng.normal(base, np.sqrt(mc_variance)) / len(arrays)
+            if mc_normal_approx:
+                mc_variance = (pa * (1 - pa) + pb * (1 - pb)).sum(axis=(1, 2)) / (draw_count * cells**2)
+                base = rng.normal(base, np.sqrt(mc_variance))
+            task_effects += base / len(arrays)
         sims[start:stop] = task_effects
     lo, hi = np.quantile(sims, [(1-confidence)/2, (1+confidence)/2])
     return {"effect": float(observed_by_seed.mean()), "ci": [float(lo), float(hi)],

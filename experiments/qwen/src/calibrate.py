@@ -49,40 +49,43 @@ def calibrate(seeds=20, examples=128, draws=16, simulation_reps=500,
         raise ValueError("all simulation sizes must be positive")
     rng = np.random.default_rng(simulation_seed)
     scenarios = []
-    for effect in (0.0, .05, .10):
-        for confidence in (.95, .975):
-            covered = 0
-            excludes_zero = 0
-            passes_protocol = 0
-            estimates = []
-            widths = []
-            for _ in range(simulation_reps):
-                treated, control = simulate_pair(seeds, examples, draws, effect, rng)
-                report = paired_bootstrap_arrays(treated, control, repeats=bootstrap_reps,
-                                                 seed=int(rng.integers(2**31)), confidence=confidence)
-                lo, hi = report["ci"]
-                covered += lo <= effect <= hi
-                excludes_zero += lo > 0
-                passes_protocol += effect >= .05 and report["effect"] >= .05 and lo > 0
-                estimates.append(report["effect"])
-                widths.append(hi - lo)
-            scenarios.append({
-                "true_effect": effect,
-                "confidence": confidence,
-                "coverage": covered / simulation_reps,
-                "coverage_mc_se": float(np.sqrt((covered / simulation_reps) *
-                                                   (1 - covered / simulation_reps) / simulation_reps)),
-                "coverage_mc_wilson95": _wilson(covered, simulation_reps),
-                "ci_excludes_zero_rate": excludes_zero / simulation_reps,
-                "ci_excludes_zero_mc_wilson95": _wilson(excludes_zero, simulation_reps),
-                "protocol_pass_rate": passes_protocol / simulation_reps,
-                "protocol_pass_mc_wilson95": _wilson(passes_protocol, simulation_reps),
-                "mean_estimated_effect": float(np.mean(estimates)),
-                "effect_sd": float(np.std(estimates, ddof=1)) if simulation_reps > 1 else 0.0,
-                "mean_ci_width": float(np.mean(widths)),
-            })
+    for mc_normal_approx in (False, True):
+        for effect in (0.0, .05, .075, .10):
+            for confidence in (.95, .975):
+                covered = 0
+                excludes_zero = 0
+                passes_protocol = 0
+                estimates = []
+                widths = []
+                for _ in range(simulation_reps):
+                    treated, control = simulate_pair(seeds, examples, draws, effect, rng)
+                    report = paired_bootstrap_arrays(treated, control, repeats=bootstrap_reps,
+                                                     seed=int(rng.integers(2**31)), confidence=confidence,
+                                                     mc_normal_approx=mc_normal_approx)
+                    lo, hi = report["ci"]
+                    covered += lo <= effect <= hi
+                    excludes_zero += lo > 0
+                    passes_protocol += effect >= .05 and report["effect"] >= .05 and lo > 0
+                    estimates.append(report["effect"])
+                    widths.append(hi - lo)
+                scenarios.append({
+                    "true_effect": effect,
+                    "confidence": confidence,
+                    "mc_normal_approx": mc_normal_approx,
+                    "coverage": covered / simulation_reps,
+                    "coverage_mc_se": float(np.sqrt((covered / simulation_reps) *
+                                                       (1 - covered / simulation_reps) / simulation_reps)),
+                    "coverage_mc_wilson95": _wilson(covered, simulation_reps),
+                    "ci_excludes_zero_rate": excludes_zero / simulation_reps,
+                    "ci_excludes_zero_mc_wilson95": _wilson(excludes_zero, simulation_reps),
+                    "protocol_pass_rate": passes_protocol / simulation_reps,
+                    "protocol_pass_mc_wilson95": _wilson(passes_protocol, simulation_reps),
+                    "mean_estimated_effect": float(np.mean(estimates)),
+                    "effect_sd": float(np.std(estimates, ddof=1)) if simulation_reps > 1 else 0.0,
+                    "mean_ci_width": float(np.mean(widths)),
+                })
     return {
-        "method": "paired_bootstrap percentile CI; crossed seed/example resampling; normal approximation to independent arm-specific within-cell MC mean variance",
+        "method": "paired_bootstrap percentile CI; crossed seed/example resampling; compare seed/example cell means alone against optional normal approximation to independent arm-specific within-cell MC mean variance",
         "data_generating_process": "2 fixed tasks; shared Uniform(-0.04,0.04) seed and Uniform(-0.06,0.06) example probability shifts; independent Bernoulli arm draws; symmetric probability-scale treatment effect",
         "design": {"seeds": seeds, "examples_per_task_seed": examples, "draws_per_example": draws,
                    "simulation_replicates": simulation_reps, "bootstrap_replicates": bootstrap_reps,
