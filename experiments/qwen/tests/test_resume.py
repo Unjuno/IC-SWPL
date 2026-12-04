@@ -1,4 +1,5 @@
 import random
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -48,12 +49,13 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path):
     log = tmp_path / "train_metrics.jsonl"
     log.write_text('{"step":1}\n{"step":2}\n{"step":3}\n', encoding="utf-8")
     base = tmp_path / "training_state.pt"
-    save_training_state(base, controller=partial, optimizer=partial_opt, step=3,
+    _,checkpoint_bytes = save_training_state(base, controller=partial, optimizer=partial_opt, step=3,
                         order=order, cursor=cursor, skipped=0, tokens=9,
                         order_rng=order_rng, metrics_offset=log.stat().st_size,
                         metrics_sha=metrics_chain_digest(log.read_bytes()),
                         config_sha="c"*64, base_sha="b"*64,
                         data_sha="d"*64, code_sha="e"*64)
+    assert checkpoint_bytes == Path(str(base.with_name("training_state.step00000003.pt"))).stat().st_size
 
     # Fresh initialization deliberately consumes RNG; restoring the snapshot must undo it.
     resumed = nn.Linear(3, 2)
@@ -97,10 +99,11 @@ def test_checkpoint_restore_reproduces_controller_mean_and_sampled_weights(tmp_p
     expected_mean = controller.effective(base, prompt, .08, rng_for("cpu", 101, "mean"), mode="mean")
     metrics_sha = __import__("hashlib").sha256(b"").hexdigest()
     checkpoint = tmp_path / "controller.pt"
-    save_training_state(checkpoint, controller=controller, optimizer=optimizer, step=1,
+    checkpoint_sha,checkpoint_bytes = save_training_state(checkpoint, controller=controller, optimizer=optimizer, step=1,
                         order=[0, 1], cursor=1, skipped=0, tokens=2,
                         order_rng=random.Random(3), metrics_offset=0, metrics_sha=metrics_sha,
                         config_sha="c"*64, base_sha="b"*64, data_sha="d"*64, code_sha="e"*64)
+    assert len(checkpoint_sha)==64 and checkpoint_bytes == Path(str(checkpoint.with_name("controller.step00000001.pt"))).stat().st_size
 
     restored = Controller(4, 5, 3, d=2, chunk=4)
     restored_optimizer = torch.optim.AdamW(restored.parameters(), lr=1e-3)

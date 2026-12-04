@@ -481,7 +481,7 @@ def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,to
     for old in generations[2:]:
         old.unlink(missing_ok=True)
         Path(str(old)+".sha256").unlink(missing_ok=True)
-    return sha
+    return sha,generation.stat().st_size
 
 
 def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha,code_sha,device):
@@ -688,7 +688,8 @@ def train(args,c,out):
                        "training_step_start":step_start,
                        "training_steps_target":c["steps"],
                        "optimizer_update_seconds_total":0.,
-                       "update_checkpoint_io_seconds_total":0.,"optimizer_updates":0}
+                       "update_checkpoint_io_seconds_total":0.,"update_checkpoint_bytes_total":0,
+                       "update_checkpoint_bytes_max":0,"optimizer_updates":0}
     with log_path.open("a" if args.resume_from else "x",encoding="utf-8",newline="\n") as log:
         for step in range(step_start,c["steps"]):
             opt.zero_grad(set_to_none=True)
@@ -735,11 +736,14 @@ def train(args,c,out):
             log.flush()
             os.fsync(log.fileno())
             metrics_sha=metrics_chain_next(metrics_sha,record)
-            save_training_state(checkpoint_path,controller=h.model if args.arm=="sft" else h.controller,
+            _,checkpoint_bytes=save_training_state(checkpoint_path,controller=h.model if args.arm=="sft" else h.controller,
                 optimizer=opt,step=step+1,order=order,cursor=cursor,skipped=skipped,tokens=tokens,
                 order_rng=order_rng,metrics_offset=log.tell(),
                 metrics_sha=metrics_sha,config_sha=digest(c),base_sha=base_sha,
                 data_sha=data_sha,code_sha=code_tree_sha())
+            timing_components["update_checkpoint_bytes_total"]+=checkpoint_bytes
+            timing_components["update_checkpoint_bytes_max"] = max(
+                timing_components["update_checkpoint_bytes_max"],checkpoint_bytes)
             timing_components["update_checkpoint_io_seconds_total"]+=time.perf_counter()-checkpoint_started
             check_deadline(args)
     if args.arm!="sft" and model_hash(model)!=base_sha:
