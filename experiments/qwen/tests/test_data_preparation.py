@@ -61,3 +61,39 @@ def test_prepare_is_revision_pinned_train_dev_only_and_reproducible(tmp_path, mo
         assert set(manifest["files"]) == {"train", "dev"}
     for name in ("train.jsonl", "dev.jsonl", "manifest.json", "dedup_audit.json"):
         assert (first / name).read_bytes() == (second / name).read_bytes()
+
+
+def test_data_cli_requires_execute_before_preparation(tmp_path, monkeypatch):
+    from pathlib import Path
+    import pytest
+    import src.run as run
+
+    config_path = Path(__file__).resolve().parents[1] / "configs/f3.minimum.json"
+    out = tmp_path / "data"
+    called = []
+    monkeypatch.setattr(sys, "argv", ["qwen-run", "data", "--config", str(config_path),
+                                      "--data", str(out), "--split", "dev"])
+    monkeypatch.setattr(run, "prepare", lambda *args: called.append(args))
+    with pytest.raises(SystemExit, match="explicit --execute required"):
+        run.main()
+    assert called == []
+    assert not out.exists()
+
+
+def test_prepare_preserves_partial_output_and_never_starts_dataset_access(tmp_path, monkeypatch):
+    from pathlib import Path
+    import pytest
+
+    config_path = Path(__file__).resolve().parents[1] / "configs/f3.minimum.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    out = tmp_path / "partial"
+    out.mkdir()
+    marker = out / "researcher-artifact.txt"
+    marker.write_text("preserve\n", encoding="utf-8")
+    calls = []
+    monkeypatch.setitem(sys.modules, "datasets", types.SimpleNamespace(
+        load_dataset=lambda *args, **kwargs: calls.append((args, kwargs))))
+    with pytest.raises(FileExistsError):
+        prepare(config, out, "dev")
+    assert marker.read_text(encoding="utf-8") == "preserve\n"
+    assert calls == []

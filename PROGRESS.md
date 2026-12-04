@@ -427,4 +427,4 @@
 ## 2026-12-05 train/devデータ準備のオフライン受入テスト
 
 - `src.data.prepare(..., split="dev")`に直接対するfixture testがなかったため、mock `datasets.load_dataset`で固定revision・streaming指定・アクセスsplitを記録する回帰を追加。合成データだけでtrain/dev件数、exact prompt非重複、manifestへのrevision保存、test split非取得、2回のバイト単位再現性を確認する。ネットワークや実データ取得なし。
-- 新規`tests/test_data_preparation.py` PASS。Qwen全suite: 108 passed、`compileall`と`git diff --check` PASS。Notebook/Colab・Qwen・CUDA・学習・生成・評価は未実行。
+- 新規`tests/test_data_preparation.py`は固定revision/splitの再現性に加え、CLIで`--execute`なしならprepareへ到達しないこと、部分出力先を改変せず拒否することを検証。ファイル内3 tests PASS。Qwen全suite: 110 passed、`compileall`と`git diff --check` PASS。Notebook/Colab・Qwen・CUDA・学習・生成・評価は未実行。
