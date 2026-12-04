@@ -2,6 +2,7 @@
 import hashlib
 import math
 import re
+import statistics
 from pathlib import Path
 
 import torch
@@ -15,6 +16,44 @@ PROFILE_VARIANTS = (
     (131072, True),
     (65536, False),
 )
+
+
+def summarize_profile_variants(variants):
+    """Summarize timings and memory without ranking or selecting candidates."""
+    summary=[]
+    reference={(item.get("repeat")):item for item in variants
+               if item.get("ok") and item.get("phase")=="measured_update"
+               and (item.get("chunk"),item.get("recompute"))==(65536,True)}
+    for chunk,recompute in PROFILE_VARIANTS:
+        records=[item for item in variants
+                 if (item.get("chunk"),item.get("recompute"))==(chunk,recompute)]
+        measured=sorted((item for item in records if item.get("ok")
+                         and item.get("phase")=="measured_update"),
+                        key=lambda item:item["repeat"])
+        times=[item["elapsed_seconds"] for item in measured]
+        median=statistics.median(times) if times else None
+        paired=[]
+        for item in measured:
+            baseline=reference.get(item["repeat"])
+            if baseline is not None and item["elapsed_seconds"]>0:
+                paired.append({"repeat":item["repeat"],
+                    "reference_over_candidate_seconds":baseline["elapsed_seconds"]/item["elapsed_seconds"],
+                    "update_difference_from_reference":item.get("update_difference_from_reference")})
+        summary.append({"chunk":chunk,"recompute":recompute,
+            "successful_updates":len(measured),
+            "failures":[{"repeat":item.get("repeat"),"phase":item.get("phase"),
+                "oom":item.get("oom",False),"error_type":item.get("error_type"),
+                "error":item.get("error")} for item in records if not item.get("ok")],
+            "elapsed_seconds":{"samples":times,"median":median,
+                "min":min(times) if times else None,"max":max(times) if times else None,
+                "range_over_median":((max(times)-min(times))/median if len(times)>1 and median else None)},
+            "peak_cuda_allocated_bytes_max":max((item["peak_cuda_allocated_bytes"] for item in measured),default=None),
+            "peak_cuda_reserved_bytes_max":max((item["peak_cuda_reserved_bytes"] for item in measured),default=None),
+            "repeat_update_differences":[{"repeat":item["repeat"],
+                **item["repeat_update_difference"]} for item in measured
+                if item.get("repeat_update_difference")],
+            "paired_reference":paired})
+    return summary
 
 
 def validate_profile_decision(results, decision):
@@ -35,6 +74,8 @@ def validate_profile_decision(results, decision):
     if not isinstance(results.get("profile_config"),dict):
         raise ValueError("profile is missing the settings used for its compute comparison")
     variants = results.get("variants")
+    if results.get("summary") != summarize_profile_variants(variants):
+        raise ValueError("profile summary does not match raw variant measurements")
     expected = {(chunk, recompute, repeat)
                 for chunk, recompute in PROFILE_VARIANTS for repeat in (0, 1)}
     outcomes={}

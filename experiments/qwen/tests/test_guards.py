@@ -48,7 +48,7 @@ def test_no_execution_by_default():
 
 def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monkeypatch):
     import src.run as run
-    from src.profiling import PROFILE_VARIANTS
+    from src.profiling import PROFILE_VARIANTS, summarize_profile_variants
     c=read_config(CONFIG/"f3.json")
     measured=[]
     for chunk,recompute in PROFILE_VARIANTS:
@@ -68,6 +68,7 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     profile={"status":"complete","variants":measured,
              "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":digest(c),"seed":101},
              "profile_config":{key:c[key] for key in profiled_keys}}
+    profile["summary"]=summarize_profile_variants(measured)
     decision={"selected_chunk":32768,"selected_recompute":True,"rationale":"measured stable reference",
               "profile_results_sha256":digest(profile),"reviewed_commit":"a"*40}
     profile_file=tmp_path/"profile.json"; decision_file=tmp_path/"decision.json"
@@ -86,7 +87,7 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     with pytest.raises(ValueError,match="does not use"):
         run.guard(c,args)
     c["chunk"]=32768;c["recompute"]=True
-    profile["provenance"]["config_sha"]=digest(c);profile["profile_config"]={key:c[key] for key in profiled_keys};write_json(profile_file,profile)
+    profile["provenance"]["config_sha"]=digest(c);profile["profile_config"]={key:c[key] for key in profiled_keys};profile["summary"]=summarize_profile_variants(measured);write_json(profile_file,profile)
     decision["profile_results_sha256"]=digest(profile);write_json(decision_file,decision)
     monkeypatch.setattr(run,"training_code_sha",lambda:"e"*64)
     with pytest.raises(ValueError,match="implementation or dependency lock changed"):

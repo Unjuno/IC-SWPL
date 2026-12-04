@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from src.profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
-                           same_profile_hardware, validate_f1_artifacts,
+                           same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
                            validate_profile_decision)
 from src.data import digest
 
@@ -84,20 +84,34 @@ def test_profile_decision_requires_complete_bound_evidence():
     result={"status":"complete","variants":measured,
             "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
             "profile_config":{"chunk":65536,"grad_accum":4}}
+    result["summary"]=summarize_profile_variants(measured)
     decision={"selected_chunk":65536,"selected_recompute":True,
               "rationale":"reference was stable and left sufficient memory headroom",
               "profile_results_sha256":digest(result),"reviewed_commit":"a"*40,
               }
     assert validate_profile_decision(result,decision)==decision
+    reference=result["summary"][0]
+    assert reference["elapsed_seconds"]["samples"]==[2.0,2.0]
+    assert reference["elapsed_seconds"]["range_over_median"]==0.0
+    assert reference["peak_cuda_reserved_bytes_max"]==120
+    assert "selected" not in reference
+    tampered={**result,"summary":[dict(item) for item in result["summary"]]}
+    tampered["summary"][0]["elapsed_seconds"]={**tampered["summary"][0]["elapsed_seconds"],"median":999.0}
+    with pytest.raises(ValueError,match="summary does not match"):
+        validate_profile_decision(tampered,decision)
+    truncated={**result,"variants":measured[:-1]}
+    truncated["summary"]=summarize_profile_variants(truncated["variants"])
     with pytest.raises(ValueError,match="one outcome"):
-        validate_profile_decision({**result,"variants":measured[:-1]},decision)
+        validate_profile_decision(truncated,decision)
     with pytest.raises(ValueError,match="bind"):
         validate_profile_decision(result,{**decision,"profile_results_sha256":"0"*64})
     with pytest.raises(ValueError,match="not measured"):
         validate_profile_decision(result,{**decision,"selected_chunk":32768,"selected_recompute":False})
     broken=[dict(x) for x in measured];broken[0]["elapsed_seconds"]=0
+    broken_result={**result,"variants":broken}
+    broken_result["summary"]=summarize_profile_variants(broken)
     with pytest.raises(ValueError,match="timing or memory"):
-        validate_profile_decision({**result,"variants":broken},decision)
+        validate_profile_decision(broken_result,decision)
 
 
 def test_profile_can_exclude_failed_candidate_but_not_select_it():
@@ -122,6 +136,7 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
     result={"status":"complete_with_failures","variants":measured,
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"grad_accum":4}}
+    result["summary"]=summarize_profile_variants(measured)
     decision={"selected_chunk":65536,"selected_recompute":True,
         "rationale":"two successful paired updates; failed OOM candidate excluded",
         "profile_results_sha256":digest(result),"reviewed_commit":"a"*40,"decision_commit":"d"*40}
@@ -153,6 +168,7 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
             "training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"grad_accum":4}}
+    result["summary"]=summarize_profile_variants(measured)
     decision={"selected_chunk":65536,"selected_recompute":True,
         "rationale":"reference has two successful paired updates; single-repeat OOM is excluded",
         "profile_results_sha256":digest(result),"reviewed_commit":"a"*40}

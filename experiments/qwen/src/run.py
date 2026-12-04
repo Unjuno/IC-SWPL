@@ -635,7 +635,8 @@ def profile_training(args,c,out):
     import copy
     import torch
     from .profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
-                            same_profile_hardware, validate_f1_artifacts)
+                            same_profile_hardware, summarize_profile_variants,
+                            validate_f1_artifacts)
 
     check_deadline(args)
     f1=validate_f1_artifacts(args.f1_run,c,git_head(),code_tree_sha(),args.seed)
@@ -861,6 +862,7 @@ def profile_training(args,c,out):
              "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens")},
         "model_load_seconds":model_load_seconds,
         "input_preparation_seconds":input_preparation_seconds,
+        "summary":summarize_profile_variants(results),
         "selection":"manual review required; no automatic winner",
         "scope":"one optimizer update on fixed train split rows; no dev/test reads or task scoring"})
 
