@@ -110,6 +110,15 @@ def test_bootstrap_rejects_mismatched_or_ragged_draws():
         paired_bootstrap(a,b,repeats=100)
 
 
+def test_bootstrap_preserves_original_seed_labels():
+    a={101:[{"task":"t","id":"x","draw":0,"success":1}],
+       205:[{"task":"t","id":"x","draw":0,"success":0}]}
+    b={101:[{"task":"t","id":"x","draw":0,"success":0}],
+       205:[{"task":"t","id":"x","draw":0,"success":0}]}
+    result=paired_bootstrap(a,b,repeats=100)
+    assert set(result["seed_effects"]) == {"101", "205"}
+
+
 def test_calibration_dgp_contract():
     treated, control = simulate_pair(2, [4, 3], 3, .05, np.random.default_rng(5))
     assert [a.shape for a in treated] == [a.shape for a in control] == [(2, 4, 3), (2, 3, 3)]

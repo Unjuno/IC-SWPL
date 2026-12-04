@@ -89,7 +89,7 @@ def paired_bootstrap(a, b, repeats=2000, seed=741, confidence=.95, mc_normal_app
         # approximation to the aggregate of within-cell sample means below.
         arrays.append((aa.sum(axis=-1), bb.sum(axis=-1), draws_per_cell))
 
-    return _bootstrap_core(arrays, len(seeds), repeats, seed, confidence, mc_normal_approx)
+    return _bootstrap_core(arrays, len(seeds), repeats, seed, confidence, mc_normal_approx, seeds)
 
 
 def paired_bootstrap_arrays(a, b, repeats=2000, seed=741, confidence=.95, mc_normal_approx=False):
@@ -117,7 +117,7 @@ def paired_bootstrap_arrays(a, b, repeats=2000, seed=741, confidence=.95, mc_nor
     return _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_approx)
 
 
-def _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_approx):
+def _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_approx, seed_labels=None):
     """Shared vectorized crossed-bootstrap kernel over validated task arrays.
 
     Resampling crossed seed/example cell means carries their observed MC noise.
@@ -149,8 +149,9 @@ def _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_app
             task_effects += base / len(arrays)
         sims[start:stop] = task_effects
     lo, hi = np.quantile(sims, [(1-confidence)/2, (1+confidence)/2])
+    labels = range(seed_count) if seed_labels is None else seed_labels
     return {"effect": float(observed_by_seed.mean()), "ci": [float(lo), float(hi)],
-            "confidence": confidence, "seed_effects": dict(zip(map(str, range(seed_count)), map(float, observed_by_seed))),
+            "confidence": confidence, "seed_effects": dict(zip(map(str, labels), map(float, observed_by_seed))),
             "seeds": seed_count, "bootstrap_reps": repeats}
 
 
