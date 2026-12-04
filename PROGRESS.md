@@ -12,7 +12,7 @@
 - [x] setup script/preflightのruntime provenance記録とBF16対応状況の報告を整備。
 - [x] Windowsでmatrix dry-runを生成してもColab/Linux向けPOSIXパスを出力。
 - [x] 研究上の恒久ルールとゴールを `AGENTS.md` / `GOAL.md` に記録。
-- [x] `experiments/qwen` からオフラインテスト33件PASS（resume / clean checkout / bootstrap入力検査を含む）、Python compileall、Notebook JSON、補助Python構文、最小計算量dry-run、`git diff --check` を確認。
+- [x] `experiments/qwen` からオフラインテスト34件PASS（resume / clean checkout / bootstrap入力検査を含む）、Python compileall、Notebook JSON、補助Python構文、最小計算量dry-run、`git diff --check` を確認。
 - [x] Ubuntu WSLで `bash -n experiments/qwen/setup_env.sh` PASS。Windows checkoutのCRLFでbashが失敗することを発見し、`.gitattributes`でシェル・Python・NotebookをLF固定。
 - [x] WSL隔離Linux環境（Python 3.12.3 / PyTorch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）から32件PASS、Python compileall、bash構文検査。
 - [x] GitHub mainにcommit `ee6330c` と `19b60a5` をfast-forward push。Colab clone先からNotebook/実装が取得可能。
@@ -52,3 +52,4 @@
 - lock生成resolverはpip-tools 7.4.1が現在のpipでAPI不整合を起こしたため、Colab overlayではuv==0.10.0を使用。従来のCUDA cu124 lockは生成せず、requirements-colab.inを実行経路に設定した。
 
 - 統計解析の再監査では旧bootstrapの群間draw数不一致でshape errorとなる経路と、変数draw数をrectangular arrayへ直接格納する前提を検出。解析器を完全なseed/task/example/draw矩形の検証後に配列化する方式へ修正。WSL CPUで33件PASS。区間被覆・検出力のモンテカルロ校正は未実施で、確認計画承認前の残件。
+- 合成bootstrap校正器を追加し、balanced Bernoulli 2-task条件（20 seeds、128 examples/task/seed、16 draws、200 simulation × 500 bootstrap）で95%/97.5% CI coverage・null exclusion・現行PASS率を初期評価。MC分散追加正規近似あり/なしを比較し、観測セル平均がdraw noiseを含むため追加項なしを既定化。JSON成果、Wilson Monte Carlo CI、source commit/runtime provenance、Protocol/Readiness/Verificationを保存。WSL CPUテスト34件PASS。合成DGP・小標本校正に限定し、確認試験実データへの外挿・分散成分分離は未達。

@@ -1,0 +1,414 @@
+{
+  "method": "paired_bootstrap percentile CI; crossed seed/example resampling; compare seed/example cell means alone against optional normal approximation to independent arm-specific within-cell MC mean variance",
+  "data_generating_process": "2 fixed tasks; shared Uniform(-0.04,0.04) seed and Uniform(-0.06,0.06) example probability shifts; independent Bernoulli arm draws; symmetric probability-scale treatment effect",
+  "design": {
+    "seeds": 20,
+    "examples_per_task_seed": 128,
+    "draws_per_example": 16,
+    "simulation_replicates": 200,
+    "bootstrap_replicates": 500,
+    "simulation_seed": 20261204
+  },
+  "scenarios": [
+    {
+      "true_effect": 0.0,
+      "confidence": 0.95,
+      "mc_normal_approx": false,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 0.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.0,
+        0.018845326377266575
+      ],
+      "protocol_pass_rate": 0.0,
+      "protocol_pass_mc_wilson95": [
+        0.0,
+        0.018845326377266575
+      ],
+      "mean_estimated_effect": 7.537841796875E-05,
+      "effect_sd": 0.002334584292408126,
+      "mean_ci_width": 0.016287130737304683
+    },
+    {
+      "true_effect": 0.0,
+      "confidence": 0.975,
+      "mc_normal_approx": false,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 0.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.0,
+        0.018845326377266575
+      ],
+      "protocol_pass_rate": 0.0,
+      "protocol_pass_mc_wilson95": [
+        0.0,
+        0.018845326377266575
+      ],
+      "mean_estimated_effect": -0.0002427978515625,
+      "effect_sd": 0.0024072734425331743,
+      "mean_ci_width": 0.018559595489501965
+    },
+    {
+      "true_effect": 0.05,
+      "confidence": 0.95,
+      "mc_normal_approx": false,
+      "coverage": 0.995,
+      "coverage_mc_se": 0.004987484335815003,
+      "coverage_mc_wilson95": [
+        0.9722262956021069,
+        0.9991168312843989
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 0.45,
+      "protocol_pass_mc_wilson95": [
+        0.3826406840224836,
+        0.5192438486152432
+      ],
+      "mean_estimated_effect": 0.04970947265625,
+      "effect_sd": 0.0026904377810515784,
+      "mean_ci_width": 0.01620045013427734
+    },
+    {
+      "true_effect": 0.05,
+      "confidence": 0.975,
+      "mc_normal_approx": false,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 0.49,
+      "protocol_pass_mc_wilson95": [
+        0.42156278331213176,
+        0.5588141232154135
+      ],
+      "mean_estimated_effect": 0.050040832519531245,
+      "effect_sd": 0.002358104955404622,
+      "mean_ci_width": 0.018545914459228527
+    },
+    {
+      "true_effect": 0.075,
+      "confidence": 0.95,
+      "mc_normal_approx": false,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "mean_estimated_effect": 0.07493634033203125,
+      "effect_sd": 0.00253834926451011,
+      "mean_ci_width": 0.016254197692871092
+    },
+    {
+      "true_effect": 0.075,
+      "confidence": 0.975,
+      "mc_normal_approx": false,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "mean_estimated_effect": 0.07506561279296875,
+      "effect_sd": 0.002388307121578015,
+      "mean_ci_width": 0.018534074401855477
+    },
+    {
+      "true_effect": 0.1,
+      "confidence": 0.95,
+      "mc_normal_approx": false,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "mean_estimated_effect": 0.10032623291015624,
+      "effect_sd": 0.0023675537073793874,
+      "mean_ci_width": 0.01616023254394531
+    },
+    {
+      "true_effect": 0.1,
+      "confidence": 0.975,
+      "mc_normal_approx": false,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "mean_estimated_effect": 0.09996368408203125,
+      "effect_sd": 0.0022883791299201845,
+      "mean_ci_width": 0.01837824020385743
+    },
+    {
+      "true_effect": 0.0,
+      "confidence": 0.95,
+      "mc_normal_approx": true,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 0.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.0,
+        0.018845326377266575
+      ],
+      "protocol_pass_rate": 0.0,
+      "protocol_pass_mc_wilson95": [
+        0.0,
+        0.018845326377266575
+      ],
+      "mean_estimated_effect": -6.103515624999826E-07,
+      "effect_sd": 0.002423168284761758,
+      "mean_ci_width": 0.018605562917062012
+    },
+    {
+      "true_effect": 0.0,
+      "confidence": 0.975,
+      "mc_normal_approx": true,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 0.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.0,
+        0.018845326377266575
+      ],
+      "protocol_pass_rate": 0.0,
+      "protocol_pass_mc_wilson95": [
+        0.0,
+        0.018845326377266575
+      ],
+      "mean_estimated_effect": 3.7780761718749986E-05,
+      "effect_sd": 0.0025728981837383038,
+      "mean_ci_width": 0.021392435239216034
+    },
+    {
+      "true_effect": 0.05,
+      "confidence": 0.95,
+      "mc_normal_approx": true,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 0.5,
+      "protocol_pass_mc_wilson95": [
+        0.43136085960389187,
+        0.5686391403961082
+      ],
+      "mean_estimated_effect": 0.05012823486328125,
+      "effect_sd": 0.0022995791303112496,
+      "mean_ci_width": 0.01862349677970175
+    },
+    {
+      "true_effect": 0.05,
+      "confidence": 0.975,
+      "mc_normal_approx": true,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 0.46,
+      "protocol_pass_mc_wilson95": [
+        0.39233051799971463,
+        0.5291771081104667
+      ],
+      "mean_estimated_effect": 0.04999835205078124,
+      "effect_sd": 0.0024827233060887876,
+      "mean_ci_width": 0.021440352591541423
+    },
+    {
+      "true_effect": 0.075,
+      "confidence": 0.95,
+      "mc_normal_approx": true,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "mean_estimated_effect": 0.07488787841796875,
+      "effect_sd": 0.0023511011177685627,
+      "mean_ci_width": 0.018750058309548682
+    },
+    {
+      "true_effect": 0.075,
+      "confidence": 0.975,
+      "mc_normal_approx": true,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "mean_estimated_effect": 0.0747174072265625,
+      "effect_sd": 0.0024064810345142047,
+      "mean_ci_width": 0.021181754676481635
+    },
+    {
+      "true_effect": 0.1,
+      "confidence": 0.95,
+      "mc_normal_approx": true,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "mean_estimated_effect": 0.0998316650390625,
+      "effect_sd": 0.002596467914817501,
+      "mean_ci_width": 0.018605519550630025
+    },
+    {
+      "true_effect": 0.1,
+      "confidence": 0.975,
+      "mc_normal_approx": true,
+      "coverage": 1.0,
+      "coverage_mc_se": 0.0,
+      "coverage_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "ci_excludes_zero_rate": 1.0,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_mc_wilson95": [
+        0.9811546736227335,
+        1.0
+      ],
+      "mean_estimated_effect": 0.10012249755859375,
+      "effect_sd": 0.0024090161644474265,
+      "mean_ci_width": 0.021172279425686016
+    }
+  ],
+  "limitations": [
+    "synthetic balanced design only",
+    "coverage Monte Carlo error is reported",
+    "does not establish validity under missingness, unequal tasks, non-Bernoulli outcomes, or model misspecification",
+    "power is reported for CI excluding zero and current protocol PASS rule separately"
+  ],
+  "analysis_source_commit": "9f12c1e8d4706e221bd91551dd158bbc90a5eabb",
+  "execution": {
+    "command": "python -m src.calibrate --seeds 20 --examples 128 --draws 16 --simulation-reps 200 --bootstrap-reps 500 --out results/bootstrap_calibration_synthetic.json",
+    "os": "Ubuntu 24.04.3 LTS on WSL2, Linux x86_64",
+    "python": "3.12.3",
+    "numpy": "2.5.5",
+    "pytorch": "2.6.0+cpu",
+    "accelerator": "CPU only",
+    "model_or_dataset": "None; synthetic Bernoulli data only"
+  }
+}

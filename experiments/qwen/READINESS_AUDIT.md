@@ -46,7 +46,7 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 1. GPU Control接続（再確認でもGITHUB_APP_NOT_CONFIGURED）と専用マニフェスト仕様。現時点の手動runbookにプロバイダ契約を推測して書き込まない。
 2. 対象環境のhash lock生成と実際のTransformers/Qwen統合、F1数値/VRAM/時間検査。外部boxはディスク不足、ローカルCPUコンテナは外部パッケージ取得不可。
-3. F3実測後のF4予算確定。20 seedsは候補であり統計的検出力の保証ではない。対応bootstrapは探索段階の手法であり、交差seed/入力/MCの不確かさ・区間被覆の校正は確認前の追加検討事項。
+3. F3実測後のF4予算確定。20 seedsは候補であり統計的検出力の保証ではない。balanced Bernoulliの2-task合成条件（20 seeds, 128 examples/task/seed, 16 draws, 200 outer × 500 bootstrap）でcoverage/powerの初期校正を実施し、MC分散の正規近似を追加する感度モードと比較した（詳細はPROTOCOLとresults JSON）。既定解析の校正は限定的であり、確認計画に対応する実際のtest例数、効果異質性、欠損・不均衡条件の校正と統計レビューが残る。個別分散成分の同定も未実施。
 4. F-C共同学習、多層、H-F4機能容量、Qwen/CUDA/Driveでの長時間resume stress testは別段階。
 
 [RUNBOOK](RUNBOOK.md) / [検査記録](VERIFICATION.md)

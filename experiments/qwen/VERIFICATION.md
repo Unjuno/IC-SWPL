@@ -48,6 +48,14 @@
 
 - 旧 `paired_bootstrap` は群間のdraw数が違うとbroadcast失敗し得る一方、同一群内のseed/exampleごとにdraw数が異なる場合も固定長配列構築時に例外となる暗黙前提だった。
 - seed/task/example/draw indexを検証してから矩形配列を構築し、同じtask/example/seedと等しいdraw countを両群に要求する。欠損、重複、非連続draw ID、異数drawは明示的に拒否する。
-- seedと例は群間で対応再標本化し、armごとの一回抽出MCは独立再標本化する。draw番号は反復位置であり共通乱数を意味しない。
+- seedと例は群間で対応再標本化する。既定では観測されたseed×例セル平均にMCばらつきを含め、追加のMC分散項は加えない（任意の正規近似感度モードあり）。
 - WSL Linux CPU隔離環境で `pytest -q tests`: 33 passed / 2.03秒、`compileall` PASS、`git diff --check` PASS。新規テストは異数drawと非連続draw IDの拒否を確認。
-- CI被覆率・検出力のsimulation calibration、実データ解析、Colab/Qwen実機、GPU実験は未実施。bootstrap手法は確認試験前に統計レビュー・校正を要する。
+- 初期CI被覆率・判定率校正は次節に記録。実データ解析、Colab/Qwen実機、GPU実験は未実施。追加の効果異質性・欠損・不均衡校正は確認試験前に要する。
+
+## 合成bootstrap calibration（2026-12-04 JST）
+
+- コードcommit `9f12c1e8d4706e221bd91551dd158bbc90a5eabb`。WSL2 Ubuntu 24.04.3 x86_64、Python 3.12.3、NumPy 2.5.5、PyTorch 2.6.0+cpu。CPUのみ、Qwen・実データなし。
+- DGP: 固定2 task、共有seed Uniform(-.04,.04) / example Uniform(-.06,.06) probability shifts、arm間独立Bernoulli outcomes、効果0/.05/.075/.10、20 seeds、各task/seed 128 examples、16 draws/cell、各条件200 simulation replicates・500 bootstrap replicates。bootstrap replicate RNG seedは各simulation内に固定記録。全raw summaryは `results/bootstrap_calibration_synthetic.json`。
+- 既定MC追加分散なしの被覆回数: 名目95%で200/200、199/200、200/200、200/200。名目97.5%で198/200、200/200、200/200、200/200（効果順0/.05/.075/.10）。nullでCIが0を除いた回数は0/200。真の5%効果でPASSした回数は95% CIで90/200、97.5% CIで98/200。7.5%・10%では200/200。全てWilson 95% Monte Carlo区間をraw JSONに保存。
+- MC分散を正規近似で追加するとCI幅が広がった。観測セル平均のcrossed再標本化がすでにdraw noiseを含むため、追加項は二重計上懸念として既定から外し、感度比較専用とした。
+- これはbalanced Bernoulliの限定条件で、200 simulationの粗い初期校正。確認計画のtest例数と異質性・missingness等を反映した追加校正が必要。研究仮説の結果や実験検出力を証明しない。
