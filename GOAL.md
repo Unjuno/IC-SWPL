@@ -19,9 +19,9 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在地
 
-前回の監査対象HEAD（2026-12-05）は `a940cb1edde4e046f9fc7734f586ae6a4f606973`。引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。前回HEADで全Qwen CPU suiteは125 tests PASS。全NotebookのJSON/code-cell構文と、05_analysisの偽runによるcommand preview / confirmation-plan gate、Notebook 03の再開previewもfixtureで検査した。これは人工fixture上のCLI準備検査で、Colab/Drive/Qwen/CUDA上の再開動作の証明ではない。精度診断ではBF16/FP16 quadrature計算の昇格とQwen対象行列全行にわたる座標抽出を修正・検査した。Colab OAuth read-only statusは未設定・未接続。
+前回の監査対象HEAD（2026-12-05）は `a940cb1edde4e046f9fc7734f586ae6a4f606973`。引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。前回HEADで全Qwen CPU suiteは125 tests PASS。全NotebookのJSON/code-cell構文と、05_analysisの偽runによるcommand preview / confirmation-plan gate、Notebook 03の再開previewもfixtureで検査した。これは人工fixture上のCLI準備検査で、Colab/Drive/Qwen/CUDA上の再開動作の証明ではない。精度診断ではBF16/FP16 quadrature計算の昇格とQwen対象行列全行にわたる座標抽出を修正・検査した。当時確認したGPU Control Site OAuthのread-only statusは未設定・未接続（Google Colab CLI ADCとは別経路）。
 
-Colab OAuthはread-only statusで未設定・未接続、Colab用完全lockは対象runtime上で未生成/未commit。Qwen・GSM8K/ARCデータは取得しておらず、F1実機受け入れ、CUDA kernel統合、train-only GPU profile、学習、local real-run評価、独立確認はすべて未実施。実験・生成・評価を成功済みとは扱わない。最初の実機段階は、研究者がColabへ接続し、GPU時間/CU上限を承認した後にF1、その同じruntimeの最小構成profileへ進む。モデル評価は学習後のartifactをhandoffしてローカルで行う。
+GPU Control Site OAuthはread-only statusで未設定・未接続、Colab用完全lockは対象runtime上で未生成/未commit。WSL Google Colab CLIのADC認証は後続監査で確認したが、現在active sessionはない。Qwen・GSM8K/ARCデータは取得しておらず、F1実機受け入れ、CUDA kernel統合、train-only GPU profile、学習、local real-run評価、独立確認はすべて未実施。実験・生成・評価を成功済みとは扱わない。次の実機段階はColab CLI接続を再確認し、GPU時間/CU上限を研究者が承認した後にF1、続けて同じruntimeの最小構成profileを行う。モデル評価は学習後のartifactをhandoffしてローカルで行う。
 
 学習前のCPU/static最適化（入力の一括stage、反復同期・tokenization・scorer・保存処理の削減など）と、未測定の環境依存候補（optimizer backend、pinned/nonblocking転送、attention backend）は`experiments/qwen/PRETRAIN_OPTIMIZATION.md`に区別して記録した。候補設定の採用には実機profileが必要。trainerはoptimizer/RNG/data cursorを含む更新境界snapshotによるbest-effort continuationであり、exact mid-training resumeを提供しない。`RESULTS.md`、`LIMITATIONS.md`、論文原稿は研究実験後に作成する未完了成果物である。
 
@@ -41,3 +41,7 @@ Colab OAuthはread-only statusで未設定・未接続、Colab用完全lockは�
 ## 固定revision attention設定の照合（2026-12-05）
 
 固定revision `c1899de289a04d12100db370d81485cdf75e47ca`の公開`config.json`を取得して確認し、`use_sliding_window=false`、`sliding_window=null`、`max_window_layers=28`を記録した。attention backend候補間でsliding-window設定の不一致はない。設定JSONだけの照合であり、実モデルload/CUDA forwardや性能測定を意味しない。Colab/GPU実験、最適backendの選択、学習/評価は未実施のまま。
+
+## 現在地の再確認（2026-12-05、HEAD `5346030d40fb7a1d4e0714d4135dc610d5b96b44`）
+
+Ubuntu/WSL上の既存Qwen venvからCPU suite 128件PASS（51.24秒）。設定監査対象revisionのattention値はPROGRESSとREADINESS_AUDITへ記録済み。WSL Google Colab CLIのADC認証は有効で、`sessions`/`status`の読み取りに成功した。確認された唯一のColab sessionはCPU-only Drive mount (`automation(drivemount)`)で、Qwen実験ではない。依頼された未実行状態を保つためsessionを停止し、CLI一覧0件、active assignments 0、利用率0.00 CU/時とローカルmount processなしを確認。GPU Control Site OAuthは別経路で未接続。Qwen/GPU F1、profile、モデル/データ取得、学習、生成、評価は未実施。実機profileによる最適設定選定とColab用lock作成は未達で、研究者のGPU/CU上限承認後に進める。

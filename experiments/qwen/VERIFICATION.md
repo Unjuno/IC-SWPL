@@ -159,6 +159,12 @@
 - WSLのColab CLI 0.8.0で `colab --auth=adc whoami` が成功。ADC identityのemailは表示から除外し、openid / cloud-platform / userinfo.email / colaboratory scopesと約59分の有効期限を確認。`colab --auth=adc usage` はread-onlyで正のCU balanceとactive assignments 0を返した。CU残高は予算承認とはみなさず、アカウント残高の数値はGitへ保存しない。
 - 認証方式を明示した `colab --auth=adc sessions` は `No active sessions found on server`、`status --session map44m-opt` は `Session not found`。従前のGPU Control OAuth未接続は別認証経路であり、Colab CLI未認証を意味しない。
 
+## Colab CPU Drive-mount residue stop（2026-12-05 JST）
+
+- WSL Colab CLI 0.8.0のADC経路でread-only `sessions`を実行し、`map44m-drive-capacity-final-20261205`がHardware CPU / Standard / `BUSY (automation(drivemount))`であることを確認。read-only `usage`は停止前に0.08 CU/hour・active assignments 1を示した。session名・状態からQwen/研究モデルの実験ではなくDrive-mount確認用と識別。
+- `colab stop --session map44m-drive-capacity-final-20261205`が`Session terminated`を返した。停止後の`colab sessions`は0件、`colab usage`は0.00 CU/hour・active assignments 0。対応するWSL `colab drivemount`および親shell processも終了。別の古いcapacity session名を持つlocal helperも残らないことを確認。
+- GPU Control SiteのColab OAuthは未設定で、これはWSL CLI ADCとは別経路。Qwenモデル・データを取得せず、GPU runtime・学習・生成・評価を開始していない。Colab用lockも未生成。この記録は安全な停止と認証経路の現況であり、Colab GPU動作検証ではない。
+
 ## Colab connection recheck (2026-12-04 later, Windows workspace)
 
 - The Windows `colab.exe` CLI is installed, but `colab.exe --auth=adc whoami` now fails with Google `DefaultCredentialsError` before identity lookup. `sessions` fails for the same missing ADC credentials. No email or credential material was recorded.

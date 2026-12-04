@@ -515,6 +515,12 @@
 - モデル重み・tokenizer・データセットは取得していない。公開設定値の照合だけであり、Transformers実モデルload、logit等価性、CUDA性能・VRAM、実機profileを確認したわけではない。profile候補の採否は引き続きColab実測ゲート後に人手で決める。
 - 監査記録commit `b72b32cd9aacaad4acb0721bf28f975a82539235`後に、同一コードHEADの全Qwen CPU suiteをUbuntu 22.04/WSLの既存venv（Python 3.12.3、local-cuda依存）で再実行し128 passed（51.24秒）。`git diff --check`もPASS。差分は文書のみなので今回のsuiteはドキュメント整合回帰の確認であり、Qwen/CUDA統合の証拠ではない。WindowsのシステムPythonではpytest collectionできず、明示的なUbuntu distro指定で実行した。
 
+## 2026-12-05 実行中Colab CPU runtimeの確認と停止
+
+- WSL内のColab CLIプロセス親を調べ、Google Colab CLI ADCで作成された`map44m-drive-capacity-final-20261205` sessionが`BUSY (automation(drivemount))`、Hardware CPU、Standard、使用率0.08 CU/時、active assignments 1とread-only照合。Qwen/研究コード実行ではないDrive mount sessionだった。
+- 「実験はまだ起動しない」という研究者指示に従い、該当Colab sessionを`colab stop`で停止。停止応答は`Session terminated`。直後の`colab sessions`は0件、`colab usage`は0.00 CU/時・active assignments 0、WSL内に該当`drivemount`/親shell processがないことを再確認。別の古いsession名を持つlocal mount helperも終了し、Colab側active sessionsがないことを再確認した。
+- GPU Control Siteのstatus/capabilityは別経路で`GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`。一方、WSL Colab CLI ADCは有効でGoogle sessionのread-only操作が可能。両者を「Colab未接続」と一括記載していた旧現況文を分離修正（README、GOAL、RUNBOOK、PRETRAIN_OPTIMIZATION、READINESS_AUDIT）。停止後の現HEADは文書差分であり、Qwenモデル・データ取得、GPU実行、学習、生成、評価は行っていない。
+
 
 
 ## 2026-12-05 解析・最適化実行準備の再監査

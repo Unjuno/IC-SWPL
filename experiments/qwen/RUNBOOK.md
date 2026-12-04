@@ -12,6 +12,8 @@ Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` を永続run rootとす�
 
 Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Driveの`IC-SWPL/locks/<commit>-<lock-sha>-<runtime-sha>/`へ保存する。研究者は表示されたフォルダから`requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`をローカルcloneの`experiments/qwen/`へコピーし、内容を確認して通常のGit操作でcommit/pushする。認証tokenをNotebookやrepositoryへ保存しない。Colabへ戻りsetup cellを再実行すると、同期helperがlock三ファイルの内容とDrive archiveを照合してcommit済み`origin/main`へfast-forwardする。その後runtimeを再起動し、clean checkout・依存lock・preflightを確認してから03へ進む。ローカルとremoteのlockが一致しない、またはarchiveが欠ける場合はhelperがファイルを残したまま停止する。`03_development.ipynb`の開始cellはclean checkoutを要求するため、lock未commitのままF1/profileへ進めない。
 
+2026-12-05の接続監査では、WSLのGoogle Colab CLI `--auth adc`は認証済みで、`sessions`と`status`の読み取りが成功した。一覧に残っていた`drive-capacity-final`はCPU-onlyのDrive mount sessionであり停止済み。Colab CLIの認証とGPU Control SiteのOAuthは別経路で、後者のstatus/capabilitiesは未接続・実行admissionなし。Google Colab GPUの利用可否を確認する際は、使う経路を明示し、CLI session一覧とGoogle側statusをその時点で再確認する。認証・active sessionの有無はGPU利用の予算承認ではない。
+
 ### Colab CLI認証（ローカル端末）
 
 `colab` CLIの既定認証は`oauth2`で、初回の`colab sessions`または`colab whoami`がGoogle同意画面へのURLを開始する。現行CLIはColab・Cloud Platform・Drive file・基本profile scopesを要求し、tokenをOS keyringへ保存する。`--auth=adc`は別経路であり、gcloud ADCが未設定なら利用できない。`colab auth`サブコマンドはCLI認証ではなく、稼働中VMへGCP認証を注入する操作である。認証コードやtokenをチャット・Gitへ貼らない。権限同意は研究者本人が確認・実行し、完了後は`colab whoami`と`colab sessions`で読み取り確認する。これらはGPU session作成やCU消費の承認にはならない。手順・scopeは[公式CLI README](https://github.com/googlecolab/google-colab-cli)と[認証実装](https://github.com/googlecolab/google-colab-cli/blob/main/src/colab_cli/auth.py)を参照。
@@ -81,7 +83,7 @@ python -m src.preflight --backend cuda
 python -m pytest -q tests
 ~~~
 
-CPU参照は resolve/install の引数を cpu に置換する。GPU用とCPU用の依存ロックは別。`requirements.in`は直接依存の候補固定であり、生成済み完全hash lockではない。2026-12-05時点でWSLのlocal-CUDA lockは専用venv上の`pip check`と`src.preflight --backend local-cuda`にPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認した。これはパッケージとdevice属性の確認で、Qwen model load・CUDA kernel・F1を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。read-only Colab statusはOAuth未設定/未接続で、GPU Control経路は利用できない。Notebookを研究者が直接使うColab経路はあるが、接続・GPU上限承認後にF1から開始し、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
+CPU参照は resolve/install の引数を cpu に置換する。GPU用とCPU用の依存ロックは別。`requirements.in`は直接依存の候補固定であり、生成済み完全hash lockではない。2026-12-05時点でWSLのlocal-CUDA lockは専用venv上の`pip check`と`src.preflight --backend local-cuda`にPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認した。これはパッケージとdevice属性の確認で、Qwen model load・CUDA kernel・F1を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。GPU Control経路はOAuth未設定・未接続だが、WSLのColab CLI ADC認証は読み取り確認済み。今回見つかったCPU-only Drive mount runtimeは停止し、現在active sessionはない。Notebookを研究者が直接使う経路・Colab CLI経路のどちらでも、GPU上限承認後にF1から開始し、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
 
 ## 2. 初回GPU動作検査 F1（承認後のみ）
 
