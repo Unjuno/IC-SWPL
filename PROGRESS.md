@@ -92,3 +92,12 @@
 - **状態: 実行予算承認待ち。** Colab CLIは認証済みだが、Qwen GPU runtimeは未割当。F1実機検査と最小開発試験に使うCUまたはruntime時間の上限・利用許可が必要。`drivemount --session map44m-opt`プロセスは長時間稼働中だが、session not foundで成功したDrive mountを確認できないため、所有者の対話プロセスの可能性を尊重し停止・入力をしていない。承認前にruntimeや実験を開始しない。
 - 最新の研究指示を反映: Qwen trainerのupdate-boundary `training_state.*`をexact mid-training resumeと説明しない。`controller.safetensors`は完了後の推論用artifact、CPU人工モデルの連続/再開一致はQwen/CUDAへの保証ではない。RUNBOOK/GOAL/IMPLEMENTATION/READINESS_AUDITをbest-effort continuationへ訂正。ユーザーは本生成・本学習の前に最適化を希望し、評価はローカル実施の方針。最適化対象（速度/VRAMか学習条件か）の回答待ちで、本生成・本学習・GPU起動は未実施。
 - `experiments/qwen/PRETRAIN_OPTIMIZATION.md`を追加。F1後にtrain-only固定入力でchunk/recompute候補のforward/backward・1 update latency/VRAMを比較し、main training前に設定を固定する計画。Qwen dropout/gradient checkpointingの影響を実装上のリスクとして記録。RUNBOOKにローカル評価向けcheckpoint handoffを追加。CPU/GPU profileは未実施。commit `0ea74a842ab76562c87bc41b12683b545322718d` をpush。
+
+
+## 2026-12-04 ローカル評価handoff修正
+
+- Colab開発NotebookのCLI matrixに`--phase train`を追加し、Colabから評価ジョブが出力されないよう分離。03はF1 smoke・train/devデータ準備・学習コマンドのみを担当し、task scoringはローカルRUNBOOKへhandoff。
+- 04確認Notebookは候補planの説明に限定し、公式testデータ取得・confirmation評価コマンドを除去。05はColab上で解析を実行せず、ローカル解析RUNBOOK参照へ簡素化。
+- WSL CUDA環境の既存オフライン単体テスト57件PASS、Notebook全5件のJSON読込とPythonセル構文走査PASS、`git diff --check` PASS。モデル/データ取得・GPU・評価は未実施。
+- commit `8ef24be0482f6d605024856ab8fbb718562029a6` をGitHub mainへpush。
+- 本生成/本学習前の実測最適化（F1受入後の固定train-only profile）は未実施。Colab GPU時間/CU上限と実行枠が確定しておらず、profile結果から最適設定を選びcommitするまで本学習を開始しない。
