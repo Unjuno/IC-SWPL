@@ -291,3 +291,4 @@
 - `train`はeligible例のprompt/full/labelsをloop前に一度deviceへstageし、更新ごとに同じtoken tensorをCPUから転送し直さない。過長例は従来どおりCPUに残してskip/order挙動を保つ。prompt-only conditionの算出はCPU token cacheから行い、正解tokenをconditioningへ流さない。
 - `profile`もeligible例全体をdevice cacheへ置いてからfixed micro例を参照し、選択microだけ常駐する不一致を防止。stage bytes/time・例数をtraining cacheとprofile inputsへ記録し、resident token memoryをpeak GPU memoryへ含める。
 - CPU testで同device stagingのobject再利用・byte accountingを追加。計算グラフ/抽出/optimizer/data orderを変更しない。CUDA speedup/VRAM安全余裕は未確認のため、実機profileで測るまで性能改善を主張しない。
+- `f3.minimum.json`からtoken payload上限3 MiB、condition cache上限1 MiB、合計4 MiB（テンソルのみ）の保守的静的上限を導出し、profileの実測peak VRAMとは区別して記録。モデル/activation/allocator分は含まない。
