@@ -516,3 +516,8 @@
 - 現HEAD `a940cb1edde4e046f9fc7734f586ae6a4f606973`で確認試験前解析経路を監査。`tests/test_provenance.py`は固定比較のconfidence/family、期待重みBF16 attributionのUNCERTAIN、dev解析をDEVELOPMENT_ONLYとする挙動、欠損shardをUNCERTAINにする挙動を検査。統計kernel/プロファイルvalidationを含む対象52 CPU testsがPASS。
 - 結論: 実験前最適化のコード経路（静的ホットパス削減、F1→train-only profile→人手レビュー固定のゲート）は用意されているが、Qwen実機で速い設定を選定した結果はない。したがって「最適化済み」「本学習を起動するだけ」とは言えない。Colab OAuth未接続、Colab runtime lock未生成、F1/Qwen CUDA統合・GPU時間/VRAM計測・profile/選択未実施で、本学習/生成/評価も未実施。
 - GOAL.mdに現HEADとこの準備判定を同期。CPU検査のみで、モデル/データ取得、Colab、GPU処理はしていない。
+
+## 2026-12-05 Colab接続状態と全CPU suiteの再確認
+
+- Colab connection status/capabilitiesをread-onlyで再取得。`configured=false` / `connected=false`、eligible GPUなし、execution lifecycle/admission無効。Sites OAuth設定がないためGoogle APIは呼ばれていない。これはGPU Controlの経路であり、Notebookから研究者がColabを直接利用する経路は別だが、本turnでは接続・runtime作成をしていない。
+- 現HEAD `4824a2002764d919581b307316beb2ee3543a652`でQwen全CPU suiteを再実行し、125 passed。Qwen/CUDA統合・Colab/GPU・モデル/データ取得・学習/生成/評価は未実施。
