@@ -1081,27 +1081,29 @@ def profile_training(args,c,out):
         "scope":"one optimizer update on fixed train split rows; no dev/test reads or task scoring"})
 
 
-def generate_timed(model, tok, prompt, device, max_new_tokens):
-    """Measure prefill/decode forwards without synchronizing after every token."""
+def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False):
+    """Measure generation latency; optionally add per-forward diagnostic instrumentation."""
     import torch
     times=[]
     started=[]
-    use_cuda_events=device.type=="cuda"
-    def pre(module,args):
-        if use_cuda_events:
-            event=torch.cuda.Event(enable_timing=True)
-            event.record()
-            started.append(event)
-        else:
-            started.append(time.perf_counter())
-    def post(module,args,output):
-        end=time.perf_counter() if not use_cuda_events else torch.cuda.Event(enable_timing=True)
-        if use_cuda_events:
-            end.record()
-            times.append((started.pop(),end))
-        else:
-            times.append(end-started.pop())
-    hooks=(model.register_forward_pre_hook(pre),model.register_forward_hook(post))
+    use_cuda_events=detailed and device.type=="cuda"
+    hooks=()
+    if detailed:
+        def pre(module,args):
+            if use_cuda_events:
+                event=torch.cuda.Event(enable_timing=True)
+                event.record()
+                started.append(event)
+            else:
+                started.append(time.perf_counter())
+        def post(module,args,output):
+            end=time.perf_counter() if not use_cuda_events else torch.cuda.Event(enable_timing=True)
+            if use_cuda_events:
+                end.record()
+                times.append((started.pop(),end))
+            else:
+                times.append(end-started.pop())
+        hooks=(model.register_forward_pre_hook(pre),model.register_forward_hook(post))
     try:
         output=model.generate(input_ids=prompt,attention_mask=torch.ones_like(prompt),
                   max_new_tokens=max_new_tokens,do_sample=False,num_beams=1,
@@ -1111,6 +1113,8 @@ def generate_timed(model, tok, prompt, device, max_new_tokens):
         for hook in hooks:
             hook.remove()
     sync(device)
+    if not detailed:
+        return output,None,None,None
     if use_cuda_events:
         times=[begin.elapsed_time(end)/1000.0 for begin,end in times]
     if not times:
@@ -1263,7 +1267,7 @@ def evaluate(args,c,out):
     summary["token_weighted_nll"]=sum(x["answer_token_nll"]*x["answer_tokens"] for x in valid)/n if n else None
     summary["nll_missing_draws"]=len(items)-len(valid)
     summary["eval_items_sha256"]=file_sha(out/"eval_items.jsonl")
-    summary["timing_note"]="Per-forward CUDA events are synchronized once after generation; hook/event instrumentation adds overhead, so generation_seconds is the better end-to-end latency measure. Partial FLOPs exclude most model operations."
+    summary["timing_note"]="generation_seconds is synchronized end-to-end generation latency without per-forward hooks or CUDA events. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
     write_json(out/"summary.json",summary)
     resource_end(device,start,out)
 

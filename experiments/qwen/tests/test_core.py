@@ -149,7 +149,8 @@ def test_generation_keeps_one_effective_weight_across_all_forwards():
     prompt = torch.tensor([[2]], dtype=torch.long)
     effective = base.weight.detach().clone()
     with wrapper.bind(effective):
-        output, _, _, calls = generate_timed(model, TinyTokenizer(), prompt, torch.device("cpu"), 4)
+        output, _, _, calls = generate_timed(
+            model, TinyTokenizer(), prompt, torch.device("cpu"), 4, detailed=True)
         assert wrapper._effective is effective
     assert output.shape == (1, 5)
     assert calls == 4
@@ -185,11 +186,41 @@ def test_generate_timed_records_cuda_events_and_synchronizes_once(monkeypatch):
         eos_token_id=1
 
     output,prefill,decode,calls=generate_timed(
-        Model(),Tokenizer(),torch.tensor([[2]]),torch.device("cuda"),3)
+        Model(),Tokenizer(),torch.tensor([[2]]),torch.device("cuda"),3,detailed=True)
     assert output.shape==(1,4) and calls==3
     assert prefill==pytest.approx(.001)
     assert decode==pytest.approx(.002)
     assert syncs==["cuda"]
+
+
+def test_generate_timed_default_avoids_forward_hooks_and_cuda_events(monkeypatch):
+    import src.run as run
+    syncs=[]
+    monkeypatch.setattr(run,"sync",lambda device:syncs.append(device.type))
+    def unexpected_event(**kwargs):
+        raise AssertionError("normal evaluation must not create per-forward CUDA events")
+    monkeypatch.setattr(torch.cuda,"Event",unexpected_event)
+
+    class Model(nn.Module):
+        def forward(self,input_ids,attention_mask):
+            return input_ids
+        def generate(self,input_ids,attention_mask,max_new_tokens,**kwargs):
+            for _ in range(max_new_tokens):
+                self(input_ids=input_ids,attention_mask=attention_mask)
+                input_ids=torch.cat((input_ids,torch.ones_like(input_ids[:,:1])),dim=1)
+            return input_ids
+
+    class Tokenizer:
+        pad_token_id=0
+        eos_token_id=1
+
+    model=Model()
+    output,prefill,decode,calls=generate_timed(
+        model,Tokenizer(),torch.tensor([[2]]),torch.device("cuda"),3)
+    assert output.shape==(1,4) and calls is None
+    assert prefill is None and decode is None
+    assert syncs==["cuda"]
+    assert not model._forward_pre_hooks and not model._forward_hooks
 
 
 def test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards():
