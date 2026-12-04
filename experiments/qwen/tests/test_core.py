@@ -397,15 +397,17 @@ def test_training_tensor_staging_preserves_cached_example():
         (prompt,full,labels),moved))
 
 
-def test_packed_training_examples_preserve_values_order_and_share_three_buffers():
+def test_packed_training_examples_preserve_values_order_and_share_four_buffers():
     examples=[(torch.tensor([[1,2]]),torch.tensor([[1,2,3]]),torch.tensor([[-100,2,3]])),
               (torch.tensor([[4]]),torch.tensor([[4,5,6,7]]),torch.tensor([[-100,5,6,7]]))]
     packed,size,buffers=pack_training_examples(examples,torch.device("cpu"))
-    assert len(packed)==2 and buffers==3
-    assert size==sum(t.numel()*t.element_size() for example in examples for t in example)
+    assert len(packed)==2 and buffers==4
+    assert size==(sum(t.numel()*t.element_size() for example in examples for t in example)
+                  +sum(example[1].numel()*example[1].element_size() for example in examples))
     for source,staged in zip(examples,packed):
         assert all(torch.equal(a,b) for a,b in zip(source,staged))
-    for column in range(3):
+        assert torch.equal(staged[3],torch.ones_like(source[1]))
+    for column in range(4):
         assert packed[0][column].untyped_storage().data_ptr()==packed[1][column].untyped_storage().data_ptr()
     assert pack_training_examples([],torch.device("cpu"))==([],0,0)
 

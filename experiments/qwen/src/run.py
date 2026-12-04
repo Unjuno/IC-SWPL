@@ -309,7 +309,7 @@ def move_training_tensors(prompt,full,labels,device):
 
 
 def pack_training_examples(examples,device):
-    """Pack variable-length prompt/full/label tensors into three device buffers."""
+    """Pack prompt/full/label/attention tensors into four device buffers."""
     import torch
     if not examples:
         return [],0,0
@@ -326,13 +326,18 @@ def pack_training_examples(examples,device):
         if len({part.dtype for part in parts})!=1:
             raise ValueError("training token tensor dtypes differ")
         buffers.append(torch.cat(parts).to(device))
+    mask_size=sum(example[1].numel() for example in examples)
+    buffers.append(torch.ones(mask_size,dtype=examples[0][1].dtype).to(device))
     staged=[]
-    positions=[0,0,0]
+    positions=[0,0,0,0]
     for example,lengths in zip(examples,offsets):
         views=[]
         for column,length in enumerate(lengths):
             views.append(buffers[column][positions[column]:positions[column]+length].view_as(example[column]))
             positions[column]+=length
+        mask_length=example[1].numel()
+        views.append(buffers[3][positions[3]:positions[3]+mask_length].view_as(example[1]))
+        positions[3]+=mask_length
         staged.append(tuple(views))
     payload_bytes=sum(buffer.numel()*buffer.element_size() for buffer in buffers)
     return staged,payload_bytes,len(buffers)
@@ -717,7 +722,9 @@ def train(args,c,out):
     for index,(prompt_cpu,full_cpu,labels_cpu) in enumerate(token_rows):
         if index in eligible_index_set:
             prompt_cpu,full_cpu,labels_cpu=staged_by_index[index]
-        input_cache.append((prompt_cpu,full_cpu,labels_cpu,condition_by_index.get(index)))
+        attention_mask=staged_by_index[index][3] if index in eligible_index_set else None
+        input_cache.append((prompt_cpu,full_cpu,labels_cpu,attention_mask,
+                            condition_by_index.get(index)))
     del token_rows,staged_token_rows,staged_by_index,condition_by_index,cached_conditions
     del eligible_indices,eligible_index_set
     sync(device)
@@ -725,9 +732,9 @@ def train(args,c,out):
     input_cache_seconds=time.perf_counter()-cache_started
     input_cache_bytes=sum(t.numel()*t.element_size() for entry in input_cache
                           for t in entry if isinstance(t,torch.Tensor))
-    condition_cache_count=sum(entry[3] is not None for entry in input_cache)
-    condition_cache_bytes=sum(entry[3].numel()*entry[3].element_size() for entry in input_cache
-                               if entry[3] is not None)
+    condition_cache_count=sum(entry[4] is not None for entry in input_cache)
+    condition_cache_bytes=sum(entry[4].numel()*entry[4].element_size() for entry in input_cache
+                               if entry[4] is not None)
     write_json(out/"input_cache.json",{
         "examples":len(input_cache),"tensor_bytes":input_cache_bytes,
         "prompt_conditions_cached":cache_condition,
@@ -807,7 +814,7 @@ def train(args,c,out):
                     row_index=order[cursor]
                     row=rows[row_index]
                     cursor+=1
-                    prompt_cpu,full_cpu,labels_cpu,condition_cache=input_cache[row_index]
+                    prompt_cpu,full_cpu,labels_cpu,attention_mask,condition_cache=input_cache[row_index]
                     if full_cpu.shape[1]<=c["max_tokens"]:
                         prompt,full,labels=move_training_tensors(
                             prompt_cpu,full_cpu,labels_cpu,device)
@@ -818,7 +825,7 @@ def train(args,c,out):
                 condition=condition_cache
                 eff=h.effective(prompt,rng_for(device,args.seed,step,micro,"train"),condition=condition)
                 with h.bind(eff):
-                    loss=model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,use_cache=False).loss
+                    loss=model(input_ids=full,attention_mask=attention_mask,labels=labels,use_cache=False).loss
                     finite_loss &= torch.isfinite(loss.detach())
                     (loss/c["grad_accum"]).backward()
                 values.append(loss.detach())
@@ -969,11 +976,11 @@ def profile_training(args,c,out):
         return harness,state_hash
 
     def one_micro(harness,item,condition,index):
-        _,prompt_cpu,full_cpu,labels_cpu=item
+        _,prompt_cpu,full_cpu,labels_cpu,attention_mask=item
         prompt,full,labels=move_training_tensors(prompt_cpu,full_cpu,labels_cpu,device)
         eff=harness.effective(prompt,rng_for(device,args.seed,"profile",index),condition=condition)
         with harness.bind(eff):
-            loss=model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,
+            loss=model(input_ids=full,attention_mask=attention_mask,labels=labels,
                        use_cache=False).loss
             (loss/c["grad_accum"]).backward()
         return loss.detach()

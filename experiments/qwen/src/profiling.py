@@ -94,8 +94,8 @@ def validate_profile_decision(results, decision):
     if type(cache_examples) is not int or cache_examples < 1:
         raise ValueError("profile lacks an eligible input cache count")
     if (profile_inputs.get("device_staged_token_examples")!=cache_examples
-            or profile_inputs.get("device_token_buffer_count")!=3):
-        raise ValueError("profile token cache is not fully staged in three buffers")
+            or profile_inputs.get("device_token_buffer_count")!=4):
+        raise ValueError("profile token cache is not fully staged in four buffers")
     for key in ("device_staged_token_bytes","prompt_condition_cache_bytes"):
         if type(profile_inputs.get(key)) is not int or profile_inputs[key] <= 0:
             raise ValueError("profile lacks resident input cache byte counts")

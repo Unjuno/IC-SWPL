@@ -115,7 +115,7 @@ def test_profile_decision_requires_complete_bound_evidence():
                 "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
                 "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
                 "device_staged_token_examples":32,"device_staged_token_bytes":196608,
-                "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
+                "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
             "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
             "profile_config":{"chunk":65536,"grad_accum":4}}
     result["summary"]=summarize_profile_variants(measured)
@@ -194,7 +194,7 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
             "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
             "device_staged_token_examples":32,"device_staged_token_bytes":196608,
-            "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
+            "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"grad_accum":4}}
     result["summary"]=summarize_profile_variants(measured)
@@ -231,7 +231,7 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
             "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
             "device_staged_token_examples":32,"device_staged_token_bytes":196608,
-            "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
+            "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
             "training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"grad_accum":4}}

@@ -291,8 +291,8 @@
 - `train`はeligible例のprompt/full/labelsをloop前に一度deviceへstageし、更新ごとに同じtoken tensorをCPUから転送し直さない。過長例は従来どおりCPUに残してskip/order挙動を保つ。prompt-only conditionの算出はCPU token cacheから行い、正解tokenをconditioningへ流さない。
 - `profile`もeligible例全体をdevice cacheへ置いてからfixed micro例を参照し、選択microだけ常駐する不一致を防止。stage bytes/time・例数をtraining cacheとprofile inputsへ記録し、resident token memoryをpeak GPU memoryへ含める。
 - CPU testで同device stagingのobject再利用・byte accountingを追加。計算グラフ/抽出/optimizer/data orderを変更しない。CUDA speedup/VRAM安全余裕は未確認のため、実機profileで測るまで性能改善を主張しない。
-- `f3.minimum.json`からtoken payload上限3 MiB、condition cache上限1 MiB、合計4 MiB（テンソルのみ）の保守的静的上限を導出し、profileの実測peak VRAMとは区別して記録。モデル/activation/allocator分は含まない。
-- per-example CUDA allocationが3×eligible件数となる点を追加で発見。prompt/full/labelsを各一つの連続flat bufferへpackしてからdevice転送し、例ごとは同じ値を持つviewで参照。profile側も同じ3 buffersを保持する。CPU回帰は複数長/順序/value/storage共有/bytesを検査。実GPU時間とallocator挙動は未測定。
+- `f3.minimum.json`からtoken/mask payload上限4 MiB、condition cache上限1 MiB、合計5 MiB（テンソルのみ）の保守的静的上限を導出し、profile実測peak VRAMとは区別して記録。モデル/activation/allocator分は含まない。
+- per-example CUDA allocationが4×eligible件数となる点を追加で発見。prompt/full/labels/fixed attention maskを各一つの連続flat bufferへpackしてからdevice転送し、例ごとはviewで参照。forwardごとの`ones_like` allocationをなくし、profile側も同じ4 buffersを保持する。CPU回帰は複数長/順序/value/mask/storage共有/bytesを検査。実GPU時間とallocator挙動は未測定。
 - 可変長人工例で元token tensor対packed viewのloss・全勾配完全一致テストを追加。全suite 94 passed、compileallと`git diff --check` PASS。Qwen/CUDA実測は未実施。
 - 停止/再開経路を確認。checkpointはdevice cacheではなくcontroller/optimizer、data permutation/cursor、RNG状態を保存し、再開時にcacheを同じmanifest/code/configから再構築する。packed cache化後のresume unit testsもPASS。pack後にeligible元CPU tensorと重複Python referenceを解放し、overlong例のみCPU cacheへ残す。
-- profile validatorを強化し、eligible condition count = staged token example count、3つのdevice buffer、resident bytes、stage duration、condition batch accountingを検査。欠損/不一致をtraining gateで拒否する回帰を追加。関連21 tests・全94 tests PASS、compileall / diff check PASS。CUDA runなし。
+- profile validatorを強化し、eligible condition count = staged token example count、4つのdevice token/mask buffer、resident bytes、stage duration、condition batch accountingを検査。欠損/不一致をtraining gateで拒否する回帰を追加。関連23 tests・全94 tests PASS、compileall / diff check PASS。CUDA runなし。
