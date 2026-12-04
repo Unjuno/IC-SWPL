@@ -207,3 +207,4 @@
 - profile F1 artifact validatorとNotebook 03も新しい`generation_weight_fixed` flagを要求。小型forward trace helperの成功・再bind・欠損/交換tensor・単一forward拒否テストを追加。
 - Transformers 4.52.2公式文書で`min_new_tokens`仕様を確認。GPU/CUDA Qwenでの実確認は未実施。
 - WSL CPU suite 74 passed。5 Notebook/20 code cellsのIPython magicを除く構文検査PASS。Qwen実機smoke/profileは未実施。
+- ローカル評価候補runtimeをread-only preflight: WSL2/Linux x86_64, Python 3.12.3, RTX 4060 8,188 MiB, driver 621.01, CUDA 12.4, PyTorch 2.6.0+cu124, Transformers 4.52.4, BF16 supported, pip check PASS。CPU RAM 23 GiB、root disk free 856 GiB。モデル・dataset未取得、GPU kernel未実行。この記録はColab runtimeの代替証拠ではない。
