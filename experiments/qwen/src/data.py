@@ -223,6 +223,7 @@ def prepare(cfg, out, split):
 
 
 def checked_rows(out, split, cfg):
+    from collections import Counter
     out = Path(out)
     manifest = read_json(out / "manifest.json")
     if manifest["source"] != manifest_key(cfg):
@@ -232,6 +233,11 @@ def checked_rows(out, split, cfg):
         raise ValueError("split hash mismatch")
     rows = read_jsonl(path)
     validate_split(rows)
+    if split in {"train", "dev"}:
+        per_task = cfg["train_per_task"] if split == "train" else cfg["dev_per_task"]
+        expected = {task: per_task for task in ("gsm8k", "arc")}
+        if Counter(row["task"] for row in rows) != expected:
+            raise ValueError(f"{split} per-task example counts differ from configuration")
     if split == "test" and len(rows) != cfg["confirmation_budget"]["test_examples"]:
         raise ValueError("test count differs from approved budget")
     return rows

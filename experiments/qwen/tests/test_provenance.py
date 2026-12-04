@@ -13,6 +13,7 @@ CONFIG=Path(__file__).resolve().parents[1]/"configs/f3.minimum.json"
 def setup_logs(tmp_path, monkeypatch):
     c=run.read_config(CONFIG)
     c["eval_shards"]=2
+    c["dev_per_task"]=2
     monkeypatch.setattr(run,"git_head",lambda:"a"*40)
     monkeypatch.setattr(run,"code_tree_sha",lambda:"b"*64)
     # No model or numerical backend: this tests provenance, not the already tested statistics.
@@ -23,7 +24,12 @@ def setup_logs(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules,"src.analysis",fake)
     data=tmp_path/"data"
     data.mkdir()
-    rows=[make_row("gsm8k","train",i,{"question":f"example {i}","answer":"#### 1"}) for i in range(4)]
+    rows=[]
+    for task in ("gsm8k", "arc"):
+        for i in range(2):
+            raw=({"question":f"example {task} {i}","answer":"#### 1"} if task=="gsm8k" else
+                 {"question":f"example {task} {i}","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"A"})
+            rows.append(make_row(task,"train",i,raw))
     write_jsonl(data/"dev.jsonl",rows)
     manifest={"source":manifest_key(c),"files":{"dev":digest_bytes((data/"dev.jsonl").read_bytes())}}
     write_json(data/"manifest.json",manifest)

@@ -428,3 +428,9 @@
 
 - `src.data.prepare(..., split="dev")`に直接対するfixture testがなかったため、mock `datasets.load_dataset`で固定revision・streaming指定・アクセスsplitを記録する回帰を追加。合成データだけでtrain/dev件数、exact prompt非重複、manifestへのrevision保存、test split非取得、2回のバイト単位再現性を確認する。ネットワークや実データ取得なし。
 - 新規`tests/test_data_preparation.py`は固定revision/splitの再現性に加え、CLIで`--execute`なしならprepareへ到達しないこと、部分出力先を改変せず拒否することを検証。ファイル内3 tests PASS。Qwen全suite: 110 passed、`compileall`と`git diff --check` PASS。Notebook/Colab・Qwen・CUDA・学習・生成・評価は未実行。
+
+## 2026-12-05 train/dev件数manifestの受入強化
+
+- `checked_rows()`はmanifestのconfig fingerprint、JSONL hash、行の妥当性を検証していたが、hashが正常に更新された欠損splitをconfig既定のtask別件数と照合していなかった。train/devそれぞれでGSM8KとARCの件数をconfigと比較し、不足・過剰・task偏りを拒否するようにした。
+- train/dev作成fixtureを実データなしでtask別期待件数にも準拠させ、integrated guard/analyze fixturesも同じ契約を守るよう更新。合成train JSONLから1行を削除してmanifest hashも再計算した攻撃fixtureを拒否することを検証した。
+- local-CUDA venvのQwen全suite: 110 passed、`compileall` PASS、`git diff --check` PASS。初回全suiteでは既存fixtureがconfig件数と矛盾して4件失敗したため、契約に合わせfixtureを修正して再実行し全通過。ネットワーク、実データ、Qwen、CUDA演算、Colab、学習・生成・評価は実行していない。

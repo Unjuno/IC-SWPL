@@ -2,7 +2,8 @@ import json
 import sys
 import types
 
-from src.data import checked_rows, prepare, read_json
+from src.data import (checked_rows, digest_bytes, prepare, read_json, read_jsonl,
+                      write_json, write_jsonl)
 
 
 def _gsm_rows(count):
@@ -61,6 +62,16 @@ def test_prepare_is_revision_pinned_train_dev_only_and_reproducible(tmp_path, mo
         assert set(manifest["files"]) == {"train", "dev"}
     for name in ("train.jsonl", "dev.jsonl", "manifest.json", "dedup_audit.json"):
         assert (first / name).read_bytes() == (second / name).read_bytes()
+    manifest = read_json(second / "manifest.json")
+    train_path = second / "train.jsonl"
+    incomplete = read_jsonl(train_path)[:-1]
+    train_path.unlink()
+    write_jsonl(train_path, incomplete)
+    manifest["files"]["train"] = digest_bytes(train_path.read_bytes())
+    write_json(second / "manifest.json", manifest)
+    import pytest
+    with pytest.raises(ValueError, match="per-task example counts differ"):
+        checked_rows(second, "train", config)
 
 
 def test_data_cli_requires_execute_before_preparation(tmp_path, monkeypatch):
