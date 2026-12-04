@@ -1131,6 +1131,11 @@ def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False,
     return output,times[0],sum(times[1:]),len(times)
 
 
+def write_eval_record(stream, result):
+    """Append one JSONL result and let the buffered file flush at close."""
+    stream.write(json.dumps(result,ensure_ascii=False)+"\n")
+
+
 def compare_generation_outputs(cached, uncached):
     """Compare greedy sequences and raw per-step logits from two generate calls."""
     import torch
@@ -1263,8 +1268,7 @@ def evaluate(args,c,out):
                         "answer_token_nll":nll,"answer_tokens":target_tokens,
                         "partial_flops":partial_flops(c,args.arm,prompt.shape[1],calls) if not fail_length else None}
                 items.append(result)
-                log.write(json.dumps(result,ensure_ascii=False)+"\n")
-                log.flush()
+                write_eval_record(log,result)
     check_deadline(args)
     summary=summarize(items)
     summary["base_sha"]=base_sha

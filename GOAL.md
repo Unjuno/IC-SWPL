@@ -19,6 +19,6 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在地
 
-引き継ぎ時点のHEADは `0d149df4063adb6cdfffd3af96b493834c73b3f4`。2026-12-04時点の実装HEADは `be2e32ab2220a3b62707e9c54d60072c0fc78ae9`（origin/mainへpush済み、作業tree clean）。Colab用5 Notebook、依存・実行手順、実験ガードとtrain-only profileを整備し、学習前のCPU最適化・診断を継続中。Qwen suiteは89 CPU tests PASS、compileallとgit diff --check PASS。直近では通常評価のhook/Eventを外して評価区間のCUDA同期重複を除去し、profile候補順を反復間で均衡化・成果物に記録、profile update直後のraw time/VRAMをCPU state hashingより先に部分保存するよう変更した。小型人工tensorで4 chunk/recompute候補のloss・勾配・AdamW後state一致も検査済み。これらのCPU/static evidenceはQwen実機性能・VRAMの最適値を確定しない。
+引き継ぎ時点のHEADは `0d149df4063adb6cdfffd3af96b493834c73b3f4`。2026-12-04時点の実装HEADは `dc67c9b94654d2ab0ab4778c3ca543291d319ce3`（origin/mainへpush済み）。Colab用5 Notebook、依存・実行手順、実験ガードとtrain-only profileを整備し、学習前のCPU最適化・診断を継続中。直近の作業treeは90 CPU tests PASS、compileallとgit diff --check PASS。通常評価のhook/Eventを外し評価区間のCUDA同期重複を除去、評価JSONL per-request flushを削減、profile候補順を反復間で均衡化・成果物に記録、profile update直後のraw time/VRAMをCPU state hashingより先に部分保存するよう変更した。小型人工tensorで4 chunk/recompute候補のloss・勾配・AdamW後state一致も検査済み。これらのCPU/static evidenceはQwen実機性能・VRAMの最適値を確定しない。
 
 Qwen実機、モデル・ベンチマークデータ取得、CUDA/Colab F1、GPU profile、学習、ローカル評価、独立確認試験は未実施。ユーザーの指示に従い本学習・本生成・評価を開始していない。Colab認証経路は2026-12-04の確認で未接続、GPU profileはF1実機合格と研究者による計算時間/CU上限承認が揃うまで起動しない。GPU/Driveでの性能・VRAM・checkpoint永続化は未確認で、未実施を実証済みと扱わない。trainerはoptimizer/RNG/data cursorを含む更新境界snapshotによるbest-effort continuationであり、exact mid-training resumeを提供しない。仮説の結果・結論を示す `RESULTS.md` / `LIMITATIONS.md` と論文原稿は実験後の成果物で、現時点では未作成。

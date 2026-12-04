@@ -256,6 +256,12 @@
 - Train-only profileの候補順を再監査し、referenceが毎反復で先頭/末尾へ移動する順序は時間ドリフトの交絡を受けやすいと判断。referenceを両反復とも中央に固定し、他3候補を逆順にする。順番をprofile_inputsへ保存し、CPU testで対称な配置を検証する。実GPUでドリフトが消えるかは未確認。
 - CPU人工tensor上で4 chunk/recompute候補の同一初期controller/RNG/inputからのloss・全勾配・AdamW後state一致診断を追加しPASS。対象は12×16人工weightで、実Qwen、BF16/CUDA kernel、速度/VRAM実測の代替ではない。
 - profile候補の計時終了後にcontroller全stateをCPUへ複製・hashしていた処理を監査。raw timing/VRAM/diagnosticsを直ちにpartial JSONへ保存し、その後にCPU snapshot/hashを行う順へ変更。計測窓にCPU analysisを含めず、hash前runtime中断時にもraw measurementを残す。
+
+## 2026-12-04 ローカル評価JSONLのI/O頻度を削減
+
+- 評価要求ごとのJSONL `flush()`を外し、標準buffered writeとfile close flushを使う。各結果のJSONL形式・順序は不変。成功終了およびPython例外終了時にcloseされ、協調deadline中断でも書込み済みbufferはcloseで処理される。ランタイム強制終了時末尾の耐久性やfsyncは保証せず、評価shardは再開せず新attemptで全体再実行。
+- 1件writer CPU testでJSON内容/newlineとexplicit flushなしを確認。I/O実測は未実施。
+- suite `python -m pytest -q tests`: 90 passed。compileall / `git diff --check` PASS。
 - raw計測後・controller hash前の中断状態を`measurement_saved` phaseとして残し、profile decision validatorがこの未完了記録を拒否する回帰を追加。89 tests PASS、compileall / diff check PASS。
 - この進捗更新時のHEADは `be2e32ab2220a3b62707e9c54d60072c0fc78ae9`、origin/mainと一致、worktree clean。GOAL.mdの旧HEAD/86 tests記載を現状へ同期。
 - 実機profileは未実施。Colab認証が未接続で、Qwen F1・CUDA検査と研究者によるGPU時間/CU上限承認も未取得。ユーザー指示に従い、本学習・本生成・評価は起動していない。

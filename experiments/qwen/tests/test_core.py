@@ -1,3 +1,4 @@
+import json
 import math
 import time
 import numpy as np
@@ -11,7 +12,7 @@ from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _s
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
-                    validate_generation_weight_trace)
+                    validate_generation_weight_trace, write_eval_record)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -253,6 +254,24 @@ def test_generate_timed_default_avoids_forward_hooks_and_cuda_events(monkeypatch
     assert prefill is None and decode is None
     assert syncs==[]
     assert not model._forward_pre_hooks and not model._forward_hooks
+
+
+def test_eval_record_writer_uses_buffered_write_without_per_record_flush():
+    class SpyStream:
+        def __init__(self):
+            self.parts=[]
+            self.flush_calls=0
+        def write(self,value):
+            self.parts.append(value)
+        def flush(self):
+            self.flush_calls+=1
+
+    stream=SpyStream()
+    result={"id":"example-1","draw":0,"answer":"4","success":True}
+    write_eval_record(stream,result)
+    assert len(stream.parts)==1 and stream.parts[0].endswith("\n")
+    assert json.loads(stream.parts[0])==result
+    assert stream.flush_calls==0
 
 
 def test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards():
