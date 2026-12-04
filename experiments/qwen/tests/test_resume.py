@@ -7,8 +7,24 @@ import torch
 from torch import nn
 
 from src.distribution import Controller
-from src.run import (load_training_state, metrics_chain_digest, metrics_chain_next,
-                     rng_for, save_training_state)
+from src.run import (atomic_torch_save, file_sha, load_training_state,
+                     metrics_chain_digest, metrics_chain_next, rng_for,
+                     save_training_state)
+
+
+def test_streaming_checkpoint_hash_matches_bytes_and_failed_write_preserves_old(tmp_path,monkeypatch):
+    path=tmp_path/"checkpoint.pt"
+    sha=atomic_torch_save({"step":1,"tensor":torch.arange(32)},path)
+    assert sha==file_sha(path)
+    original=path.read_bytes()
+    def fail_save(payload,writer):
+        writer.write(b"partial checkpoint")
+        raise OSError("simulated checkpoint write failure")
+    monkeypatch.setattr(torch,"save",fail_save)
+    with pytest.raises(OSError,match="simulated checkpoint write failure"):
+        atomic_torch_save({"step":2},path)
+    assert path.read_bytes()==original
+    assert not path.with_name(path.name+".tmp").exists()
 
 
 def _advance(model, optimizer, count, order_rng, order, cursor):
@@ -49,13 +65,14 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path):
     log = tmp_path / "train_metrics.jsonl"
     log.write_text('{"step":1}\n{"step":2}\n{"step":3}\n', encoding="utf-8")
     base = tmp_path / "training_state.pt"
-    _,checkpoint_bytes = save_training_state(base, controller=partial, optimizer=partial_opt, step=3,
+    checkpoint_sha,checkpoint_bytes = save_training_state(base, controller=partial, optimizer=partial_opt, step=3,
                         order=order, cursor=cursor, skipped=0, tokens=9,
                         order_rng=order_rng, metrics_offset=log.stat().st_size,
                         metrics_sha=metrics_chain_digest(log.read_bytes()),
                         config_sha="c"*64, base_sha="b"*64,
                         data_sha="d"*64, code_sha="e"*64)
     assert checkpoint_bytes == Path(str(base.with_name("training_state.step00000003.pt"))).stat().st_size
+    assert checkpoint_sha == file_sha(base.with_name("training_state.step00000003.pt"))
 
     # Fresh initialization deliberately consumes RNG; restoring the snapshot must undo it.
     resumed = nn.Linear(3, 2)

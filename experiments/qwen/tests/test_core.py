@@ -339,7 +339,9 @@ def test_resource_metrics_preserve_training_timing_components(tmp_path):
                 "optimizer_update_seconds_total":1.5,
                 "update_checkpoint_io_seconds_total":.25,
                 "update_checkpoint_bytes_total":8192,
-                "update_checkpoint_bytes_max":4096,"optimizer_updates":2}
+                "update_checkpoint_bytes_max":4096,
+                "update_checkpoint_hash_read_bytes_avoided_total":8192,
+                "optimizer_updates":2}
     resource_end(torch.device("cpu"),time.perf_counter(),tmp_path,components)
     metrics=read_json(tmp_path/"resource_metrics.json")
     assert metrics["timing_components"]==components

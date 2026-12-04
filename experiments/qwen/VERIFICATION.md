@@ -1,5 +1,11 @@
 # Phase F 準備検査記録
 
+## checkpoint書込時SHAによる再読込I/O削減（2026-12-04 JST）
+
+- 各updateでatomic `torch.save`後に同一checkpoint全体を`file_sha`で再読込していた経路を、append-only serializer writesと同時にSHA-256計算する方式へ変更。非連続writeは誤hashを作らず例外で停止する。resource metricsに書込bytesと同量のhash再読込回避bytesを別々に保存する。
+- Windows CPU人工checkpointでstreaming SHAと保存後file SHAが一致し、write例外を注入してもtmpを除去し既存snapshot bytesを維持。Windows/Python 3.11 CPUで関連33 tests PASS、全suite 86 passed、`compileall`と`git diff --check`もPASS。
+- この変更はcheckpoint payload全量をdiskから再読込する一回のI/Oを削る。Driveのwrite/rename/fsync耐久性・実測時間や、Qwen規模checkpointでのCUDA/Drive動作は未検証。serializerが非逐次writeを行うbackendでは明示的に停止する。
+
 ## BF16監査座標の行列内サンプリング偏り修正（2026-12-04 JST）
 
 - 旧`arange(n) * numel // n`は、Qwen対象行列1024×3072を128点取るとindex strideが24,576=8 rows分ちょうどとなり、全座標が列0に偏る欠陥があった。これは列方向のweight scaleを監査せず、代表サンプルと見なせない。

@@ -449,21 +449,39 @@ def save_checkpoint(h,out,c,seed,base_sha):
 
 
 def atomic_torch_save(payload,path):
-    """Write a torch checkpoint atomically so interruption leaves the prior one intact."""
+    """Atomically write and hash a sequential torch checkpoint without rereading it."""
     import os
+    import hashlib
     import torch
     path=Path(path)
     tmp=path.with_name(path.name+".tmp")
     try:
         with tmp.open("wb") as f:
-            torch.save(payload,f)
-            f.flush()
-            os.fsync(f.fileno())
+            hasher=hashlib.sha256()
+
+            class HashingWriter:
+                def __init__(self,handle):
+                    self.handle=handle
+                    self.written=0
+                def write(self,data):
+                    if self.handle.tell()!=self.written:
+                        raise OSError("checkpoint serializer attempted nonsequential write")
+                    count=self.handle.write(data)
+                    hasher.update(memoryview(data)[:count])
+                    self.written+=count
+                    return count
+                def __getattr__(self,name):
+                    return getattr(self.handle,name)
+
+            writer=HashingWriter(f)
+            torch.save(payload,writer)
+            writer.flush()
+            os.fsync(writer.fileno())
         os.replace(tmp,path)
     finally:
         if tmp.exists():
             tmp.unlink()
-    return file_sha(path)
+    return hasher.hexdigest()
 
 
 def rng_state():
@@ -728,7 +746,8 @@ def train(args,c,out):
                        "training_steps_target":c["steps"],
                        "optimizer_update_seconds_total":0.,
                        "update_checkpoint_io_seconds_total":0.,"update_checkpoint_bytes_total":0,
-                       "update_checkpoint_bytes_max":0,"optimizer_updates":0}
+                       "update_checkpoint_bytes_max":0,
+                       "update_checkpoint_hash_read_bytes_avoided_total":0,"optimizer_updates":0}
     with log_path.open("a" if args.resume_from else "x",encoding="utf-8",newline="\n") as log:
         for step in range(step_start,c["steps"]):
             opt.zero_grad(set_to_none=True)
@@ -781,6 +800,7 @@ def train(args,c,out):
                 metrics_sha=metrics_sha,config_sha=digest(c),base_sha=base_sha,
                 data_sha=data_sha,code_sha=code_tree_sha())
             timing_components["update_checkpoint_bytes_total"]+=checkpoint_bytes
+            timing_components["update_checkpoint_hash_read_bytes_avoided_total"]+=checkpoint_bytes
             timing_components["update_checkpoint_bytes_max"] = max(
                 timing_components["update_checkpoint_bytes_max"],checkpoint_bytes)
             timing_components["update_checkpoint_io_seconds_total"]+=time.perf_counter()-checkpoint_started
