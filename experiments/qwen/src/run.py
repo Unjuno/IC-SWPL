@@ -607,10 +607,13 @@ def train(args,c,out):
     input_cache_bytes=sum(t.numel()*t.element_size() for entry in input_cache
                           for t in entry if isinstance(t,torch.Tensor))
     condition_cache_count=sum(entry[3] is not None for entry in input_cache)
+    condition_cache_bytes=sum(entry[3].numel()*entry[3].element_size() for entry in input_cache
+                               if entry[3] is not None)
     write_json(out/"input_cache.json",{
         "examples":len(input_cache),"tensor_bytes":input_cache_bytes,
         "prompt_conditions_cached":cache_condition,
         "prompt_condition_count":condition_cache_count,
+        "prompt_condition_bytes":condition_cache_bytes,
         "preparation_seconds":input_cache_seconds,
         "conditioning_source":"prompt token IDs only"})
     base_sha=model_hash(model)
@@ -732,13 +735,16 @@ def profile_training(args,c,out):
             eligible.append((row,prompt,full,labels))
     if len(eligible)<c["grad_accum"]:
         raise RuntimeError("training split lacks enough profile examples within max_tokens")
-    fixed=random.Random(args.seed).sample(eligible,c["grad_accum"])
+    fixed_indices=random.Random(args.seed).sample(range(len(eligible)),c["grad_accum"])
+    fixed=[eligible[index] for index in fixed_indices]
     input_preparation_seconds=time.perf_counter()-preparation_started
     condition_started=time.perf_counter()
-    fixed_conditions=[prompt_condition(model,item[1].to(device)) for item in fixed]
+    eligible_conditions=[prompt_condition(model,item[1].to(device)) for item in eligible]
     sync(device)
     condition_preparation_seconds=time.perf_counter()-condition_started
     input_preparation_seconds+=condition_preparation_seconds
+    fixed_conditions=[eligible_conditions[index] for index in fixed_indices]
+    condition_cache_bytes=sum(t.numel()*t.element_size() for t in eligible_conditions)
 
     layer=model.model.layers[c["layer"]].mlp
     original=layer.down_proj
@@ -758,6 +764,8 @@ def profile_training(args,c,out):
         "model_load_seconds":model_load_seconds,
         "input_preparation_seconds":input_preparation_seconds,
         "prompt_condition_preparation_seconds":condition_preparation_seconds,
+        "prompt_condition_cache_examples":len(eligible_conditions),
+        "prompt_condition_cache_bytes":condition_cache_bytes,
         "row_ids":[str(item[0]["id"]) for item in fixed],
         "input_tokens":[int(item[1].shape[1]) for item in fixed],
         "target_tokens":[int((item[3]!=-100).sum().item()) for item in fixed],

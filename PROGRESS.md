@@ -220,7 +220,8 @@
 
 ## 2026-12-04 学習入力・prompt条件のキャッシュ
 
-- 学習用prompt/full/labelsをCPU上に一度だけtokenizeし、元データ順・skip処理を保って選択時にdeviceへ転送する。凍結Qwenから得るmean prompt embeddingは入力ごとに一度だけ算出してGPU cacheへ保持する。train-only profileも固定micro-batch conditionを候補測定前に一度算出し、準備時間を別記録する。
+- 学習用prompt/full/labelsをCPU上に一度だけtokenizeし、元データ順・skip処理を保って選択時にdeviceへ転送する。凍結Qwenから得るmean prompt embeddingはeligible入力ごとに一度だけ算出してGPU cacheへ保持する。train-only profileも全eligible例のconditionをcacheして学習本体と常駐VRAM量を揃え、準備時間を別記録する。
 - cache有無で同じprompt/reference組の実効重みが一致し、変更answerでpromptとconditionが同じであることを回帰テストで確認。condition tensorのshape・dtype・device検査も追加。
 - profileは選択例をCPU cacheに保持し、実測updateのmicroごとに学習本体と同じtensor staging helperを使う。H2D転送と一時割当をupdate時間/ピークVRAMへ含める。
+- profile再監査で常駐condition cacheが固定micro-batch分だけだった差を検出し、全eligible例分の条件ベクトル数・bytesを記録して保持するよう修正。GPU peak計測時のcache常駐量を本学習経路に一致させる。
 - WSL CPU suite 76 passed、`git diff --check` PASS。Qwen/CUDA速度・VRAMの差は未測定。
