@@ -137,3 +137,9 @@
 - CLI ADCが現環境で利用できないため、Notebook 03にDriveへ評価用artifactを作成する手順を追加。completed runの最小必要checkpoint/metadataと、同一runで使ったtrain/dev dataをZIP化し、archive SHA・member SHA・サイズ・provenance manifestを出す。ローカルで全検証後にだけ展開できるhelperを追加。Google Drive Web UIからの転送にも対応。
 - controller artifact checksum、SFT manifestと各model file、run/checkpoint provenance、train/devの元split hashを梱包前に検査。失敗runはpack拒否、NotebookはDriveに保持し評価handoffをskipする。archive member path traversalと重複/破損検出も実装。
 - WSL CPU tests 65 passed。Notebook 5件/18 code cells、helper/test AST検査PASS、`git diff --check` PASS。Colab Drive上でのI/Oや実artifact転送は未検証。
+
+## 2026-12-04 local eval config/checkpoint一致確認
+
+- RUNBOOKのhandoff評価例が基準`f3.minimum.json`を指定しており、最適化後configで学習したcheckpointの`config_sha`検査に失敗する不整合を修正。03 NotebookはFP32/BF16いずれも選択した基準設定から標準名`f3.minimum.optimized.json`/`f3.optimized.json`を作ると明記し、RUNBOOKはその最適化済みファイルを評価に渡す。
+- checkpoint preflightがchunk設定等の異なるconfigを拒否する回帰テストを追加。WSL test suite 66 passed。5 Notebook/18 code cellsとhandoff helper/test AST構文検査、`git diff --check` PASS。
+- Qwen実checkpointでのCLI実行およびDrive transferは未実施。

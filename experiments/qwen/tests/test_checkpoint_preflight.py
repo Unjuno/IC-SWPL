@@ -51,6 +51,13 @@ def test_checkpoint_preflight_validates_full_dev_artifact_before_model_load(tmp_
     assert bundle["path"] == args.checkpoint.resolve()
 
 
+def test_checkpoint_preflight_requires_the_exact_optimized_config(tmp_path, monkeypatch):
+    cfg, args, _ = make_bundle(tmp_path, monkeypatch)
+    cfg["chunk"] *= 2
+    with pytest.raises(ValueError, match="checkpoint provenance mismatch"):
+        run.validate_checkpoint_bundle(cfg, args, "swpl_corr")
+
+
 def test_checkpoint_preflight_rejects_corrupt_unselected_train_split(tmp_path, monkeypatch):
     cfg, args, data = make_bundle(tmp_path, monkeypatch)
     with (data / "train.jsonl").open("a", encoding="utf-8") as stream:

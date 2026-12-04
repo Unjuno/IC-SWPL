@@ -160,3 +160,5 @@
 
 - 既往のCPU検査で小型人工モデルのAdamW状態を3+5 updateに分けた場合の一致を確認したが、Qwen trainerのexact mid-training resumeを示すものではない。実装のupdate-boundary `training_state.*`はbest-effort continuation snapshotで、最終`controller.safetensors`はoptimizer stateを含まない完了後artifact。
 - `RUNBOOK.md`の再開手順をこの区別に修正。PyTorch/CUDA/GPU kernel環境をまたいだ軌跡一致、Colab Driveでのdurability、Qwen上の更新境界復元は未実証。既往のCPU一致値は取り消さず、適用範囲を限定した。
+
+- Local-eval handoff examples now select the exact optimized config used to train the checkpoint. A regression test confirms a changed config is rejected by checkpoint provenance preflight. This prevents the documented eval command from failing at config SHA validation.

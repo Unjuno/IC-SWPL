@@ -44,9 +44,11 @@ unzip -q "$ARCHIVE" -d "$HANDOFF/unpacked"
 DATA="$HANDOFF/unpacked/data"
 CHECKPOINT="$HANDOFF/unpacked/checkpoint"
 RUNS="$HOME/IC-SWPL-runs"
+# 学習時の最適化済みconfigをそのまま指定する。FP32 runでも同じ名前へ選択済みFP32内容をcommitする。
+CONFIG=configs/f3.minimum.optimized.json
 mkdir -p "$RUNS/local-eval"
 "$PY" -m src.preflight --backend local-cuda
-"$PY" -m src.run eval --execute --config configs/f3.minimum.json \
+"$PY" -m src.run eval --execute --config "$CONFIG" \
   --data "$DATA" --split dev --out "$RUNS/local-eval/swpl_corr_101" \
   --seed 101 --arm swpl_corr --device cuda --checkpoint "$CHECKPOINT"
 ~~~
