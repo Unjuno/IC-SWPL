@@ -348,3 +348,8 @@
 - WSLのworking tree/venvがともにWindows mount `v9fs`上の場合、`setup_env.sh install local-cuda`をvenv作成前に拒否し、Linux filesystemの`QWEN_VENV_DIR`を指定するよう案内する。既存RUNBOOKのLinux-home設定と一致。
 - bash構文検査PASS。v9fs上の既定先では拒否メッセージを確認し、Linux-home指定では先へ進む（unknown-modeで停止させ、pip installは起動しない）ことを確認。モデル・データ・GPU kernel・テストは未実行。
 - 今回作成して削除できなかったWindows mount上の部分venvは別途残存（`C:\\Users\\user\\sw\\experiments\\qwen\\.venv-local-cuda`）。削除は自動レビュー拒否のため迂回せず、C:空き容量の回復には手動cleanupが必要。
+
+## 2026-12-05 CPU数値検査（分位点・期待値・丸め）
+
+- `test_core.py`のknot期待値/quantile gradcheckをCPUで実行し2 passed。`test_readiness.py`のBF16/FP32丸め、四分位点精度収束、rounding audit条件を実行し6 passed。
+- 対象は人工tensorと解析分布のみ。Qwen、実データ、CUDA kernel、学習、生成、性能・VRAM計測は実行していない。実行時のBF16 GPU演算一致は未検証。
