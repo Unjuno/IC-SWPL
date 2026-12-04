@@ -38,10 +38,11 @@ def _collect(group, seeds):
 def paired_bootstrap(a, b, repeats=2000, seed=741, confidence=.95):
     """Crossed bootstrap over paired training seeds/examples and independent MC draws.
 
-    Draw indices identify replicate positions, not common random numbers. The two
-    arms' MC draws are therefore resampled independently while retaining their
-    respective draw counts. Every task/seed/example cell must be complete and
-    rectangular, and both arms must evaluate the same examples with equal draws.
+    Draw indices identify replicate positions, not common random numbers. The
+    seed/example bootstrap is crossed; conditional arm-specific MC variance is
+    added with a normal approximation to the aggregate within-cell draw means.
+    Every task/seed/example cell must be complete and rectangular, and both arms
+    must evaluate the same examples with equal draws.
     """
     if sorted(a) != sorted(b) or not a or repeats < 100:
         raise ValueError("unpaired seeds or insufficient bootstrap replicates")
@@ -78,32 +79,62 @@ def paired_bootstrap(a, b, repeats=2000, seed=741, confidence=.95):
                         raise ValueError("inconsistent draw count or indices")
                     row_values.append([cell[i] for i in ids])
                 values.append(row_values)
-            return np.asarray(values, dtype=float)
+            return np.asarray(values, dtype=np.int64)
 
         aa, bb = stack(x), stack(y)
         if aa.shape != bb.shape:
             raise ValueError("arms have different examples or draw counts")
+        draws_per_cell = aa.shape[-1]
         observed_by_seed += (aa.mean(axis=(1, 2)) - bb.mean(axis=(1, 2))) / len(x)
-        arrays.append((aa, bb))
+        # Store binary success counts; the MC component is handled by a normal
+        # approximation to the aggregate of within-cell sample means below.
+        arrays.append((aa.sum(axis=-1), bb.sum(axis=-1), draws_per_cell))
+
+    return _bootstrap_core(arrays, len(seeds), repeats, seed, confidence)
+
+
+def paired_bootstrap_arrays(a, b, repeats=2000, seed=741, confidence=.95):
+    """Array interface for simulation: binary outcomes shaped seed/task/example/draw."""
+    if repeats < 100 or not 0 < confidence < 1:
+        raise ValueError("invalid bootstrap replicates or confidence")
+    aa, bb = np.asarray(a), np.asarray(b)
+    if aa.ndim != 4 or aa.shape != bb.shape or min(aa.shape) < 1:
+        raise ValueError("arrays must have matching non-empty seed/task/example/draw shape")
+    if not np.isin(aa, (0, 1)).all() or not np.isin(bb, (0, 1)).all():
+        raise ValueError("success arrays must be binary")
+    arrays = [(aa[:, task].sum(axis=-1), bb[:, task].sum(axis=-1), aa.shape[-1])
+              for task in range(aa.shape[1])]
+    return _bootstrap_core(arrays, aa.shape[0], repeats, seed, confidence)
+
+
+def _bootstrap_core(arrays, seed_count, repeats, seed, confidence):
+    """Shared vectorized crossed-bootstrap kernel over validated task arrays."""
+    observed_by_seed = np.zeros(seed_count, dtype=float)
+    for aa_count, bb_count, draw_count in arrays:
+        observed_by_seed += ((aa_count.mean(axis=1) - bb_count.mean(axis=1)) /
+                             (draw_count * len(arrays)))
 
     rng = np.random.default_rng(seed)
     sims = np.empty(repeats, dtype=float)
-    for rep in range(repeats):
-        ss = rng.integers(len(seeds), size=len(seeds))
-        task_effects = []
-        for aa, bb in arrays:
-            ii = rng.integers(aa.shape[1], size=aa.shape[1])
-            u, v = aa[ss[:, None], ii], bb[ss[:, None], ii]
-            # Distinct, independently sampled one-draw observations per arm.
-            ur = rng.integers(u.shape[-1], size=u.shape)
-            vr = rng.integers(v.shape[-1], size=v.shape)
-            task_effects.append(np.take_along_axis(u, ur, axis=-1).mean() -
-                                np.take_along_axis(v, vr, axis=-1).mean())
-        sims[rep] = np.mean(task_effects)
+    batch_size = min(64, repeats)
+    for start in range(0, repeats, batch_size):
+        stop = min(start + batch_size, repeats)
+        batch = stop - start
+        ss = rng.integers(seed_count, size=(batch, seed_count))
+        task_effects = np.zeros(batch, dtype=float)
+        for aa_count, bb_count, draw_count in arrays:
+            ii = rng.integers(aa_count.shape[1], size=(batch, aa_count.shape[1]))
+            pa = aa_count[ss[:, :, None], ii[:, None, :]] / draw_count
+            pb = bb_count[ss[:, :, None], ii[:, None, :]] / draw_count
+            base = (pa - pb).mean(axis=(1, 2))
+            cells = seed_count * aa_count.shape[1]
+            mc_variance = (pa * (1 - pa) + pb * (1 - pb)).sum(axis=(1, 2)) / (draw_count * cells**2)
+            task_effects += rng.normal(base, np.sqrt(mc_variance)) / len(arrays)
+        sims[start:stop] = task_effects
     lo, hi = np.quantile(sims, [(1-confidence)/2, (1+confidence)/2])
     return {"effect": float(observed_by_seed.mean()), "ci": [float(lo), float(hi)],
-            "confidence": confidence, "seed_effects": dict(zip(map(str, seeds), map(float, observed_by_seed))),
-            "seeds": len(seeds), "bootstrap_reps": repeats}
+            "confidence": confidence, "seed_effects": dict(zip(map(str, range(seed_count)), map(float, observed_by_seed))),
+            "seeds": seed_count, "bootstrap_reps": repeats}
 
 
 def decision(report, threshold=.05, required_seeds=20):

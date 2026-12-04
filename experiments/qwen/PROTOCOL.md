@@ -87,7 +87,7 @@ Qwen chat templateでenable_thinking=Falseを固定。greedyはトークン抽�
 A[c,s] = mean_t(mean_i(mean_r(Y[c,s,t,i,r])))。
 方式間効果は対応seed差Dの平均。百分率表示時の差はポイントとして100倍する。各Yは別々の一回抽出から生じる。反復抽出で出力を平均、投票、最適選別しない。単位チェック: YもAもDも無次元。副指標として課題別成功率、回答token NLL、摂動RMS・最大値・分位点・実際に変化した座標割合、相関、追加保存バイト、VRAM、レイテンシ（prefill/decode、同期済みCUDA timing）、FLOPs推定とその算出法を保存。
 
-主比較 H-F1 = swpl_corr vs frozen。H-F2 = swpl_corr vs swpl_corr_ind_eval、H-F3 = swpl_corr vs swpl_corr_mean_eval。H-F1の暫定実用閾値は+5ポイント、H-F2/F3も同じ閾値を候補とする。F4で固定する。対応seed、課題内の共通例を両群同時に再標本化するcrossed bootstrap（同一例の再標本化は全seedで共通、抽出反復は入力・seed内で再標本化。現行実装では群間MC抽出は独立に再標本化し、共通乱数を使う設計なら対応を維持する別実装・事前固定が必要）でpercentile CIを推定する。課題は固定層。主要1比較と副次2比較を区別し、副次2比較の同時区間はBonferroni等で補正（事前固定）。少数seedでは参考区間とし、全seedの差も報告。MC反復・入力・seedを独立seedとして扱わない。現行解析は各課題・seed・例の完全な矩形データと両群同数drawを要求し、不均衡や欠損を検出した場合は区間を出さず失敗させる。区間被覆率と検出力のシミュレーション校正は未実施であり、確認前にデータ生成条件と校正結果をレビューする。
+主比較 H-F1 = swpl_corr vs frozen。H-F2 = swpl_corr vs swpl_corr_ind_eval、H-F3 = swpl_corr vs swpl_corr_mean_eval。H-F1の暫定実用閾値は+5ポイント、H-F2/F3も同じ閾値を候補とする。F4で固定する。seedと課題内の共通例を両群同時に再標本化するcrossed percentile bootstrapでCIを推定する。各seed×例内の独立抽出MC分散は群ごとに推定し、全セル平均の分散へ集約したうえで正規近似を加える。MC反復・入力・seedを独立seedとして扱わない。課題は固定層。主要1比較と副次2比較を区別し、副次2比較の同時区間はBonferroni等で補正（事前固定）。少数seedでは参考区間とし、全seedの差も報告する。現行解析は各課題・seed・例の完全な矩形データと両群同数drawを要求し、不均衡や欠損を検出した場合は区間を出さず失敗させる。MC分散の正規近似を含む被覆率・検出力を合成設計で校正し、他の分布・欠損条件への妥当性は別途検討する。
 
 判定候補: PASS = 点推定が+5pt以上かつ対応差の95%CI下限が0より大きい。これは5pt以上の真の効果を証明する条件ではない（その主張には下限5pt以上が必要）。FAIL = CI上限が+5pt未満（実用閾値未達の根拠）。それ以外はUNCERTAIN。実装テスト未達・費用制限・不十分なseed数も理由を付してUNCERTAIN、または実装FAILとして別記。H-F1失敗でもH-F2/F3の結果を隠さない。
 

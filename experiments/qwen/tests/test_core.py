@@ -1,11 +1,13 @@
 import math
+import numpy as np
 import pytest
 import torch
 from torch import nn
 from src.distribution import (Controller, BoundLinear, bounded_cast, copula_uniform,
                               expected, knots_from_logits, quantile)
 from src.data import make_row, numeric, score, digest, sample_rows, validate_split
-from src.analysis import paired_bootstrap, decision
+from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision
+from src.calibrate import _wilson, simulate_pair
 
 
 def test_knots_expected():
@@ -91,6 +93,11 @@ def test_bootstrap_contract():
     assert result["effect"] == 1 and result["ci"] == [1,1]
     assert decision(result) == "UNCERTAIN"
     assert decision(result,required_seeds=3) == "PASS"
+    array_result = paired_bootstrap_arrays(
+        np.ones((3, 1, 3, 2), dtype=np.uint8),
+        np.zeros((3, 1, 3, 2), dtype=np.uint8), repeats=100, seed=741)
+    assert array_result["effect"] == result["effect"]
+    assert array_result["ci"] == result["ci"]
 
 
 def test_bootstrap_rejects_mismatched_or_ragged_draws():
@@ -101,3 +108,9 @@ def test_bootstrap_rejects_mismatched_or_ragged_draws():
     b[0].append({"task":"t","id":"x","draw":2,"success":0})
     with pytest.raises(ValueError,match="contiguous range"):
         paired_bootstrap(a,b,repeats=100)
+
+
+def test_calibration_dgp_contract():
+    treated, control = simulate_pair(2, 4, 3, .05, np.random.default_rng(5))
+    assert treated.shape == control.shape == (2, 2, 4, 3)
+    assert _wilson(100, 100)[0] < 1 and _wilson(100, 100)[1] == 1

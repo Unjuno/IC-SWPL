@@ -1,0 +1,116 @@
+"""Simulation calibration for the crossed seed/example/draw bootstrap."""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+from .analysis import paired_bootstrap_arrays
+
+
+def _wilson(successes, trials, z=1.959963984540054):
+    """95% Wilson interval for a binomial Monte Carlo rate."""
+    p = successes / trials
+    denom = 1 + z * z / trials
+    center = (p + z * z / (2 * trials)) / denom
+    half = z * np.sqrt(p * (1 - p) / trials + z * z / (4 * trials * trials)) / denom
+    lower, upper = max(0.0, center - half), min(1.0, center + half)
+    if lower < 1e-15:
+        lower = 0.0
+    if 1 - upper < 1e-15:
+        upper = 1.0
+    return [float(lower), float(upper)]
+
+
+def simulate_pair(seeds, examples, draws, effect, rng):
+    """Balanced two-task Bernoulli data with shared seed/example heterogeneity.
+
+    The probability-scale treatment effect is exactly ``effect``; arm outcomes
+    are otherwise independent.
+    """
+    control = np.empty((seeds, 2, examples, draws), dtype=np.uint8)
+    treated = np.empty_like(control)
+    for seed in range(seeds):
+        seed_shift = rng.uniform(-.04, .04)
+        for task in range(2):
+            example_shift = rng.uniform(-.06, .06, size=examples)
+            base = .5 + seed_shift + example_shift
+            p0 = base - effect / 2
+            p1 = base + effect / 2
+            y0 = rng.binomial(1, p0[:, None], size=(examples, draws))
+            y1 = rng.binomial(1, p1[:, None], size=(examples, draws))
+            control[seed, task], treated[seed, task] = y0, y1
+    return treated, control
+
+
+def calibrate(seeds=20, examples=128, draws=16, simulation_reps=500,
+              bootstrap_reps=1000, simulation_seed=20261204):
+    if min(seeds, examples, draws, simulation_reps, bootstrap_reps) < 1:
+        raise ValueError("all simulation sizes must be positive")
+    rng = np.random.default_rng(simulation_seed)
+    scenarios = []
+    for effect in (0.0, .05, .10):
+        for confidence in (.95, .975):
+            covered = 0
+            excludes_zero = 0
+            passes_protocol = 0
+            estimates = []
+            widths = []
+            for _ in range(simulation_reps):
+                treated, control = simulate_pair(seeds, examples, draws, effect, rng)
+                report = paired_bootstrap_arrays(treated, control, repeats=bootstrap_reps,
+                                                 seed=int(rng.integers(2**31)), confidence=confidence)
+                lo, hi = report["ci"]
+                covered += lo <= effect <= hi
+                excludes_zero += lo > 0
+                passes_protocol += effect >= .05 and report["effect"] >= .05 and lo > 0
+                estimates.append(report["effect"])
+                widths.append(hi - lo)
+            scenarios.append({
+                "true_effect": effect,
+                "confidence": confidence,
+                "coverage": covered / simulation_reps,
+                "coverage_mc_se": float(np.sqrt((covered / simulation_reps) *
+                                                   (1 - covered / simulation_reps) / simulation_reps)),
+                "coverage_mc_wilson95": _wilson(covered, simulation_reps),
+                "ci_excludes_zero_rate": excludes_zero / simulation_reps,
+                "ci_excludes_zero_mc_wilson95": _wilson(excludes_zero, simulation_reps),
+                "protocol_pass_rate": passes_protocol / simulation_reps,
+                "protocol_pass_mc_wilson95": _wilson(passes_protocol, simulation_reps),
+                "mean_estimated_effect": float(np.mean(estimates)),
+                "effect_sd": float(np.std(estimates, ddof=1)) if simulation_reps > 1 else 0.0,
+                "mean_ci_width": float(np.mean(widths)),
+            })
+    return {
+        "method": "paired_bootstrap percentile CI; crossed seed/example resampling; normal approximation to independent arm-specific within-cell MC mean variance",
+        "data_generating_process": "2 fixed tasks; shared Uniform(-0.04,0.04) seed and Uniform(-0.06,0.06) example probability shifts; independent Bernoulli arm draws; symmetric probability-scale treatment effect",
+        "design": {"seeds": seeds, "examples_per_task_seed": examples, "draws_per_example": draws,
+                   "simulation_replicates": simulation_reps, "bootstrap_replicates": bootstrap_reps,
+                   "simulation_seed": simulation_seed},
+        "scenarios": scenarios,
+        "limitations": ["synthetic balanced design only", "coverage Monte Carlo error is reported",
+                        "does not establish validity under missingness, unequal tasks, non-Bernoulli outcomes, or model misspecification",
+                        "power is reported for CI excluding zero and current protocol PASS rule separately"],
+    }
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--seeds", type=int, default=20)
+    p.add_argument("--examples", type=int, default=128)
+    p.add_argument("--draws", type=int, default=16)
+    p.add_argument("--simulation-reps", type=int, default=500)
+    p.add_argument("--bootstrap-reps", type=int, default=1000)
+    p.add_argument("--seed", type=int, default=20261204)
+    p.add_argument("--out", required=True)
+    a = p.parse_args()
+    result = calibrate(a.seeds, a.examples, a.draws, a.simulation_reps,
+                       a.bootstrap_reps, a.seed)
+    path = Path(a.out)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
