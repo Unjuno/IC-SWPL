@@ -96,7 +96,7 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                    "simulation_seed": simulation_seed},
         "scenarios": scenarios,
         "limitations": ["synthetic Bernoulli outcomes only; task example counts may be unequal", "coverage Monte Carlo error is reported",
-                        "does not establish validity under missingness, unequal tasks, non-Bernoulli outcomes, or model misspecification",
+                        "does not establish validity under missingness, task-specific effect heterogeneity, other sample-size patterns, non-Bernoulli outcomes, or model misspecification",
                         "power is reported for CI excluding zero and current protocol PASS rule separately"],
     }
 
