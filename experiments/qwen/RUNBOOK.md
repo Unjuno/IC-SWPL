@@ -10,6 +10,12 @@
 
 Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` を永続run rootとする。Notebookはdataset、計画、optimizer checkpoint、評価shard、解析結果をこのrootへ直接書くため、各optimizer updateの完了checkpointがDriveに残る設計。Drive上のI/O速度とatomic renameを伴うcheckpoint復元は実機検証が必要。
 
+## 1.1 本学習前の最適化とローカル評価のhandoff
+
+最新の研究者指示では、本生成/本学習に入る前に実行速度・VRAMを最適化し、モデルの評価はローカルで行う。まず [PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md) のF1受け入れとtrain-only profileを実施し、その結果で固定した設定を別commitにする。予備profileは公式testもtask scoreも参照しない。本学習と評価はprofile結果の確認後に進める。
+
+Colabでcontrollerを学習した後、ローカル評価には学習run directory一式（少なくとも`controller.safetensors`, `checkpoint.json`, `status.json`, `data_manifest.json`）を渡す。CLIではディレクトリでなくファイルを転送するため、remote session上でrun directoryをzip化し、`colab download --session <name> /content/controller-run.zip <local-path>`で取得する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一commit・config・model/tokenizer revision・train/dev data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
+
 ~~~bash
 cd IC-SWPL/experiments/qwen
 git rev-parse HEAD
