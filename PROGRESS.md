@@ -440,3 +440,9 @@
 - test splitは承認予算の総数だけで準備・読込され、GSM8K/ARCの配分を照合していなかった。確認budgetに正のtask別件数を必須化し、合計一致をguardで検証、取得時にtask別配分を照合してtestファイル書込み前に止め、読込時にも配分を再検証するよう変更。準備時の保存順をGSM8K・ARC単位に固定。
 - 合成fixtureで総数は正しいがtask mixが異なるtestを拒否しtest.jsonlを作らないこと、hashを再計算したtask偏りtestをread gateが拒否すること、budgetのtask配分が欠落・合計不一致・ゼロ件ならconfirmation gateが拒否することを検査。RUNBOOKへ事前固定フィールドを追加。
 - local-CUDA venvのQwen全suite: 112 passed、`compileall` PASS、`git diff --check` PASS。公式データ・ネットワーク・モデル・GPU・Colab・学習/評価は未使用。確認test配分の件数値は既存PROTOCOLに記録された配布split数を前提とし、実revision上での実データ取得確認は未実施。今回のguardはtestを準備するだけで起動しない。
+
+## 2026-12-05 Qwen READMEと研究進捗の現状同期
+
+- `experiments/qwen/README.md`の初期計画記述が現状の実装・Notebook・CLIを否定し、未実装TODOや存在しない将来CLIを示していた。現行構成とRUNBOOK優先、112 CPU testsの証拠範囲、Colabでの学習/ローカル評価方針、未実施ゲートを記載する現況案内に置換。
+- `GOAL.md`の古いHEAD・106 tests記録を現在のHEAD `dbe81b3`・112 testsと最新データgate作業へ更新。Colab/Qwen/CUDA実機統合は依然未検査と明記。
+- 今回は案内文書のみの更新。モデル/データ取得、Colab、GPU、学習/生成/評価は実行していない。
