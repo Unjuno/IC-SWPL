@@ -466,6 +466,11 @@
 
 ## 2026-12-05 世代checkpointの失敗時復旧強化
 
+### 追加：現況文書のテスト数・HEAD同期
+
+- GOAL.mdとトップ/Qwen READMEの現状記述が114 CPU testsと古い監査HEADのまま残っていたため、現HEAD `abcbfb90`・125 CPU tests・local-CUDA preflight実証範囲・Colab未接続・Qwen/CUDA未検査へ同期。Colab connection statusをread-only再照会し、未接続を確認。
+- 文書差分のみ。直前の同一HEADで全Qwen suite 125 passed、Notebook JSON/code-cell syntax、`git diff --check`がPASS済み。今回の`compileall experiments/qwen`はignored `.venv-local-cuda`まで再帰して30秒超となったため中断し、対象を`experiments/qwen/src`と`tests`へ絞ってcompileall PASSを確認。実験・Colab/GPU・モデル取得なし。
+
 ### 追加：精度監査座標抽出の形状境界property test
 
 - 直近のrow-stratified抽出式を1〜12行/列の全矩形形状、要求数1/半数/全座標に対してCPUで走査。全座標の一意性・範囲内・要求数一致と、sample数が十分な場合の行/列層別カウント差1以内を検査。既存Qwen形状テストに加える網羅的な境界回帰として追加。
