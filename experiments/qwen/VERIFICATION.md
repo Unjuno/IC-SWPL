@@ -17,6 +17,7 @@
 
 ## 未完了とゲート
 
+- T08 KV cache診断はF1 smokeに追加済み。Transformers 4.52.4の固定tagは`generate(..., output_logits=True, return_dict_in_generate=True)`でgreedy生成の各step raw logitsを返す（公式ソース参照）。cache/uncachedの生成列・stepごとのargmax一致とlogit有限性を強制し、max abs/RMS差とtop1 marginを保存する。CPUユニットテストは診断器の正常・不一致・欠落logits経路のみ検査。実QwenでのKV cache統合と許容差は未検証で、実測後F4前に固定する。
 - GPU用とCPU用の完全hash lockは未生成。直接依存候補と生成・インストールスクリプトを保存した。実際のLinux/Python 3.11/CUDA 12.4環境で依存解決・pip check・preflightを実施する。
 - PyTorch/Transformers/Qwen実機統合検査、実際のtokenizerとデータセットの読込・採点検査、CUDA/BF16上限・KV cache・ピークVRAM・リソース計測は未実施。
 - GPU ControlのGitHub Appは未設定との直近の接続確認結果。専用マニフェスト、費用・時間の承認、GPU環境が必要。

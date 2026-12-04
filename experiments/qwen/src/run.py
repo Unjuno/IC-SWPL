@@ -589,6 +589,37 @@ def generate_timed(model, tok, prompt, device, max_new_tokens):
     return output,times[0],sum(times[1:]),len(times)
 
 
+def compare_generation_outputs(cached, uncached):
+    """Compare greedy sequences and raw per-step logits from two generate calls."""
+    import torch
+    if not torch.equal(cached.sequences,uncached.sequences):
+        raise RuntimeError("cached/uncached greedy sequences differ")
+    left,right=getattr(cached,"logits",None),getattr(uncached,"logits",None)
+    if left is None or right is None or len(left)==0 or len(left)!=len(right):
+        raise RuntimeError("cached/uncached generation logits are missing or have different lengths")
+    absolute,rms_parts,margins=[],[],[]
+    element_count=0
+    for a,b in zip(left,right):
+        if a.shape!=b.shape or a.ndim<2 or a.shape[-1]<2:
+            raise RuntimeError("cached/uncached generation logit shapes differ or have invalid vocabulary")
+        a,b=a.float(),b.float()
+        if not torch.isfinite(a).all() or not torch.isfinite(b).all():
+            raise RuntimeError("cached/uncached generation logits are nonfinite")
+        if not torch.equal(a.argmax(dim=-1),b.argmax(dim=-1)):
+            raise RuntimeError("cached/uncached greedy token differs at a generation step")
+        difference=(a-b).abs()
+        absolute.append(difference.max())
+        rms_parts.append(difference.square().sum())
+        element_count+=difference.numel()
+        margins.append((a.topk(2,dim=-1).values.diff(dim=-1).abs()).min())
+        margins.append((b.topk(2,dim=-1).values.diff(dim=-1).abs()).min())
+    return {"greedy_sequence_equal":True,"argmax_steps":len(left),
+            "logit_max_abs_diff":torch.stack(absolute).max().item(),
+            "logit_rms_diff":torch.sqrt(torch.stack(rms_parts).sum()/element_count).item(),
+            "minimum_top1_margin":torch.stack(margins).min().item(),
+            "note":"raw generation logits compared in float32; no backend-independent tolerance is assumed"}
+
+
 def partial_flops(cfg,arm,prompt_tokens,forward_calls):
     """Analytic dense multiply-add estimates only; excludes nonlinearities, other layers, loss, and sampling."""
     rows,cols=cfg["shape"]
@@ -698,6 +729,7 @@ def evaluate(args,c,out):
 def smoke(args,c,out):
     """Future real-model smoke only; never invoked by unit tests."""
     import torch
+    from types import SimpleNamespace
     from .distribution import stats
     seed_all(args.seed)
     model,tok,device=load_model(c,args.device,"swpl_corr")
@@ -719,12 +751,21 @@ def smoke(args,c,out):
             raise RuntimeError("cap violation or all changes rounded away")
         with h.bind(eff):
             a=model.generate(input_ids=prompt,max_new_tokens=3,do_sample=False,use_cache=True,
-                             temperature=None,top_p=None,top_k=None)
+                             temperature=None,top_p=None,top_k=None,
+                             output_logits=True,return_dict_in_generate=True)
+        cached_snapshot=SimpleNamespace(
+            sequences=a.sequences.detach().cpu(),
+            logits=tuple(x.detach().float().cpu() for x in a.logits))
+        del a
         with h.bind(eff):
             b=model.generate(input_ids=prompt,max_new_tokens=3,do_sample=False,use_cache=False,
-                             temperature=None,top_p=None,top_k=None)
-        if not torch.equal(a,b):
-            raise RuntimeError("cache/uncached greedy mismatch")
+                             temperature=None,top_p=None,top_k=None,
+                             output_logits=True,return_dict_in_generate=True)
+        uncached_snapshot=SimpleNamespace(
+            sequences=b.sequences.detach().cpu(),
+            logits=tuple(x.detach().float().cpu() for x in b.logits))
+        del b
+        cache_audit=compare_generation_outputs(cached_snapshot,uncached_snapshot)
     eff=h.effective(prompt,rng_for(device,args.seed,"grad"))
     with h.bind(eff):
         loss=model(input_ids=full,labels=labels,use_cache=False).loss
@@ -737,7 +778,8 @@ def smoke(args,c,out):
     write_json(out/"environment.json",environment(device))
     precision=h.precision_audit(prompt)
     check_deadline(args)
-    write_json(out/"summary.json",{"zero_exact":True,"cache_greedy_equal":True,"controller_gradient_finite":True,
+    write_json(out/"summary.json",{"zero_exact":True,"cache_greedy_equal":True,"cache_logits":cache_audit,
+               "controller_gradient_finite":True,
                "base_frozen":True,"stats":stat,"rounding_audit":precision,"note":"smoke checks only; no optimizer or task evaluation"})
     resource_end(device,start,out)
 

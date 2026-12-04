@@ -8,7 +8,7 @@ from src.distribution import (Controller, BoundLinear, bounded_cast, copula_unif
 from src.data import make_row, numeric, score, digest, sample_rows, validate_split
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
-from src.run import Harness, generate_timed, ids_for
+from src.run import Harness, compare_generation_outputs, generate_timed, ids_for
 
 
 def test_knots_expected():
@@ -106,6 +106,28 @@ def test_generation_keeps_one_effective_weight_across_all_forwards():
     assert model.bound_ids == [id(effective)] * calls
     assert wrapper.bind_count == 1 and wrapper._effective is None
     assert not model._forward_pre_hooks and not model._forward_hooks
+
+
+def test_cached_generation_compares_raw_logits_and_reports_near_ties():
+    from types import SimpleNamespace
+
+    sequences = torch.tensor([[2, 3, 4]])
+    cached = SimpleNamespace(sequences=sequences, logits=(
+        torch.tensor([[3., 1., 0.]]), torch.tensor([[0., 2., 1.]])))
+    uncached = SimpleNamespace(sequences=sequences.clone(), logits=(
+        torch.tensor([[3.1, 1., 0.1]]), torch.tensor([[.1, 1.9, 1.]])))
+    report = compare_generation_outputs(cached, uncached)
+    assert report["greedy_sequence_equal"] and report["argmax_steps"] == 2
+    assert report["logit_max_abs_diff"] == pytest.approx(.1)
+    assert report["minimum_top1_margin"] == pytest.approx(.9)
+
+    changed = SimpleNamespace(sequences=sequences.clone(), logits=(
+        torch.tensor([[3., 1., 0.]]), torch.tensor([[0., 1., 2.]])))
+    with pytest.raises(RuntimeError, match="greedy token differs"):
+        compare_generation_outputs(cached, changed)
+    missing = SimpleNamespace(sequences=sequences.clone(), logits=None)
+    with pytest.raises(RuntimeError, match="logits are missing"):
+        compare_generation_outputs(cached, missing)
 
 
 def test_controller_effective_weight_cannot_observe_reference_field():

@@ -38,7 +38,7 @@ CPU参照は resolve/install の引数を cpu に置換する。GPU用とCPU用�
 python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --out ${RUNS}/f0/smoke --execute
 ~~~
 
-このコマンドは実際のQwenを取得し、ゼロ摂動一致・キャッシュ有無のgreedy一致・丸め後摂動上限・制御器勾配・基準凍結を調べる。optimizer updateなし。異常はstatus.jsonに記録して停止。残りのT01-T15はIMPLEMENTATION.mdと照合し、必要な実機検査を補う。ここを通過するまではF3を実行しない。
+このコマンドは実際のQwenを取得し、ゼロ摂動一致・KV cache有無のgreedy列と各step raw logits・丸め後摂動上限・制御器勾配・基準凍結を調べる。logitの最大絶対差/RMS差とtop1 marginをsummaryへ保存し、token不一致・非有限値は停止する。backend共通のlogit許容差は置かず、実測を統計的にレビューしてF4計画を固定する。optimizer updateなし。異常はstatus.jsonに記録して停止。残りのT01-T15はIMPLEMENTATION.mdと照合し、必要な実機検査を補う。ここを通過するまではF3を実行しない。
 
 ## 3. 開発用データと固定モデル評価 F2
 

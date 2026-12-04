@@ -101,7 +101,7 @@ score = exact_match(response, reference)
 | T05 | 期待値 | 解析式と数値積分・MC平均の差が許容範囲内 |
 | T06 | 勾配 | 小型モデルFP64で固定乱数の有限差分/gradcheck（atol=1e-5, rtol=1e-3候補）。実Qwenで有限な非ゼロcontroller勾配を確認 |
 | T07 | 一回抽出 | generate 1回で抽出counter=1、全tokenでW_eff ID/hash不変 |
-| T08 | KV cache | 同一W_effでcached/uncached logits・greedy出力の整合。近接logit tieは記録、許容誤差事前固定 |
+| T08 | KV cache | 同一W_effでcached/uncached raw logits・greedy出力を比較。F1 smokeは系列・各step argmax一致とlogit有限性を要求し、最大絶対差/RMS差・最小top1 marginを保存。backend依存の数値許容差は仮定せず、実測後F4前に固定 |
 | T09 | 正解漏洩 | prompt固定で正解を書き換えてもq,b,W_effが同一（同一乱数） |
 | T10 | 有限精度 | FP32/ BF16で実効変化座標率・摂動RMS/分位点を記録。非ゼロalphaで全座標が丸め消失する場合は停止 |
 | T11 | データ | splitのID/hash非重複、採点規則、マスク、長さ条件確認 |
