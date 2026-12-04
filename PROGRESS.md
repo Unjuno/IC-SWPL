@@ -398,3 +398,11 @@
 - `sync_checkout()`を監査し、local HEAD == origin HEADの場合にdirty lock/working treeを検査せずreturnする経路を発見。fast-forward時と同じく`assert_clean_checkout()`を通すよう変更し、lock installや後続setupが未commit変更を使わないようにした。
 - HEAD一致かつtracked lockを変更したfixtureで、helperが例外停止し、変更ファイルとHEADをそのまま保つ回帰を追加。local-CUDA venvで`test_colab_sync.py`: 8 passed、全suite: 104 passed。
 - 研究者がDrive lockをローカルcommit/pushするhandoff後、Colab再同期・clean checkoutを要求する文書契約とも一致。Colabは未接続のままで、Notebook・Google API・実験は実行していない。
+
+
+## 2026-12-05 Colab学習再開プレビュー
+
+- Notebook 03に、Colab runtime terminationを明示確認した場合だけ失敗/中断runの継続CLIを表示する手順を追加。セルはコマンドを実行せず、完了run・想定外status・既存destinationを拒否する。
+- 継続前にsourceのarm/seed/commit/code tree/config/data manifest/profile/optimization decisionを照合し、保存済み学習ログと世代checkpointのSHA-256をストリーム検証する。新しい試行先を使い、継続元と成果物を保持する。再開はbest-effort continuationであって軌跡一致保証ではない既存制約を明示。
+- `test_colab_sync.py`: 9 passed、Qwen全suite: 105 passed、`compileall` PASS。全Notebook JSON/code cell parse PASS（03は10 cell）、`git diff --check` PASS。
+- 検証はCPU/filesystem fixtureと静的Notebook構文・契約のみ。実験・Notebook cell・モデル/データ取得・CUDA学習/生成/評価・Colab OAuthは未実行。Qwen/CUDA/Drive上のcheckpoint復元は未受入のまま。

@@ -27,6 +27,24 @@ def test_development_notebook_uses_the_training_data_profile_fingerprint():
     assert "inputs.get('data_manifest_sha')==digest(manifest)" not in code
 
 
+def test_development_notebook_resume_is_gated_and_preview_only():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                     if cell.get("cell_type") == "code")
+    assert "SOURCE_RUNTIME_TERMINATED = False" in code
+    assert "if not SOURCE_RUNTIME_TERMINATED:" in code
+    assert "status not in {\"failed\",\"running\"}" in code
+    assert 'status=="complete"' in code
+    assert "checkpoint_generations(source)" in code
+    assert "hasher.hexdigest()!=fields[0]" in code
+    assert "run.get(\"code_tree_sha\")==code_tree_sha()" in code
+    assert '"--resume-from",str(source)' in code
+    assert "assert not destination.exists()" in code
+    assert "print(shlex.join(command))" in code
+    assert "subprocess.run(command" not in code
+
+
 def test_analysis_notebook_previews_and_gates_local_analysis():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/05_analysis.ipynb").read_text(encoding="utf-8"))
