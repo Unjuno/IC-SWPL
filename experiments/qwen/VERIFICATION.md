@@ -93,3 +93,4 @@
 - 5 notebooksは全てJSONとして解析でき、nbformat 4、合計41 cells / 24 code cells、保存済み実行結果なし。全Qwen JSON configを解析。これはColab kernelでの実行検査ではない。
 - `_qwen_colab_utils.assert_clean_checkout`はGitHubのsparse clean cloneでcommit検査を通過。`environment_record`はLinux CPU環境でPython/Torch/CUDA、Git commit、config/model/dataset revision・hash、GPU/VRAMとdiskを記録。psutilが無いCPU venvではRAMが未記録となるケースを発見し、POSIX `sysconf` fallbackを追加。追加後のRAM値は25,203,195,904 bytes total / 14,755,557,376 availableの実値を取得。
 - 現在のCPU runtimeはTorch 2.6.0+cpu、CUDA利用不可。`nvidia-smi`のRTX 4060表示はあるがCUDA PyTorchで利用しておらず、GPU実機検査とはみなさない。
+- 2026-12-04のGPU Control Colab capability APIはread-onlyで `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`、connected/configured=false、eligible GPUなし、admission=falseを返した。APIはGoogleに問い合わせず、runtime/runは存在しない。接続OAuthや実験は開始していない。手動Notebook経路は別途利用可能。

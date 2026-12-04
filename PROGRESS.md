@@ -60,3 +60,4 @@
 - BF16/FP32精度対照を単一座標の閉形式値と65,536点中点積分で回帰検査。BF16抽出平均0.00345278、mean path 0、FP32のmean-path差1.53e-8、摂動上限を検査。全40 CPU tests PASS。Qwen層全体やGPUでの実測は未実施。
 - Colab成果物5 notebooks（nbformat 4、41 cells、24 code cells）のJSON構造と全config JSONを静的確認。clean sparse cloneで実行前commit guardを確認。環境記録helperにpsutil不在時のPOSIX RAM fallbackを追加し、CPU実環境で取得できることを確認。これはColab実行・依存install・GPU検証ではない。
 - 分散推定の再監査で、全seedに共有したexample主効果をseed間分散の補正から控除していた前版の式を修正（commit `8c41f39`）。shared example主効果はgrand meanのexample成分で計上し、seed内noiseからはinteraction/MCのみ控除。回帰テスト追加、40 CPU tests PASS。null 500・効果条件300ずつを修正版で再校正し、結果JSONとPROTOCOL/VERIFICATIONを更新済み。
+- GPU ControlのColab能力をread-only確認。`GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`、接続/実行受付なし、eligible GPUなし。Google API・runtime・実験は呼び出していない。手動Colab Notebookは残るがCodexからの実機検査は未実施。
