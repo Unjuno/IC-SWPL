@@ -330,3 +330,9 @@
 - 定数保持集計の入力検査を強化し、空/不正task、非整数や負の件数、例数に対する総draw数の割り切れなさ、成功数が可能なdraw数を超えるケースを拒否する。
 - 複数taskのdraw平均/総draw件数を従来集計と比較し、異常入力テストを追加。実評価では全例に同じdraw数を適用し、合計draw数を総例数で割った共通draw数を使う。
 - 全suite 100 passed、compileall / diff check PASS。Qwen/実データの評価は未実施。
+
+## 2026-12-05 ローカル評価機のread-only環境確認
+
+- Windows側: Python 3.11.9、torch 2.10.0+cpu、`torch.version.cuda=None`、`cuda_available=False`。`nvidia-smi`ではRTX 4060 8,188 MiBとNVIDIA driver 621.01を認識したが、観測時の総使用VRAMは4,140 MiB。PythonからCUDA評価できる状態ではない。
+- WSL側標準Python: torch import不可。WSLから同じRTX 4060は列挙される。現行runbookのLinux/WSL local-CUDA venvは準備・実行されていない。
+- したがってローカル評価環境の実機受入・メモリ余裕は未確認。CUDA対応Python環境の準備と、別途承認されたローカル評価時のGPU可用VRAM確認が必要。今回の照会は環境情報のみでモデル・データ・CUDA kernelは起動していない。
