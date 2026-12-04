@@ -33,6 +33,7 @@
 - [x] 研究者の「本生成・本学習前に最適化」「評価はローカル」の指定をRUNBOOKと `PRETRAIN_OPTIMIZATION.md` に反映。評価用WSL CUDA環境（Python 3.12.3 / torch 2.6.0+cu124 / CUDA 12.4 / RTX 4060 8 GiB / BF16対応）を専用hash lockから構築し、preflight PASS。lock・Python/runtime provenanceを保存。モデル・データは取得していない。
 - [x] ローカル評価CUDA backendとLinux側venv配置を追加。WSL Windows mount上の展開が約13分停滞したため中断し、途中venvを削除してLinux homeへ導入先を切替。`pytest -q tests`: 50 passed / 5.02秒、`pip check`・CUDA preflight・`bash -n`・`git diff --check` PASS。
 - [x] F1後に使うtrain-only profile CLIを追加。train splitからseed固定の長さ適格例を抽出し、同一初期controller/input/RNGでchunk 32768/65536/131072と65536 recompute offを各2反復。一更新時間、peak VRAM、loss診断、gradient norm、controller hash/差分を記録する。F1完了・コードhash・config・GPU/runtime/driver一致を実行前に強制。GPU profileは未実施。
+- [x] ローカル開発評価のhandoffをRUNBOOKに具体化。学習run directoryに加えてtrain/dev data artifact全体を転送し、同一commit/config/manifestでWSL CUDA `eval --split dev` を実行するコマンドを記録。confirmation承認前にtest splitを転送しない。
 
 ## 未完了・未実施
 

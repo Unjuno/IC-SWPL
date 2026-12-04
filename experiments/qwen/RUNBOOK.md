@@ -24,7 +24,24 @@ QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" "$HOME/.venvs/ic-swpl-local-cuda
 
 最新の研究者指示では、本生成/本学習に入る前に実行速度・VRAMを最適化し、モデルの評価はローカルで行う。まず [PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md) のF1受け入れとtrain-only profileを実施し、その結果で固定した設定を別commitにする。予備profileは公式testもtask scoreも参照しない。本学習と評価はprofile結果の確認後に進める。
 
-Colabでcontrollerを学習した後、ローカル評価には学習run directory一式（少なくとも`controller.safetensors`, `checkpoint.json`, `status.json`, `data_manifest.json`）を渡す。CLIではディレクトリでなくファイルを転送するため、remote session上でrun directoryをzip化し、`colab download --session <name> /content/controller-run.zip <local-path>`で取得する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一commit・config・model/tokenizer revision・train/dev data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
+Colabでcontrollerを学習した後、ローカル評価には学習run directory一式（少なくとも`controller.safetensors`, `checkpoint.json`, `status.json`, `data_manifest.json`）と、そのrunの`data` root（`manifest.json`, `train.jsonl`, `dev.jsonl`）を渡す。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。CLIではディレクトリでなくファイルを転送するため、remote session上でrunとdata rootを個別にzip化し、`colab download --session <name> /content/controller-run.zip <local-path>`等で取得する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
+
+開発評価はWSL/Linux上で次のように実行する。`DATA`はColabのtrain/dev artifact、`CHECKPOINT`は`train/swpl_corr_101`の展開先に置き換える。実験コード・config・lockのcommitはcheckpointのcommitと一致させ、`--execute`に必要なclean checkoutを保つ。
+
+~~~bash
+cd IC-SWPL/experiments/qwen
+PY="$HOME/.venvs/ic-swpl-local-cuda/bin/python"
+DATA="$HOME/IC-SWPL-data"
+CHECKPOINT="$HOME/IC-SWPL-runs/train/swpl_corr_101"
+RUNS="$HOME/IC-SWPL-runs"
+mkdir -p "$RUNS/local-eval"
+"$PY" -m src.preflight --backend local-cuda
+"$PY" -m src.run eval --execute --config configs/f3.minimum.json \
+  --data "$DATA" --split dev --out "$RUNS/local-eval/swpl_corr_101" \
+  --seed 101 --arm swpl_corr --device cuda --checkpoint "$CHECKPOINT"
+~~~
+
+この開発評価は`dev`のみを対象にする。confirmation plan/code/config/seed/compute ceilingの固定と承認まではtest dataを含むdata rootを作らず、ローカルにも取得しない。
 
 ~~~bash
 cd IC-SWPL/experiments/qwen
