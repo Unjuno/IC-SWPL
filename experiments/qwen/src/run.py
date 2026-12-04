@@ -1482,8 +1482,10 @@ def evaluate_shards(args,c):
         "checkpoint":args.checkpoint,"dataset_validation_seconds":None,
         "checkpoint_validation_seconds":None,"model_load_seconds":None,
         "base_hash_seconds":None,"base_sha":None,"elapsed_seconds":None,
+        "process_elapsed_seconds":None,
         "completed_shards":[],"failed_shard":None}
     write_json(batch_path,batch)
+    process_elapsed=lambda:time.perf_counter()-args._process_started
 
     child_args=[]
     model=None
@@ -1541,7 +1543,8 @@ def evaluate_shards(args,c):
                                                "message":str(exc)})
                 batch.update(status="failed",failed_shard=index,
                              error_type=type(exc).__name__,error=str(exc),
-                             elapsed_seconds=time.perf_counter()-batch_started)
+                             elapsed_seconds=time.perf_counter()-batch_started,
+                             process_elapsed_seconds=process_elapsed())
                 write_json(batch_path,batch)
                 raise
             else:
@@ -1557,16 +1560,19 @@ def evaluate_shards(args,c):
                 write_json(out/"status.json",{"state":"failed","error":"BaseModelMutation",
                                                "message":message})
             batch.update(status="failed",error_type="BaseModelMutation",error=message,
-                         elapsed_seconds=time.perf_counter()-batch_started)
+                         elapsed_seconds=time.perf_counter()-batch_started,
+                         process_elapsed_seconds=process_elapsed())
             write_json(batch_path,batch)
             raise RuntimeError(message)
         batch.update(status="complete",finished_at_ns=time.time_ns(),
-                     elapsed_seconds=time.perf_counter()-batch_started)
+                     elapsed_seconds=time.perf_counter()-batch_started,
+                     process_elapsed_seconds=process_elapsed())
         write_json(batch_path,batch)
     except BaseException as exc:
         if batch.get("status")=="running":
             batch.update(status="failed",error_type=type(exc).__name__,error=str(exc),
-                         elapsed_seconds=time.perf_counter()-batch_started)
+                         elapsed_seconds=time.perf_counter()-batch_started,
+                         process_elapsed_seconds=process_elapsed())
             write_json(batch_path,batch)
         raise
     finally:
@@ -1912,6 +1918,7 @@ def analyze(args,c,out):
 
 
 def main():
+    process_started=time.perf_counter()
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
     for command in ("data","plan","smoke","profile","train","eval","eval-shards","analyze"):
@@ -1950,6 +1957,7 @@ def main():
         if command=="analyze":
             a.add_argument("--input",required=True)
     args=p.parse_args()
+    args._process_started=process_started
     c=read_config(args.config)
     if args.execute:
         require_clean_checkout()
@@ -1987,7 +1995,8 @@ def main():
         write_json(out/"status.json",{"state":"failed","error":type(exc).__name__,"message":str(exc)})
         raise
     else:
-        write_json(out/"status.json",{"state":"complete"})
+        write_json(out/"status.json",{"state":"complete",
+                                       "process_elapsed_seconds":time.perf_counter()-process_started})
 
 
 if __name__=="__main__":

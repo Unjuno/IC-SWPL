@@ -139,9 +139,12 @@ def _eval_sample(run_dir):
     metrics_path=folder/"resource_metrics.json"
     summary=read_json(summary_path)
     metrics=read_json(metrics_path)
+    status=read_json(folder/"status.json")
     batch_path=None
     batch_preparation_seconds=0.0
     batch_elapsed_seconds=0.0
+    batch_process_elapsed_seconds=0.0
+    batch_child_sources=[]
     if run.get("eval_batch_id"):
         batch_path=folder.parent/"_batches"/f"{run['eval_batch_id']}.json"
         if not batch_path.is_file():
@@ -163,6 +166,52 @@ def _eval_sample(run_dir):
         batch_elapsed_seconds=finite_nonnegative(batch.get("elapsed_seconds"),"evaluation batch elapsed time")
         if batch_elapsed_seconds+1e-9<batch_preparation_seconds:
             raise ValueError(f"evaluation batch elapsed time is shorter than preparation: {batch_path}")
+        batch_process_elapsed_seconds=finite_nonnegative(
+            batch.get("process_elapsed_seconds"),"evaluation batch process time")
+        indices=batch.get("shard_indices",[])
+        if (not isinstance(indices,list) or not indices or any(type(index)is not int for index in indices)
+                or len(set(indices))!=len(indices)
+                or set(indices)!=set(batch.get("completed_shards",[]))):
+            raise ValueError(f"evaluation batch manifest has incomplete shard status: {batch_path}")
+        child_loop_seconds=0.0
+        for index in indices:
+            name=(f"{run['arm']}_{run['seed']}" if cfg.get("eval_shards",1)==1
+                  else f"{run['arm']}_{run['seed']}_shard{index:03d}")
+            child=folder.parent/name
+            for filename in ("run.json","status.json","resource_metrics.json"):
+                if not (child/filename).is_file():
+                    raise ValueError(f"missing evaluation batch child artifact: {child/filename}")
+            child_run=read_json(child/"run.json")
+            child_status=read_json(child/"status.json")
+            child_metrics=read_json(child/"resource_metrics.json")
+            if (child_status.get("state")!="complete" or child_run.get("command")!="eval"
+                    or child_run.get("eval_batch_id")!=run.get("eval_batch_id")
+                    or child_run.get("arm")!=run.get("arm") or child_run.get("seed")!=run.get("seed")
+                    or child_run.get("split")!="dev" or child_run.get("shard_index")!=index
+                    or child_run.get("config_sha")!=run.get("config_sha")
+                    or child_run.get("git_commit")!=run.get("git_commit")
+                    or child_run.get("code_tree_sha")!=run.get("code_tree_sha")
+                    or child_run.get("eval_shards")!=cfg.get("eval_shards",1)):
+                raise ValueError(f"evaluation batch child artifact mismatch: {child}")
+            child_loop_seconds+=finite_nonnegative(child_metrics.get("elapsed_seconds"),
+                                                   "evaluation shard loop time")
+            batch_child_sources.append({"run_dir":str(child.resolve()),"artifacts":{
+                filename:{"path":str((child/filename).resolve()),"sha256":file_sha(child/filename)}
+                for filename in ("run.json","status.json","resource_metrics.json")}})
+        if batch_process_elapsed_seconds+1.0<batch_elapsed_seconds:
+            raise ValueError(f"batch/process elapsed clocks disagree unexpectedly: {batch_path}")
+        process_overhead=batch_process_elapsed_seconds-child_loop_seconds
+    else:
+        process_elapsed_seconds=finite_nonnegative(status.get("process_elapsed_seconds"),
+                                                   "evaluation process time")
+        process_overhead=process_elapsed_seconds-finite_nonnegative(
+            metrics.get("elapsed_seconds"),"evaluation loop time")
+        if process_elapsed_seconds+1.0<finite_nonnegative(
+                metrics.get("elapsed_seconds"),"evaluation loop time"):
+            raise ValueError(f"unbatched process/loop clocks disagree unexpectedly: {folder}")
+    if process_overhead < -1e-6:
+        raise ValueError(f"evaluation process time is shorter than its measured evaluation work: {folder}")
+    process_overhead=max(0.0,process_overhead)
     draws=summary.get("draws")
     timing=summary.get("evaluation_request_timing",{})
     if type(draws)is not int or draws<1 or timing.get("count")!=draws:
@@ -203,9 +252,13 @@ def _eval_sample(run_dir):
                                   "resource_metrics.json","eval_items.jsonl"])
     if batch_path is not None:
         source["batch_manifest"]={"path":str(batch_path.resolve()),"sha256":file_sha(batch_path)}
+        source["batch_children"]=batch_child_sources
     return {"p95_seconds":p95,"loop_mean_seconds":loop_mean,
             "max_request_seconds":request_max,"setup_seconds":setup,
             "resource_elapsed_seconds":resource_seconds,"draws":draws,
+            "process_overhead_seconds":process_overhead,
+            "process_elapsed_seconds":(batch_process_elapsed_seconds if batch_path is not None
+                                        else process_elapsed_seconds),
             "batch_preparation_seconds":batch_preparation_seconds,
             "batch_elapsed_seconds":batch_elapsed_seconds,
             "environment":env,"model_config_identity":_model_config_identity(cfg),
@@ -240,11 +293,11 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100):
     eval_candidate=max(max(item["p95_seconds"],item["loop_mean_seconds"])
                        for item in evaluations)
     training_overhead=max(item["setup_seconds"]+item["final_artifact_save_seconds"] for item in train)
-    evaluation_overhead=max(max(item["setup_seconds"],item["batch_preparation_seconds"])
-                            for item in evaluations)
+    evaluation_overhead=max(item["process_overhead_seconds"] for item in evaluations)
     overhead_candidate=max(training_overhead,evaluation_overhead)
     return {"schema":1,"scope":"development timing only; reads run artifacts, not model/data/test files",
             "environment_note":"training sources must match one another and evaluation sources must match one another; Colab training and local CUDA evaluation may use different environments",
+            "overhead_definition":"evaluation process_elapsed_seconds minus the sum of completed shard resource_metrics.elapsed_seconds; includes startup, preparation, batch/shard orchestration and finalization outside measured shard loops",
             "environments":{"training":train_environment,"evaluation":eval_environment},
             "model_config_identity":model_config0,
             "timing_config_identities":{"training":train[0]["timing_config_identity"],
@@ -262,6 +315,7 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100):
                 "evaluation_loop_mean_max_seconds":max(item["loop_mean_seconds"] for item in evaluations),
                 "evaluation_request_max_seconds":max(item["max_request_seconds"] for item in evaluations),
                 "evaluation_setup_max_seconds":max(item["setup_seconds"] for item in evaluations),
+                "evaluation_process_overhead_max_seconds":evaluation_overhead,
                 "evaluation_batch_preparation_max_seconds":max(
                     item["batch_preparation_seconds"] for item in evaluations),
                 "evaluation_batch_elapsed_max_seconds":max(
