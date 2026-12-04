@@ -90,3 +90,13 @@ def test_sync_checkout_stops_without_touching_unrelated_changes(tmp_path):
     assert note.read_text(encoding="utf-8") == "keep me\n"
     assert all((work / rel).is_file() for rel in LOCK_PATHS)
     assert git("rev-parse", "HEAD", cwd=work) == before
+
+
+def test_sync_checkout_keeps_staged_lock_edits(tmp_path):
+    work, archive = prepare_repos(tmp_path)
+    git("add", LOCK_PATHS[0], cwd=work)
+    before = git("rev-parse", "HEAD", cwd=work)
+    with pytest.raises(RuntimeError, match="tracked or staged locally"):
+        colab_utils.sync_checkout(work, archive)
+    assert (work / LOCK_PATHS[0]).read_text(encoding="utf-8") == "lock-0\n"
+    assert git("rev-parse", "HEAD", cwd=work) == before
