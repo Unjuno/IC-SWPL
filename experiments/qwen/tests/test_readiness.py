@@ -3,7 +3,8 @@ import pytest
 import json
 from pathlib import Path
 from src.distribution import Controller, bounded_cast, knots_from_logits, expected
-from src.precision import rounding_audit, controller_rounding_audit
+from src.precision import (rounding_audit, controller_rounding_audit,
+                           stratified_coordinate_indices)
 from src.planning import workload, PRIMARY
 
 
@@ -92,6 +93,23 @@ def test_fp32_audit_and_marginal_access():
     report = controller_rounding_audit(c, base, h, .05, coordinates=8, grid=128)
     assert report["coordinates"] == 8 and report["rounded_mean_vs_mean_path_rms"] < 1e-6
     assert report["max_realized_delta"] <= .05
+    assert len(set(report["coordinate_indices_flat"]))==8
+    assert report["coordinate_rows_cols"]==[[i//7,i%7] for i in report["coordinate_indices_flat"]]
+
+
+def test_rounding_audit_samples_rows_and_spreads_across_columns():
+    shape=(1024,3072)
+    a=stratified_coordinate_indices(shape,128)
+    b=stratified_coordinate_indices(shape,128)
+    assert torch.equal(a,b)
+    rows=(a//shape[1]).tolist()
+    cols=(a%shape[1]).tolist()
+    assert len(set(a.tolist()))==128
+    assert len(set(rows))==128
+    assert len(set(cols))==128
+    assert max(cols)-min(cols)>3000
+    dense=stratified_coordinate_indices((4,7),28)
+    assert len(set(dense.tolist()))==28
 
 
 def configuration(stage="dev"):

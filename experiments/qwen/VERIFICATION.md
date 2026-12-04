@@ -1,5 +1,12 @@
 # Phase F 準備検査記録
 
+## BF16監査座標の行列内サンプリング偏り修正（2026-12-04 JST）
+
+- 旧`arange(n) * numel // n`は、Qwen対象行列1024×3072を128点取るとindex strideが24,576=8 rows分ちょうどとなり、全座標が列0に偏る欠陥があった。これは列方向のweight scaleを監査せず、代表サンプルと見なせない。
+- 新方式はmatrix rowsを層化し、列をwidthと互いに素なgolden-ratio近傍strideで巡回する決定的サンプル。監査JSONにflat indexと(row,col)を保存。
+- `tests/test_readiness.py`: 12 passed。Qwen形状では128 distinct rows/columns、128 unique coordinatesを確認。小型4×7では全28座標を一度ずつ列挙。controller監査結果のindex/座標対応も確認。
+- これは決定的な層化診断サンプルで、無作為代表サンプルやモデル全体の誤差上限ではない。最終的なBF16実機所見ではsampled base-weight magnitude分布を併記する。
+
 ## BF16丸めquadrature resolution感度（2026-12-04 JST）
 
 - Windows CPU / Python 3.11.9 / PyTorchで、seed `20261204`の16座標BF16 base（`Normal(0,.05)`を丸め）、10 logits由来の不均等9 knot、cap=.0125を固定し、midpoint grid 1,024 / 8,192 / 65,536を比較。人工条件のみでモデル・データ・GPU不使用。

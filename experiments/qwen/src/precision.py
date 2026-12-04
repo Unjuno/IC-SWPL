@@ -1,4 +1,6 @@
 """Numerical diagnostics, not model-performance experiments."""
+from math import gcd
+
 import torch
 from .distribution import bounded_cast, expected, quantile
 
@@ -37,11 +39,30 @@ def rounding_audit(base, knots, cap, grid=1024):
             "note": "midpoint quadrature on selected coordinates; not a model-wide certified bound"}
 
 
+def stratified_coordinate_indices(shape, coordinates=128, device="cpu"):
+    """Deterministically stratify rows and spread samples across matrix columns."""
+    if len(shape)!=2 or min(shape)<1 or coordinates<1:
+        raise ValueError("expected positive matrix shape and coordinate count")
+    rows,cols=map(int,shape)
+    count=min(int(coordinates),rows*cols)
+    stride=max(1,round(cols*0.6180339887498948))
+    while gcd(stride,cols)!=1:
+        stride+=1
+    sample=torch.arange(count,device=device,dtype=torch.long)
+    row=sample*rows//count
+    col=sample*stride%cols
+    return row*cols+col
+
+
 @torch.no_grad()
 def controller_rounding_audit(controller, base, h, cap, coordinates=128, grid=1024, static=False):
-    n = min(coordinates, base.numel())
-    if n < 1:
-        raise ValueError("no coordinates")
-    indices = torch.arange(n, device=base.device, dtype=torch.long) * base.numel() // n
+    if base.ndim!=2:
+        raise ValueError("controller rounding audit requires a matrix weight")
+    indices=stratified_coordinate_indices(base.shape,coordinates,base.device)
     knots = controller.marginal_knots(base, h, cap, indices, static=static)
-    return rounding_audit(base.flatten()[indices], knots, cap, grid)
+    report=rounding_audit(base.flatten()[indices], knots, cap, grid)
+    report["coordinate_indices_flat"]=indices.tolist()
+    report["coordinate_rows_cols"]=[[index//base.shape[1],index%base.shape[1]]
+                                    for index in report["coordinate_indices_flat"]]
+    report["coordinate_sampling"]="row-stratified; golden-ratio column stride coprime to matrix width"
+    return report
