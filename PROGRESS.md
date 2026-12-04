@@ -382,3 +382,4 @@
 - preflight/計画はいずれもQwen・datasetをロードせず、学習・生成・評価を実行していない。ローカルCUDA backendの互換性が確認されたことと、研究用F1/モデル性能検査済みは区別する。
 - 全5 NotebookをJSONとしてparseし、各code cellからIPythonの`!`/`%`行を除いたPython構文検査を実施（01:7、02:2、03:9、04:2、05:0 code cells）。ローカルCUDA環境で`src.run eval --help`も起動しCLI parserが利用可能なことを確認。Notebook cellの実行・eval request・モデル取得は行っていない。
 - 2026-12-06 local-CUDA venv（torch 2.6.0+cu124 / Transformers 4.52.4）から`tests/test_checkpoint_preflight.py tests/test_handoff.py`を実行し12 passed。これはfake artifactとCPU filesystemのcheckpoint/handoff経路検査。CUDA利用可能環境でのQwenロード、CUDA forward、実checkpointは未検査。
+- 同じlocal-CUDA venvから全`experiments/qwen/tests`を再実行し101 passed（5秒）。test suiteにCUDA device/kernel呼出しがないことも検索確認。これはCUDA buildを含むPython依存組合せ上でCPUテストが通る証拠で、CUDA演算の実機統合証拠ではない。
