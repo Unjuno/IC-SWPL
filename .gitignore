@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 .venv/
+.venv-*/
+.resolver-*/
 *.log
 experiments/phase3/groups/
 experiments/phase3/phase2_inputs/groups/

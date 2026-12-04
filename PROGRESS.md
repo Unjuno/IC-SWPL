@@ -20,6 +20,7 @@
 - [x] Colab overlay依存のcp313/Linux wheel可用性をPyPI dry-runで検査。公式Colab freezeとpip-toolsの互換性を照合し、uv 0.10.0で37 packageのhash lock解決が可能と確認（候補lock 137,030 bytes）。この候補lockはColab実測Torch/CUDA provenanceを持たないため破棄し、repoには保存していない。TorchはColab base runtimeから継承する方式。
 - [x] CUDA install/preflightにlock Python minorとTorch/CUDA build照合を追加。Colab setup Notebookは未lock環境でresolve→install、以降はlock再利用。Colab実機でのlock生成・install/preflightは未実施。
 - [x] Setup Notebookの環境記録を依存install先のvenvから取得するよう修正し、生成したlockとruntime provenanceをcommit/runtime hash付きでDriveへ保管する経路を追加。Notebook実行・Drive保存は未確認。
+- [x] `.venv-cuda`等の生成環境とresolver用venvをGit対象外に設定し、lockやprovenanceと実行環境artifactを誤って混同しないよう整理。
 - [x] WSL Linux CPU環境（Python 3.12.3 / torch 2.6.0+cpu / NumPy 2.5.5 / pytest 9.2.0）で31件PASS、bash構文検査PASS。ローカルWindows Pythonはtorch 2.10.0+cpuでCUDA不可。WSLからRTX 4060 8GBを検出したが実験使用なし。
 
 ## 未完了・未実施
