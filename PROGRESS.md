@@ -125,3 +125,9 @@
 - Windowsに`colab.exe`はあるが、`colab.exe --auth=adc whoami`と`sessions`はいずれもGoogle API問い合わせ前に`DefaultCredentialsError`（ADC credentialsなし）で停止。メールやcredentialは記録していない。WSLには`colab` CLIがない。
 - GPU Controlのread-only Colab capability/connection statusは`GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`、未接続・eligible GPUなし・admissionなし。以前のCLI ADC成功記録は過去時点の証拠として残し、現在の接続根拠としては扱わない。
 - PRETRAIN_OPTIMIZATIONとVERIFICATIONへこの時点の状態を追記。OAuth接続、Google API session確認、runtime作成、GPU実行は行っていない。現状は認証接続および計算予算の双方が未確定。
+
+## 2026-12-04 両開発条件の事前profile経路
+
+- 03_development Notebookが最小条件だけをprofileして学習コマンドへ進み、RUNBOOKの「最小・通常F3の両方を学習前にprofile」と食い違っていたため統一。F1同一checkout上で別々のデータartifactを用い、両条件のprofileを実施・Driveへ保存し、両方の手動決定commit後にtrain-only commandを検証・表示する。
+- BF16非対応時に通常F3 FP32設定が存在しなかったため`configs/f3.fp32.json`を追加。現行`f3.json`との差はdtypeのみ。NotebookとRUNBOOKはpreflightに応じた明示的FP32 config選択を記載。
+- WSL単体tests 60 passed。全5 Notebook/17 code cellのJSON・Python構文検査、全config 7件のread_config検査、FP32 config差分検査、`git diff --check` PASS。Colab/GPU実行・データ取得なし。

@@ -89,20 +89,26 @@ python -m src.planning --config configs/f5.template.json --test-examples 2491
 
 ~~~bash
 # 承認後のみ。最小データは通常F3と別ディレクトリ。
-python -m src.run data --config configs/f3.minimum.json --data ${RUNS}/minimum_data --split dev --execute
+# preflightのBF16結果に合わせ、FP32なら最低条件・F3の両方で明示的にFP32 configを選ぶ。
+MIN_CONFIG=configs/f3.minimum.json
+F3_CONFIG=configs/f3.json
+# FP32条件の場合は上記2行を次へ置き換える。
+# MIN_CONFIG=configs/f3.minimum.fp32.json
+# F3_CONFIG=configs/f3.fp32.json
+python -m src.run data --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --split dev --execute
 # F1 PASS後、最小条件と通常F3条件のprofileを、同じclean commit・同じF1受け入れrunの下で続けて実施する。
 # どちらもtrain splitの1 update診断のみで、task評価は行わない。決定/configは両profile完了後に作る。
-python -m src.run profile --config configs/f3.minimum.json --data ${RUNS}/minimum_data --out ${RUNS}/pretrain-profile --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 900 --execute
+python -m src.run profile --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --out ${RUNS}/pretrain-profile --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 900 --execute
 ~~~
 
 以下は通常F3へ進む場合の別構成。
 
 ~~~bash
-python -m src.run data --config configs/f3.json --data ${RUNS}/data --split dev --execute
+python -m src.run data --config ${F3_CONFIG} --data ${RUNS}/data --split dev --execute
 # f3.minimumとはgrad_accumが異なるため、通常F3と同じconfig/dataで別途train-only profileする。
-python -m src.run profile --config configs/f3.json --data ${RUNS}/data --out ${RUNS}/pretrain-profile-f3 --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 900 --execute
+python -m src.run profile --config ${F3_CONFIG} --data ${RUNS}/data --out ${RUNS}/pretrain-profile-f3 --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 900 --execute
 # 両profile結果をレビュー後、それぞれのprofile_results.json SHA・採用chunk/recompute・理由を記録した決定ファイルと選択済configを作る。
-# configs/f3.minimum.jsonからf3.minimum.optimized.json、configs/f3.jsonからf3.optimized.jsonへ測定済みchunk/recomputeだけを反映する。
+# ${MIN_CONFIG}からf3.minimum.optimized.json、${F3_CONFIG}からf3.optimized.jsonへ測定済みchunk/recomputeだけを反映する。
 # decision templateからoptimization_decision.minimum.jsonとoptimization_decision.f3.jsonを作り、4ファイルをcommitする。
 # 学習matrixはprofile結果と決定ファイルを要求する。task評価はWSLローカルで別途実行。
 python -m src.matrix --config configs/f3.minimum.optimized.json --data ${RUNS}/minimum_data --out ${RUNS}/f3_minimum --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision configs/optimization_decision.minimum.json
