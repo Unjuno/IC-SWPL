@@ -93,7 +93,7 @@ A[c,s] = mean_t(mean_i(mean_r(Y[c,s,t,i,r])))。
 
 uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方を保存する。MC分散をpaired per-draw差から推定しinteraction mean squareから除く。grand-mean分散はtask平均化と各成分の標本数を反映し、seed間分散からseed内のexample/interaction/MC標本化ノイズを控除する。Satterthwaite自由度は近似であり、成分境界・異質性・小seed数での被覆は十分確立していない。percentile bootstrap区間も感度分析用に保存する。数値丸めの影響は引き続き`precision.py`で別途扱う。成分を単純加算しない。確認試験停止は実装失敗、NaN、上限違反、OOMまたは承認予算上限に限り、有利な中間成績では停止しない。
 
-### crossed bootstrapの合成校正（実験結果ではない）
+### 旧percentile bootstrapの合成校正（履歴・主解析から除外）
 
 実装commit `9f12c1e8d4706e221bd91551dd158bbc90a5eabb`、WSL2 Ubuntu 24.04.3 / Python 3.12.3 / NumPy 2.5.5 / PyTorch 2.6.0+cpuで、2固定task、20 seed、各task/seed 128例、各例16独立Bernoulli抽出、200 simulation反復、各CI 500 bootstrap反復を実行した。seed効果と例効果を両群で共有し、各群の抽出は独立。詳細な条件・seed・Wilson Monte Carlo区間は [`results/bootstrap_calibration_synthetic.json`](results/bootstrap_calibration_synthetic.json)。モデル・データ・GPUは使用していない。
 
@@ -101,7 +101,15 @@ uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方
 
 この初期校正は均衡した二値データ・固定2 taskの一条件のみであり、Qwen性能の証拠ではない。名目被覆を確定したり、入力/seed/抽出の分散成分を個別推定したりするには不十分。欠損・不均衡、効果異質性、draw数、seed数、実際の確認例数に合わせた追加simulationと、統計レビューを確認計画承認前に行う。
 
-さらに確認候補の不均衡なtask例数（1,319 / 1,172）で、同じ20 seeds・16 draws、100 simulation × 200 bootstrap反復を実行した。CPU実測所要は263.01秒。既定法のcoverageは95% CIで99/100、100/100、100/100、99/100、97.5% CIで100/100、99/100、100/100、100/100（真の効果0/5/7.5/10%）。nullでCI下限が0を超えたケースは0/100。真の5%効果でPASSは各区間53/100、真の7.5%・10%効果は各100/100。100反復のWilson区間は広く、名目被覆や検出力を確定するには不十分。task別Nは固定分割件数の再現だが、実test例は取得・参照していない。実行記録は [`results/bootstrap_calibration_confirmation_shape.json`](results/bootstrap_calibration_confirmation_shape.json)。
+さらに確認候補の不均衡なtask例数（1,319 / 1,172）で、同じ20 seeds・16 draws、100 simulation × 200 bootstrap反復を実行した。CPU実測所要は263.01秒。既定法のcoverageは95% CIで99/100、100/100、100/100、99/100、97.5% CIで100/100、99/100、100/100、100/100（真の効果0/5/7.5/10%）。nullでCI下限が0を超えたケースは0/100。真の5%効果でPASSは各区間53/100、真の7.5%・10%効果は各100/100だった。これは旧percentile法の履歴結果で、以下のSatterthwaite-t法が主要CIとなったため、現在の推論校正としては使わない。実test例は取得・参照していない。実行記録は [`results/bootstrap_calibration_confirmation_shape.json`](results/bootstrap_calibration_confirmation_shape.json)。
+
+### variance-components Satterthwaite-t CIの合成校正（実験結果ではない）
+
+解析commit `38fb715c7203cacee460db00f0858024574027d6`（`analysis.py` SHA256 `329ae4ff4af63fdda5c9ba497391e55c0c916acd72690ea40e5e3824ff4a8312`、`calibrate.py` SHA256 `ecb566cf9b5bb24b9864f1deac3e3aa7239a9a6b0be1165f2da80948a59a52e6`）で実行。WSL2 Ubuntu / Python 3.12.3 / NumPy 2.5.5、CPUのみ。task別N=1319/1172、20 seeds、16 draws、共通seed shift Uniform(-.04,.04)、共通example shift Uniform(-.06,.06)、arm間独立Bernoulli。異質性条件ではcontrol成功確率を.5、treatment成功確率を.5+seed shift+example shift+真の効果とする。seed/example shiftは全seedで同じtask例に共有する。生JSONにCLI、seed、commit、source hashes、runtimeを記録。予算計算・モデル・公式データは使用していない。
+
+効果0の500反復で95% CI coverageは473/500=94.6%（Wilson 95% MC区間 .923–.963）、CIが0を除外した割合は3.2%（.020–.051）。97.5% CI coverageは483/500=96.6%（.946–.979）、null除外は1.6%（.008–.031）。旧percentile bootstrapのcoverageはそれぞれ93.2%と95.8%、null除外は4.2%と2.2%で、t区間は改善したが、500反復の有限Monte Carlo誤差を含む限定的な校正である。
+
+真の効果5%/7.5%の各300反復では、95% CI coverageが93.3%/95.3%、97.5% CIが96.7%/97.0%。現在のPASS規則（点推定が5%以上かつCI下限が0超）を満たした割合は、真の5%で47.0%/51.7%、真の7.5%で300/300。5%時の約半数は点推定にも5%を要求する規則と整合する。これらは合成Bernoulli DGPへの校正結果で、Qwen性能や実データ上の検出力を示さない。異なる効果構造・欠損・計算backendでの被覆保証にはならず、統計レビューと追加校正を確認計画承認前に要する。詳細は [`results/satterthwaite_null_heterogeneous_confirmation.json`](results/satterthwaite_null_heterogeneous_confirmation.json) と [`results/satterthwaite_power_heterogeneous_confirmation.json`](results/satterthwaite_power_heterogeneous_confirmation.json)。
 
 ## 6. 限界
 

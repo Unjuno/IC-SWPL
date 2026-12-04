@@ -72,3 +72,11 @@
 - paired analyzerがtaskごとにtraining seed、example、seed×example interaction、within-cell MC varianceを推定し、rawと0以上に切った成分、各grand mean分散寄与をreport JSONへ含める。interaction mean squareからdraw内分散を差し引く二要因random-effects法。単一seed/example/drawでは `UNCERTAIN`。
 - 合成DGPテスト（30 seeds × 40 examples × 30 draws、共有seed/effectとexample/effect、独立Bernoulli outcomes）でseed/input/MC推定値が正になり、CLI出力が元seed IDを維持することを確認。可変task長ではrow APIとarray APIのbootstrap効果・CIが一致。
 - WSL CPUで全37 tests PASS、compileall PASS、diff check PASS。推定量の被覆・componentsのバイアス・効果異質性条件での校正は未実施。これは探索診断でありcomponent CIではない。
+
+## Satterthwaite-t CI校正（2026-12-04 JST）
+
+- 解析commit `38fb715c7203cacee460db00f0858024574027d6`、source SHA256はPROTOCOLとJSON参照。WSL2 Ubuntu / Python 3.12.3 / NumPy 2.5.5 CPU。`pytest tests -q`: 39 passed / 2.10秒、`compileall -q src tests`: PASS。
+- task N=1319/1172、20 seeds、16 draws、heterogeneous Bernoulli DGP、null 500反復。新t CIのcoverage 94.6% (95% Wilson MC .923–.963) / 96.6% (.946–.979)、false exclusion 3.2% / 1.6%。percentile sensitivityのcoverage 93.2% / 95.8%、false exclusion 4.2% / 2.2%。CLIのwall time 127.36秒。
+- 効果5%/7.5%を各300反復。coverage 95% CI: 93.3%/95.3%、97.5% CI: 96.7%/97.0%。既定PASS率（点推定>=5%、CI下限>0）は効果5%で47.0%/51.7%、7.5%で300/300。所要156.87秒。
+- raw JSONにgit commit、dirty-at-launch、analysis/calibrate SHA256、CLI、Python/NumPy/OS、wall timeを保存。2結果は [`results/satterthwaite_null_heterogeneous_confirmation.json`](results/satterthwaite_null_heterogeneous_confirmation.json) / [`results/satterthwaite_power_heterogeneous_confirmation.json`](results/satterthwaite_power_heterogeneous_confirmation.json)。旧percentile CIは過去の結果として保存し、新t CIが主要CI。
+- 合成DGPの限定校正。Wilson区間はMonte Carlo誤差を反映し、妥当性の保証ではない。Qwen/GPU/公式データ/確認試験は未実施。
