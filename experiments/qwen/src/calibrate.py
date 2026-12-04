@@ -34,10 +34,10 @@ def simulate_pair(seeds, examples, draws, effect, rng):
     control = [np.empty((seeds, count, draws), dtype=np.uint8) for count in example_counts]
     treated = [np.empty_like(task) for task in control]
     for seed in range(seeds):
-        seed_shift = rng.uniform(-.04, .04, size=2)
+        seed_shift = rng.uniform(-.04, .04)
         for task, count in enumerate(example_counts):
             example_shift = rng.uniform(-.06, .06, size=count)
-            base = .5 + seed_shift[task] + example_shift
+            base = .5 + seed_shift + example_shift
             p0 = base - effect / 2
             p1 = base + effect / 2
             y0 = rng.binomial(1, p0[:, None], size=(count, draws))
@@ -48,7 +48,8 @@ def simulate_pair(seeds, examples, draws, effect, rng):
 
 def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
               bootstrap_reps=1000, simulation_seed=20261204):
-    if min(seeds, examples, draws, simulation_reps, bootstrap_reps) < 1:
+    example_counts = [examples, examples] if isinstance(examples, int) else list(examples)
+    if len(example_counts) != 2 or min([seeds, *example_counts, draws, simulation_reps, bootstrap_reps]) < 1:
         raise ValueError("all simulation sizes must be positive")
     rng = np.random.default_rng(simulation_seed)
     scenarios = []
@@ -94,7 +95,7 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                    "simulation_replicates": simulation_reps, "bootstrap_replicates": bootstrap_reps,
                    "simulation_seed": simulation_seed},
         "scenarios": scenarios,
-        "limitations": ["synthetic balanced design only", "coverage Monte Carlo error is reported",
+        "limitations": ["synthetic Bernoulli outcomes only; task example counts may be unequal", "coverage Monte Carlo error is reported",
                         "does not establish validity under missingness, unequal tasks, non-Bernoulli outcomes, or model misspecification",
                         "power is reported for CI excluding zero and current protocol PASS rule separately"],
     }
