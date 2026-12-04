@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "notebooks"))
+import _qwen_handoff as handoff_module
 from _qwen_handoff import _safe_member, pack_handoff, verify_handoff
 
 
@@ -115,6 +116,25 @@ def test_handoff_refuses_reused_tag_without_modifying_existing_files(tmp_path):
         pack_handoff(run, data, out, "stable_tag")
 
     assert (archive.read_bytes(), manifest.read_bytes()) == original
+
+
+def test_handoff_manifest_publish_failure_leaves_no_partial_destination(tmp_path, monkeypatch):
+    run, data = make_handoff_inputs(tmp_path)
+    out = tmp_path / "out"
+    original_replace = handoff_module.os.replace
+    manifest_destination = out / "retryable.manifest.json"
+
+    def fail_manifest_publish(source, destination):
+        if Path(destination) == manifest_destination:
+            raise OSError("simulated manifest publish failure")
+        return original_replace(source, destination)
+
+    monkeypatch.setattr(handoff_module.os, "replace", fail_manifest_publish)
+    with pytest.raises(OSError, match="manifest publish failure"):
+        pack_handoff(run, data, out, "retryable")
+    assert not (out / "retryable.zip").exists()
+    assert not manifest_destination.exists()
+    assert not list(out.iterdir())
 
 
 def test_sft_handoff_validates_manifest_and_model_file_hashes(tmp_path):

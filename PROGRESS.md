@@ -466,6 +466,11 @@
 
 ## 2026-12-05 世代checkpointの失敗時復旧強化
 
+### 追加監査：handoff公開失敗時の再試行可能性
+
+- ZIPを最終名へ移動した後にmanifestを作成する順序では、manifest書込み/rename失敗時に再試行不能なZIPだけが残る。ZIP検査とmanifest書込みを一時ファイルで先に完了し、最終ZIP→manifestの順で公開、2つ目の公開失敗時はこの呼出しで新規公開したZIPだけをrollbackする。
+- 合成fixtureでmanifest rename失敗を注入し、最終archive/manifestも一時ファイルも残らず同じtagを再試行できる状態を検証。`test_handoff.py`: 13 passed、Qwen全CPU suite: 122 passed、`compileall`と`git diff --check` PASS。これはローカルfilesystemの検査で、Colab/Drive上の公開・耐久性は未検証。モデル/データ取得・学習・評価なし。
+
 - 同一optimizer stepへの再保存や中断タイミングで、既存payloadと新checksumが不一致になる余地を除くため、各保存をtimestamp付きの固有世代へ書く。payload公開後にchecksum公開が失敗した世代は復元時に除外し、直前のchecksum有効世代へfallbackする。保持世代の順序はstepと世代timestampで決定。
 - CPU人工モデルでchecksum公開直前の失敗を注入し、直前stepから再開できることを追加確認。既存の中断なし/再開一致、破損・pointer復旧testも含め`test_resume.py`: 7 passed。全Qwen CPU suite: 121 passed、`compileall`と`git diff --check` PASS。
 - これはローカルfilesystem上の故障注入。Colab Driveのrename/write durability、CUDA RNG/topology、Qwen実機での再開は未検査。実験・モデル/データ取得なし。

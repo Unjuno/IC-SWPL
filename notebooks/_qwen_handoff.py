@@ -116,33 +116,41 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
     manifest_path = out / f"{tag}.manifest.json"
     if archive.exists() or manifest_path.exists():
         raise FileExistsError(f"handoff destination already exists; choose a new tag: {tag}")
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{tag}.", suffix=".tmp", dir=out)
+    fd, archive_tmp_name = tempfile.mkstemp(prefix=f".{tag}.", suffix=".zip.tmp", dir=out)
     os.close(fd)
+    fd, manifest_tmp_name = tempfile.mkstemp(prefix=f".{tag}.", suffix=".manifest.tmp", dir=out)
+    os.close(fd)
+    archive_published = False
     try:
-        with zipfile.ZipFile(tmp_name, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
+        with zipfile.ZipFile(archive_tmp_name, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
             for item in entries:
                 prefix, rel = item["path"].split("/", 1)
                 bundle.write((run if prefix == "checkpoint" else data) / rel, item["path"])
-        with zipfile.ZipFile(tmp_name) as bundle:
+        with zipfile.ZipFile(archive_tmp_name) as bundle:
             bad = bundle.testzip()
             if bad:
                 raise ValueError(f"zip integrity failure: {bad}")
-        os.replace(tmp_name, archive)
-    finally:
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
-    record = {"schema": 1, "archive": archive.name, "archive_sha256": sha256_file(archive),
+        record = {"schema": 1, "archive": archive.name, "archive_sha256": sha256_file(archive_tmp_name),
               "run": {key: run_record.get(key) for key in
                       ("arm", "seed", "git_commit", "code_tree_sha", "config_sha")},
               "entries": entries}
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{tag}.", suffix=".tmp", dir=out)
-    os.close(fd)
-    try:
-        Path(tmp_name).write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp_name, manifest_path)
+        Path(manifest_tmp_name).write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        with Path(manifest_tmp_name).open("rb") as handle:
+            os.fsync(handle.fileno())
+        os.replace(archive_tmp_name, archive)
+        archive_published = True
+        os.replace(manifest_tmp_name, manifest_path)
+    except Exception:
+        # The final destinations were verified absent above. If publishing the
+        # manifest fails after the archive rename, remove only this invocation's
+        # unpaired archive so the tag can be retried without touching prior data.
+        if archive_published:
+            archive.unlink(missing_ok=True)
+        raise
     finally:
-        if os.path.exists(tmp_name):
-            os.unlink(tmp_name)
+        for temporary in (archive_tmp_name, manifest_tmp_name):
+            if os.path.exists(temporary):
+                os.unlink(temporary)
     return {"archive": str(archive), "manifest": str(manifest_path),
             "archive_sha256": record["archive_sha256"], "files": len(entries)}
 
