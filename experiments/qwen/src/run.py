@@ -1027,7 +1027,8 @@ def evaluate(args,c,out):
     items,diagnostics=[],{}
     with torch.inference_mode(),(out/"eval_items.jsonl").open("x",encoding="utf-8") as log:
         for row in rows:
-            prompt=ids_for(tok,row,device)
+            prompt,full,labels=ids_for(tok,row,device,True)
+            target_token_count=full.shape[1]-prompt.shape[1]
             for draw in range(draws):
                 check_deadline(args)
                 fail_length=prompt.shape[1]+c["max_new_tokens"]>c["max_tokens"]
@@ -1051,13 +1052,12 @@ def evaluate(args,c,out):
                         generated,prefill_s,decode_s,calls=generate_timed(model,tok,prompt,device,c["max_new_tokens"])
                         generate_s=time.perf_counter()-t
                         answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
-                        # Score after generation, under the same sampled weight; no new controller call.
-                        _,full,labels=ids_for(tok,row,device,True)
+                        # Cached answer tokens are used only for post-generation NLL; the controller sees prompt alone.
                         if full.shape[1]<=c["max_tokens"]:
                             nll=float(model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,use_cache=False).loss.item())
                             if not __import__("math").isfinite(nll):
                                 raise RuntimeError("nonfinite evaluation loss")
-                            target_tokens=int((labels!=-100).sum().item())
+                            target_tokens=target_token_count
                         else:
                             nll=None
                             target_tokens=0

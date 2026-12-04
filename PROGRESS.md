@@ -213,5 +213,6 @@
 
 - 学習時のloss finite判定をGPU上で累積し、gradient accumulation後に確認。micro-batchごとのloss/token数GPU→CPU読み戻しをやめ、token数はsequence shapeから、loss scalarは更新単位で取得する。train-only profileもlossをmicroごとに同期せず更新単位で集約する。
 - ローカル評価の生成時間計測で各forward前後に行っていたCUDA synchronizeを除き、CUDA Eventで区間を記録して生成後1回同期する。前向きフックの計測overheadは残るため、`generation_seconds`をend-to-end遅延として記録する。
+- 同じ評価例の抽出ごとのprompt/reference再トークン化を例ごと一回にまとめ、answer tokensはNLL採点だけに使う。weight controllerには引き続きprompt tensorのみを渡す。
 - CUDA Event経路をCUDA APIモックで検査し、複数forward後の同期1回と計時集計を確認。WSL CPU suite 75 passed、`git diff --check` PASS。
 - `PRETRAIN_OPTIMIZATION.md`に変更と計測上の限界を記録。実Qwen/CUDAでの速度・VRAM差は未計測。
