@@ -508,3 +508,11 @@
 
 - Controller chunk不変性testの28要素入力は旧chunk=4/28で両方割り切れており、最終部分chunkの座標/RNG対応を検査していなかった。chunk=5（最終chunkは3要素）対chunk=28で同一seed出力とfinite/nonzero controller gradientを検証するfixtureへ変更。
 - 対象test PASS、全Qwen CPU suite 125 passed、`src`/`tests` compileallと`git diff --check` PASS。Qwen対象行列の実GPU演算やColab/profile/学習・評価は未実施。
+
+
+
+## 2026-12-05 解析・最適化実行準備の再監査
+
+- 現HEAD `a940cb1edde4e046f9fc7734f586ae6a4f606973`で確認試験前解析経路を監査。`tests/test_provenance.py`は固定比較のconfidence/family、期待重みBF16 attributionのUNCERTAIN、dev解析をDEVELOPMENT_ONLYとする挙動、欠損shardをUNCERTAINにする挙動を検査。統計kernel/プロファイルvalidationを含む対象52 CPU testsがPASS。
+- 結論: 実験前最適化のコード経路（静的ホットパス削減、F1→train-only profile→人手レビュー固定のゲート）は用意されているが、Qwen実機で速い設定を選定した結果はない。したがって「最適化済み」「本学習を起動するだけ」とは言えない。Colab OAuth未接続、Colab runtime lock未生成、F1/Qwen CUDA統合・GPU時間/VRAM計測・profile/選択未実施で、本学習/生成/評価も未実施。
+- GOAL.mdに現HEADとこの準備判定を同期。CPU検査のみで、モデル/データ取得、Colab、GPU処理はしていない。
