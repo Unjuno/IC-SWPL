@@ -40,6 +40,9 @@ def test_development_notebook_resume_is_gated_and_preview_only():
     assert "hasher.hexdigest()!=fields[0]" in code
     assert "run.get(\"code_tree_sha\")==code_tree_sha()" in code
     assert '"--resume-from",str(source)' in code
+    assert "validate_profile_decision(profile,decision)" in code
+    assert 'profile.get("provenance",{}).get("training_code_sha")==training_code_sha()' in code
+    assert '(config.get("chunk"),config.get("recompute"))==(decision.get("selected_chunk"),decision.get("selected_recompute"))' in code
     assert "assert not destination.exists()" in code
     assert "print(shlex.join(command))" in code
     assert "subprocess.run(command" not in code
@@ -48,9 +51,12 @@ def test_development_notebook_resume_is_gated_and_preview_only():
 def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_path, capsys, monkeypatch):
     from src.data import digest, write_json
     import src.run as run_module
+    import src.profiling as profiling_module
 
     monkeypatch.setattr(run_module, "code_tree_sha", lambda: "fixture-tree-sha")
     monkeypatch.setattr(run_module, "git_head", lambda: "a" * 40)
+    monkeypatch.setattr(run_module, "training_code_sha", lambda: "fixture-training-sha")
+    monkeypatch.setattr(profiling_module, "validate_profile_decision", lambda profile, decision: decision)
 
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
@@ -60,10 +66,11 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     namespace = {"__name__": "resume_preview_test", "Path": Path}
     run_root = tmp_path / "runs"
     qwen_root = tmp_path / "experiments" / "qwen"
-    config = {"steps": 10, "dtype": "bfloat16"}
+    config = {"steps": 10, "dtype": "bfloat16", "chunk": 65536, "recompute": True}
     manifest = {"source": "fixture", "files": {"train": "a" * 64, "dev": "b" * 64}}
-    profile = {"status": "complete", "provenance": {"git_commit": "a" * 40}}
-    decision = {"selected_chunk": 2, "selected_recompute": 1}
+    profile = {"status": "complete", "provenance": {
+        "git_commit": "a" * 40, "training_code_sha": "fixture-training-sha"}}
+    decision = {"selected_chunk": 65536, "selected_recompute": True}
 
     candidates = []
     for label in ("minimum", "f3"):
@@ -93,7 +100,8 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
             "command": "train", "arm": "swpl_corr", "seed": 101,
             "git_commit": "a" * 40, "code_tree_sha": "fixture-tree-sha",
             "config_sha": digest(config),
-            "optimization": {"profile_sha256": digest(profile),
+            "optimization": {"profile_commit": "a" * 40,
+                             "profile_sha256": digest(profile),
                              "decision_sha256": digest(decision)},
         })
         candidates.append((source, data_dir, profile_dir, decision_path, config_path))
@@ -104,10 +112,9 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
         DATA_MIN=candidates[0][1], DATA_F3=candidates[1][1],
         PROFILE_MIN=candidates[0][2], PROFILE_F3=candidates[1][2],
     )
-    minimum_source, f3_source = candidates[0][0], candidates[1][0]
     # Place the synthetic source runs at the exact paths used by the notebook.
-    for source, parent in ((minimum_source, run_root / "minimum"),
-                           (f3_source, run_root / "f3")):
+    for source, parent in ((candidates[0][0], run_root / "minimum"),
+                           (candidates[1][0], run_root / "f3")):
         target = parent / "train" / "swpl_corr_101"
         target.parent.mkdir(parents=True)
         source.rename(target)
@@ -130,6 +137,21 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     assert "set SOURCE_RUNTIME_TERMINATED=True" in capsys.readouterr().out
     assert not (run_root / "resume_minimum_fixture_attempt01").exists()
     namespace["SOURCE_RUNTIME_TERMINATED"] = True
+    bad_config = qwen_root / "configs/f3.minimum.optimized.json"
+    original_config = json.loads(bad_config.read_text(encoding="utf-8"))
+    changed_config = {**original_config, "chunk": 32768}
+    write_json(bad_config, changed_config)
+    minimum_run = run_root / "minimum/train/swpl_corr_101"
+    write_json(minimum_run / "config.json", changed_config)
+    run_record = json.loads((minimum_run / "run.json").read_text(encoding="utf-8"))
+    run_record["config_sha"] = digest(changed_config)
+    write_json(minimum_run / "run.json", run_record)
+    with pytest.raises(AssertionError, match="does not implement the reviewed profile decision"):
+        exec("".join(code_cell["source"]), namespace)
+    write_json(bad_config, original_config)
+    write_json(minimum_run / "config.json", original_config)
+    run_record["config_sha"] = digest(original_config)
+    write_json(minimum_run / "run.json", run_record)
     exec("".join(code_cell["source"]), namespace)
     output = capsys.readouterr().out
     assert "latest checksum-valid step=3; preview only" in output
