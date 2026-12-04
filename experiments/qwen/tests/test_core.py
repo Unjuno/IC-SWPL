@@ -167,9 +167,11 @@ def test_generation_keeps_one_effective_weight_across_all_forwards():
             super().__init__()
             self.proj = wrapper
             self.bound_ids = []
+            self.mask_ids = []
 
         def forward(self, input_ids, attention_mask=None):
             self.bound_ids.append(id(self.proj._effective))
+            self.mask_ids.append(id(attention_mask))
             return self.proj(torch.ones(1, 4))
 
         def generate(self, input_ids, attention_mask, max_new_tokens, **kwargs):
@@ -184,14 +186,17 @@ def test_generation_keeps_one_effective_weight_across_all_forwards():
 
     model = TinyAutoregressiveModel()
     prompt = torch.tensor([[2]], dtype=torch.long)
+    prompt_mask=torch.ones_like(prompt)
     effective = base.weight.detach().clone()
     with wrapper.bind(effective):
         output, _, _, calls = generate_timed(
-            model, TinyTokenizer(), prompt, torch.device("cpu"), 4, detailed=True)
+            model,TinyTokenizer(),prompt,torch.device("cpu"),4,detailed=True,
+            attention_mask=prompt_mask)
         assert wrapper._effective is effective
     assert output.shape == (1, 5)
     assert calls == 4
     assert model.bound_ids == [id(effective)] * calls
+    assert model.mask_ids == [id(prompt_mask)] * calls
     assert wrapper.bind_count == 1 and wrapper._effective is None
     assert not model._forward_pre_hooks and not model._forward_hooks
 

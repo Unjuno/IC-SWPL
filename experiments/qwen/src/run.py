@@ -1164,7 +1164,7 @@ def profile_training(args,c,out):
 
 
 def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False,
-                   synchronize_after=True):
+                   synchronize_after=True,attention_mask=None):
     """Measure generation latency; optionally add per-forward diagnostic instrumentation."""
     import torch
     times=[]
@@ -1188,7 +1188,8 @@ def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False,
                 times.append(end-started.pop())
         hooks=(model.register_forward_pre_hook(pre),model.register_forward_hook(post))
     try:
-        output=model.generate(input_ids=prompt,attention_mask=torch.ones_like(prompt),
+        generation_mask=torch.ones_like(prompt) if attention_mask is None else attention_mask
+        output=model.generate(input_ids=prompt,attention_mask=generation_mask,
                   max_new_tokens=max_new_tokens,do_sample=False,num_beams=1,
                   temperature=None,top_p=None,top_k=None,use_cache=True,
                   pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id)
@@ -1206,10 +1207,11 @@ def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False,
     return output,times[0],sum(times[1:]),len(times)
 
 
-def generate_wall_timed(model,tok,prompt,device,max_new_tokens):
+def generate_wall_timed(model,tok,prompt,device,max_new_tokens,attention_mask=None):
     """Return end-to-end wall latency only after generation work is synchronized."""
     started=time.perf_counter()
-    result=generate_timed(model,tok,prompt,device,max_new_tokens,synchronize_after=True)
+    result=generate_timed(model,tok,prompt,device,max_new_tokens,synchronize_after=True,
+                          attention_mask=attention_mask)
     elapsed=time.perf_counter()-started
     return result[0],elapsed,*result[1:]
 
@@ -1309,9 +1311,13 @@ def evaluate(args,c,out):
             prompt,full,labels=ids_for(tok,row,device,True)
             score_answer=prepare_scorer(row["task"],row["reference"],row["labels"])
             target_token_count=full.shape[1]-prompt.shape[1]
+            request_fits=prompt.shape[1]+c["max_new_tokens"]<=c["max_tokens"]
+            prompt_attention_mask=torch.ones_like(prompt) if request_fits else None
+            full_attention_mask=(torch.ones_like(full)
+                                 if request_fits and full.shape[1]<=c["max_tokens"] else None)
             for draw in range(draws):
                 check_deadline(args)
-                fail_length=prompt.shape[1]+c["max_new_tokens"]>c["max_tokens"]
+                fail_length=not request_fits
                 if fail_length:
                     answer=""
                     controller_s=generate_s=prefill_s=decode_s=nll=None
@@ -1330,11 +1336,13 @@ def evaluate(args,c,out):
                     before=h.wrapper.bind_count if h.wrapper is not None else 0
                     with h.bind(eff):
                         generated,generate_s,prefill_s,decode_s,calls=generate_wall_timed(
-                            model,tok,prompt,device,c["max_new_tokens"])
+                            model,tok,prompt,device,c["max_new_tokens"],
+                            attention_mask=prompt_attention_mask)
                         answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
                         # Cached answer tokens are used only for post-generation NLL; the controller sees prompt alone.
                         if full.shape[1]<=c["max_tokens"]:
-                            nll=float(model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,use_cache=False).loss.item())
+                            nll=float(model(input_ids=full,attention_mask=full_attention_mask,
+                                            labels=labels,use_cache=False).loss.item())
                             if not __import__("math").isfinite(nll):
                                 raise RuntimeError("nonfinite evaluation loss")
                             target_tokens=target_token_count
