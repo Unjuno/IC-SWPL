@@ -8,7 +8,7 @@ from src.distribution import (Controller, BoundLinear, bounded_cast, copula_unif
 from src.data import make_row, numeric, score, digest, sample_rows, validate_split
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
-from src.run import generate_timed
+from src.run import Harness, generate_timed, ids_for
 
 
 def test_knots_expected():
@@ -106,6 +106,50 @@ def test_generation_keeps_one_effective_weight_across_all_forwards():
     assert model.bound_ids == [id(effective)] * calls
     assert wrapper.bind_count == 1 and wrapper._effective is None
     assert not model._forward_pre_hooks and not model._forward_hooks
+
+
+def test_controller_effective_weight_cannot_observe_reference_field():
+    from types import SimpleNamespace
+
+    class TinyTokenizer:
+        eos_token_id = 1
+
+        def apply_chat_template(self, messages, **kwargs):
+            assert messages[0]["role"] == "user"
+            return [2, 3]
+
+        def encode(self, text, **kwargs):
+            return [4 if text == "4" else 5]
+
+    class TinyQwen(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.embeddings = nn.Embedding(8, 5)
+            self.config = SimpleNamespace(hidden_size=5)
+            target = nn.Linear(7, 4, bias=False)
+            target.requires_grad_(False)
+            mlp = SimpleNamespace(down_proj=target)
+            self.model = SimpleNamespace(layers=[SimpleNamespace(mlp=mlp)])
+
+        def get_input_embeddings(self):
+            return self.embeddings
+
+    tok = TinyTokenizer()
+    first = make_row("gsm8k", "train", 0, {"question": "2+2?", "answer": "work\n#### 4"})
+    changed_answer = make_row("gsm8k", "train", 0,
+                              {"question": "2+2?", "answer": "different work\n#### 9"})
+    prompt_a, _, labels_a = ids_for(tok, first, torch.device("cpu"), training=True)
+    prompt_b, _, labels_b = ids_for(tok, changed_answer, torch.device("cpu"), training=True)
+    assert torch.equal(prompt_a, prompt_b)
+    assert not torch.equal(labels_a, labels_b)
+
+    cfg = {"layer": 0, "shape": [4, 7], "alpha": .1, "copula_dim": 1,
+           "chunk": 4, "recompute": True, "initial_support_fraction": .25}
+    harness = Harness(cfg, TinyQwen(), tok, torch.device("cpu"), "swpl_corr")
+    weight_a = harness.effective(prompt_a, torch.Generator().manual_seed(31415))
+    weight_b = harness.effective(prompt_b, torch.Generator().manual_seed(31415))
+    assert torch.equal(weight_a, weight_b)
+    assert harness.wrapper.bind_count == 0
 
 
 def test_prompt_reference_separation_and_score():
