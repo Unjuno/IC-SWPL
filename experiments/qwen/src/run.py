@@ -724,10 +724,14 @@ def profile_training(args,c,out):
         return float(loss.detach())
 
     def record_failure(chunk,recompute,repeat,phase,exc):
+        if isinstance(exc,tuple) and len(exc)==3:
+            error_type,error_message,is_oom=exc
+        else:
+            error_type,error_message,is_oom=type(exc).__name__,str(exc),isinstance(exc,torch.cuda.OutOfMemoryError)
         results.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
             "ok":False,
-            "phase":phase,"oom":isinstance(exc,torch.cuda.OutOfMemoryError),
-            "error_type":type(exc).__name__,"error":str(exc)})
+            "phase":phase,"oom":is_oom,
+            "error_type":error_type,"error":error_message})
         write_json(out/"profile_results.json",{
             "schema":1,"status":"partial","variants":results,
             "selection":"manual review required; no automatic winner"})
@@ -749,9 +753,11 @@ def profile_training(args,c,out):
                 sync(device)
             except BaseException as exc:
                 record_failure(chunk,recompute,-1,"warmup",exc)
-                failed_variants[(chunk,recompute)]=exc
+                failed_variants[(chunk,recompute)]=(type(exc).__name__,str(exc),
+                    isinstance(exc,torch.cuda.OutOfMemoryError))
                 if isinstance(exc,(TimeoutError,KeyboardInterrupt,SystemExit)):
                     raise
+                exc.__traceback__=None
             finally:
                 layer.down_proj=original
                 if h is not None:
@@ -806,7 +812,7 @@ def profile_training(args,c,out):
                     repeat_reference_states.setdefault(repeat,{})[key]=updated
                     if repeat==0:
                         variant_states[key]=updated
-                    else:
+                    elif key in variant_states:
                         result["repeat_update_difference"]=(
                             controller_difference(variant_states[key],updated))
                     results.append(result)
@@ -817,6 +823,7 @@ def profile_training(args,c,out):
                     record_failure(chunk,recompute,repeat,"measured_update",exc)
                     if isinstance(exc,TimeoutError):
                         raise
+                    exc.__traceback__=None
                 finally:
                     layer.down_proj=original
                     model.zero_grad(set_to_none=True)

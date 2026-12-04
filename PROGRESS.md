@@ -171,3 +171,9 @@
 - profile decision validatorが、未採用候補の片反復OOMを含むと全候補を拒否する不具合を修正。未採用候補は0/1/2回成功の測定記録を保持できる一方、採用候補と必須reference候補は2回成功を引き続き要求。
 - Profile runnerでcontroller/optimizer初期化も候補別try範囲へ移動し、warmupおよび実測時OOM後のcleanupが再同期例外で元の診断を隠さず、後続候補へ進めるよう整理。
 - WSL suite 67 passed。Notebook 5件/20 code cells AST、`git diff --check` PASS。Qwen/CUDA profile未実行。
+
+## 2026-12-04 partial-repeat OOM correctness
+
+- Corrected measured-repeat handling so a candidate whose first repeat fails can retain a successful second-repeat measurement; its absent paired update difference is not fabricated and the candidate remains ineligible for selection because it lacks two successes.
+- Warmup OOM causes are stored as serializable type/message/flag instead of exception objects, and OOM exception tracebacks are cleared before CUDA cache cleanup to avoid retaining tensors or suppressing subsequent candidates through memory pressure.
+- Added parameterized validator coverage for first- or second-repeat failure. WSL tests 68 passed; notebook 5/20 code-cell syntax and `git diff --check` PASS. No CUDA run.

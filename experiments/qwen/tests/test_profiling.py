@@ -130,11 +130,12 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
         validate_profile_decision(result,{**decision,"selected_chunk":131072})
 
 
-def test_profile_can_retain_single_repeat_failure_for_unselected_candidate():
+@pytest.mark.parametrize("failed_repeat", (0, 1))
+def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(failed_repeat):
     measured=[]
     for chunk,recompute in PROFILE_VARIANTS:
         for repeat in (0,1):
-            if (chunk,recompute,repeat)==(131072,True,1):
+            if (chunk,recompute)==(131072,True) and repeat==failed_repeat:
                 measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
                     "ok":False,"phase":"measured_update","oom":True,"error":"CUDA out of memory"})
                 continue
@@ -147,7 +148,7 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate():
                 "loss_mean_diagnostic_only":1.0,"train_micro_forwards":4,
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
-                   if repeat==1 else {})})
+                   if repeat==1 and not ((chunk,recompute)==(131072,True) and failed_repeat==0) else {})})
     result={"status":"complete_with_failures","variants":measured,
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
             "training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},

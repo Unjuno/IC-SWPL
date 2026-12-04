@@ -172,3 +172,5 @@
 - Training now enforces exact profile-to-training runtime identity before loading Qwen (Python/platform, PyTorch/CUDA, device/GPU/VRAM, BF16, package versions and driver). This protects the hardware-specific optimization selection across Colab reconnects. A guard regression test passes; no GPU job was started.
 
 - Profile candidate validation now allows partial failures in unselected variants but still requires two successful paired updates for the chosen and reference variants. Candidate construction/optimizer setup is inside per-candidate failure handling; OOM cleanup avoids an extra sync that could mask the recorded failure. Full offline suite: 67 passed.
+
+- Fixed partial-repeat handling: if repeat 0 fails, repeat 1 can still be recorded without inventing a repeat-difference statistic, while the candidate remains unselectable. Warmup causes no longer retain exception tracebacks; tracebacks are cleared before CUDA cache cleanup. Parameterized tests cover either repeat failing.
