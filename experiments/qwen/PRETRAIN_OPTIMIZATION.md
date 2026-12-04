@@ -8,6 +8,8 @@
 
 ## 現行コードの確認事項
 
+- CUDAの学習ループはgradient accumulationのmicro-batchごとに`loss.item()`、GPU上labelsの`sum().item()`を呼ぶと、各microごとにCPU/GPU同期が発生する。loss finite判定はGPU tensor上でaccumulateし更新前に一度確認、token数は既に得たsequence shapeから数え、loss scalarは更新単位でまとめて取得するよう変更した。train-only profileもmicroごとのloss同期をなくし、更新全体の診断値として取得する。これは計算グラフ/抽出/optimizer更新を変えない静的な同期削減であり、実GPU速度の改善幅は未計測。
+- ローカル評価の`generate_timed`も各decoder forwardの前後で`torch.cuda.synchronize()`していたため、tokenごとの同期をCUDA Event記録へ置換し、生成後にまとめて一度同期する。forward event計時はinstrumentation overheadが残るため、end-to-end値は`generation_seconds`を使い、実スループットのベンチマークとは扱わない。
 - `f3.minimum.json`: 1 seed、相関生成器10 optimizer updates、grad accumulation 4、controller chunk 65,536、controller分布生成のactivation recompute有効、BF16。最小構成の学習は40 micro-forwards。評価384 requestsはこの予備最適化では実行しない。
 - checkpointingが保持するcontroller座標indexはint32を使う。PyTorch 2.6.0 CPUでint64対照と分位点/依存出力および全controller勾配の完全一致を検査した。3,145,728座標でindex一式の理論サイズは24 MiB→12 MiB（12 MiB減）。これは割当VRAMや速度の実測値ではなく、GPU実機F1でCUDA kernel compatibilityとpeak VRAMを確認する。
 - SWPL trainerはQwen基盤を`eval()`かつ凍結している。`recompute`はcontrollerの分布生成chunkに適用され、Qwen decoder本体のactivation checkpointingではない。

@@ -620,6 +620,7 @@ def train(args,c,out):
         for step in range(step_start,c["steps"]):
             opt.zero_grad(set_to_none=True)
             values=[]
+            finite_loss=torch.ones((),dtype=torch.bool,device=device)
             for micro in range(c["grad_accum"]):
                 check_deadline(args)
                 for attempt in range(len(rows)*2):
@@ -637,14 +638,16 @@ def train(args,c,out):
                 eff=h.effective(prompt,rng_for(device,args.seed,step,micro,"train"))
                 with h.bind(eff):
                     loss=model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,use_cache=False).loss
-                    if not torch.isfinite(loss):
-                        raise RuntimeError("nonfinite loss")
+                    finite_loss &= torch.isfinite(loss.detach())
                     (loss/c["grad_accum"]).backward()
-                values.append(loss.item())
-                tokens+=int((labels!=-100).sum().item())
+                values.append(loss.detach())
+                tokens+=full.shape[1]-prompt.shape[1]
+            if not bool(finite_loss.item()):
+                raise RuntimeError("nonfinite loss")
             grad=torch.nn.utils.clip_grad_norm_(h.parameters(),c["grad_clip"],error_if_nonfinite=True)
             opt.step()
-            log.write(json.dumps({"step":step+1,"loss":sum(values)/len(values),"grad_norm":grad.item(),
+            loss_mean=torch.stack(values).mean().item()
+            log.write(json.dumps({"step":step+1,"loss":loss_mean,"grad_norm":grad.item(),
                                   "target_tokens":tokens,"length_skips":skipped})+"\n")
             log.flush()
             os.fsync(log.fileno())
@@ -749,10 +752,8 @@ def profile_training(args,c,out):
         with harness.bind(eff):
             loss=model(input_ids=full,attention_mask=torch.ones_like(full),labels=labels,
                        use_cache=False).loss
-            if not torch.isfinite(loss):
-                raise RuntimeError("nonfinite profile loss")
             (loss/c["grad_accum"]).backward()
-        return float(loss.detach())
+        return loss.detach()
 
     def record_failure(chunk,recompute,repeat,phase,exc):
         if isinstance(exc,tuple) and len(exc)==3:
@@ -819,9 +820,14 @@ def profile_training(args,c,out):
                     torch.cuda.reset_peak_memory_stats(device)
                     started=time.perf_counter()
                     losses=[]
+                    finite_losses=torch.ones((),dtype=torch.bool,device=device)
                     for index,item in enumerate(fixed):
                         check_deadline(args)
-                        losses.append(one_micro(h,item,index))
+                        loss=one_micro(h,item,index)
+                        losses.append(loss)
+                        finite_losses &= torch.isfinite(loss)
+                    if not bool(finite_losses.item()):
+                        raise RuntimeError("nonfinite profile loss")
                     if any(p.grad is not None for p in model.parameters()):
                         raise RuntimeError("frozen base received a profile gradient")
                     gradient_norm=torch.nn.utils.clip_grad_norm_(
@@ -834,7 +840,7 @@ def profile_training(args,c,out):
                         "ok":True,"phase":"measured_update",
                         "initial_controller_sha":initial_state_sha,
                         "updated_controller_sha":controller_sha(updated),
-                        "loss_mean_diagnostic_only":sum(losses)/len(losses),
+                        "loss_mean_diagnostic_only":torch.stack(losses).mean().item(),
                         "gradient_norm":float(gradient_norm.detach()),
                         "elapsed_seconds":elapsed,
                         "peak_cuda_allocated_bytes":torch.cuda.max_memory_allocated(device),
@@ -898,16 +904,25 @@ def profile_training(args,c,out):
 
 
 def generate_timed(model, tok, prompt, device, max_new_tokens):
-    """Per-forward synchronized times are diagnostic, not uninstrumented throughput."""
+    """Measure prefill/decode forwards without synchronizing after every token."""
     import torch
     times=[]
     started=[]
+    use_cuda_events=device.type=="cuda"
     def pre(module,args):
-        sync(device)
-        started.append(time.perf_counter())
+        if use_cuda_events:
+            event=torch.cuda.Event(enable_timing=True)
+            event.record()
+            started.append(event)
+        else:
+            started.append(time.perf_counter())
     def post(module,args,output):
-        sync(device)
-        times.append(time.perf_counter()-started.pop())
+        end=time.perf_counter() if not use_cuda_events else torch.cuda.Event(enable_timing=True)
+        if use_cuda_events:
+            end.record()
+            times.append((started.pop(),end))
+        else:
+            times.append(end-started.pop())
     hooks=(model.register_forward_pre_hook(pre),model.register_forward_hook(post))
     try:
         output=model.generate(input_ids=prompt,attention_mask=torch.ones_like(prompt),
@@ -917,6 +932,9 @@ def generate_timed(model, tok, prompt, device, max_new_tokens):
     finally:
         for hook in hooks:
             hook.remove()
+    sync(device)
+    if use_cuda_events:
+        times=[begin.elapsed_time(end)/1000.0 for begin,end in times]
     if not times:
         raise RuntimeError("no generation forward observed")
     return output,times[0],sum(times[1:]),len(times)
@@ -1031,7 +1049,6 @@ def evaluate(args,c,out):
                     before=h.wrapper.bind_count if h.wrapper is not None else 0
                     with h.bind(eff):
                         generated,prefill_s,decode_s,calls=generate_timed(model,tok,prompt,device,c["max_new_tokens"])
-                        sync(device)
                         generate_s=time.perf_counter()-t
                         answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
                         # Score after generation, under the same sampled weight; no new controller call.
@@ -1068,7 +1085,7 @@ def evaluate(args,c,out):
     summary["token_weighted_nll"]=sum(x["answer_token_nll"]*x["answer_tokens"] for x in valid)/n if n else None
     summary["nll_missing_draws"]=len(items)-len(valid)
     summary["eval_items_sha256"]=file_sha(out/"eval_items.jsonl")
-    summary["timing_note"]="Instrumented synchronized generation forwards; not a throughput benchmark. Partial FLOPs exclude most model operations."
+    summary["timing_note"]="Per-forward CUDA events are synchronized once after generation; hook/event instrumentation adds overhead, so generation_seconds is the better end-to-end latency measure. Partial FLOPs exclude most model operations."
     write_json(out/"summary.json",summary)
     resource_end(device,start,out)
 

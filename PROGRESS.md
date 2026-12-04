@@ -208,3 +208,10 @@
 - Transformers 4.52.2公式文書で`min_new_tokens`仕様を確認。GPU/CUDA Qwenでの実確認は未実施。
 - WSL CPU suite 74 passed。5 Notebook/20 code cellsのIPython magicを除く構文検査PASS。Qwen実機smoke/profileは未実施。
 - ローカル評価候補runtimeをread-only preflight: WSL2/Linux x86_64, Python 3.12.3, RTX 4060 8,188 MiB, driver 621.01, CUDA 12.4, PyTorch 2.6.0+cu124, Transformers 4.52.4, BF16 supported, pip check PASS。CPU RAM 23 GiB、root disk free 856 GiB。モデル・dataset未取得、GPU kernel未実行。この記録はColab runtimeの代替証拠ではない。
+
+## 2026-12-04 学習・ローカル評価の同期削減
+
+- 学習時のloss finite判定をGPU上で累積し、gradient accumulation後に確認。micro-batchごとのloss/token数GPU→CPU読み戻しをやめ、token数はsequence shapeから、loss scalarは更新単位で取得する。train-only profileもlossをmicroごとに同期せず更新単位で集約する。
+- ローカル評価の生成時間計測で各forward前後に行っていたCUDA synchronizeを除き、CUDA Eventで区間を記録して生成後1回同期する。前向きフックの計測overheadは残るため、`generation_seconds`をend-to-end遅延として記録する。
+- CUDA Event経路をCUDA APIモックで検査し、複数forward後の同期1回と計時集計を確認。WSL CPU suite 75 passed、`git diff --check` PASS。
+- `PRETRAIN_OPTIMIZATION.md`に変更と計測上の限界を記録。実Qwen/CUDAでの速度・VRAM差は未計測。

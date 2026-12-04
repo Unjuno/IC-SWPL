@@ -156,6 +156,40 @@ def test_generation_keeps_one_effective_weight_across_all_forwards():
     assert not model._forward_pre_hooks and not model._forward_hooks
 
 
+def test_generate_timed_records_cuda_events_and_synchronizes_once(monkeypatch):
+    import src.run as run
+    class Event:
+        sequence=0
+        def record(self):
+            self.order=Event.sequence
+            Event.sequence+=1
+        def elapsed_time(self,other):
+            return float(other.order-self.order)
+    syncs=[]
+    monkeypatch.setattr(torch.cuda,"Event",lambda **kwargs:Event())
+    monkeypatch.setattr(run,"sync",lambda device:syncs.append(device.type))
+
+    class Model(nn.Module):
+        def forward(self,input_ids,attention_mask):
+            return input_ids
+        def generate(self,input_ids,attention_mask,max_new_tokens,**kwargs):
+            for _ in range(max_new_tokens):
+                self(input_ids=input_ids,attention_mask=attention_mask)
+                input_ids=torch.cat((input_ids,torch.ones_like(input_ids[:,:1])),dim=1)
+            return input_ids
+
+    class Tokenizer:
+        pad_token_id=0
+        eos_token_id=1
+
+    output,prefill,decode,calls=generate_timed(
+        Model(),Tokenizer(),torch.tensor([[2]]),torch.device("cuda"),3)
+    assert output.shape==(1,4) and calls==3
+    assert prefill==pytest.approx(.001)
+    assert decode==pytest.approx(.002)
+    assert syncs==["cuda"]
+
+
 def test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards():
     weight=torch.randn(3,4)
     assert validate_generation_weight_trace(1,[id(weight)]*3,weight)=={
