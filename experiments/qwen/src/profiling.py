@@ -8,8 +8,8 @@ from .data import digest, read_json
 
 
 PROFILE_VARIANTS = (
-    (32768, True),
     (65536, True),
+    (32768, True),
     (131072, True),
     (65536, False),
 )

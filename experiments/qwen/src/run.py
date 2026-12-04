@@ -574,7 +574,9 @@ def profile_training(args,c,out):
     check_deadline(args)
     f1=validate_f1_artifacts(args.f1_run,c,git_head(),code_tree_sha(),args.seed)
     seed_all(args.seed)
+    data_load_started=time.perf_counter()
     rows=checked_rows(args.data,"train",c)
+    train_data_load_seconds=time.perf_counter()-data_load_started
     model_load_started=time.perf_counter()
     model,tok,device=load_model(c,args.device,"swpl_corr")
     sync(device)
@@ -609,6 +611,7 @@ def profile_training(args,c,out):
         "sampling":"uniform without replacement from length-eligible train rows using profile seed",
         "f1_run":str(Path(args.f1_run).resolve()),"f1_run_sha256":f1["run_sha256"],
         "f1_summary_sha256":f1["summary_sha256"],"f1_base_sha":f1["base_sha"],
+        "train_data_load_seconds":train_data_load_seconds,
         "model_load_seconds":model_load_seconds,
         "input_preparation_seconds":input_preparation_seconds,
         "row_ids":[str(item[0]["id"]) for item in fixed],

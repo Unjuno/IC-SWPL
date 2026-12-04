@@ -10,7 +10,7 @@ from src.data import digest
 
 def test_profile_variants_cover_chunk_sizes_and_reference_recompute():
     assert PROFILE_VARIANTS == (
-        (32768, True), (65536, True), (131072, True), (65536, False)
+        (65536, True), (32768, True), (131072, True), (65536, False)
     )
 
 
