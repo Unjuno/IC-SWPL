@@ -54,7 +54,10 @@ def stratified_coordinate_indices(shape, coordinates=128, device="cpu"):
     while gcd(stride,cols)!=1:
         stride+=1
     sample=torch.arange(count,device=device,dtype=torch.long)
-    row=sample*rows//count
+    # Sample the center of each equal-width row stratum. The previous
+    # floor(sample * rows / count) selected only the first `count` rows when
+    # count < rows, biasing the Qwen rounding diagnostic toward the top rows.
+    row=((2*sample+1)*rows)//(2*count)
     col=sample*stride%cols
     return row*cols+col
 

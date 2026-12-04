@@ -121,6 +121,8 @@ def test_rounding_audit_samples_rows_and_spreads_across_columns():
     assert len(set(a.tolist()))==128
     assert len(set(rows))==128
     assert len(set(cols))==128
+    assert min(rows)==shape[0]//(2*len(rows))
+    assert max(rows)>shape[0]*.99
     assert max(cols)-min(cols)>3000
     dense=stratified_coordinate_indices((4,7),28)
     assert len(set(dense.tolist()))==28

@@ -466,6 +466,12 @@
 
 ## 2026-12-05 世代checkpointの失敗時復旧強化
 
+### 追加：BF16/FP16 quadrature精度と丸め監査座標の被覆
+
+- rounding quadratureがlow-precision knotsでgrid値の重複・overflowを起こすため、診断演算をFP32（FP64保持）へ昇格。BF16/FP16入力対FP32化referenceのcoordinate結果一致を回帰検査。
+- 実機smokeのQwen down-projection行列は1024 rowsだが、128座標抽出の旧式`row=sample*rows/count`は上から128行しか選んでいなかった。各equal-width row stratumの中央を選ぶ式に変更し、対象行列fixtureで先頭から末尾まで128層に広がることを確認。
+- `test_readiness.py`: 14 passed、Qwen全CPU suite: 124 passed、`compileall`と`git diff --check` PASS。丸め診断は依然サンプル座標の近似であり、Qwen実機/モデル全座標の保証やGPU性能計測ではない。Colab/モデル取得・学習・評価なし。
+
 ### 追加：低精度knots入力でのBF16/FP16精度診断
 
 - `rounding_audit()`が入力knotsのdtypeで積分gridを作るため、BF16では65,536 midpointが1,217 unique値へ潰れ、FP16では`arange`が末尾でoverflowすることをローカルCPUで確認。診断積分をFP32（FP64入力はFP64）へ昇格し、BF16/FP16 knotをFP32 knotへ明示変換したreferenceと各coordinate probability/meanが一致する回帰を追加。
