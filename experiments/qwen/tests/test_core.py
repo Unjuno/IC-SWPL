@@ -68,6 +68,38 @@ def test_chunk_and_gradient():
     assert sum(p.grad.abs().sum() for p in c.parameters()) > 0
 
 
+def test_chunk_recompute_variants_have_matching_artificial_model_updates():
+    from src.profiling import controller_difference, PROFILE_VARIANTS
+    torch.manual_seed(77)
+    base=torch.randn(12,16)
+    condition=torch.randn(8)
+    target=torch.randn(12,16)
+    reference=None
+    results={}
+    for chunk,recompute in PROFILE_VARIANTS:
+        controller=Controller(12,16,8,d=4,chunk=chunk)
+        if reference is None:
+            reference={key:value.detach().clone() for key,value in controller.state_dict().items()}
+        else:
+            controller.load_state_dict(reference)
+        optimizer=torch.optim.AdamW(controller.parameters(),lr=1e-4,weight_decay=0)
+        effective=controller.effective(base,condition,.05,torch.Generator().manual_seed(99),
+                                        recompute=recompute)
+        loss=(effective-target).square().mean()
+        loss.backward()
+        gradients={name:param.grad.detach().clone() for name,param in controller.named_parameters()}
+        optimizer.step()
+        updated={key:value.detach().clone() for key,value in controller.state_dict().items()}
+        results[(chunk,recompute)]={"loss":loss.item(),"gradients":gradients,"updated":updated}
+    baseline=results[(65536,True)]
+    for key,result in results.items():
+        assert result["loss"]==pytest.approx(baseline["loss"],abs=2e-7,rel=2e-6), key
+        gradient_diff=controller_difference(baseline["gradients"],result["gradients"])
+        update_diff=controller_difference(baseline["updated"],result["updated"])
+        assert gradient_diff["max_abs"]<2e-6, (key,gradient_diff)
+        assert update_diff["max_abs"]<2e-6, (key,update_diff)
+
+
 def test_controller_uses_int32_coordinate_indices_without_value_or_gradient_change():
     torch.manual_seed(13)
     c = Controller(4,7,5,d=4,chunk=4)
