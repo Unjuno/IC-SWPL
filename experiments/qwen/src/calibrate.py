@@ -1,7 +1,12 @@
 """Simulation calibration for the crossed seed/example/draw bootstrap."""
 import argparse
+import hashlib
 import json
+import platform
 from pathlib import Path
+import subprocess
+import sys
+import time
 
 import numpy as np
 
@@ -69,6 +74,9 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                 covered = 0
                 excludes_zero = 0
                 passes_protocol = 0
+                bootstrap_covered = 0
+                bootstrap_excludes_zero = 0
+                bootstrap_passes = 0
                 estimates = []
                 widths = []
                 component_samples = {}
@@ -79,9 +87,13 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                                                      seed=int(rng.integers(2**31)), confidence=confidence,
                                                      mc_normal_approx=mc_normal_approx)
                     lo, hi = report["ci"]
+                    blo, bhi = report["bootstrap_ci"]
                     covered += lo <= effect <= hi
                     excludes_zero += lo > 0
                     passes_protocol += effect >= .05 and report["effect"] >= .05 and lo > 0
+                    bootstrap_covered += blo <= effect <= bhi
+                    bootstrap_excludes_zero += blo > 0
+                    bootstrap_passes += effect >= .05 and report["effect"] >= .05 and blo > 0
                     estimates.append(report["effect"])
                     widths.append(hi - lo)
                     for task, estimate in report["variance_components_by_task"].items():
@@ -115,17 +127,23 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                     "coverage_mc_se": float(np.sqrt((covered / simulation_reps) *
                                                        (1 - covered / simulation_reps) / simulation_reps)),
                     "coverage_mc_wilson95": _wilson(covered, simulation_reps),
+                    "bootstrap_coverage": bootstrap_covered / simulation_reps,
+                    "bootstrap_coverage_mc_wilson95": _wilson(bootstrap_covered, simulation_reps),
                     "ci_excludes_zero_rate": excludes_zero / simulation_reps,
                     "ci_excludes_zero_mc_wilson95": _wilson(excludes_zero, simulation_reps),
+                    "bootstrap_ci_excludes_zero_rate": bootstrap_excludes_zero / simulation_reps,
+                    "bootstrap_ci_excludes_zero_mc_wilson95": _wilson(bootstrap_excludes_zero, simulation_reps),
                     "protocol_pass_rate": passes_protocol / simulation_reps,
                     "protocol_pass_mc_wilson95": _wilson(passes_protocol, simulation_reps),
+                    "bootstrap_protocol_pass_rate": bootstrap_passes / simulation_reps,
+                    "bootstrap_protocol_pass_mc_wilson95": _wilson(bootstrap_passes, simulation_reps),
                     "mean_estimated_effect": float(np.mean(estimates)),
                     "effect_sd": float(np.std(estimates, ddof=1)) if simulation_reps > 1 else 0.0,
                     "mean_ci_width": float(np.mean(widths)),
                     "variance_component_calibration": component_summary,
                 })
     return {
-        "method": "paired_bootstrap percentile CI; crossed seed/example resampling; compare seed/example cell means alone against optional normal approximation to independent arm-specific within-cell MC mean variance",
+        "method": "primary crossed variance-components Satterthwaite-t interval; crossed percentile bootstrap retained as sensitivity comparison",
         "data_generating_process": "2 fixed tasks; shared Uniform(-0.04,0.04) seed and Uniform(-0.06,0.06) example probability shifts; independent Bernoulli arm draws; symmetric probability-scale treatment effect",
         "design": {"seeds": seeds, "examples_per_task_seed": examples, "draws_per_example": draws,
                    "simulation_replicates": simulation_reps, "bootstrap_replicates": bootstrap_reps,
@@ -155,9 +173,31 @@ def main():
     p.add_argument("--out", required=True)
     a = p.parse_args()
     mc_modes = {"base": (False,), "normal": (True,), "both": (False, True)}[a.mc_mode]
+    started = time.perf_counter()
     result = calibrate(a.seeds, a.examples_per_task, a.draws, a.simulation_reps,
                        a.bootstrap_reps, a.seed, a.effect_heterogeneity,
                        a.effects, a.confidence_levels, mc_modes)
+    root = Path(__file__).resolve().parents[1]
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True,
+                                capture_output=True, text=True).stdout.strip()
+        dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=root, check=True,
+                                    capture_output=True, text=True).stdout.strip())
+    except (OSError, subprocess.CalledProcessError):
+        commit, dirty = None, None
+    result["provenance"] = {
+        "command": [sys.executable, "-m", "src.calibrate", *sys.argv[1:]],
+        "git_commit_at_launch": commit,
+        "git_worktree_dirty_at_launch": dirty,
+        "source_sha256": {
+            name: hashlib.sha256((root / "src" / name).read_bytes()).hexdigest()
+            for name in ("analysis.py", "calibrate.py")
+        },
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "numpy": np.__version__,
+        "wall_seconds": time.perf_counter() - started,
+    }
     path = Path(a.out)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

@@ -1,5 +1,7 @@
 """Paired seed/example bootstrap for independent single-draw observations."""
 import numpy as np
+import math
+from statistics import NormalDist
 
 
 def summarize(rows):
@@ -119,6 +121,40 @@ def _variance_components_from_arrays(a, b):
             "grand_mean_standard_uncertainty": float(np.sqrt(sum(mean_variance.values()))),
             "seeds": s_count, "examples": n_count, "draws_per_cell": r_count,
             "model": "balanced crossed random-effects method of moments; interaction corrected by within-cell MC variance"}
+
+
+def _student_t_cdf(value, degrees_freedom):
+    if value == 0:
+        return .5
+    sign = 1 if value > 0 else -1
+    x = abs(value)
+    if degrees_freedom > 1e5:
+        return NormalDist().cdf(value)
+    log_norm = (math.lgamma((degrees_freedom + 1) / 2)
+                - math.lgamma(degrees_freedom / 2)
+                - .5 * math.log(degrees_freedom * math.pi))
+    intervals = 512
+    step = x / intervals
+    grid = np.arange(intervals + 1) * step
+    values = np.exp(log_norm - ((degrees_freedom + 1) / 2) * np.log1p(grid*grid/degrees_freedom))
+    total = values[0] + values[-1] + 4 * values[1:-1:2].sum() + 2 * values[2:-1:2].sum()
+    area = step * total / 3
+    return .5 + sign * area
+
+
+def _student_t_quantile(probability, degrees_freedom):
+    if probability <= .5 or probability >= 1 or degrees_freedom <= 0:
+        raise ValueError("invalid Student-t quantile parameters")
+    if degrees_freedom > 1e5:
+        return NormalDist().inv_cdf(probability)
+    low, high = 0.0, 100.0
+    for _ in range(48):
+        mid = (low + high) / 2
+        if _student_t_cdf(mid, degrees_freedom) < probability:
+            low = mid
+        else:
+            high = mid
+    return (low + high) / 2
 
 
 def paired_bootstrap(a, b, repeats=2000, seed=741, confidence=.95, mc_normal_approx=False):
@@ -242,7 +278,53 @@ def _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_app
         sims[start:stop] = task_effects
     lo, hi = np.quantile(sims, [(1-confidence)/2, (1+confidence)/2])
     labels = range(seed_count) if seed_labels is None else seed_labels
-    return {"effect": float(observed_by_seed.mean()), "ci": [float(lo), float(hi)],
+    bootstrap_ci = [float(lo), float(hi)]
+    component_summary = None
+    inference_ci = bootstrap_ci
+    interval_method = "crossed percentile bootstrap"
+    if variance_components and all(v.get("status") == "ESTIMATED" for v in variance_components.values()):
+        task_count = len(variance_components)
+        seed_sampling_noise = 0.0
+        mean_variance = {"seed": 0.0, "example": 0.0, "seed_example": 0.0, "mc": 0.0}
+        df_terms = []
+        for item in variance_components.values():
+            values = item["nonnegative_variance_components"]
+            n_count, r_count = item["examples"], item["draws_per_cell"]
+            scale = task_count**2
+            interaction = values["seed_example_variance"]
+            mc = values["mc_cell_mean_variance"]
+            input_term = values["example_variance"] / (scale * n_count)
+            seed_sampling_noise += input_term + (interaction + mc) / (scale * n_count)
+            interaction_term = interaction / (scale * seed_count * n_count)
+            mc_term = mc / (scale * seed_count * n_count)
+            mean_variance["example"] += input_term
+            mean_variance["seed_example"] += interaction_term
+            mean_variance["mc"] += mc_term
+            df_terms.extend(((input_term, n_count - 1),
+                             (interaction_term, (seed_count - 1) * (n_count - 1)),
+                             (mc_term, seed_count * n_count * max(1, r_count - 1))))
+        seed_variance_of_seed_means = float(np.var(observed_by_seed, ddof=1))
+        seed_population_variance = max(0.0, seed_variance_of_seed_means - seed_sampling_noise)
+        seed_term = seed_population_variance / seed_count
+        mean_variance["seed"] = seed_term
+        df_terms.append((seed_term, seed_count - 1))
+        total_variance = sum(mean_variance.values())
+        denominator = sum((component**2) / df for component, df in df_terms if component > 0 and df > 0)
+        degrees_freedom = total_variance**2 / denominator if denominator > 0 else float("inf")
+        critical = NormalDist().inv_cdf((1 + confidence) / 2) if not np.isfinite(degrees_freedom) else _student_t_quantile((1 + confidence) / 2, degrees_freedom)
+        half_width = critical * np.sqrt(total_variance)
+        inference_ci = [float(observed_by_seed.mean() - half_width),
+                        float(observed_by_seed.mean() + half_width)]
+        interval_method = "crossed variance-components Satterthwaite-t"
+        component_summary = {"grand_mean_variance_components": mean_variance,
+                             "grand_mean_standard_uncertainty": float(np.sqrt(total_variance)),
+                             "degrees_freedom": float(degrees_freedom),
+                             "critical_value": float(critical),
+                             "seed_variance_of_seed_means": seed_variance_of_seed_means,
+                             "seed_sampling_noise_removed": seed_sampling_noise}
+    return {"effect": float(observed_by_seed.mean()), "ci": inference_ci,
+            "bootstrap_ci": bootstrap_ci, "interval_method": interval_method,
+            "combined_variance_components": component_summary,
             "confidence": confidence, "seed_effects": dict(zip(map(str, labels), map(float, observed_by_seed))),
             "variance_components_by_task": variance_components,
             "seeds": seed_count, "bootstrap_reps": repeats}

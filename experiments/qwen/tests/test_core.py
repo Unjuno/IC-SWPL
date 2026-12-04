@@ -6,7 +6,7 @@ from torch import nn
 from src.distribution import (Controller, BoundLinear, bounded_cast, copula_uniform,
                               expected, knots_from_logits, quantile)
 from src.data import make_row, numeric, score, digest, sample_rows, validate_split
-from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision
+from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 
 
@@ -91,6 +91,7 @@ def test_bootstrap_contract():
         b[s]=[{"task":"t","id":str(i),"draw":r,"success":False} for i in range(3) for r in range(2)]
     result=paired_bootstrap(a,b,repeats=100)
     assert result["effect"] == 1 and result["ci"] == [1,1]
+    assert result["interval_method"] == "crossed variance-components Satterthwaite-t"
     components=result["variance_components_by_task"]["t"]
     assert components["status"] == "ESTIMATED"
     assert components["grand_mean_variance_components"]["mc"] == 0
@@ -164,6 +165,11 @@ def test_calibrator_can_select_single_null_scenario():
                            effects=(0,),confidences=(.95,),mc_modes=(False,))
     assert result["design"]["examples_per_task_seed"] == [4,3]
     assert len(result["scenarios"]) == 1
+
+
+def test_student_t_quantile_reference_values():
+    assert abs(_student_t_quantile(.975,19)-2.093024) < 1e-4
+    assert abs(_student_t_quantile(.9875,19)-2.43344) < 1e-4
 
 
 def test_unequal_task_array_and_row_bootstrap_match():
