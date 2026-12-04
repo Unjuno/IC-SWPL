@@ -97,6 +97,8 @@ def validate_profile_decision(results, decision):
                 for chunk, recompute in PROFILE_VARIANTS for repeat in (0, 1)}
     outcomes={}
     for item in variants:
+        if item.get("phase")=="measurement_saved":
+            raise ValueError("profile contains an interrupted measurement before controller hashing")
         if item.get("phase") == "warmup" or item.get("repeat",-1)<0:
             continue
         key=(item.get("chunk"),item.get("recompute"),item.get("repeat"))

@@ -1014,24 +1014,29 @@ def profile_training(args,c,out):
                     optimizer.step()
                     sync(device)
                     elapsed=time.perf_counter()-started
-                    updated={k:v.detach().cpu().clone() for k,v in h.controller.state_dict().items()}
                     result={"chunk":chunk,"recompute":recompute,"repeat":repeat,
-                        "ok":True,"phase":"measured_update",
+                        "ok":True,"phase":"measurement_saved",
                         "initial_controller_sha":initial_state_sha,
-                        "updated_controller_sha":controller_sha(updated),
                         "loss_mean_diagnostic_only":torch.stack(losses).mean().item(),
                         "gradient_norm":float(gradient_norm.detach()),
                         "elapsed_seconds":elapsed,
                         "peak_cuda_allocated_bytes":torch.cuda.max_memory_allocated(device),
                         "peak_cuda_reserved_bytes":torch.cuda.max_memory_reserved(device),
                         "train_micro_forwards":len(fixed)}
+                    results.append(result)
+                    # Preserve the completed measurement before CPU-side analysis.
+                    write_json(out/"profile_results.json",{
+                        "schema":1,"status":"partial","variants":results,
+                        "selection":"manual review required; no automatic winner"})
+                    updated={k:v.detach().cpu().clone() for k,v in h.controller.state_dict().items()}
+                    result["updated_controller_sha"]=controller_sha(updated)
+                    result["phase"]="measured_update"
                     repeat_reference_states.setdefault(repeat,{})[key]=updated
                     if repeat==0:
                         variant_states[key]=updated
                     elif key in variant_states:
                         result["repeat_update_difference"]=(
                             controller_difference(variant_states[key],updated))
-                    results.append(result)
                     write_json(out/"profile_results.json",{
                         "schema":1,"status":"partial","variants":results,
                         "selection":"manual review required; no automatic winner"})

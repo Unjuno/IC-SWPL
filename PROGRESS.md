@@ -255,3 +255,4 @@
 - 追加監査でevaluate側と`generate_timed`内部の生成後CUDA同期が二重だったため、評価ループを同期責任の単一所有者に変更。評価計時はcontroller/生成の各区間を一回ずつ同期し、通常`generate_timed`は` synchronize_after=False`で呼ぶ。直接呼出しと詳細診断は既定同期を維持し、CPU mockで両経路をテスト。
 - Train-only profileの候補順を再監査し、referenceが毎反復で先頭/末尾へ移動する順序は時間ドリフトの交絡を受けやすいと判断。referenceを両反復とも中央に固定し、他3候補を逆順にする。順番をprofile_inputsへ保存し、CPU testで対称な配置を検証する。実GPUでドリフトが消えるかは未確認。
 - CPU人工tensor上で4 chunk/recompute候補の同一初期controller/RNG/inputからのloss・全勾配・AdamW後state一致診断を追加しPASS。対象は12×16人工weightで、実Qwen、BF16/CUDA kernel、速度/VRAM実測の代替ではない。
+- profile候補の計時終了後にcontroller全stateをCPUへ複製・hashしていた処理を監査。raw timing/VRAM/diagnosticsを直ちにpartial JSONへ保存し、その後にCPU snapshot/hashを行う順へ変更。計測窓にCPU analysisを含めず、hash前runtime中断時にもraw measurementを残す。

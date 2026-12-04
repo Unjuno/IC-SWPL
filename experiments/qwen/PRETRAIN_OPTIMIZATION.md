@@ -27,7 +27,7 @@ F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU�
 
 1. `(chunk,recompute)`: (32,768,true), (65,536,true), (131,072,true), (65,536,false)。これは4条件の計測候補であり全設定探索ではない。
 2. 各候補で一回のAdamW update（`grad_accum` micro-forwards）を2反復し、reference `(65,536,true)`を各反復の中央2位置（1-indexedで2番目/3番目）へ交互に置く。他候補の列順も反復間で反転し、前後位置の偏りを軽減する。4候補のため単一の中央位置はない。実行順を`profile_inputs.json`に記録する。各variantのwarmupも`grad_accum` micro-forwards・backward・clip・AdamW stepまで通し、その更新を破棄して計時対象から除く。これによりwarmupと計時updateのgradient accumulation/optimizer形状を揃える。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差はreferenceとの差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。
-3. モデル読み込み後のprofile区間を明示同期して計時し、controller生成・Qwen forward/backward・clip・optimizer updateを含む時間とpeak allocated/reserved VRAMを保存する。tokenize/モデル読み込み時間はupdate時間の区間外とし、それぞれ別計測して保存する。OOM・非有限値・deadline超過は失敗記録に残す。profile後のcontrollerは破棄し、本学習状態には引き継がない。
+3. モデル読み込み後のprofile区間を明示同期して計時し、controller生成・Qwen forward/backward・clip・optimizer updateを含む時間とpeak allocated/reserved VRAMを保存する。tokenize/モデル読み込み時間はupdate時間の区間外とし、それぞれ別計測して保存する。計測update直後はphase=`measurement_saved`としてraw time/VRAM/診断値を部分JSONへ保存し、その後にcontroller CPU snapshot/hashを計算してphase=`measured_update`へ遷移するため、測定窓をCPU hashingに含めず中断時の計測値も先に保全する。hash未完了recordはvalidation/学習に使用できない。OOM・非有限値・deadline超過は失敗記録に残す。profile後のcontrollerは破棄し、本学習状態には引き継がない。
 
 profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。
 

@@ -129,6 +129,12 @@ def test_profile_decision_requires_complete_bound_evidence():
     tampered["summary"][0]["elapsed_seconds"]={**tampered["summary"][0]["elapsed_seconds"],"median":999.0}
     with pytest.raises(ValueError,match="summary does not match"):
         validate_profile_decision(tampered,decision)
+    interrupted={**result,"variants":[dict(item) for item in measured]}
+    interrupted["variants"][0]["phase"]="measurement_saved"
+    interrupted["summary"]=summarize_profile_variants(interrupted["variants"])
+    interrupted_decision={**decision,"profile_results_sha256":digest(interrupted)}
+    with pytest.raises(ValueError,match="before controller hashing"):
+        validate_profile_decision(interrupted,interrupted_decision)
     missing_order={**result,"profile_inputs":{}}
     missing_order["summary"]=summarize_profile_variants(missing_order["variants"])
     missing_decision={**decision,"profile_results_sha256":digest(missing_order)}
