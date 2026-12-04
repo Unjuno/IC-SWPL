@@ -457,3 +457,9 @@
 - `data --split test --execute`のplan/hash必須条件は`guard()`に実装済みだったが、実CLIが公式test取得関数を呼ぶ前に止まる回帰がなかった。合成train/dev artifactだけを使うfixtureで確認budgetとrevision fingerprintを通したうえ、plan/hashなしでは`run.main()`が拒否し`prepare()`未呼出し・test.jsonl未作成となることを追加確認。公式test、モデル、ネットワークは使わない。
 - CLI provenance用`code_tree_sha()`が`.venv*`等を結果から除外しつつ、旧`Path.rglob()`では除外前に全中身を走査していた。対象環境のWSL/Windows mountで、修正前の対象列挙単独が52.42秒、prune実装後はファイルhash込みの`code_tree_sha()`が0.21秒。直接比較の計測区間は異なるため改善率は主張せず、除外directoryをwalk時に降りない実装とfixtureを保存した。対象外ディレクトリ内容はtree hashへ入らない既存契約を維持。
 - Qwen全CPU suite: 114 passed、`compileall` PASS、`git diff --check` PASS。今回のrun.py変更でtraining code SHAも変わるため、未実施の将来F1/profileは新しいclean commit上で取り直す。Colab/Qwen/CUDA、データ取得、学習/評価は未実施。
+
+## 2026-12-05 ローカル評価handoffの上書き・Windowsパス保護
+
+- 同じhandoff tagを再利用すると既存ZIP/manifestを置換できる点を修正し、どちらかの出力が既に存在すれば中断する。回帰testで再実行拒否後も両ファイルのbytesが不変であることを確認。
+- manifest/ZIP member検査にWindows drive・backslash traversal・alternate data stream形式の拒否を追加。POSIX形式だけではWindows展開時のpath解釈を守れないため。
+- `test_handoff.py`: 12 passed。Qwen全CPU suite: 120 passed、`compileall`と`git diff --check` PASS。Colab/OAuth、Qwen・実データ取得、GPU、学習・生成・評価は実行していない。handoffは合成fixtureのfilesystem/archive検査で、実モデル成果物の受け入れではない。

@@ -2,7 +2,7 @@
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import tempfile
 import zipfile
@@ -23,7 +23,10 @@ def _json(path):
 
 def _safe_member(name):
     path = PurePosixPath(name)
-    if path.is_absolute() or not path.parts or any(part in {"", ".", ".."} for part in path.parts):
+    windows_path = PureWindowsPath(name)
+    if (path.is_absolute() or windows_path.is_absolute() or windows_path.drive
+            or "\\" in name or ":" in name or not path.parts
+            or any(part in {"", ".", ".."} for part in path.parts)):
         raise ValueError(f"unsafe archive path: {name}")
 
 
@@ -66,17 +69,17 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
         if run_record.get(key) != checkpoint.get(key):
             raise ValueError(f"run/checkpoint {key} mismatch")
     required = {"run.json", "checkpoint.json", "status.json", "data_manifest.json"}
-    optimization=run_record.get("optimization")
-    if not isinstance(optimization,dict) or checkpoint.get("optimization")!=optimization:
+    optimization = run_record.get("optimization")
+    if not isinstance(optimization, dict) or checkpoint.get("optimization") != optimization:
         raise ValueError("handoff lacks matching optimization evidence metadata")
-    profile=_json(run/"optimization_profile.json")
-    decision=_json(run/"optimization_decision.json")
+    profile = _json(run / "optimization_profile.json")
+    decision = _json(run / "optimization_decision.json")
     if (_canonical_sha(profile)!=optimization.get("profile_sha256")
             or _canonical_sha(decision)!=optimization.get("decision_sha256")
             or decision.get("profile_results_sha256")!=optimization.get("profile_sha256")
             or profile.get("provenance",{}).get("git_commit")!=optimization.get("profile_commit")
             or (decision.get("selected_chunk"),decision.get("selected_recompute"))!=
-               (optimization.get("selected_chunk"),optimization.get("selected_recompute"))):
+               (optimization.get("selected_chunk"), optimization.get("selected_recompute"))):
         raise ValueError("handoff optimization evidence checksum or selection mismatch")
     required.update({"optimization_profile.json","optimization_decision.json"})
     if checkpoint.get("arm") == "sft":
@@ -111,6 +114,8 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
     out.mkdir(parents=True, exist_ok=True)
     archive = out / f"{tag}.zip"
     manifest_path = out / f"{tag}.manifest.json"
+    if archive.exists() or manifest_path.exists():
+        raise FileExistsError(f"handoff destination already exists; choose a new tag: {tag}")
     fd, tmp_name = tempfile.mkstemp(prefix=f".{tag}.", suffix=".tmp", dir=out)
     os.close(fd)
     try:

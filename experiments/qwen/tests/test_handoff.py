@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "notebooks"))
-from _qwen_handoff import pack_handoff, verify_handoff
+from _qwen_handoff import _safe_member, pack_handoff, verify_handoff
 
 
 def sha(path):
@@ -94,6 +94,27 @@ def test_handoff_rejects_path_traversal_in_manifest(tmp_path):
     manifest_path.write_text(json.dumps(record), encoding="utf-8")
     with pytest.raises(ValueError, match="unsafe archive path"):
         verify_handoff(packed["archive"], manifest_path)
+
+
+@pytest.mark.parametrize("name", [r"..\outside", r"checkpoint\..\outside",
+                                   "C:/outside", "C:outside", "checkpoint/file:stream"])
+def test_handoff_rejects_windows_paths_and_alternate_streams(name):
+    with pytest.raises(ValueError, match="unsafe archive path"):
+        _safe_member(name)
+
+
+def test_handoff_refuses_reused_tag_without_modifying_existing_files(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    out = tmp_path / "out"
+    packed = pack_handoff(run, data, out, "stable_tag")
+    archive = Path(packed["archive"])
+    manifest = Path(packed["manifest"])
+    original = (archive.read_bytes(), manifest.read_bytes())
+
+    with pytest.raises(FileExistsError, match="choose a new tag"):
+        pack_handoff(run, data, out, "stable_tag")
+
+    assert (archive.read_bytes(), manifest.read_bytes()) == original
 
 
 def test_sft_handoff_validates_manifest_and_model_file_hashes(tmp_path):
