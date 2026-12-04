@@ -10,6 +10,10 @@
 
 Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` を永続run rootとする。Notebookはdataset、計画、optimizer checkpoint、評価shard、解析結果をこのrootへ直接書くため、各optimizer updateの完了checkpointがDriveに残る設計。Drive上のI/O速度とatomic renameを伴うcheckpoint復元は実機検証が必要。
 
+### Colab CLI認証（ローカル端末）
+
+`colab` CLIの既定認証は`oauth2`で、初回の`colab sessions`または`colab whoami`がGoogle同意画面へのURLを開始する。現行CLIはColab・Cloud Platform・Drive file・基本profile scopesを要求し、tokenをOS keyringへ保存する。`--auth=adc`は別経路であり、gcloud ADCが未設定なら利用できない。`colab auth`サブコマンドはCLI認証ではなく、稼働中VMへGCP認証を注入する操作である。認証コードやtokenをチャット・Gitへ貼らない。権限同意は研究者本人が確認・実行し、完了後は`colab whoami`と`colab sessions`で読み取り確認する。これらはGPU session作成やCU消費の承認にはならない。手順・scopeは[公式CLI README](https://github.com/googlecolab/google-colab-cli)と[認証実装](https://github.com/googlecolab/google-colab-cli/blob/main/src/colab_cli/auth.py)を参照。
+
 WSL/Linuxのローカル評価環境はColabのbase runtimeから分離し、専用 `requirements-local-cuda.lock` とリポジトリ外のvenvを使う。現行候補はPython 3.12 / PyTorch 2.6.0+cu124であり、ColabのTorch/CUDA buildとは別backendとして記録する。WSLではWindowsマウント上の大量wheel展開が非常に遅いため、venvはLinux filesystemに置く。
 
 ~~~bash

@@ -195,3 +195,8 @@
 - ローカルhandoff ZIPにも両証拠を追加。欠落・改変・run/checkpoint間の選択値不一致を拒否し、profileから学習checkpointまで根拠を追えるようにした。
 - checkpoint preflight/handoffとtrain artifact生成の改変検出・hash結合テストを追加。WSL CPU suite 72 passed。Qwen学習・ローカル実評価・Drive転送は未実施。
 - 評価前checkpoint preflightでもprofile validatorを再実行し、最適化選択値が評価config、profile時training-code SHAと一致することを要求。profile選択とconfigの食い違いを検出する回帰テストを追加。WSL CPU suite 73 passed。
+
+## Colab CLI認証経路の再確認
+
+- 2026-12-04の現端末で既定`colab sessions`を確認。CLI defaultはOAuth2で、未認証時にremote copy/paste consent URLを表示したが、ユーザー同意は行わず中断。ADC providerも資格情報なし。ブラウザinventoryは空で、Colabログイン済みsessionは見つからない。
+- 公式CLI資料に基づき、既定OAuth2がColab・Cloud Platform・Drive file等のscopeを要求しkeyringへtokenを保存すること、`colab auth`はVM-side認証で別操作であることをRUNBOOKへ追記。研究者本人がscopeを確認して認証を完了するまでCLI/API/GPU操作は行わない。CUDA/GPU予算の実行承認も別途必要。
