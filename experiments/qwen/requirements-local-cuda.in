@@ -1,0 +1,8 @@
+# Isolated WSL/Linux CUDA environment for local evaluation of Colab checkpoints.
+# Keep the same model-stack versions as the reviewed Qwen run; PyTorch CUDA is explicit.
+torch==2.6.0+cu124
+transformers==4.52.4
+datasets==3.6.0
+numpy==2.3.5
+safetensors==0.6.2
+pytest==8.3.5

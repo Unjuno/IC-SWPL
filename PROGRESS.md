@@ -30,6 +30,8 @@
 - [x] 実装仕様・readiness/runbook・進捗記録のresume状態と単体テスト件数を現行実装に合わせて修正。Qwen/CUDA/Drive検証とは明確に区別。
 - [x] Colab依存lockの途中生成時に既存artifactを誤上書きしないよう、resolveはlock・Python provenance・runtime provenanceのいずれかが存在すれば停止。Notebookは3ファイル完備ならinstall、全て不在ならresolve/install、部分集合なら復旧を促して停止する。
 - [x] 統計解析を監査し、群間draw数・矩形性の不一致で区間推定が不正/例外となる経路を修正。seed・task・exampleを対応させて再標本化し、群間MCは独立再標本化する契約を明記。異数draw・欠落・重複を拒否するテストを追加。
+- [x] 研究者の「本生成・本学習前に最適化」「評価はローカル」の指定をRUNBOOKと `PRETRAIN_OPTIMIZATION.md` に反映。評価用WSL CUDA環境（Python 3.12.3 / torch 2.6.0+cu124 / CUDA 12.4 / RTX 4060 8 GiB / BF16対応）を専用hash lockから構築し、preflight PASS。lock・Python/runtime provenanceを保存。モデル・データは取得していない。
+- [x] ローカル評価CUDA backendとLinux側venv配置を追加。WSL Windows mount上の展開が約13分停滞したため中断し、途中venvを削除してLinux homeへ導入先を切替。`pytest -q tests`: 50 passed / 5.02秒、`pip check`・CUDA preflight・`bash -n`・`git diff --check` PASS。
 
 ## 未完了・未実施
 
@@ -39,6 +41,7 @@
 - [x] checksum付きcheckpoint、atomic latest pointer、復元時のprovenance/log検証、失敗runから新規runへ続けるCLIを実装。
 - [x] 小型人工モデルの8 update連続実行と3+5 update中断再開で重み完全一致を確認。破損checksumと異なるprovenanceの拒否を検査。
 - [ ] GPU上のQwen F1統合検査、BF16/FP32数値検査、VRAM・時間実測。
+- [ ] 本生成・本学習前の実GPU性能/VRAM profileと、結果に基づく計算設定の固定。CUDA環境/preflightは準備検査であり、profile実行ではない。計算時間またはCU上限の明示承認とF1受け入れ検査後に行う。
 - [ ] F2最小開発試験、F3開発実験、計測に基づく確認計画と研究者承認、F4/F5確認試験。
 - [ ] 実結果に基づく図表、RESULTS.md、LIMITATIONS.md、論文原稿と再現報告。
 
@@ -47,7 +50,7 @@
 - 初回のCUDA index込みpip-compileは5分超で完了せず、I/Oを見て停止。direct wheel方式も巨大wheel読込みで複数GB書込みになったため停止。後にuvでColab overlayのhash lockを生成した。Torch/CUDAはColabから継承する設計で、Colab install/preflight未実施。
 - WSLからRTX 4060 8GBを確認。観測時点で約4.1GB使用中。PyTorch CUDA実行環境のpreflight・Qwen実機検査は未実施。Colab FAQのruntime表とwheel掲載は互換性の間接証拠でありColab実機検証の代替ではない。
 - リポジトリ直下からpytestを起動すると既存testsの `src` importが失敗する。`experiments/qwen` cwdからWindows/WSL各32件PASS。
-- GPU・モデル・実験データへのアクセスはこの準備作業では行っていない。GPU実験・データ取得は研究者の明示承認と予算確認を待つ。
+- 本作業ではQwenモデル・実験データを取得せず、GPU計算・学習・生成も実行していない。CUDA availability/device propertyのpreflightのみ。GPU実験・データ取得は研究者の明示承認と予算確認を待つ。
 - GPU上の長時間中断・Drive上での復元・CUDA RNG topologyをまたぐ再開は未検証。完全一致保証は現段階では同一CPU backendの人工モデル試験に限る。
 - lock生成resolverはpip-tools 7.4.1が現在のpipでAPI不整合を起こしたため、Colab overlayではuv==0.10.0を使用。従来のCUDA cu124 lockは生成せず、requirements-colab.inを実行経路に設定した。
 

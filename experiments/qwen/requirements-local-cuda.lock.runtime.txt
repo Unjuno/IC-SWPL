@@ -1,0 +1,5 @@
+# Observed in the current runtime; regenerated on every install.
+Python 3.12.3
+Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39 x86_64
+torch 2.6.0+cu124
+torch_cuda_build 12.4

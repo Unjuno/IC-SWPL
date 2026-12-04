@@ -5,21 +5,25 @@ mode="$1"
 backend="$2"
 if [[ "$backend" == "cuda" ]]; then
   input="requirements-colab.in"; lock="requirements.lock"; wheel_index=""
+elif [[ "$backend" == "local-cuda" ]]; then
+  input="requirements-local-cuda.in"; lock="requirements-local-cuda.lock"; wheel_index="https://download.pytorch.org/whl/cu124"
 elif [[ "$backend" == "cpu" ]]; then
   input="requirements-cpu.in"; lock="requirements-cpu.lock"; wheel_index="https://download.pytorch.org/whl/cpu"
 else
-  echo "Usage: bash setup_env.sh resolve|install cuda|cpu" >&2; exit 2
+  echo "Usage: bash setup_env.sh resolve|install cuda|local-cuda|cpu" >&2; exit 2
 fi
 python3 -c 'import platform; assert platform.system()=="Linux" and platform.machine()=="x86_64"'
 write_runtime_record() {
+  runtime_python="${1:-python3}"
   {
     echo "# Observed in the current runtime; regenerated on every install."
-    python3 --version
-    python3 -c 'import platform; print(platform.platform(), platform.machine())'
-    python3 -c 'import importlib.util; s=importlib.util.find_spec("torch"); t=__import__("torch") if s else None; print("torch",t.__version__ if t else "unavailable"); print("torch_cuda_build",t.version.cuda if t else "unavailable")'
+    "$runtime_python" --version
+    "$runtime_python" -c 'import platform; print(platform.platform(), platform.machine())'
+    "$runtime_python" -c 'import importlib.util; s=importlib.util.find_spec("torch"); t=__import__("torch") if s else None; print("torch",t.__version__ if t else "unavailable"); print("torch_cuda_build",t.version.cuda if t else "unavailable")'
   } > "$lock.runtime.txt"
 }
 current_python=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+venv_dir="${QWEN_VENV_DIR:-.venv-$backend}"
 if [[ "$mode" == "resolve" ]]; then
   for artifact in "$lock" "$lock.python.txt" "$lock.runtime.txt"; do
     [[ ! -e "$artifact" ]] || {
@@ -28,11 +32,32 @@ if [[ "$mode" == "resolve" ]]; then
     }
   done
   python3 -m venv ".resolver-$backend"
-  if [[ "$backend" == "cuda" ]]; then
+  if [[ "$backend" == "cuda" || "$backend" == "local-cuda" ]]; then
     ".resolver-$backend/bin/python" -m pip install 'uv==0.10.0'
-    ".resolver-$backend/bin/uv" pip compile --generate-hashes --python-version "$current_python" \
-        --python-platform x86_64-manylinux_2_28 --index-url https://pypi.org/simple \
-        --output-file "$lock" "$input"
+    if [[ "$backend" == "cuda" ]]; then
+      ".resolver-$backend/bin/uv" pip compile --generate-hashes --python-version "$current_python" \
+          --python-platform x86_64-manylinux_2_28 --index-url https://pypi.org/simple \
+          --output-file "$lock" "$input"
+    else
+      ".resolver-$backend/bin/uv" pip compile --generate-hashes --python-version "$current_python" \
+          --python-platform x86_64-manylinux_2_28 --index-url https://pypi.org/simple \
+          --find-links "$wheel_index/torch/" --output-file "$lock" "$input"
+      python3 - "$lock" <<'PY'
+from pathlib import Path
+import sys
+
+lock = Path(sys.argv[1])
+text = lock.read_text()
+entry = "torch==2.6.0+cu124\n"
+hashed_entry = (
+    "torch==2.6.0+cu124 \\\n"
+    "    --hash=sha256:a393b506844035c0dac2f30ea8478c343b8e95a429f06f3b3cadfc7f53adb597\n"
+)
+if text.count(entry) != 1:
+    raise SystemExit("Expected exactly one pinned torch entry in local CUDA lock")
+lock.write_text(text.replace(entry, hashed_entry))
+PY
+    fi
   else
     ".resolver-$backend/bin/python" -m pip install 'pip-tools==7.6.1' 'pip==26.2.2'
     ".resolver-$backend/bin/pip-compile" --generate-hashes --allow-unsafe --resolver=backtracking \
@@ -54,13 +79,20 @@ elif [[ "$mode" == "install" ]]; then
     done
   fi
   if [[ "$backend" == "cuda" ]]; then
-    python3 -m venv --system-site-packages ".venv-$backend"
+    python3 -m venv --system-site-packages "$venv_dir"
   else
-    python3 -m venv ".venv-$backend"
+    python3 -m venv "$venv_dir"
   fi
-  ".venv-$backend/bin/python" -m pip install --require-hashes -r "$lock"
-  ".venv-$backend/bin/python" -m pip check
-  write_runtime_record
+  if [[ "$backend" == "local-cuda" ]]; then
+    "$venv_dir/bin/python" -m pip install --require-hashes --find-links "$wheel_index/torch/" -r "$lock"
+  else
+    "$venv_dir/bin/python" -m pip install --require-hashes -r "$lock"
+  fi
+  "$venv_dir/bin/python" -m pip check
+  if [[ "$backend" == "local-cuda" ]]; then
+    "$venv_dir/bin/python" -c 'import torch; assert torch.version.cuda and torch.cuda.is_available(), "local CUDA runtime unavailable"'
+  fi
+  write_runtime_record "$venv_dir/bin/python"
 else
   echo "Unknown operation; use resolve or install" >&2; exit 2
 fi

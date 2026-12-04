@@ -122,6 +122,14 @@
 - 既存の `colab --auth=adc drivemount --session map44m-opt` プロセスは読み取り時点で約6時間37分稼働、しかしsessionなし、mount表にもColab/Drive mountを確認できず。所有者の対話TTYに関わるため停止・入力はせず、成功したmountとも判定しない。新しいColab VM、GPU、Qwen/data、実験は開始していない。
 - 次に必要なのは明示的なCU/runtime予算上限と実験開始承認。アカウントに残高があることだけでは利用承認とみなさない。
 
+## ローカルCUDA評価環境の導入（2026-12-04 JST）
+
+- WSL2 Ubuntu / Linux x86_64で `requirements-local-cuda.in` から専用hash lockを解決。Python 3.12.3対象、PyTorch 2.6.0+cu124、Transformers 4.52.4、datasets 3.6.0、NumPy 2.3.5等を固定した。PyTorch wheelのflat `find-links`経路でresolverがtorch hashを出力しなかったため、取得wheelのSHA-256 `a393b506844035c0dac2f30ea8478c343b8e95a429f06f3b3cadfc7f53adb597` を生成スクリプトとlockへ追加し、`pip --require-hashes`による検証を通した。
+- 初回はWSLのWindows mount上へCUDA依存を展開し、約13分間9P I/O待ちで停滞。該当install processを終了し、生成途中のvenvのみ削除。`setup_env.sh`に `QWEN_VENV_DIR` を追加し、Linux home `~/.venvs/ic-swpl-local-cuda` へ再導入した。Git管理対象のモデル・データ・既存結果は削除していない。
+- installと `pip check` はPASS。`src.preflight --backend local-cuda` はtorch 2.6.0+cu124 / CUDA 12.4 / NVIDIA GeForce RTX 4060 / VRAM 8,585,216,000 bytes / BF16 supported=trueを報告。preflightはデバイス利用可否・属性を読むだけで、モデル読み込みやCUDA演算は実施していない。
+- 専用CUDA環境の `pytest -q tests`: 50 passed / 5.02秒。bash -n、compile/importを含むテスト、`git diff --check`を確認。実Qwen/実データ/生成/学習/性能測定は未実施。
+- このbackendはColab環境とは別のローカル評価用基準。venvはC:空き容量を圧迫しないようGit checkout外のWSL Linux filesystemへ置く。次段階はF1実機受け入れと、本生成・本学習前のtrain-only性能/VRAM profile。GPU実行前に予算上限の承認が必要。
+
 ## Resume claim scope correction（2026-12-04 JST）
 
 - 既往のCPU検査で小型人工モデルのAdamW状態を3+5 updateに分けた場合の一致を確認したが、Qwen trainerのexact mid-training resumeを示すものではない。実装のupdate-boundary `training_state.*`はbest-effort continuation snapshotで、最終`controller.safetensors`はoptimizer stateを含まない完了後artifact。

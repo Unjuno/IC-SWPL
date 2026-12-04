@@ -10,6 +10,16 @@
 
 Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` を永続run rootとする。Notebookはdataset、計画、optimizer checkpoint、評価shard、解析結果をこのrootへ直接書くため、各optimizer updateの完了checkpointがDriveに残る設計。Drive上のI/O速度とatomic renameを伴うcheckpoint復元は実機検証が必要。
 
+WSL/Linuxのローカル評価環境はColabのbase runtimeから分離し、専用 `requirements-local-cuda.lock` とリポジトリ外のvenvを使う。現行候補はPython 3.12 / PyTorch 2.6.0+cu124であり、ColabのTorch/CUDA buildとは別backendとして記録する。WSLではWindowsマウント上の大量wheel展開が非常に遅いため、venvはLinux filesystemに置く。
+
+~~~bash
+cd IC-SWPL/experiments/qwen
+bash setup_env.sh resolve local-cuda
+# lockとprovenanceをレビューし、実験commit前にGitへ保存する。
+QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" bash setup_env.sh install local-cuda
+QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" "$HOME/.venvs/ic-swpl-local-cuda/bin/python" -m src.preflight --backend local-cuda
+~~~
+
 ## 1.1 本学習前の最適化とローカル評価のhandoff
 
 最新の研究者指示では、本生成/本学習に入る前に実行速度・VRAMを最適化し、モデルの評価はローカルで行う。まず [PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md) のF1受け入れとtrain-only profileを実施し、その結果で固定した設定を別commitにする。予備profileは公式testもtask scoreも参照しない。本学習と評価はprofile結果の確認後に進める。
