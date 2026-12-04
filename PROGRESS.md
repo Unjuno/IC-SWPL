@@ -358,3 +358,8 @@
 
 - paired bootstrap contract/ragged rejection/original seed labels、crossed variance-component recovery、synthetic DGP contract/family-wise null exclusion APIに関するCPU test 7件PASS。`test_provenance.py` 3件PASSし、analysis orchestrationのprimary 95% CI、secondary H-F2/H-F3 Bonferroni 97.5%、欠損shardのUNCERTAIN、checkpoint/base provenance拒否を確認。
 - これは既存解析コードと小型人工データの回帰確認で、被覆率・検出力・Qwen性能の新規simulation結果ではない。PROTOCOL記載の合成校正には依然DGP依存/MC誤差の限界があり、独立確認計画承認前の追加統計レビューは未完了。実データ、公式test、Qwen、GPUは未使用。
+
+## 2026-12-05 CPU人工モデルのresume・破損復旧再検査
+
+- `tests/test_resume.py`: 6 passed。人工Linear/AdamWで中断なし8更新と3更新保存後の5更新再開が同一weightになること、Python/NumPy/torch CPU RNGおよびdata order/cursor復元、optimizer state復元、最新generation checksum破損時の前世代fallback、latest pointer欠損/不正/古い値からの復旧、provenance不一致拒否を確認。
+- CPU人工モデルの検査でありQwen controller/optimizer、CUDA RNG/topology、Colab Driveのwrite durability/rename、長時間中断のexact trajectoryを保証しない。Qwen trainerは更新境界best-effort resumeでありmid-update再開ではない。学習・生成・評価は未実施。
