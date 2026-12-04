@@ -24,7 +24,7 @@ QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" "$HOME/.venvs/ic-swpl-local-cuda
 
 最新の研究者指示では、本生成/本学習に入る前に実行速度・VRAMを最適化し、モデルの評価はローカルで行う。まず [PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md) のF1受け入れとtrain-only profileを実施し、その結果で固定した設定を別commitにする。予備profileは公式testもtask scoreも参照しない。本学習と評価はprofile結果の確認後に進める。
 
-Colabでcontrollerを学習した後、ローカル評価には学習run directory一式（`run.json`, `controller.safetensors`, `checkpoint.json`, `status.json`, `data_manifest.json`）と、そのrunの`data` root（`manifest.json`, `train.jsonl`, `dev.jsonl`）を渡す。通常SFT checkpointでは`controller.safetensors`の代わりに`model_manifest.json`と`model/`を含める。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。CLIではディレクトリでなくファイルを転送するため、remote session上でrunとdata rootを個別にzip化し、`colab download --session <name> /content/controller-run.zip <local-path>`等で取得する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
+Colabでcontrollerを学習した後、03_development Notebook末尾のhandoff cellでcompleted training runと対応するtrain/dev data artifactをchecksum付きZIPへまとめる。通常SFT checkpointでは`controller.safetensors`の代わりに`model_manifest.json`とmanifest記載の`model/`ファイルを含める。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。DriveのWeb UIから`.zip`と`.manifest.json`をローカルへダウンロードする（Colab CLI認証が利用できる場合はCLI転送も可）。WSLで`notebooks/_qwen_handoff.py`の`verify_handoff`を呼び、archive全体と各memberのSHA-256を検査してから展開する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
 
 `eval`はQwenをロードする前にcontroller/SFT artifact checksum、完了状態、train-run/config/code/seed provenance、およびローカルtrain/devファイル本体のmanifest hashを検査する。基準Qwen全重みhashはモデルロード後に照合する。
 
@@ -33,8 +33,16 @@ Colabでcontrollerを学習した後、ローカル評価には学習run directo
 ~~~bash
 cd IC-SWPL/experiments/qwen
 PY="$HOME/.venvs/ic-swpl-local-cuda/bin/python"
-DATA="$HOME/IC-SWPL-data"
-CHECKPOINT="$HOME/IC-SWPL-runs/train/swpl_corr_101"
+HANDOFF="$HOME/IC-SWPL-handoff"
+ARCHIVE="$HANDOFF/minimum_bf16_swpl_corr_101.zip" # Driveから取得した実際の名前へ置換
+HANDOFF_MANIFEST="$HANDOFF/minimum_bf16_swpl_corr_101.manifest.json"
+PYTHONPATH="../../notebooks${PYTHONPATH:+:$PYTHONPATH}" "$PY" -c \
+  'from _qwen_handoff import verify_handoff; import sys; print(verify_handoff(sys.argv[1],sys.argv[2]))' \
+  "$ARCHIVE" "$HANDOFF_MANIFEST"
+mkdir -p "$HANDOFF/unpacked"
+unzip -q "$ARCHIVE" -d "$HANDOFF/unpacked"
+DATA="$HANDOFF/unpacked/data"
+CHECKPOINT="$HANDOFF/unpacked/checkpoint"
 RUNS="$HOME/IC-SWPL-runs"
 mkdir -p "$RUNS/local-eval"
 "$PY" -m src.preflight --backend local-cuda

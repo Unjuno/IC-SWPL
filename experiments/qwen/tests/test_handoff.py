@@ -1,0 +1,97 @@
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "notebooks"))
+from _qwen_handoff import pack_handoff, verify_handoff
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def make_handoff_inputs(root):
+    run = root / "run"
+    data = root / "data"
+    run.mkdir(); data.mkdir()
+    train = data / "train.jsonl"; train.write_text('{"id":"tr"}\n', encoding="utf-8")
+    dev = data / "dev.jsonl"; dev.write_text('{"id":"dv"}\n', encoding="utf-8")
+    manifest = {"source": "fixed-data", "files": {"train": sha(train), "dev": sha(dev)}}
+    (data / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (run / "data_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    controller = run / "controller.safetensors"; controller.write_bytes(b"controller-payload")
+    record = {"command": "train", "arm": "swpl_corr", "seed": 101,
+              "git_commit": "a" * 40, "code_tree_sha": "b" * 64, "config_sha": "c" * 64}
+    checkpoint = {"arm": "swpl_corr", "seed": 101, "config_sha": "c" * 64,
+                  "git_commit": "a" * 40, "code_tree_sha": "b" * 64,
+                  "artifact_sha": sha(controller)}
+    (run / "run.json").write_text(json.dumps(record), encoding="utf-8")
+    (run / "checkpoint.json").write_text(json.dumps(checkpoint), encoding="utf-8")
+    (run / "status.json").write_text('{"state":"complete"}', encoding="utf-8")
+    return run, data
+
+
+def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    packed = pack_handoff(run, data, tmp_path / "out", "swpl_corr_101")
+    verified = verify_handoff(packed["archive"], packed["manifest"])
+    assert verified["verified"] is True
+    assert verified["files"] == 8
+    assert verified["run"]["git_commit"] == "a" * 40
+
+
+def test_handoff_refuses_incomplete_run_and_mismatched_data(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    (run / "status.json").write_text('{"state":"failed"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="completed training run"):
+        pack_handoff(run, data, tmp_path / "out", "failed")
+    (run / "status.json").write_text('{"state":"complete"}', encoding="utf-8")
+    (data / "dev.jsonl").write_text('{"id":"changed"}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="dev split checksum"):
+        pack_handoff(run, data, tmp_path / "out", "mismatch")
+
+
+def test_handoff_verification_detects_archive_tampering(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    packed = pack_handoff(run, data, tmp_path / "out", "swpl_corr_101")
+    archive = Path(packed["archive"])
+    archive.write_bytes(archive.read_bytes() + b"tampered")
+    with pytest.raises(ValueError, match="archive checksum"):
+        verify_handoff(archive, packed["manifest"])
+
+
+def test_handoff_rejects_path_traversal_in_manifest(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    packed = pack_handoff(run, data, tmp_path / "out", "swpl_corr_101")
+    manifest_path = Path(packed["manifest"])
+    record = json.loads(manifest_path.read_text(encoding="utf-8"))
+    record["entries"][0]["path"] = "../outside"
+    manifest_path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(ValueError, match="unsafe archive path"):
+        verify_handoff(packed["archive"], manifest_path)
+
+
+def test_sft_handoff_validates_manifest_and_model_file_hashes(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    (run / "controller.safetensors").unlink()
+    (run / "model").mkdir()
+    weights = run / "model" / "weights.bin"
+    weights.write_bytes(b"sft-weights")
+    model_manifest = {"files": {"model/weights.bin": sha(weights)},
+                      "model_id": "fixture", "model_revision": "a" * 40}
+    (run / "model_manifest.json").write_text(json.dumps(model_manifest), encoding="utf-8")
+    record = json.loads((run / "run.json").read_text(encoding="utf-8")); record["arm"] = "sft"
+    checkpoint = json.loads((run / "checkpoint.json").read_text(encoding="utf-8"))
+    checkpoint.update(arm="sft", artifact_sha=hashlib.sha256(
+        json.dumps(model_manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest())
+    (run / "run.json").write_text(json.dumps(record), encoding="utf-8")
+    (run / "checkpoint.json").write_text(json.dumps(checkpoint), encoding="utf-8")
+    packed = pack_handoff(run, data, tmp_path / "out", "sft_101")
+    assert verify_handoff(packed["archive"], packed["manifest"])["verified"] is True
+    weights.write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="SFT file checksum"):
+        pack_handoff(run, data, tmp_path / "other", "sft_101")

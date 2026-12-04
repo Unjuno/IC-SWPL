@@ -1,0 +1,159 @@
+"""Create and verify a compact, checksum-bound local-evaluation handoff."""
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import tempfile
+import zipfile
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with Path(path).open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _json(path):
+    with Path(path).open(encoding="utf-8") as source:
+        return json.load(source)
+
+
+def _safe_member(name):
+    path = PurePosixPath(name)
+    if path.is_absolute() or not path.parts or any(part in {"", ".", ".."} for part in path.parts):
+        raise ValueError(f"unsafe archive path: {name}")
+
+
+def _regular_file(root, rel):
+    candidate = root / rel
+    current = candidate
+    while current == root or root in current.parents:
+        if current.is_symlink():
+            raise ValueError(f"unsafe handoff symlink: {rel}")
+        if current == root:
+            break
+        current = current.parent
+    path = candidate.resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise ValueError(f"missing or unsafe handoff file: {rel}")
+    return path
+
+
+def _canonical_sha(value):
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def pack_handoff(run_dir, data_dir, out_dir, tag):
+    """Pack only evaluation-required files; verify upstream hashes before writing."""
+    run = Path(run_dir).resolve()
+    data = Path(data_dir).resolve()
+    out = Path(out_dir).resolve()
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", tag):
+        raise ValueError("tag must contain only letters, digits, dot, underscore, or hyphen")
+    run_record = _json(run / "run.json")
+    checkpoint = _json(run / "checkpoint.json")
+    status = _json(run / "status.json")
+    run_data = _json(run / "data_manifest.json")
+    if run_record.get("command") != "train" or status.get("state") != "complete":
+        raise ValueError("handoff requires a completed training run")
+    if run_record.get("arm") != checkpoint.get("arm") or run_record.get("seed") != checkpoint.get("seed"):
+        raise ValueError("run/checkpoint arm or seed mismatch")
+    for key in ("seed", "config_sha", "git_commit", "code_tree_sha"):
+        if run_record.get(key) != checkpoint.get(key):
+            raise ValueError(f"run/checkpoint {key} mismatch")
+    required = {"run.json", "checkpoint.json", "status.json", "data_manifest.json"}
+    if checkpoint.get("arm") == "sft":
+        model_manifest = _json(run / "model_manifest.json")
+        if _canonical_sha(model_manifest) != checkpoint.get("artifact_sha"):
+            raise ValueError("SFT manifest checksum does not match checkpoint metadata")
+        for rel, expected_sha in model_manifest.get("files", {}).items():
+            if sha256_file(_regular_file(run, rel)) != expected_sha:
+                raise ValueError(f"SFT file checksum mismatch: {rel}")
+        required.add("model_manifest.json")
+        required.update(model_manifest.get("files", {}))
+    else:
+        required.add("controller.safetensors")
+        if sha256_file(_regular_file(run, "controller.safetensors")) != checkpoint.get("artifact_sha"):
+            raise ValueError("controller checksum does not match checkpoint metadata")
+    data_manifest = _json(data / "manifest.json")
+    if run_data.get("source") != data_manifest.get("source"):
+        raise ValueError("run/data source mismatch")
+    for split in ("train", "dev"):
+        rel = f"{split}.jsonl"
+        if (run_data.get("files", {}).get(split) != data_manifest.get("files", {}).get(split)
+                or sha256_file(_regular_file(data, rel)) != data_manifest["files"][split]):
+            raise ValueError(f"run/data {split} split checksum mismatch")
+    entries = []
+    for prefix, root, rels in (("checkpoint", run, sorted(required)),
+                               ("data", data, ["manifest.json", "train.jsonl", "dev.jsonl"])):
+        for rel in rels:
+            path = _regular_file(root, rel)
+            name = f"{prefix}/{Path(rel).as_posix()}"
+            _safe_member(name)
+            entries.append({"path": name, "size_bytes": path.stat().st_size, "sha256": sha256_file(path)})
+    out.mkdir(parents=True, exist_ok=True)
+    archive = out / f"{tag}.zip"
+    manifest_path = out / f"{tag}.manifest.json"
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{tag}.", suffix=".tmp", dir=out)
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(tmp_name, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
+            for item in entries:
+                prefix, rel = item["path"].split("/", 1)
+                bundle.write((run if prefix == "checkpoint" else data) / rel, item["path"])
+        with zipfile.ZipFile(tmp_name) as bundle:
+            bad = bundle.testzip()
+            if bad:
+                raise ValueError(f"zip integrity failure: {bad}")
+        os.replace(tmp_name, archive)
+    finally:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+    record = {"schema": 1, "archive": archive.name, "archive_sha256": sha256_file(archive),
+              "run": {key: run_record.get(key) for key in
+                      ("arm", "seed", "git_commit", "code_tree_sha", "config_sha")},
+              "entries": entries}
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{tag}.", suffix=".tmp", dir=out)
+    os.close(fd)
+    try:
+        Path(tmp_name).write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp_name, manifest_path)
+    finally:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+    return {"archive": str(archive), "manifest": str(manifest_path),
+            "archive_sha256": record["archive_sha256"], "files": len(entries)}
+
+
+def verify_handoff(archive_path, manifest_path):
+    """Verify the downloaded archive and every member without extracting it."""
+    archive = Path(archive_path)
+    record = _json(manifest_path)
+    if record.get("schema") != 1 or archive.name != record.get("archive"):
+        raise ValueError("handoff archive/manifest identity mismatch")
+    if sha256_file(archive) != record.get("archive_sha256"):
+        raise ValueError("handoff archive checksum mismatch")
+    expected = {}
+    for item in record.get("entries", []):
+        _safe_member(item["path"])
+        if item["path"] in expected or type(item.get("size_bytes")) is not int:
+            raise ValueError("invalid or duplicate handoff manifest entry")
+        expected[item["path"]] = item
+    with zipfile.ZipFile(archive) as bundle:
+        if bundle.testzip() is not None or set(bundle.namelist()) != set(expected):
+            raise ValueError("handoff archive contents differ from manifest")
+        for name, item in expected.items():
+            h = hashlib.sha256()
+            size = 0
+            with bundle.open(name) as source:
+                for block in iter(lambda: source.read(1024 * 1024), b""):
+                    size += len(block)
+                    h.update(block)
+            if size != item["size_bytes"] or h.hexdigest() != item["sha256"]:
+                raise ValueError(f"handoff file checksum mismatch: {name}")
+    return {"verified": True, "archive_sha256": record["archive_sha256"],
+            "files": len(expected), "run": record.get("run")}

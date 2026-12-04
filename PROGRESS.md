@@ -131,3 +131,9 @@
 - 03_development Notebookが最小条件だけをprofileして学習コマンドへ進み、RUNBOOKの「最小・通常F3の両方を学習前にprofile」と食い違っていたため統一。F1同一checkout上で別々のデータartifactを用い、両条件のprofileを実施・Driveへ保存し、両方の手動決定commit後にtrain-only commandを検証・表示する。
 - BF16非対応時に通常F3 FP32設定が存在しなかったため`configs/f3.fp32.json`を追加。現行`f3.json`との差はdtypeのみ。NotebookとRUNBOOKはpreflightに応じた明示的FP32 config選択を記載。
 - WSL単体tests 60 passed。全5 Notebook/17 code cellのJSON・Python構文検査、全config 7件のread_config検査、FP32 config差分検査、`git diff --check` PASS。Colab/GPU実行・データ取得なし。
+
+## 2026-12-04 checksum付きローカル評価handoff
+
+- CLI ADCが現環境で利用できないため、Notebook 03にDriveへ評価用artifactを作成する手順を追加。completed runの最小必要checkpoint/metadataと、同一runで使ったtrain/dev dataをZIP化し、archive SHA・member SHA・サイズ・provenance manifestを出す。ローカルで全検証後にだけ展開できるhelperを追加。Google Drive Web UIからの転送にも対応。
+- controller artifact checksum、SFT manifestと各model file、run/checkpoint provenance、train/devの元split hashを梱包前に検査。失敗runはpack拒否、NotebookはDriveに保持し評価handoffをskipする。archive member path traversalと重複/破損検出も実装。
+- WSL CPU tests 65 passed。Notebook 5件/18 code cells、helper/test AST検査PASS、`git diff --check` PASS。Colab Drive上でのI/Oや実artifact転送は未検証。

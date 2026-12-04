@@ -125,6 +125,13 @@
 - The Windows `colab.exe` CLI is installed, but `colab.exe --auth=adc whoami` now fails with Google `DefaultCredentialsError` before identity lookup. `sessions` fails for the same missing ADC credentials. No email or credential material was recorded.
 - The WSL PATH has no `colab` executable. GPU Control's read-only capability and connection-status tools return `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`, disconnected, no eligible GPU and no admission. These are separate auth paths; neither currently proves an available Colab session.
 - No OAuth flow, Google API session listing, runtime creation, or GPU work was started in this recheck. Previous successful ADC observation above remains historical evidence only.
+
+## Local-evaluation handoff packaging audit (2026-12-04 JST)
+
+- Added `notebooks/_qwen_handoff.py` to package only completed run metadata/checkpoint files and the exact train/dev data used by that run. Controller and SFT manifests, base run/checkpoint provenance, data source/split hashes, archive integrity and per-member SHA-256 are checked. Failed/incomplete runs are rejected; the notebook leaves them on Drive without presenting them for evaluation.
+- Notebook 03 exposes a post-training packaging cell. It writes an archive and adjacent manifest to Drive; the local evaluator can download both with the Drive Web UI, verify them without extraction, then unpack the `checkpoint/` and `data/` roots for the existing CLI preflight.
+- Four focused CPU tests cover controller handoff, SFT manifest/model-file checksums, failed-run/data mismatch rejection, archive tampering and unsafe paths. Full Qwen tests: 65 passed; 5 notebooks/18 code cells parsed, helper/test AST parsed, `git diff --check` passed.
+- This only verifies local temporary fixtures. Actual Colab Drive filesystem writes/downloads and a real Qwen checkpoint handoff remain untested.
 - 既存の `colab --auth=adc drivemount --session map44m-opt` プロセスは読み取り時点で約6時間37分稼働、しかしsessionなし、mount表にもColab/Drive mountを確認できず。所有者の対話TTYに関わるため停止・入力はせず、成功したmountとも判定しない。新しいColab VM、GPU、Qwen/data、実験は開始していない。
 - 次に必要なのは明示的なCU/runtime予算上限と実験開始承認。アカウントに残高があることだけでは利用承認とみなさない。
 
