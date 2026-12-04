@@ -376,3 +376,4 @@
 - Notebook 03のprofile検証がmanifest全体SHAを要求し、学習本体gateのtrain/source fingerprintと異なっていた。dev/test split追加可能という契約に合わせ、Notebookもtrain/source fingerprintを確認するよう同期した。
 - 今回はNotebookを実行していない。Qwen取得・データ取得・学習・生成・評価・GPU profileなし。ローカルCUDA学習環境は依存とCUDA可用性の読み取り記録があるが、Qwen preflightは未実施。ローカル評価経路もhandoff/データなしで未受入。
 - 研究全体のゴールは継続中。次段階には研究者本人のColab認証/Google Drive接続とGPU時間上限承認が必要。GPUなしでもNotebook JSON・fingerprint contract・CPU unit suiteの静的/CPU確認は続行できる。
+- read-only capability/statusを再照会し、`configured=false`, `connected=false`, `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`を確認（Google API呼出しなし）。Notebookのfingerprintを通常importへ整理し、Notebookと学習gateのデータ照合契約がずれた場合に検出する静的CPU回帰を追加。

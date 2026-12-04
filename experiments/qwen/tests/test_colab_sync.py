@@ -1,4 +1,5 @@
 import subprocess
+import json
 import sys
 from pathlib import Path
 
@@ -13,6 +14,16 @@ LOCK_PATHS = (
     "experiments/qwen/requirements.lock.python.txt",
     "experiments/qwen/requirements.lock.runtime.txt",
 )
+
+
+def test_development_notebook_uses_the_training_data_profile_fingerprint():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                     if cell.get("cell_type") == "code")
+    assert "from src.run import code_tree_sha, training_code_sha, training_data_sha" in code
+    assert "inputs.get('training_data_sha')==training_data_sha(manifest)" in code
+    assert "inputs.get('data_manifest_sha')==digest(manifest)" not in code
 
 
 def git(*args, cwd):
