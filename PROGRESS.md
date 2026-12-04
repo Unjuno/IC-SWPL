@@ -415,3 +415,10 @@
 - trainerの`resource_metrics.json`へ各optimizer update開始から更新・metrics保存・checkpoint保存完了までのwall-time sampleを記録し、sample件数が成功optimizer update数と一致し、全値が有限かつ正の場合だけresource artifactを書き出すようにした。RUNBOOKは同一runtime/GPU・dtype・保存先の通常開発train（最低100 updates）の全代表run最大sampleを基準にColab runtime差のmarginを加え、evaluation draw rateはdev実測から取りstartupをjob overheadへ分ける手順へ更新。100は完了したresource artifact内の有効sample数として定義し、resumed runの`training_steps_target`を観測数と混同しないよう注意を追加。10-update minimumと単発profile timingだけではrateを決めない。model/data setupと最終artifact保存はジョブoverheadとして別計上する。
 - `tests/test_core.py`: 41 passed、全suite: 107 passed、`compileall`と`git diff --check` PASS。model/data取得、Notebook、Qwen、CUDA forward、学習・生成・評価・profileは未実行。
 - `run.py`変更でtraining-code SHAが変わるため、将来の開発trainは最終commit上のF1/profileと手動承認済みdecisionを新たに要求する。既存profile/成果はなく、再利用で失敗する実験結果はない。
+
+
+## 2026-12-05 workload CLIのrate解釈を同期
+
+- 前回のRUNBOOKはtrain rateにupdate境界checkpoint I/Oを含めるよう更新済みだった一方、`src.planning.workload()`のJSON noteは一律にstorage overheadを除外と書き、同じrateを矛盾して説明していた。
+- workload output noteを修正し、train-step rateにはper-update metrics fsync/checkpoint、job overheadにはmodel/data setupと最終artifact等を入れることをCLI結果上にも明記。readiness回帰で両方のnoteを確認。
+- `test_readiness.py`: 12 passed、全suite: 107 passed、`compileall`と`git diff --check` PASS。Qwen・データ・CUDA・Colab・学習/生成/評価は未実行。`planning.py`変更でtraining-code SHAが変わるため、将来の最終コードでprofileを取り直す。

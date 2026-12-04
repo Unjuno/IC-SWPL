@@ -57,8 +57,9 @@ def workload(cfg, arms=None, seeds=None, test_examples=None, train_step_seconds=
                     "chunk_logits_fp32": chunk * (10 + cfg["copula_dim"]) * 4,
                     "full_coordinate_noise_fp32": m * 4},
                 "notes": ["Counts are planned upper bounds for eval calls; early EOS or length failures reduce actual calls.",
-                          "Times are user-supplied per optimizer update and per complete eval request, not measured here.",
-                          "Scalar rates ignore arm-specific speed, model loading, downloads, checks, storage and billing overhead.",
+                          "Times are user-supplied per optimizer update and per complete eval request, not measured here; the train-step rate should include per-update metrics fsync and checkpoint writes.",
+                          "The workload formula has no separate model/data setup or final-artifact term; confirmation budgeting adds a user-supplied per-job overhead.",
+                          "Scalar rates do not account for arm-specific speed or billing policy; they are not a provider quote.",
                           "Tensor sizes are individual allocations, not additive peak VRAM or a fit guarantee.",
                           "No jobs are launched. A timing estimate is not a provider quote or authorization."]}
     return estimate

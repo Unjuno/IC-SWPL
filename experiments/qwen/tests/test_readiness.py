@@ -127,6 +127,8 @@ def test_minimal_workload_and_budget():
     assert result["totals"]["generation_forward_calls_upper"] == 12288
     assert result["time_budget_check"] == "OVER_ESTIMATE"
     assert result["estimated_serial_hours"] == pytest.approx(212 / 3600)
+    assert any("per-update metrics fsync and checkpoint writes" in note for note in result["notes"])
+    assert any("per-job overhead" in note for note in result["notes"])
 
 
 def test_confirm_count_without_opening_data():
