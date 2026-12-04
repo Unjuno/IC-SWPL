@@ -306,3 +306,4 @@
 - `checked_rows()`/`validate_split()`がsplit ID重複を拒否する既存契約の下で、summaryの例マクロ平均とdraw件数は従来`analysis.summarize`と同じ定義。`analysis.summarize`自体はshard merge/analyze用に変更していない。
 - 評価JSONLに全件回答を残すため、出力ディスク量・生成時間は削減しない。CPU常駐メモリの削減量と実評価全体の速度は未計測。本評価・生成・GPUは未実行。
 - Windows Python 3.11で`python -m pytest tests -q`: 98 passed、`python -m compileall -q src`と`git diff --check` PASS。
+- 後続レビューでsuccess集計配列がdraw数に比例していた点を修正。各例のdraw終了時にその例の平均成功率1値だけをtask配列へ追加し、summaryのmacro over examples semanticsを維持しながら保持量を例数に比例させた。全98 tests再PASS。

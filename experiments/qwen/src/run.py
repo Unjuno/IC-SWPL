@@ -1316,6 +1316,7 @@ def evaluate(args,c,out):
         for row in rows:
             prompt,full,labels=ids_for(tok,row,device,True)
             score_answer=prepare_scorer(row["task"],row["reference"],row["labels"])
+            example_successes=0
             target_token_count=full.shape[1]-prompt.shape[1]
             request_fits=prompt.shape[1]+c["max_new_tokens"]<=c["max_tokens"]
             prompt_attention_mask=torch.ones_like(prompt) if request_fits else None
@@ -1363,7 +1364,7 @@ def evaluate(args,c,out):
                         "prefill_forward_seconds":prefill_s,"decode_forward_seconds":decode_s,"generation_forward_calls":calls,
                         "answer_token_nll":nll,"answer_tokens":target_tokens,
                         "partial_flops":partial_flops(c,args.arm,prompt.shape[1],calls) if not fail_length else None}
-                task_success.setdefault(row["task"],[]).append(int(result["success"]))
+                example_successes+=int(result["success"])
                 draw_count+=1
                 length_failures+=int(result["length_failure"])
                 if nll is None:
@@ -1372,6 +1373,7 @@ def evaluate(args,c,out):
                     nll_weighted_sum+=nll*target_tokens
                     nll_token_count+=target_tokens
                 write_eval_record(log,result)
+            task_success.setdefault(row["task"],[]).append(example_successes/draws)
     check_deadline(args)
     task_acc={task:float(__import__("numpy").mean(values)) for task,values in task_success.items()}
     if not task_acc:
