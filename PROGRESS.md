@@ -119,3 +119,9 @@
 - RUNBOOKの順序を修正。最小条件・通常F3条件のprofileを同じclean checkout/F1 artifact上で先に完了し、その後に2つの決定記録とoptimized configをcommitする。profile結果は未測定なので、採用設定はまだ存在しない。
 - WSL Python 3.12.3 / PyTorch 2.6.0+cu124環境の`pytest -q tests`: 60 passed。5 Notebook / 17 code cellsをJSON読込・IPython magic行を除くPython AST構文検査。`git diff --check` PASS。
 - Colab実機、Qwen取得、GPU profile、主学習、ローカルtask評価は未実施。予算承認とGPU枠なしのため、測定値・最適設定は報告しない。
+
+## 2026-12-04 Colab認証経路の再確認
+
+- Windowsに`colab.exe`はあるが、`colab.exe --auth=adc whoami`と`sessions`はいずれもGoogle API問い合わせ前に`DefaultCredentialsError`（ADC credentialsなし）で停止。メールやcredentialは記録していない。WSLには`colab` CLIがない。
+- GPU Controlのread-only Colab capability/connection statusは`GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`、未接続・eligible GPUなし・admissionなし。以前のCLI ADC成功記録は過去時点の証拠として残し、現在の接続根拠としては扱わない。
+- PRETRAIN_OPTIMIZATIONとVERIFICATIONへこの時点の状態を追記。OAuth接続、Google API session確認、runtime作成、GPU実行は行っていない。現状は認証接続および計算予算の双方が未確定。
