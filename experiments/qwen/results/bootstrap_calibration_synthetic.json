@@ -396,9 +396,9 @@
     }
   ],
   "limitations": [
-    "synthetic balanced design only",
+    "synthetic Bernoulli outcomes only; task example counts may be unequal",
     "coverage Monte Carlo error is reported",
-    "does not establish validity under missingness, unequal tasks, non-Bernoulli outcomes, or model misspecification",
+    "does not establish validity under missingness, task-specific effect heterogeneity, other sample-size patterns, non-Bernoulli outcomes, or model misspecification",
     "power is reported for CI excluding zero and current protocol PASS rule separately"
   ],
   "analysis_source_commit": "9f12c1e8d4706e221bd91551dd158bbc90a5eabb",

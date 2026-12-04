@@ -53,3 +53,4 @@
 
 - 統計解析の再監査では旧bootstrapの群間draw数不一致でshape errorとなる経路と、変数draw数をrectangular arrayへ直接格納する前提を検出。解析器を完全なseed/task/example/draw矩形の検証後に配列化する方式へ修正。WSL CPUで33件PASS。区間被覆・検出力のモンテカルロ校正は未実施で、確認計画承認前の残件。
 - 合成bootstrap校正器を追加し、balanced Bernoulli 2-task条件（20 seeds、128 examples/task/seed、16 draws、200 simulation × 500 bootstrap）で95%/97.5% CI coverage・null exclusion・現行PASS率を初期評価。MC分散追加正規近似あり/なしを比較し、観測セル平均がdraw noiseを含むため追加項なしを既定化。JSON成果、Wilson Monte Carlo CI、source commit/runtime provenance、Protocol/Readiness/Verificationを保存。WSL CPUテスト34件PASS。合成DGP・小標本校正に限定し、確認試験実データへの外挿・分散成分分離は未達。
+- 確認候補の不均衡task件数1319/1172でarray校正を拡張（20 seeds、16 draws、100 simulation × 200 bootstrap、CPU 263.01秒）。16感度条件とWilson区間をJSON保存。f5.templateのoffline planもN=2491で再計算し、1,693,880 eval requests / 54,204,160 generation-forward upper bound / 2,560 shard jobsを記録。実測rate・費用が無いため予算判定NOT_SPECIFIED。データ取得やジョブ起動なし。

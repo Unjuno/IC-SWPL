@@ -1,0 +1,110 @@
+{
+  "phase": "confirm",
+  "examples_per_arm_seed": 2491,
+  "seeds": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016,
+    1017,
+    1018,
+    1019,
+    1020
+  ],
+  "arms": {
+    "frozen": {
+      "training_runs": 0,
+      "optimizer_updates": 0,
+      "training_micro_forwards": 0,
+      "eval_runs": 640,
+      "eval_requests": 49820,
+      "generation_forward_calls_upper": 1594240,
+      "nll_extra_forwards_upper": 49820
+    },
+    "swpl_corr": {
+      "training_runs": 20,
+      "optimizer_updates": 20000,
+      "training_micro_forwards": 320000,
+      "eval_runs": 640,
+      "eval_requests": 797120,
+      "generation_forward_calls_upper": 25507840,
+      "nll_extra_forwards_upper": 797120
+    },
+    "swpl_corr_ind_eval": {
+      "training_runs": 0,
+      "optimizer_updates": 0,
+      "training_micro_forwards": 0,
+      "eval_runs": 640,
+      "eval_requests": 797120,
+      "generation_forward_calls_upper": 25507840,
+      "nll_extra_forwards_upper": 797120
+    },
+    "swpl_corr_mean_eval": {
+      "training_runs": 0,
+      "optimizer_updates": 0,
+      "training_micro_forwards": 0,
+      "eval_runs": 640,
+      "eval_requests": 49820,
+      "generation_forward_calls_upper": 1594240,
+      "nll_extra_forwards_upper": 49820
+    }
+  },
+  "totals": {
+    "training_runs": 20,
+    "optimizer_updates": 20000,
+    "training_micro_forwards": 320000,
+    "eval_runs": 2560,
+    "eval_requests": 1693880,
+    "generation_forward_calls_upper": 54204160,
+    "nll_extra_forwards_upper": 1693880
+  },
+  "estimated_serial_hours": null,
+  "eval_shards_per_arm_seed": 32,
+  "max_eval_requests_per_shard": {
+    "frozen": 78,
+    "swpl_corr": 1248,
+    "swpl_corr_ind_eval": 1248,
+    "swpl_corr_mean_eval": 78
+  },
+  "estimated_compute_usd": null,
+  "time_budget_check": "NOT_SPECIFIED",
+  "individual_tensor_bytes_not_peak": {
+    "target_fp32": 12582912,
+    "target_bf16": 6291456,
+    "chunk_features_fp32": 6553600,
+    "chunk_hidden_fp32": 4194304,
+    "chunk_logits_fp32": 3670016,
+    "full_coordinate_noise_fp32": 12582912
+  },
+  "notes": [
+    "Counts are planned upper bounds for eval calls; early EOS or length failures reduce actual calls.",
+    "Times are user-supplied per optimizer update and per complete eval request, not measured here.",
+    "Scalar rates ignore arm-specific speed, model loading, downloads, checks, storage and billing overhead.",
+    "Tensor sizes are individual allocations, not additive peak VRAM or a fit guarantee.",
+    "No jobs are launched. A timing estimate is not a provider quote or authorization."
+  ],
+  "source_commit": "4206887",
+  "execution_note": "Offline count calculation only; no test data read and no jobs launched. Timing/cost not supplied, therefore no time or cost estimate.",
+  "official_split_counts": {
+    "gsm8k": 1319,
+    "arc_challenge": 1172,
+    "total": 2491
+  },
+  "config_file": "experiments/qwen/configs/f5.template.json",
+  "config_sha256": "f14f9a3b351cce1a7c9b2b1da39bd23b33ee338156f3e105097ed46a21a57166",
+  "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "gsm8k_revision": "740312add88f781978c0658806c59bc2815b9866",
+  "arc_revision": "210d026faf9955653af8916fad021475a3f00453"
+}

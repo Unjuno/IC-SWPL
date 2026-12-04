@@ -59,3 +59,10 @@
 - 既定MC追加分散なしの被覆回数: 名目95%で200/200、199/200、200/200、200/200。名目97.5%で198/200、200/200、200/200、200/200（効果順0/.05/.075/.10）。nullでCIが0を除いた回数は0/200。真の5%効果でPASSした回数は95% CIで90/200、97.5% CIで98/200。7.5%・10%では200/200。全てWilson 95% Monte Carlo区間をraw JSONに保存。
 - MC分散を正規近似で追加するとCI幅が広がった。観測セル平均のcrossed再標本化がすでにdraw noiseを含むため、追加項は二重計上懸念として既定から外し、感度比較専用とした。
 - これはbalanced Bernoulliの限定条件で、200 simulationの粗い初期校正。確認計画のtest例数と異質性・missingness等を反映した追加校正が必要。研究仮説の結果や実験検出力を証明しない。
+
+## 確認候補例数による合成校正とworkload dry-run（2026-12-04 JST）
+
+- 校正コードcommit `4206887`。Ubuntu 24.04.3 WSL2 / Python 3.12.3 / NumPy 2.5.5 / PyTorch 2.6.0+cpu。Qwen/model/datasetを取得せず、Bernoulli合成値のみ使用。
+- task別N=1319/1172、20 seeds、16 draws、100 simulation × 200 bootstrap反復、16条件（効果0/.05/.075/.10、CI .95/.975、MC normal sensitivity on/off）。合計263.01 CPU秒。raw summary、seed、Wilson区間、設定は `results/bootstrap_calibration_confirmation_shape.json`。
+- 既定法のcoverageは名目95%で99/100、100/100、100/100、99/100、97.5%で100/100、99/100、100/100、100/100。効果0のfalse CI exclusionは0/100。+5%効果でprotocol PASSは両CIとも53/100、+7.5%/+10%では100/100だった。全条件のWilson Monte Carlo CIはreportを参照し、100反復なので低精度と扱う。
+- `src.planning`のoffline dry-runはf5.template、N=2491、20 seeds、4 primary armsで1,693,880 evaluation requests、最大54,204,160生成forward、2,560 eval shard jobsを算出。trainは20,000 updates/320,000 micro-forwards。実測レート・費用なしのためserial hours/compute costはnull、予算判定NOT_SPECIFIED。JSONは `results/confirmation_workload_dryrun.json`。データ取得・plan作成・job起動なし。
