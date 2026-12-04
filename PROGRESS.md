@@ -377,3 +377,6 @@
 - 今回はNotebookを実行していない。Qwen取得・データ取得・学習・生成・評価・GPU profileなし。ローカルCUDA学習環境は依存とCUDA可用性の読み取り記録があるが、Qwen preflightは未実施。ローカル評価経路もhandoff/データなしで未受入。
 - 研究全体のゴールは継続中。次段階には研究者本人のColab認証/Google Drive接続とGPU時間上限承認が必要。GPUなしでもNotebook JSON・fingerprint contract・CPU unit suiteの静的/CPU確認は続行できる。
 - read-only capability/statusを再照会し、`configured=false`, `connected=false`, `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`を確認（Google API呼出しなし）。Notebookのfingerprintを通常importへ整理し、Notebookと学習gateのデータ照合契約がずれた場合に検出する静的CPU回帰を追加。
+- 2026-12-06 WSLの既存`/home/user/.venvs/ic-swpl-local-cuda`で`src.preflight --backend local-cuda`がPASS。Linux Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4、datasets 3.6.0、pip check clean、RTX 4060 8,585,216,000 bytes、CUDA 12.4、BF16 supported。これは依存/デバイス属性検査で、Qwen model loadやCUDA kernel、空きVRAM、F1受け入れを検証しない。
+- 同環境で計画CLIを非実験実行。minimumは10 optimizer updates/40 train micro-forwards/384 eval requests。通常F3 matrixは1,500 updates/24,000 train micro-forwards/15,360 eval requests（全arm×seed合計）。実測時間/費用入力がないためいずれも`estimated_serial_hours=null`, `estimated_compute_usd=null`。minimumからF1/profileへ進み、計測後に次の計算規模を決める。
+- preflight/計画はいずれもQwen・datasetをロードせず、学習・生成・評価を実行していない。ローカルCUDA backendの互換性が確認されたことと、研究用F1/モデル性能検査済みは区別する。
