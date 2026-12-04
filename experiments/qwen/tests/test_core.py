@@ -61,7 +61,7 @@ def test_copula_marginal_and_dependence():
 
 def test_chunk_and_gradient():
     torch.manual_seed(3)
-    c = Controller(4,7,5,d=4,chunk=4)
+    c = Controller(4,7,5,d=4,chunk=5)
     w = torch.randn(4,7)
     h = torch.randn(5)
     a = c.delta(w,h,.03,torch.Generator().manual_seed(9))
