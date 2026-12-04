@@ -52,6 +52,40 @@ def test_chunk_and_gradient():
     assert sum(p.grad.abs().sum() for p in c.parameters()) > 0
 
 
+def test_controller_uses_int32_coordinate_indices_without_value_or_gradient_change():
+    torch.manual_seed(13)
+    c = Controller(4,7,5,d=4,chunk=4)
+    base = torch.randn(4,7)
+    h = torch.randn(5)
+    seen = []
+    original = c._parameters_for
+
+    def recording_parameters(prompt, indices, weights, cap):
+        seen.append(indices.dtype)
+        return original(prompt,indices,weights,cap)
+
+    c._parameters_for = recording_parameters
+    delta = c.delta(base,h,.03,torch.Generator().manual_seed(19))
+    assert torch.isfinite(delta).all()
+    assert seen and set(seen)=={torch.int32}
+
+    flat = base.flatten()
+    norm = flat.square().mean().sqrt().clamp_min(1e-12)
+    indices64 = torch.arange(flat.numel(),dtype=torch.int64)
+    weights64 = flat[indices64]/norm
+    q64,b64 = original(c.prompt(h),indices64,weights64,.03)
+    loss64 = q64.square().sum()+b64.square().sum()
+    gradients64 = torch.autograd.grad(loss64,tuple(c.parameters()))
+
+    indices32 = indices64.to(torch.int32)
+    weights32 = flat[indices32.to(torch.long)]/norm
+    q32,b32 = original(c.prompt(h),indices32,weights32,.03)
+    loss32 = q32.square().sum()+b32.square().sum()
+    gradients32 = torch.autograd.grad(loss32,tuple(c.parameters()))
+    assert torch.equal(q64,q32) and torch.equal(b64,b32)
+    assert all(torch.equal(a,b) for a,b in zip(gradients64,gradients32))
+
+
 def test_rounding_and_binding():
     base = nn.Linear(7,4,bias=False).bfloat16()
     base.requires_grad_(False)

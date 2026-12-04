@@ -114,9 +114,12 @@ class Controller(nn.Module):
             e = torch.randn(flat.shape, device=flat.device, generator=rng)
             g = torch.randn(self.d, device=flat.device, generator=rng)
         parts = []
+        index_dtype = torch.int32 if flat.numel()-1 <= torch.iinfo(torch.int32).max else torch.long
         for start in range(0, flat.numel(), self.chunk):
             end = min(start + self.chunk, flat.numel())
-            ix = torch.arange(start, end, device=flat.device)
+            # Embedding accepts int32 indices; checkpointed chunks retain these
+            # coordinate inputs for backward, so avoid doubling their storage.
+            ix = torch.arange(start, end, device=flat.device, dtype=index_dtype)
             args = (h, ix, flat[start:end] / norm, e[start:end], g)
             def fn(hh, ii, ww, ee, gg):
                 return self._part(hh, ii, ww, ee, gg, cap, mode)

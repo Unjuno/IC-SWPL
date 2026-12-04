@@ -134,7 +134,8 @@
 
 - `src.run profile`は実行未実施のコード準備。seed固定で長さ適格train rowsを抽出し、同一controller初期状態/RNG/inputを使って4候補（chunk 32768/65536/131072 recompute on、baseline 65536 recompute off）を各2回、一optimizer updateずつ比較する。公式test/devの例をロードせず、task scoreも計算しない。出力は時間、peak allocated/reserved VRAM、gradient norm、診断loss、controller state hashとbaseline更新差。winnerの自動選択や数値差の自動合否は行わない。
 - 実行前にcompleted F1 smoke artifactのstatus/config/code/seed/runtimeおよび全base weight hashを照合し、同じモデル・tokenizer revision、対象層、摂動設定、Python/PyTorch/CUDA/GPU/VRAM/driverでなければ停止する。profileはtrain splitのみを使い、model-load/tokenize準備時間をupdate時間と分ける。CLI既定 `--max-seconds=900` のcooperative deadlineを持つ（model load等で到達した場合は後続checkで停止）。OOM/非有限値等はpartial resultsに失敗条件を記録してrunをfailedとする。
-- helper testsはcontroller hash/difference、F1 gate、hardware/driver比較を検査。WSL CUDA venvで `pytest -q tests`: 53 passed / 4.63秒、`compileall`とCLI `--help` PASS。Qwen/profile用GPU forwardやoptimizer updateは行っていない。
+- helper testsはcontroller hash/difference、F1 gate、hardware/driver比較を検査。WSL CUDA venvで `pytest -q tests`: 54 passed、`compileall`とCLI `--help` PASS。Qwen/profile用GPU forwardやoptimizer updateは行っていない。
+- Controller chunkのactivation checkpoint入力indexをint64からint32へ変更し、PyTorch 2.6.0+cu124 CPUで出力・全controller勾配の完全一致をテスト。official v2.6.0 `Embedding` APIはIntTensor/LongTensorを明記し、ATen implementationは`kInt`/`kLong`を受ける（[API](https://raw.githubusercontent.com/pytorch/pytorch/v2.6.0/torch/nn/modules/sparse.py), [ATen implementation](https://raw.githubusercontent.com/pytorch/pytorch/v2.6.0/aten/src/ATen/native/Embedding.cpp)）。Qwenの実CUDA kernelでの動作は未確認でF1に残す。対象3,145,728座標のindex一式の理論サイズは24 MiBから12 MiB。GPUピークVRAM削減量ではない。
 - ローカル評価handoffを監査し、checkpoint provenanceの検証は`controller.safetensors`単体では通らず、同一train/dev split manifestとの一致が必要であることをRUNBOOKへ反映。dev artifact一式とcontroller run directoryを別zipで運び、clean同commitのWSL checkoutから`eval --split dev --device cuda`を起動する手順を追加。test artifactの作成・移送はconfirmation承認後のみ。
 
 ## Resume claim scope correction（2026-12-04 JST）

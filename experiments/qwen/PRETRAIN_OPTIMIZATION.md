@@ -9,6 +9,7 @@
 ## 現行コードの確認事項
 
 - `f3.minimum.json`: 1 seed、相関生成器10 optimizer updates、grad accumulation 4、controller chunk 65,536、controller分布生成のactivation recompute有効、BF16。最小構成の学習は40 micro-forwards。評価384 requestsはこの予備最適化では実行しない。
+- checkpointingが保持するcontroller座標indexはint32を使う。PyTorch 2.6.0 CPUでint64対照と分位点/依存出力および全controller勾配の完全一致を検査した。3,145,728座標でindex一式の理論サイズは24 MiB→12 MiB（12 MiB減）。これは割当VRAMや速度の実測値ではなく、GPU実機F1でCUDA kernel compatibilityとpeak VRAMを確認する。
 - SWPL trainerはQwen基盤を`eval()`かつ凍結している。`recompute`はcontrollerの分布生成chunkに適用され、Qwen decoder本体のactivation checkpointingではない。
 - Transformers 4.52.4のQwen3実装はdecoderを`GradientCheckpointingLayer`として構成する一方、attention dropoutを`self.training`に応じて適用する。checkpointingを有効にする目的でtrain modeへ切り替える変更は、dropout設定と既存eval modeとの数値差を検証せず採用しない。[固定tagのQwen3実装](https://github.com/huggingface/transformers/blob/v4.52.4/src/transformers/models/qwen3/modeling_qwen3.py)
 
