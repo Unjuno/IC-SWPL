@@ -369,3 +369,10 @@
 - 学習前profileで測定したtrain splitと本学習に渡すsplitが異なっても通る可能性を発見。profile時のsource provenance + train file SHA-256をprofile artifactに保存し、`train` gateで現在のmanifestと照合するよう変更。
 - dev/test splitの追加だけではprofileを無効化せず、train hashやsource provenanceが変わると拒否する回帰を追加。`tests/test_guards.py`: 7 passed、`compileall`と`git diff --check` PASS。
 - これはCPU単体検査のみ。本Qwen学習・生成・評価、モデル取得、Colab/GPU profileは未実施。既存profile artifactは新しいtraining-code SHAに一致しないため、新しいコードでprofileを取り直す必要がある。
+
+## 2026-12-05 実行可能性の再確認とNotebook同期
+
+- ユーザーへの回答にあたり現行HEAD `bc1148dc7201bd3a07fe483a81d33d70a83bc91e` とRUNBOOK、最適化手順、Colab Notebookを再照合。CLI/Notebookの実行経路は存在するが、Colab OAuth/ランタイム、Colab用依存lock、Qwen F1、GPU profileは未実施であり、「今すぐ実証済み実験可能」「実機で最適化済み」とは扱えない。
+- Notebook 03のprofile検証がmanifest全体SHAを要求し、学習本体gateのtrain/source fingerprintと異なっていた。dev/test split追加可能という契約に合わせ、Notebookもtrain/source fingerprintを確認するよう同期した。
+- 今回はNotebookを実行していない。Qwen取得・データ取得・学習・生成・評価・GPU profileなし。ローカルCUDA学習環境は依存とCUDA可用性の読み取り記録があるが、Qwen preflightは未実施。ローカル評価経路もhandoff/データなしで未受入。
+- 研究全体のゴールは継続中。次段階には研究者本人のColab認証/Google Drive接続とGPU時間上限承認が必要。GPUなしでもNotebook JSON・fingerprint contract・CPU unit suiteの静的/CPU確認は続行できる。
