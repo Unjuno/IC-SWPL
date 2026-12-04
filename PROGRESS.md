@@ -58,3 +58,4 @@
 - `38fb715`でvariance-components Satterthwaite-t区間を主要CIとし、旧percentile crossed bootstrapは感度解析として保持。seed間分散からseed内example/interaction/MC標本化ノイズを差し引く。Satterthwaite近似の既知値テストと全39 CPU tests、compileall PASS。
 - 固定コードcommit・source hash記録付き合成校正を追加実施。N=1319/1172、20 seed、16 draws、異質性あり、null 500反復でcoverage 94.6%/96.6%、null false exclusion 3.2%/1.6%。効果5/7.5%各300反復でcoverage 95% CI 93.3%/95.3%、97.5% CI 96.7%/97.0%。JSONと統計上の限界をPROTOCOL/VERIFICATION/READINESSに記録。結果はBernoulli合成検査で、Qwen性能や確認試験ではない。
 - BF16/FP32精度対照を単一座標の閉形式値と65,536点中点積分で回帰検査。BF16抽出平均0.00345278、mean path 0、FP32のmean-path差1.53e-8、摂動上限を検査。全40 CPU tests PASS。Qwen層全体やGPUでの実測は未実施。
+- Colab成果物5 notebooks（nbformat 4、41 cells、24 code cells）のJSON構造と全config JSONを静的確認。clean sparse cloneで実行前commit guardを確認。環境記録helperにpsutil不在時のPOSIX RAM fallbackを追加し、CPU実環境で取得できることを確認。これはColab実行・依存install・GPU検証ではない。

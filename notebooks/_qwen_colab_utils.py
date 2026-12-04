@@ -56,8 +56,16 @@ def environment_record(config_path=None):
     try:
         import psutil
         memory = psutil.virtual_memory()
+        ram_total_bytes, ram_available_bytes = memory.total, memory.available
     except ImportError:
-        memory = None
+        # Colab normally has psutil, but keep the required RAM snapshot available
+        # with Python's POSIX interface when the base image omits that package.
+        try:
+            page_size = os.sysconf("SC_PAGE_SIZE")
+            ram_total_bytes = page_size * os.sysconf("SC_PHYS_PAGES")
+            ram_available_bytes = page_size * os.sysconf("SC_AVPHYS_PAGES")
+        except (AttributeError, OSError, ValueError):
+            ram_total_bytes, ram_available_bytes = None, None
     try:
         disk = shutil.disk_usage("/")
     except OSError:
@@ -82,8 +90,8 @@ def environment_record(config_path=None):
         "bf16_supported": False,
         "nvidia_smi": driver,
         "cpu_logical_count": os.cpu_count(),
-        "ram_total_bytes": None if memory is None else memory.total,
-        "ram_available_bytes": None if memory is None else memory.available,
+        "ram_total_bytes": ram_total_bytes,
+        "ram_available_bytes": ram_available_bytes,
         "disk_total_bytes": None if disk is None else disk.total,
         "disk_free_bytes": None if disk is None else disk.free,
         "packages": {},

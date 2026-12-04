@@ -86,3 +86,9 @@
 - `tests/test_readiness.py::test_bf16_rounded_expectation_and_fp32_control`で、base=1、摂動分位点[0,.007]、cap=.01を65,536点中点積分。BF16の抽出後期待摂動は0.00345278、理想期待値0.0035との差は4.72e-5、mean-path摂動は0。変化確率44.1956%、最大実現摂動0.0078125でcap内。
 - 同条件FP32では変化確率99.9985%、丸め後期待値と理想平均との差1.09e-10、mean-pathとの差1.53e-8、最大実現摂動0.00699997。
 - CPUの合成1座標診断に限る。Qwen対象層の実測ではなく、積分解像度差は厳密な誤差証明でない。`pytest tests -q`: 40 passed / 2.69秒、compileall PASS。
+
+## Colab artifact static/runtime-helper audit（2026-12-04 JST）
+
+- 5 notebooksは全てJSONとして解析でき、nbformat 4、合計41 cells / 24 code cells、保存済み実行結果なし。全Qwen JSON configを解析。これはColab kernelでの実行検査ではない。
+- `_qwen_colab_utils.assert_clean_checkout`はGitHubのsparse clean cloneでcommit検査を通過。`environment_record`はLinux CPU環境でPython/Torch/CUDA、Git commit、config/model/dataset revision・hash、GPU/VRAMとdiskを記録。psutilが無いCPU venvではRAMが未記録となるケースを発見し、POSIX `sysconf` fallbackを追加。追加後のRAM値は25,203,195,904 bytes total / 14,755,557,376 availableの実値を取得。
+- 現在のCPU runtimeはTorch 2.6.0+cpu、CUDA利用不可。`nvidia-smi`のRTX 4060表示はあるがCUDA PyTorchで利用しておらず、GPU実機検査とはみなさない。
