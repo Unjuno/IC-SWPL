@@ -34,6 +34,7 @@
 - [x] ローカル評価CUDA backendとLinux側venv配置を追加。WSL Windows mount上の展開が約13分停滞したため中断し、途中venvを削除してLinux homeへ導入先を切替。`pytest -q tests`: 50 passed / 5.02秒、`pip check`・CUDA preflight・`bash -n`・`git diff --check` PASS。
 - [x] F1後に使うtrain-only profile CLIを追加。train splitからseed固定の長さ適格例を抽出し、同一初期controller/input/RNGでchunk 32768/65536/131072と65536 recompute offを各2反復。一更新時間、peak VRAM、loss診断、gradient norm、controller hash/差分を記録する。F1完了・コードhash・config・GPU/runtime/driver一致を実行前に強制。GPU profileは未実施。
 - [x] ローカル開発評価のhandoffをRUNBOOKに具体化。学習run directoryに加えてtrain/dev data artifact全体を転送し、同一commit/config/manifestでWSL CUDA `eval --split dev` を実行するコマンドを記録。confirmation承認前にtest splitを転送しない。
+- [x] ローカルevalはモデルロード前にrun/checkpoint/config/code/seed/status provenance、controllerまたはSFT artifact checksum、train/dev各splitの実ファイルhashを照合するよう変更。小型artifactによるfailure-path単体検査を追加。Qwenロード前に転送欠損・破損を検出する。
 - [x] controller checkpointingで保持する座標indexをPyTorch int32に変更。3,145,728要素では座標index一式の理論保持量を24 MiBから12 MiBへ削減。Pinned PyTorch 2.6.0 CPUで出力・全controller勾配の完全一致を検査。CUDAでの実測・統合確認はF1 profileまで未確認。
 
 ## 未完了・未実施

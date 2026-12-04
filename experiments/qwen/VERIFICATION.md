@@ -138,6 +138,11 @@
 - Controller chunkのactivation checkpoint入力indexをint64からint32へ変更し、PyTorch 2.6.0+cu124 CPUで出力・全controller勾配の完全一致をテスト。official v2.6.0 `Embedding` APIはIntTensor/LongTensorを明記し、ATen implementationは`kInt`/`kLong`を受ける（[API](https://raw.githubusercontent.com/pytorch/pytorch/v2.6.0/torch/nn/modules/sparse.py), [ATen implementation](https://raw.githubusercontent.com/pytorch/pytorch/v2.6.0/aten/src/ATen/native/Embedding.cpp)）。Qwenの実CUDA kernelでの動作は未確認でF1に残す。対象3,145,728座標のindex一式の理論サイズは24 MiBから12 MiB。GPUピークVRAM削減量ではない。
 - ローカル評価handoffを監査し、checkpoint provenanceの検証は`controller.safetensors`単体では通らず、同一train/dev split manifestとの一致が必要であることをRUNBOOKへ反映。dev artifact一式とcontroller run directoryを別zipで運び、clean同commitのWSL checkoutから`eval --split dev --device cuda`を起動する手順を追加。test artifactの作成・移送はconfirmation承認後のみ。
 
+## ローカルcheckpoint preflight（2026-12-04 JST）
+
+- `eval`はモデルロード前に`run.json`/`checkpoint.json`/`status.json`のarm・seed・config・commit・code hashを照合し、checkpoint artifact checksumとローカルtrain/devファイル本体のhashを照合する。SFTでは`model_manifest.json`配下の全モデルファイルをhash検証する。Qwen全重みhashはモデルロード後に照合する。
+- `tests/test_checkpoint_preflight.py`は正常bundle、未選択train splitの改変検出、誤ったcommit provenance拒否を検査。WSL CUDA venvの全体は57 tests PASS、compileall PASS。実Qwenロード・ローカル評価は未実施。
+
 ## Resume claim scope correction（2026-12-04 JST）
 
 - 既往のCPU検査で小型人工モデルのAdamW状態を3+5 updateに分けた場合の一致を確認したが、Qwen trainerのexact mid-training resumeを示すものではない。実装のupdate-boundary `training_state.*`はbest-effort continuation snapshotで、最終`controller.safetensors`はoptimizer stateを含まない完了後artifact。

@@ -442,39 +442,67 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
     return state
 
 
-def load_checkpoint(h,c,args,base_sha):
-    from safetensors.torch import load_file
-    path=Path(args.checkpoint)
+def validate_checkpoint_bundle(c,args,source,base_sha=None):
+    """Validate transferred artifacts and data before loading a large model."""
+    path=Path(args.checkpoint).resolve()
     info=read_json(path/"checkpoint.json")
-    source="swpl_corr" if h.arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else h.arm
-    if (info["arm"]!=source or info["seed"]!=args.seed or info["config_sha"]!=digest(c)
-            or info["base_sha"]!=base_sha or info["git_commit"]!=git_head() or info["code_tree_sha"]!=code_tree_sha()):
-        raise ValueError("checkpoint provenance mismatch")
-    if read_json(path/"status.json")["state"]!="complete":
+    run=read_json(path/"run.json")
+    if read_json(path/"status.json").get("state")!="complete":
         raise ValueError("incomplete training run")
+    expected={"arm":source,"seed":args.seed,"config_sha":digest(c),
+              "git_commit":git_head(),"code_tree_sha":code_tree_sha()}
+    if any(info.get(key)!=value for key,value in expected.items()):
+        raise ValueError("checkpoint provenance mismatch")
+    if (run.get("command")!="train" or any(run.get(key)!=value for key,value in expected.items())):
+        raise ValueError("training run metadata mismatch")
+    if base_sha is not None and info.get("base_sha")!=base_sha:
+        raise ValueError("checkpoint base weight mismatch")
+
     old=read_json(path/"data_manifest.json")
-    now=read_json(Path(args.data)/"manifest.json")
-    if old["source"]!=now["source"] or any(old["files"][s]!=now["files"][s] for s in ("train","dev")):
-        raise ValueError("checkpoint data mismatch")
+    data_root=Path(args.data)
+    now=read_json(data_root/"manifest.json")
+    if old.get("source")!=now.get("source"):
+        raise ValueError("checkpoint data source mismatch")
+    for split in ("train","dev"):
+        expected_sha=old.get("files",{}).get(split)
+        actual_manifest_sha=now.get("files",{}).get(split)
+        split_path=data_root/f"{split}.jsonl"
+        if (not isinstance(expected_sha,str) or expected_sha!=actual_manifest_sha
+                or not split_path.is_file() or file_sha(split_path)!=actual_manifest_sha):
+            raise ValueError(f"checkpoint {split} data mismatch or corrupt split")
+
+    model_manifest=None
     if source=="sft":
-        m=read_json(path/"model_manifest.json")
-        if digest(m)!=info["artifact_sha"]:
+        model_manifest=read_json(path/"model_manifest.json")
+        if digest(model_manifest)!=info.get("artifact_sha"):
             raise ValueError("SFT manifest mismatch")
-        for rel,sha in m["files"].items():
-            p=(path/rel).resolve()
-            if not p.is_relative_to(path.resolve()) or file_sha(p)!=sha:
+        for rel,sha in model_manifest["files"].items():
+            artifact=(path/rel).resolve()
+            if not artifact.is_relative_to(path) or not artifact.is_file() or file_sha(artifact)!=sha:
                 raise ValueError("SFT file checksum mismatch")
+    else:
+        controller=path/"controller.safetensors"
+        if not controller.is_file() or file_sha(controller)!=info.get("artifact_sha"):
+            raise ValueError("controller checksum mismatch")
+    return {"path":path,"info":info,"model_manifest":model_manifest}
+
+
+def load_checkpoint(h,c,args,base_sha,bundle=None):
+    import torch
+    from safetensors.torch import load_file
+    source="swpl_corr" if h.arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else h.arm
+    bundle=bundle or validate_checkpoint_bundle(c,args,source,base_sha)
+    path,info=bundle["path"],bundle["info"]
+    if info.get("base_sha")!=base_sha:
+        raise ValueError("checkpoint base weight mismatch")
+    if source=="sft":
         del h.model
         from transformers import AutoModelForCausalLM
-        import torch
         h.model=AutoModelForCausalLM.from_pretrained(path/"model",torch_dtype=getattr(torch,c["dtype"]),
                  attn_implementation="sdpa",trust_remote_code=False,use_safetensors=True).to(h.device)
         h.model.requires_grad_(False)
     else:
-        f=path/"controller.safetensors"
-        if file_sha(f)!=info["artifact_sha"]:
-            raise ValueError("controller checksum mismatch")
-        h.controller.load_state_dict(load_file(str(f)),strict=True)
+        h.controller.load_state_dict(load_file(str(path/"controller.safetensors")),strict=True)
 
 
 def train(args,c,out):
@@ -824,16 +852,20 @@ def evaluate(args,c,out):
     from .distribution import stats
     from .analysis import summarize
     seed_all(args.seed)
+    bundle=None
+    if args.arm!="frozen":
+        if not args.checkpoint:
+            raise ValueError("checkpoint required")
+        source="swpl_corr" if args.arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else args.arm
+        bundle=validate_checkpoint_bundle(c,args,source)
     rows=select_shard(checked_rows(args.data,args.split,c),c.get("eval_shards",1),args.shard_index)
     model,tok,device=load_model(c,args.device,args.arm)
     h=Harness(c,model,tok,device,args.arm)
     base_sha=model_hash(model)
     del model
-    if args.arm!="frozen":
-        if not args.checkpoint:
-            raise ValueError("checkpoint required")
-        load_checkpoint(h,c,args,base_sha)
-    artifact_sha=read_json(Path(args.checkpoint)/"checkpoint.json")["artifact_sha"] if args.arm!="frozen" else None
+    if bundle is not None:
+        load_checkpoint(h,c,args,base_sha,bundle)
+    artifact_sha=bundle["info"]["artifact_sha"] if bundle is not None else None
     model=h.model
     model.eval()
     if h.controller is not None:
