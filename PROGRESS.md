@@ -273,6 +273,8 @@
 
 - 評価コード監査で`generate_timed(synchronize_after=False)`のreturn後に`generation_seconds`を取得し、その後でCUDA同期していたと判明。CUDAでは計時がGPU生成完了を待たず過小になる。`generate_wall_timed`を追加し、計時開始→hookなしgenerate→一度同期→計時終了の順へ変更。
 - CPU mockで同期イベントがtimer終端より前に起こることを回帰検証。既往の評価generation latencyはCUDA上の過小値となり得るため、再解析/速度比較に使わず、修正後の実GPU計測を新規取得する必要がある。過去コードでの実評価runは未実施。
+- 2026-12-05のread-only GPU Control照会: Colab connection `configured=false` / `connected=false`、capability `admission_enabled=false`・`execution_lifecycle_enabled=false`、理由`GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`。status APIのみを確認し、capability応答ではGoogle API未呼出し。OAuth開始、runtime作成、CU利用なし。
+- 現HEAD `5693fd2f38c612f72ad7f0392f30d6e394d63175`。Qwen CPU suite 92 passed、compileall / `git diff --check` PASS。Colab setup/F1/profile・本学習・ローカル評価は未実施。
 - raw計測後・controller hash前の中断状態を`measurement_saved` phaseとして残し、profile decision validatorがこの未完了記録を拒否する回帰を追加。89 tests PASS、compileall / diff check PASS。
 - この進捗更新時のHEADは `be2e32ab2220a3b62707e9c54d60072c0fc78ae9`、origin/mainと一致、worktree clean。GOAL.mdの旧HEAD/86 tests記載を現状へ同期。
 - 実機profileは未実施。Colab認証が未接続で、Qwen F1・CUDA検査と研究者によるGPU時間/CU上限承認も未取得。ユーザー指示に従い、本学習・本生成・評価は起動していない。
