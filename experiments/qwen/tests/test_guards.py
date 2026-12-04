@@ -297,13 +297,15 @@ def test_eval_shards_reuses_one_model_and_writes_independent_runs(tmp_path,monke
     base=object()
     model=SimpleNamespace(model=SimpleNamespace(layers=[
         SimpleNamespace(mlp=SimpleNamespace(down_proj=base)) for _ in range(c["layer"]+1)]))
-    loaded=[];hashed=[];evaluated=[]
+    loaded=[];hashed=[];evaluated=[];validated=[]
     monkeypatch.setattr(run,"require_clean_checkout",lambda:"a"*40)
     monkeypatch.setattr(run,"load_model",lambda *args:(loaded.append(args) or model,None,torch.device("cpu")))
     monkeypatch.setattr(run,"model_hash",lambda value:(hashed.append(value) or "f"*64))
     monkeypatch.setattr(run,"environment",lambda device:{"device":str(device)})
+    rows=[{"id":"fixture-row"}]
+    monkeypatch.setattr(run,"checked_rows",lambda *args:(validated.append(args) or rows))
     def fake_evaluate(args,c,out):
-        evaluated.append((args.shard_index,args._shared_model[0],args._shared_base_sha))
+        evaluated.append((args.shard_index,args._shared_model[0],args._shared_base_sha,args._shared_rows))
     monkeypatch.setattr(run,"evaluate",fake_evaluate)
     output=tmp_path/"eval"
     monkeypatch.setattr(sys,"argv",["qwen-run","eval-shards","--config",str(config_path),
@@ -313,9 +315,11 @@ def test_eval_shards_reuses_one_model_and_writes_independent_runs(tmp_path,monke
     run.main()
 
     assert len(loaded)==1
+    assert len(validated)==1
     assert len(hashed)==2 and hashed[0] is hashed[1] is model
-    assert [index for index,_,_ in evaluated]==[0,2]
-    assert all(shared is model and sha=="f"*64 for _,shared,sha in evaluated)
+    assert [index for index,_,_,_ in evaluated]==[0,2]
+    assert all(shared is model and sha=="f"*64 and cached_rows is rows
+               for _,shared,sha,cached_rows in evaluated)
     assert model.model.layers[c["layer"]].mlp.down_proj is base
     for index in (0,2):
         name=f"frozen_101_shard{index:03d}"
@@ -328,3 +332,5 @@ def test_eval_shards_reuses_one_model_and_writes_independent_runs(tmp_path,monke
     assert batch["status"]=="complete"
     assert batch["completed_shards"]==[0,2]
     assert batch["model_load_seconds"]>=0
+    assert batch["dataset_validation_seconds"]>=0
+    assert batch["base_hash_seconds"]>=0

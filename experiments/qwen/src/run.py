@@ -1438,7 +1438,7 @@ def partial_flops(cfg,arm,prompt_tokens,forward_calls):
 def evaluate_shards(args,c):
     """Evaluate independent shards while reusing one frozen base-model load."""
     import copy
-    model_load_started=time.perf_counter()
+    batch_started=time.perf_counter()
     indices=list(args.shard_indices or range(c.get("eval_shards",1)))
     if not indices or len(set(indices))!=len(indices):
         raise ValueError("shard indices must be nonempty and unique")
@@ -1465,7 +1465,9 @@ def evaluate_shards(args,c):
     batch={"schema":1,"batch_id":batch_id,"status":"running","arm":args.arm,
         "seed":args.seed,"split":args.split,"shard_indices":indices,
         "config_sha":digest(c),"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
-        "checkpoint":args.checkpoint,"model_load_seconds":None,"base_sha":None,
+        "checkpoint":args.checkpoint,"dataset_validation_seconds":None,
+        "checkpoint_validation_seconds":None,"model_load_seconds":None,
+        "base_hash_seconds":None,"base_sha":None,
         "completed_shards":[],"failed_shard":None}
     write_json(batch_path,batch)
 
@@ -1475,15 +1477,28 @@ def evaluate_shards(args,c):
     original_projection=None
     try:
         bundle=None
+        checkpoint_validation_seconds=0.0
         if args.arm!="frozen":
             source="swpl_corr" if args.arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else args.arm
+            validation_started=time.perf_counter()
             bundle=validate_checkpoint_bundle(c,args,source)
+            checkpoint_validation_seconds=time.perf_counter()-validation_started
+        data_validation_started=time.perf_counter()
+        rows=checked_rows(args.data,args.split,c)
+        dataset_validation_seconds=time.perf_counter()-data_validation_started
+        model_load_started=time.perf_counter()
         model,tok,device=load_model(c,args.device,args.arm)
         sync(device)
+        model_load_seconds=time.perf_counter()-model_load_started
+        base_hash_started=time.perf_counter()
         base_sha=model_hash(model)
+        base_hash_seconds=time.perf_counter()-base_hash_started
         target_mlp=model.model.layers[c["layer"]].mlp
         original_projection=target_mlp.down_proj
-        batch.update(model_load_seconds=time.perf_counter()-model_load_started,
+        batch.update(dataset_validation_seconds=dataset_validation_seconds,
+                     checkpoint_validation_seconds=checkpoint_validation_seconds,
+                     model_load_seconds=model_load_seconds,base_hash_seconds=base_hash_seconds,
+                     preparation_seconds=time.perf_counter()-batch_started,
                      base_sha=base_sha,environment=environment(device))
         write_json(batch_path,batch)
 
@@ -1497,6 +1512,7 @@ def evaluate_shards(args,c):
             current._shared_model=shared
             current._shared_base_sha=base_sha
             current._checkpoint_bundle=bundle
+            current._shared_rows=rows
             current._eval_batch_id=batch_id
             current._deadline=batch_deadline
             out=initialize_run(current,c)
@@ -1542,30 +1558,52 @@ def evaluate_shards(args,c):
 def evaluate(args,c,out):
     import torch
     from .distribution import stats
+    evaluation_started=time.perf_counter()
     seed_all(args.seed)
     bundle=getattr(args,"_checkpoint_bundle",None)
+    checkpoint_validation_seconds=0.0
     if args.arm!="frozen":
         if not args.checkpoint:
             raise ValueError("checkpoint required")
         if bundle is None:
             source="swpl_corr" if args.arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else args.arm
+            validation_started=time.perf_counter()
             bundle=validate_checkpoint_bundle(c,args,source)
-    rows=select_shard(checked_rows(args.data,args.split,c),c.get("eval_shards",1),args.shard_index)
+            checkpoint_validation_seconds=time.perf_counter()-validation_started
+    rows_all=getattr(args,"_shared_rows",None)
+    dataset_validation_started=time.perf_counter()
+    if rows_all is None:
+        rows_all=checked_rows(args.data,args.split,c)
+    dataset_validation_seconds=time.perf_counter()-dataset_validation_started
+    rows=select_shard(rows_all,c.get("eval_shards",1),args.shard_index)
     shared=getattr(args,"_shared_model",None)
     if shared is None:
+        model_load_started=time.perf_counter()
         model,tok,device=load_model(c,args.device,args.arm)
+        model_load_seconds=time.perf_counter()-model_load_started
     else:
         model,tok,device=shared
+        model_load_seconds=0.0
     h=Harness(c,model,tok,device,args.arm)
-    base_sha=getattr(args,"_shared_base_sha",None) or model_hash(model)
+    base_sha=getattr(args,"_shared_base_sha",None)
+    if base_sha is None:
+        base_hash_started=time.perf_counter()
+        base_sha=model_hash(model)
+        base_hash_seconds=time.perf_counter()-base_hash_started
+    else:
+        base_hash_seconds=0.0
     del model
+    checkpoint_load_seconds=0.0
     if bundle is not None:
+        checkpoint_load_started=time.perf_counter()
         load_checkpoint(h,c,args,base_sha,bundle)
+        checkpoint_load_seconds=time.perf_counter()-checkpoint_load_started
     artifact_sha=bundle["info"]["artifact_sha"] if bundle is not None else None
     model=h.model
     model.eval()
     if h.controller is not None:
         h.controller.eval()
+    setup_seconds=time.perf_counter()-evaluation_started
     write_json(out/"environment.json",environment(device))
     write_json(out/"parameter_counts.json",h.counts())
     stochastic=args.arm in {"swpl_corr","swpl_ind","swpl_static","swpl_corr_ind_eval"}
@@ -1653,6 +1691,14 @@ def evaluate(args,c,out):
     summary["token_weighted_nll"]=nll_weighted_sum/nll_token_count if nll_token_count else None
     summary["nll_missing_draws"]=nll_missing_draws
     summary["eval_items_sha256"]=file_sha(out/"eval_items.jsonl")
+    summary["evaluation_setup_seconds"]=setup_seconds
+    summary["evaluation_setup_components"]={
+        "checkpoint_validation_seconds":checkpoint_validation_seconds,
+        "dataset_validation_seconds":dataset_validation_seconds,
+        "model_load_seconds":model_load_seconds,
+        "base_hash_seconds":base_hash_seconds,
+        "checkpoint_load_seconds":checkpoint_load_seconds}
+    summary["evaluation_total_seconds"]=time.perf_counter()-evaluation_started
     summary["timing_note"]="generation_seconds is synchronized end-to-end generation latency without per-forward hooks or CUDA events; one outer synchronization closes the timed generation region. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
     write_json(out/"summary.json",summary)
     resource_end(device,start,out)
