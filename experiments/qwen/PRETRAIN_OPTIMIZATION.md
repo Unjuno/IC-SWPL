@@ -47,7 +47,7 @@ chunkによる数値差が許容できるかは、実測controller差・loss・g
 ## 実行ゲート
 
 - 2026-12-04再確認ではWindows側Colab CLIは見つかったがADC credentialsがなく、`whoami`/`sessions`はGoogle API確認前に失敗。WSL側にはCLIがなく、GPU Controlのread-only capabilityもOAuth未設定。Colab接続経路が現在有効とは扱わない。Colab GPU runtime作成やprofileはCUを消費するため、認証接続後も開始前に研究者から上限時間またはCUの明示承認を得る。残高表示を利用承認と解釈しない。
-- F1（ゼロ摂動一致、raw-logit/KV cache診断、有限勾配、基準重み不変、上限遵守、生成中の一回固定実効重み）合格前にprofile学習へ進まない。
+- F1（ゼロ摂動一致、raw-logit/KV cache診断、cached/uncached各forwardで同一W_eff objectを維持する一回bind検査、有限勾配、基準重み不変、上限遵守）合格前にprofile学習へ進まない。
 - profileは公式test・dev accuracy比較・主学習を含まない。本生成と本学習はprofileの記録・設定固定後に別途承認を得て開始する。
 - 評価は研究者のローカル環境で実施する方針。Colabからは検査済みcontroller artifactと軽量provenanceのみを引き渡し、ローカル評価のconfig/model revision/実行記録を一致させる。
 

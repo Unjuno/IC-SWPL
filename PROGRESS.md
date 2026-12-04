@@ -200,3 +200,10 @@
 
 - 2026-12-04の現端末で既定`colab sessions`を確認。CLI defaultはOAuth2で、未認証時にremote copy/paste consent URLを表示したが、ユーザー同意は行わず中断。ADC providerも資格情報なし。ブラウザinventoryは空で、Colabログイン済みsessionは見つからない。
 - 公式CLI資料に基づき、既定OAuth2がColab・Cloud Platform・Drive file等のscopeを要求しkeyringへtokenを保存すること、`colab auth`はVM-side認証で別操作であることをRUNBOOKへ追記。研究者本人がscopeを確認して認証を完了するまでCLI/API/GPU操作は行わない。CUDA/GPU予算の実行承認も別途必要。
+
+## F1実Qwen生成中W_eff固定の実機証跡を強化
+
+- smoke cached/uncached generationそれぞれでDownProj forward hookを用い、最低2 forwardで同じW_eff objectが使われ、bindが1回だけであることを受け入れ条件・summary記録に追加。`min_new_tokens=2`を使い、早期EOSで1 forwardしか観察できないケースを防ぐ。
+- profile F1 artifact validatorとNotebook 03も新しい`generation_weight_fixed` flagを要求。小型forward trace helperの成功・再bind・欠損/交換tensor・単一forward拒否テストを追加。
+- Transformers 4.52.2公式文書で`min_new_tokens`仕様を確認。GPU/CUDA Qwenでの実確認は未実施。
+- WSL CPU suite 74 passed。5 Notebook/20 code cellsのIPython magicを除く構文検査PASS。Qwen実機smoke/profileは未実施。

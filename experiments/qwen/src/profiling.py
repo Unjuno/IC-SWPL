@@ -200,12 +200,20 @@ def validate_f1_artifacts(folder, profile_config, commit, code_sha, seed):
         if config.get(key) != profile_config.get(key):
             raise ValueError(f"F1 smoke {key} differs from profile configuration")
     cache = summary.get("cache_logits") or {}
+    traces=summary.get("generation_weight_trace") or {}
+    for mode in ("cached","uncached"):
+        trace=traces.get(mode) or {}
+        if (trace.get("bind_count_delta")!=1 or trace.get("forward_calls",0)<2
+                or trace.get("unique_effective_weight_objects")!=1
+                or trace.get("same_effective_weight_every_forward") is not True):
+            raise ValueError(f"F1 smoke {mode} generation lacks fixed-weight forward trace")
     stats = summary.get("stats") or {}
     rounding = summary.get("rounding_audit") or {}
     if not all(summary.get(key) is True for key in
-               ("zero_exact", "cache_greedy_equal", "controller_gradient_finite", "base_frozen")):
+               ("zero_exact", "cache_greedy_equal", "generation_weight_fixed",
+                "controller_gradient_finite", "base_frozen")):
         raise ValueError("F1 smoke did not pass required integration checks")
-    if cache.get("greedy_sequence_equal") is not True or cache.get("argmax_steps", 0) < 1:
+    if cache.get("greedy_sequence_equal") is not True or cache.get("argmax_steps", 0) < 2:
         raise ValueError("F1 smoke lacks a passing cached/uncached logits comparison")
     if (stats.get("changed_fraction", 0) <= 0 or stats.get("delta_max", float("inf")) > stats.get("cap_abs", -1)
             or rounding.get("max_realized_delta", float("inf")) > rounding.get("cap_abs", -1)):

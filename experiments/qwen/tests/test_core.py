@@ -8,7 +8,8 @@ from src.distribution import (Controller, BoundLinear, bounded_cast, copula_unif
 from src.data import make_row, numeric, score, digest, sample_rows, validate_split, write_json, read_json
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
-from src.run import Harness, compare_generation_outputs, generate_timed, ids_for
+from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
+                    validate_generation_weight_trace)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -153,6 +154,19 @@ def test_generation_keeps_one_effective_weight_across_all_forwards():
     assert model.bound_ids == [id(effective)] * calls
     assert wrapper.bind_count == 1 and wrapper._effective is None
     assert not model._forward_pre_hooks and not model._forward_hooks
+
+
+def test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards():
+    weight=torch.randn(3,4)
+    assert validate_generation_weight_trace(1,[id(weight)]*3,weight)=={
+        "bind_count_delta":1,"forward_calls":3,"unique_effective_weight_objects":1,
+        "same_effective_weight_every_forward":True}
+    with pytest.raises(RuntimeError,match="one fixed effective weight"):
+        validate_generation_weight_trace(2,[id(weight)]*3,weight)
+    with pytest.raises(RuntimeError,match="one fixed effective weight"):
+        validate_generation_weight_trace(1,[id(weight),None,id(weight)],weight)
+    with pytest.raises(RuntimeError,match="one fixed effective weight"):
+        validate_generation_weight_trace(1,[id(weight)],weight)
 
 
 def test_cached_generation_compares_raw_logits_and_reports_near_ties():

@@ -40,8 +40,12 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
     environment = {"python": "3.12.3", "torch": "2.6.0+cu124", "cuda": "12.4",
                    "gpu": "RTX 4060", "vram_bytes": 8585216000,
                    "nvidia_smi": "RTX 4060, 621.01, 1000 MHz, 8000 MHz, 8192 MiB"}
-    summary = {"zero_exact": True, "cache_greedy_equal": True, "base_sha": "b" * 64,
+    summary = {"zero_exact": True, "cache_greedy_equal": True,
+               "generation_weight_fixed": True, "base_sha": "b" * 64,
                "controller_gradient_finite": True, "base_frozen": True,
+               "generation_weight_trace": {mode:{"bind_count_delta":1,"forward_calls":3,
+                   "unique_effective_weight_objects":1,"same_effective_weight_every_forward":True}
+                   for mode in ("cached","uncached")},
                "cache_logits": {"greedy_sequence_equal": True, "argmax_steps": 3},
                "stats": {"changed_fraction": 0.5, "delta_max": 0.04, "cap_abs": 0.05},
                "rounding_audit": {"max_realized_delta": 0.04, "cap_abs": 0.05}}
@@ -55,6 +59,17 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
     result = validate_f1_artifacts(tmp_path, config, "commit", "tree", 101)
     assert len(result["run_sha256"]) == 64
     assert len(result["summary_sha256"]) == 64
+    summary["generation_weight_fixed"]=False
+    (tmp_path/"summary.json").write_text(json.dumps(summary),encoding="utf-8")
+    with pytest.raises(ValueError,match="required integration checks"):
+        validate_f1_artifacts(tmp_path,config,"commit","tree",101)
+    summary["generation_weight_fixed"]=True
+    summary["generation_weight_trace"]["cached"]["forward_calls"]=1
+    (tmp_path/"summary.json").write_text(json.dumps(summary),encoding="utf-8")
+    with pytest.raises(ValueError,match="cached generation lacks fixed-weight"):
+        validate_f1_artifacts(tmp_path,config,"commit","tree",101)
+    summary["generation_weight_trace"]["cached"]["forward_calls"]=3
+    (tmp_path/"summary.json").write_text(json.dumps(summary),encoding="utf-8")
     same_profile_hardware(environment, dict(environment, nvidia_smi=
         "RTX 4060, 621.01, 2000 MHz, 8000 MHz, 8192 MiB"))
     with pytest.raises(ValueError,match="packages"):

@@ -953,6 +953,16 @@ def compare_generation_outputs(cached, uncached):
             "note":"raw generation logits compared in float32; no backend-independent tolerance is assumed"}
 
 
+def validate_generation_weight_trace(binding_delta, forward_weight_ids, effective_weight):
+    """Require one bind and a single unchanged effective tensor over several forwards."""
+    expected=id(effective_weight)
+    if binding_delta!=1 or len(forward_weight_ids)<2 or any(value!=expected for value in forward_weight_ids):
+        raise RuntimeError("generation did not use one fixed effective weight for every forward")
+    return {"bind_count_delta":binding_delta,"forward_calls":len(forward_weight_ids),
+            "unique_effective_weight_objects":len(set(forward_weight_ids)),
+            "same_effective_weight_every_forward":True}
+
+
 def partial_flops(cfg,arm,prompt_tokens,forward_calls):
     """Analytic dense multiply-add estimates only; excludes nonlinearities, other layers, loss, and sampling."""
     rows,cols=cfg["shape"]
@@ -1086,23 +1096,40 @@ def smoke(args,c,out):
         stat=stats(h.wrapper.base.weight,eff,h.cap)
         if stat["delta_max"]>h.cap or stat["changed_fraction"]==0:
             raise RuntimeError("cap violation or all changes rounded away")
-        with h.bind(eff):
-            a=model.generate(input_ids=prompt,max_new_tokens=3,do_sample=False,use_cache=True,
-                             temperature=None,top_p=None,top_k=None,
-                             output_logits=True,return_dict_in_generate=True)
+        weight_ids=[]
+        hook=h.wrapper.register_forward_pre_hook(
+            lambda module,_:weight_ids.append(id(module._effective) if module._effective is not None else None))
+        before=h.wrapper.bind_count
+        try:
+            with h.bind(eff):
+                a=model.generate(input_ids=prompt,max_new_tokens=3,min_new_tokens=2,do_sample=False,use_cache=True,
+                                 temperature=None,top_p=None,top_k=None,
+                                 output_logits=True,return_dict_in_generate=True)
+        finally:
+            hook.remove()
+        cached_weight_trace=validate_generation_weight_trace(h.wrapper.bind_count-before,weight_ids,eff)
         cached_snapshot=SimpleNamespace(
             sequences=a.sequences.detach().cpu(),
             logits=tuple(x.detach().float().cpu() for x in a.logits))
         del a
-        with h.bind(eff):
-            b=model.generate(input_ids=prompt,max_new_tokens=3,do_sample=False,use_cache=False,
-                             temperature=None,top_p=None,top_k=None,
-                             output_logits=True,return_dict_in_generate=True)
+        weight_ids=[]
+        hook=h.wrapper.register_forward_pre_hook(
+            lambda module,_:weight_ids.append(id(module._effective) if module._effective is not None else None))
+        before=h.wrapper.bind_count
+        try:
+            with h.bind(eff):
+                b=model.generate(input_ids=prompt,max_new_tokens=3,min_new_tokens=2,do_sample=False,use_cache=False,
+                                 temperature=None,top_p=None,top_k=None,
+                                 output_logits=True,return_dict_in_generate=True)
+        finally:
+            hook.remove()
+        uncached_weight_trace=validate_generation_weight_trace(h.wrapper.bind_count-before,weight_ids,eff)
         uncached_snapshot=SimpleNamespace(
             sequences=b.sequences.detach().cpu(),
             logits=tuple(x.detach().float().cpu() for x in b.logits))
         del b
         cache_audit=compare_generation_outputs(cached_snapshot,uncached_snapshot)
+        generation_weight_fixed=True
     eff=h.effective(prompt,rng_for(device,args.seed,"grad"))
     with h.bind(eff):
         loss=model(input_ids=full,labels=labels,use_cache=False).loss
@@ -1116,6 +1143,8 @@ def smoke(args,c,out):
     precision=h.precision_audit(prompt)
     check_deadline(args)
     write_json(out/"summary.json",{"zero_exact":True,"cache_greedy_equal":True,"cache_logits":cache_audit,
+               "generation_weight_fixed":generation_weight_fixed,
+               "generation_weight_trace":{"cached":cached_weight_trace,"uncached":uncached_weight_trace},
                "controller_gradient_finite":True,
                "base_frozen":True,"base_sha":base_sha,"stats":stat,"rounding_audit":precision,
                "note":"smoke checks only; no optimizer or task evaluation"})
