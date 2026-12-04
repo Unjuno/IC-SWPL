@@ -108,3 +108,9 @@
 - `generate(output_logits=True, return_dict_in_generate=True)`はcache on/off両方で成立。生成系列は一致し、各3ステップのraw logitsを比較できた。最大絶対差 `5.960464477539063e-08`、RMS差 `1.5083760018796966e-08`、最小top-1 margin `0.057578712701797485`。比較関数はbackend-independentな許容差を仮定しない。
 - TransformersがSDPA時のQwen3 sliding-window attentionについて「not implemented」と警告した。ゆえにこの数値は小型合成CPU/SDPA経路に限定したAPI統合証拠であり、sliding-window挙動、Qwen配布重み、対象層形状、BF16/CUDA、実GPU、KV cache実機適合性の合格を意味しない。F1で実際に使うattention backend上の診断を引き続き必須とする。
 - モデル重み・データセットの取得、GPUアクセス、学習、予算消費はなし。実行時一時環境は `requirements-cpu.in` のpinと一致しない（同ファイルはNumPy 2.3.5/safetensors 0.6.2/pytest 8.3.5、今回はNumPy 2.5.5/safetensors 0.8.0/pytest 8.3.5）。この差異も対象環境再現前の制限として記録する。
+
+## Colab Python 3.13 overlay lock resolution audit（2026-12-04 JST）
+
+- Googleのruntime FAQはPast Runtime 2026.10としてUbuntu 24.04.5 / Python 3.13.18 / PyTorch 2.11.0を掲載。Colab release notesは2026-09-16のruntime更新でPython 3.13.15への移行を記載している（[runtime FAQ](https://research.google.com/colaboratory/runtime-version-faq.html), [release notes](https://colab.research.google.com/notebooks/relnotes.ipynb)）。runtime選択肢・GPU imageの版差があり得るため、実行時値はNotebookが採取する。
+- `requirements-colab.in`の現在の5 pinを、隔離WSL resolverで `uv==0.10.0`, `--python-version 3.13`, `--python-platform x86_64-manylinux_2_28`, PyPI indexによりhash lock解決。37 packages、lock 137,182 bytes。主要pin (Transformers 4.52.4, datasets 3.6.0, NumPy 2.3.5, safetensors 0.6.2, pytest 8.3.5)を維持して解決成功。
+- lockはrepo外の一時領域にのみ生成し、repoへは追加していない。これはresolverのPython/ABIターゲット解決証拠で、Colab runtimeでのwheel install/import、base PyTorch 2.11との実行互換性、CUDA/GPU適合を証明しない。実Colabでlockを再生成し、Torch/CUDA provenance照合、pip check、preflightを実行する必要がある。
