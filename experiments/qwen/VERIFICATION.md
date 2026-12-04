@@ -162,3 +162,5 @@
 - `RUNBOOK.md`の再開手順をこの区別に修正。PyTorch/CUDA/GPU kernel環境をまたいだ軌跡一致、Colab Driveでのdurability、Qwen上の更新境界復元は未実証。既往のCPU一致値は取り消さず、適用範囲を限定した。
 
 - Local-eval handoff examples now select the exact optimized config used to train the checkpoint. A regression test confirms a changed config is rejected by checkpoint provenance preflight. This prevents the documented eval command from failing at config SHA validation.
+
+- Notebook 03's F1/data/profile commands now run through `subprocess.run(check=True)` so a failed CLI invocation aborts the cell sequence. Syntax and local tests pass; this has not yet been exercised in Colab.

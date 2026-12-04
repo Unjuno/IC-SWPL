@@ -143,3 +143,9 @@
 - RUNBOOKのhandoff評価例が基準`f3.minimum.json`を指定しており、最適化後configで学習したcheckpointの`config_sha`検査に失敗する不整合を修正。03 NotebookはFP32/BF16いずれも選択した基準設定から標準名`f3.minimum.optimized.json`/`f3.optimized.json`を作ると明記し、RUNBOOKはその最適化済みファイルを評価に渡す。
 - checkpoint preflightがchunk設定等の異なるconfigを拒否する回帰テストを追加。WSL test suite 66 passed。5 Notebook/18 code cellsとhandoff helper/test AST構文検査、`git diff --check` PASS。
 - Qwen実checkpointでのCLI実行およびDrive transferは未実施。
+
+## 2026-12-04 Notebook実行失敗時の停止とhandoff config検査
+
+- Notebook 03のF1/data/profile実行をIPython `!`から`subprocess.run(...,check=True)`へ変更し、CLIが失敗した時に次の実験セルへ進まないよう修正。Notebook cell Python構文をそのまま走査できる。
+- RUNBOOKとNotebookで、ローカルeval時は学習に使った最適化済みconfigを必ず指定することを統一。異なるconfigでcheckpoint preflightが止まる回帰テストを追加。
+- WSL tests 66 passed、Notebook全5件/18コードセル構文検査と`git diff --check` PASS。実ColabでのCLI・Drive・GPU挙動は未検証。
