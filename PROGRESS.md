@@ -513,6 +513,7 @@
 
 - 現HEAD `bd1b4c595d936a7e556d6f6052ded47c8be28446`（origin/main一致、作業ツリーclean）に対し、設定取得URL `https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/config.json` から固定revisionの軽量`config.json`だけを読み取り確認。`use_sliding_window=false`、`sliding_window=null`、28層すべてattention対象（`max_window_layers=28`）。現行Qwen3実装での`sdpa`/`eager`候補比較に、sliding-window設定由来のマスク差は見つからない。
 - モデル重み・tokenizer・データセットは取得していない。公開設定値の照合だけであり、Transformers実モデルload、logit等価性、CUDA性能・VRAM、実機profileを確認したわけではない。profile候補の採否は引き続きColab実測ゲート後に人手で決める。
+- 監査記録commit `b72b32cd9aacaad4acb0721bf28f975a82539235`後に、同一コードHEADの全Qwen CPU suiteをUbuntu 22.04/WSLの既存venv（Python 3.12.3、local-cuda依存）で再実行し128 passed（51.24秒）。`git diff --check`もPASS。差分は文書のみなので今回のsuiteはドキュメント整合回帰の確認であり、Qwen/CUDA統合の証拠ではない。WindowsのシステムPythonではpytest collectionできず、明示的なUbuntu distro指定で実行した。
 
 
 
