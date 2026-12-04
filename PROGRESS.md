@@ -363,3 +363,9 @@
 
 - `tests/test_resume.py`: 6 passed。人工Linear/AdamWで中断なし8更新と3更新保存後の5更新再開が同一weightになること、Python/NumPy/torch CPU RNGおよびdata order/cursor復元、optimizer state復元、最新generation checksum破損時の前世代fallback、latest pointer欠損/不正/古い値からの復旧、provenance不一致拒否を確認。
 - CPU人工モデルの検査でありQwen controller/optimizer、CUDA RNG/topology、Colab Driveのwrite durability/rename、長時間中断のexact trajectoryを保証しない。Qwen trainerは更新境界best-effort resumeでありmid-update再開ではない。学習・生成・評価は未実施。
+
+## 2026-12-05 profileと学習データの結合ゲート
+
+- 学習前profileで測定したtrain splitと本学習に渡すsplitが異なっても通る可能性を発見。profile時のsource provenance + train file SHA-256をprofile artifactに保存し、`train` gateで現在のmanifestと照合するよう変更。
+- dev/test splitの追加だけではprofileを無効化せず、train hashやsource provenanceが変わると拒否する回帰を追加。`tests/test_guards.py`: 7 passed、`compileall`と`git diff --check` PASS。
+- これはCPU単体検査のみ。本Qwen学習・生成・評価、モデル取得、Colab/GPU profileは未実施。既存profile artifactは新しいtraining-code SHAに一致しないため、新しいコードでprofileを取り直す必要がある。

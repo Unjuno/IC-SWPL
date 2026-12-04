@@ -60,6 +60,18 @@ def training_code_sha():
     return digest({str(p.relative_to(root)):file_sha(p) for p in sorted(paths)})
 
 
+def training_data_sha(manifest):
+    """Fingerprint source provenance and the exact train split used by profiles."""
+    try:
+        source=manifest["source"]
+        train_sha=manifest["files"]["train"]
+    except (KeyError,TypeError) as exc:
+        raise ValueError("data manifest lacks source provenance or train split hash") from exc
+    if not isinstance(source,dict) or not isinstance(train_sha,str) or not re.fullmatch(r"[0-9a-f]{64}",train_sha):
+        raise ValueError("data manifest source or train split hash is invalid")
+    return digest({"source":source,"train_sha256":train_sha})
+
+
 def read_config(path):
     c=read_json(path)
     if c["stage"] not in {"smoke","dev","confirm"}:
@@ -121,6 +133,13 @@ def guard(c,args):
         provenance=profile["provenance"]
         if provenance.get("training_code_sha")!=training_code_sha():
             raise ValueError("profiled training implementation or dependency lock changed")
+        data_dir=Path(getattr(args,"data","") or "")
+        manifest_path=data_dir/"manifest.json"
+        if not manifest_path.is_file():
+            raise ValueError("training requires a verified data manifest")
+        current_manifest=read_json(manifest_path)
+        if profile.get("profile_inputs",{}).get("training_data_sha")!=training_data_sha(current_manifest):
+            raise ValueError("profiled training data differs from current train split")
         if git_head()==provenance.get("git_commit"):
             raise ValueError("optimization config/decision must be committed after the profile run")
         from .profiling import same_profile_hardware
@@ -936,6 +955,7 @@ def profile_training(args,c,out):
     write_json(out/"environment.json",environment_record)
     write_json(out/"profile_inputs.json",{
         "split":"train","data_manifest_sha":digest(read_json(Path(args.data)/"manifest.json")),
+        "training_data_sha":training_data_sha(read_json(Path(args.data)/"manifest.json")),
         "sampling":"uniform without replacement from length-eligible train rows using profile seed",
         "f1_run":str(Path(args.f1_run).resolve()),"f1_run_sha256":f1["run_sha256"],
         "f1_summary_sha256":f1["summary_sha256"],"f1_base_sha":f1["base_sha"],

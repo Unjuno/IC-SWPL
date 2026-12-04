@@ -50,6 +50,9 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     import src.run as run
     from src.profiling import PROFILE_VARIANTS, profile_order, summarize_profile_variants
     c=read_config(CONFIG/"f3.json")
+    data_dir=tmp_path/"training-data";data_dir.mkdir()
+    data_manifest={"source":{"fixture":"profile-gate"},"files":{"train":"f"*64}}
+    write_json(data_dir/"manifest.json",data_manifest)
     measured=[]
     for chunk,recompute in PROFILE_VARIANTS:
         for repeat in (0,1):
@@ -66,7 +69,9 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     profiled_keys=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
                    "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens")
     profile={"status":"complete","variants":measured,
-             "profile_inputs":{"measured_candidate_order":{
+             "profile_inputs":{"data_manifest_sha":digest(data_manifest),
+                 "training_data_sha":run.training_data_sha(data_manifest),
+                 "measured_candidate_order":{
                  str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
                  "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
                  "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
@@ -89,7 +94,7 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     monkeypatch.setattr(run,"environment",lambda device:profile_environment)
     args=SimpleNamespace(execute=True,command="train",seed=101,arm="swpl_corr",
         profile_results=str(profile_file),optimization_decision=str(decision_file),
-        resume_from=None,split=None,data="data",plan=None,confirm_plan_sha=None,device="cuda")
+        resume_from=None,split=None,data=str(data_dir),plan=None,confirm_plan_sha=None,device="cuda")
     with pytest.raises(ValueError,match="does not use"):
         run.guard(c,args)
     c["chunk"]=32768;c["recompute"]=True
@@ -99,7 +104,13 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     with pytest.raises(ValueError,match="implementation or dependency lock changed"):
         run.guard(c,args)
     monkeypatch.setattr(run,"training_code_sha",lambda:"c"*64)
+    current_with_dev_test={**data_manifest,"files":{"train":"f"*64,"dev":"a"*64,"test":"b"*64}}
+    write_json(data_dir/"manifest.json",current_with_dev_test)
     run.guard(c,args)
+    write_json(data_dir/"manifest.json",{**data_manifest,"files":{"train":"e"*64}})
+    with pytest.raises(ValueError,match="profiled training data differs from current train split"):
+        run.guard(c,args)
+    write_json(data_dir/"manifest.json",data_manifest)
     monkeypatch.setattr(run,"environment",lambda device:{**profile_environment,"gpu":"Different GPU"})
     with pytest.raises(ValueError,match="runtime gpu differs"):
         run.guard(c,args)
