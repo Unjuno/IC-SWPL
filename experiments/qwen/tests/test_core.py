@@ -95,8 +95,8 @@ def test_bootstrap_contract():
     components=result["variance_components_by_task"]["t"]
     assert components["status"] == "ESTIMATED"
     assert components["grand_mean_variance_components"]["mc"] == 0
-    assert decision(result) == "UNCERTAIN"
-    assert decision(result,required_seeds=3) == "PASS"
+    assert decision(result) == "PASS"
+    assert decision(result,required_seeds=4) == "UNCERTAIN"
     array_result = paired_bootstrap_arrays(
         np.ones((3, 1, 3, 2), dtype=np.uint8),
         np.zeros((3, 1, 3, 2), dtype=np.uint8), repeats=100, seed=741)

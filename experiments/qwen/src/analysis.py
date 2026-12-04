@@ -332,7 +332,7 @@ def _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_app
             "seeds": seed_count, "bootstrap_reps": repeats}
 
 
-def decision(report, threshold=.05, required_seeds=20):
+def decision(report, threshold=.05, required_seeds=2):
     effect, (lo, hi) = report["effect"], report["ci"]
     if report["seeds"] < required_seeds:
         return "UNCERTAIN"

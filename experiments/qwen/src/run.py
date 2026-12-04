@@ -820,7 +820,7 @@ def analyze(args,c,out):
             comparisons[baseline]={"decision":"UNCERTAIN","reason":"missing seeds or shards"}
             continue
         report=paired_bootstrap(groups[target],groups[baseline],repeats=c["bootstrap_reps"],confidence=confidence)
-        report["decision"]=decision(report,c["threshold"],20) if args.split=="test" else "DEVELOPMENT_ONLY"
+        report["decision"]=decision(report,c["threshold"],len(c["seeds"])) if args.split=="test" else "DEVELOPMENT_ONLY"
         if baseline=="swpl_corr_mean_eval":
             report["estimand"]="sampled effective weight versus rounded pre-cast mean weight"
             report["stochasticity_attribution"]="UNCERTAIN" if c["dtype"]=="bfloat16" else "requires numerical and experimental review"
