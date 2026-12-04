@@ -873,18 +873,30 @@ def profile_training(args,c,out):
 
     failed_variants={}
     try:
-        # Warm each graph shape once. These operations are excluded from measurements.
+        # Warm the exact gradient-accumulated optimizer-update shape used below.
+        # These updates are discarded and excluded from measurements.
         for chunk,recompute in PROFILE_VARIANTS:
             check_deadline(args)
-            h=None
+            h=optimizer=None
             try:
                 h,_=build_harness(chunk,recompute)
-                h.controller.zero_grad(set_to_none=True)
-                one_micro(h,fixed[0],fixed_conditions[0],0)
+                optimizer=torch.optim.AdamW(h.parameters(),lr=c["lr"],weight_decay=c["weight_decay"])
+                optimizer.zero_grad(set_to_none=True)
+                warmup_losses=[]
+                warmup_finite=torch.ones((),dtype=torch.bool,device=device)
+                for index,item in enumerate(fixed):
+                    check_deadline(args)
+                    loss=one_micro(h,item,fixed_conditions[index],index)
+                    warmup_losses.append(loss)
+                    warmup_finite &= torch.isfinite(loss)
+                if not bool(warmup_finite.item()):
+                    raise RuntimeError("nonfinite warmup loss")
                 if any(p.grad is None or not torch.isfinite(p.grad).all() for p in h.parameters()):
                     raise RuntimeError("invalid warmup controller gradient")
                 if any(p.grad is not None for p in model.parameters()):
                     raise RuntimeError("frozen base received a warmup gradient")
+                torch.nn.utils.clip_grad_norm_(h.parameters(),c["grad_clip"],error_if_nonfinite=True)
+                optimizer.step()
                 sync(device)
             except BaseException as exc:
                 record_failure(chunk,recompute,-1,"warmup",exc)
@@ -897,6 +909,8 @@ def profile_training(args,c,out):
                 layer.down_proj=original
                 if h is not None:
                     del h
+                if optimizer is not None:
+                    del optimizer
                 model.zero_grad(set_to_none=True)
                 torch.cuda.empty_cache()
 

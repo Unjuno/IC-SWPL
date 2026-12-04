@@ -25,7 +25,7 @@
 F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU・同一token列・同一controller初期状態を使い、以下を比較する。`src.run profile`を追加し、学習用splitから長さ条件を満たす例をseed固定で抽出する。split/manifest・example ID・prompt/target token数を記録するが、公式test/devの例やtask scoreは読まない。
 
 1. `(chunk,recompute)`: (32,768,true), (65,536,true), (131,072,true), (65,536,false)。これは4条件の計測候補であり全設定探索ではない。
-2. 各候補で一回のAdamW update（`grad_accum` micro-forwards）を2反復し、候補順を反転する。各条件のwarmup一micro-forwardは計時対象から除く。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。反復0/1は同じ計算を再現し、ばらつきを測る。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差は同じ反復の(65,536,true)との差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。
+2. 各候補で一回のAdamW update（`grad_accum` micro-forwards）を2反復し、候補順を反転する。各variantのwarmupも`grad_accum` micro-forwards・backward・clip・AdamW stepまで通し、その更新を破棄して計時対象から除く。これによりwarmupと計時updateのgradient accumulation/optimizer形状を揃える。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。反復0/1は同じ計算を再現し、ばらつきを測る。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差は同じ反復の(65,536,true)との差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。
 3. モデル読み込み後のprofile区間を明示同期して計時し、controller生成・Qwen forward/backward・clip・optimizer updateを含む時間とpeak allocated/reserved VRAMを保存する。tokenize/モデル読み込み時間はupdate時間の区間外とし、それぞれ別計測して保存する。OOM・非有限値・deadline超過は失敗記録に残す。profile後のcontrollerは破棄し、本学習状態には引き継がない。
 
 profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。
