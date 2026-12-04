@@ -304,8 +304,14 @@ def prompt_conditions(model,prompts,device,batch_size=PROMPT_CONDITION_BATCH_SIZ
 
 
 def move_training_tensors(prompt,full,labels,device):
-    """Stage one cached CPU example on the training device."""
+    """Return a cached example on the training device (a no-op when pre-staged)."""
     return prompt.to(device),full.to(device),labels.to(device)
+
+
+def stage_training_example(prompt,full,labels,device):
+    """Move one immutable tokenized example to its device-resident training cache."""
+    staged=move_training_tensors(prompt,full,labels,device)
+    return staged,sum(t.numel()*t.element_size() for t in staged)
 
 
 class Harness:
@@ -675,13 +681,19 @@ def train(args,c,out):
         token_rows.append((prompt_cpu,full_cpu,labels_cpu))
     eligible_indices=[index for index,(_,full_cpu,_) in enumerate(token_rows)
                       if full_cpu.shape[1]<=c["max_tokens"]]
+    eligible_index_set=set(eligible_indices)
     cached_conditions=(prompt_conditions(model,[token_rows[index][0] for index in eligible_indices],device,
                                          PROMPT_CONDITION_BATCH_SIZE)
                        if cache_condition else [])
     condition_by_index=dict(zip(eligible_indices,cached_conditions))
+    token_stage_started=time.perf_counter()
     for index,(prompt_cpu,full_cpu,labels_cpu) in enumerate(token_rows):
+        if index in eligible_index_set and device.type=="cuda":
+            prompt_cpu,full_cpu,labels_cpu,_=stage_training_example(
+                prompt_cpu,full_cpu,labels_cpu,device)
         input_cache.append((prompt_cpu,full_cpu,labels_cpu,condition_by_index.get(index)))
     sync(device)
+    token_stage_seconds=time.perf_counter()-token_stage_started
     input_cache_seconds=time.perf_counter()-cache_started
     input_cache_bytes=sum(t.numel()*t.element_size() for entry in input_cache
                           for t in entry if isinstance(t,torch.Tensor))
@@ -693,6 +705,10 @@ def train(args,c,out):
         "prompt_conditions_cached":cache_condition,
         "prompt_condition_count":condition_cache_count,
         "prompt_condition_bytes":condition_cache_bytes,
+        "device_staged_examples":sum(entry[0].device.type=="cuda" for entry in input_cache),
+        "device_staged_token_bytes":sum(t.numel()*t.element_size() for entry in input_cache
+            for t in entry[:3] if t.device.type=="cuda"),
+        "device_token_stage_seconds":token_stage_seconds,
         "prompt_condition_batch_size":PROMPT_CONDITION_BATCH_SIZE,
         "prompt_condition_lookup_batches":((condition_cache_count+PROMPT_CONDITION_BATCH_SIZE-1)
                                              // PROMPT_CONDITION_BATCH_SIZE),
@@ -845,8 +861,6 @@ def profile_training(args,c,out):
     if len(eligible)<c["grad_accum"]:
         raise RuntimeError("training split lacks enough profile examples within max_tokens")
     fixed_indices=random.Random(args.seed).sample(range(len(eligible)),c["grad_accum"])
-    fixed=[eligible[index] for index in fixed_indices]
-    input_preparation_seconds=time.perf_counter()-preparation_started
     condition_started=time.perf_counter()
     eligible_conditions=prompt_conditions(model,[item[1] for item in eligible],device,
                                           PROMPT_CONDITION_BATCH_SIZE)
@@ -855,6 +869,18 @@ def profile_training(args,c,out):
     input_preparation_seconds+=condition_preparation_seconds
     fixed_conditions=[eligible_conditions[index] for index in fixed_indices]
     condition_cache_bytes=sum(t.numel()*t.element_size() for t in eligible_conditions)
+    token_stage_started=time.perf_counter()
+    staged_eligible=[]
+    token_cache_device_bytes=0
+    for row,prompt,full,labels in eligible:
+        prompt,full,labels,staged_bytes=stage_training_example(prompt,full,labels,device)
+        staged_eligible.append((row,prompt,full,labels))
+        if device.type=="cuda":
+            token_cache_device_bytes+=staged_bytes
+    sync(device)
+    token_cache_stage_seconds=time.perf_counter()-token_stage_started
+    fixed=[staged_eligible[index] for index in fixed_indices]
+    input_preparation_seconds=time.perf_counter()-preparation_started
 
     layer=model.model.layers[c["layer"]].mlp
     original=layer.down_proj
@@ -876,6 +902,9 @@ def profile_training(args,c,out):
         "prompt_condition_preparation_seconds":condition_preparation_seconds,
         "prompt_condition_cache_examples":len(eligible_conditions),
         "prompt_condition_cache_bytes":condition_cache_bytes,
+        "device_staged_token_examples":len(staged_eligible) if device.type=="cuda" else 0,
+        "device_staged_token_bytes":token_cache_device_bytes,
+        "device_token_stage_seconds":token_cache_stage_seconds,
         "prompt_condition_batch_size":PROMPT_CONDITION_BATCH_SIZE,
         "prompt_condition_lookup_batches":((len(eligible_conditions)+PROMPT_CONDITION_BATCH_SIZE-1)
                                              // PROMPT_CONDITION_BATCH_SIZE),

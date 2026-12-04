@@ -13,7 +13,8 @@ from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _s
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
-                    validate_generation_weight_trace, write_eval_record, generate_wall_timed)
+                    stage_training_example, validate_generation_weight_trace,
+                    write_eval_record, generate_wall_timed)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -393,6 +394,9 @@ def test_training_tensor_staging_preserves_cached_example():
     moved=move_training_tensors(prompt,full,labels,torch.device("cpu"))
     assert all(torch.equal(source,staged) for source,staged in zip(
         (prompt,full,labels),moved))
+    staged,size=stage_training_example(prompt,full,labels,torch.device("cpu"))
+    assert all(source is result for source,result in zip((prompt,full,labels),staged))
+    assert size==sum(t.numel()*t.element_size() for t in (prompt,full,labels))
 
 
 def test_batched_prompt_condition_cache_matches_single_prompt_and_preserves_order():

@@ -285,3 +285,9 @@
 - 学習loopと評価のweight-binding経路を再監査。GPU上のloss/token同期、繰り返すprompt/reference tokenization・scoring parse、重複同期、通常生成計時hook、profile後hash前のraw measurement保全など、CPU/staticで安全に判定できる項目は既に実装・回帰確認済み。
 - 現行profileが測るのはcontroller chunk/recompute 4候補。optimizer fused/foreach、pinned/nonblocking H2D、attention backend切替は環境依存のため未変更・未測定。生成を単純batch化すると別入力の実効重みを一つに共有し得るため採用していない。
 - PRETRAIN_OPTIMIZATION.mdに候補とゲートを記録。本学習/本生成/評価を開始しておらず、Qwen CUDA性能の最適化完了とも主張しない。ColabはOAuth未接続でGPU profile未実施。CPU suiteの直近証拠は92 tests PASS（現commit以後にコード変更なし）。
+
+## 2026-12-05 CUDA training input staging削減（未実機profile）
+
+- `train`はeligible例のprompt/full/labelsをloop前に一度deviceへstageし、更新ごとに同じtoken tensorをCPUから転送し直さない。過長例は従来どおりCPUに残してskip/order挙動を保つ。prompt-only conditionの算出はCPU token cacheから行い、正解tokenをconditioningへ流さない。
+- `profile`もeligible例全体をdevice cacheへ置いてからfixed micro例を参照し、選択microだけ常駐する不一致を防止。stage bytes/time・例数をtraining cacheとprofile inputsへ記録し、resident token memoryをpeak GPU memoryへ含める。
+- CPU testで同device stagingのobject再利用・byte accountingを追加。計算グラフ/抽出/optimizer/data orderを変更しない。CUDA speedup/VRAM安全余裕は未確認のため、実機profileで測るまで性能改善を主張しない。
