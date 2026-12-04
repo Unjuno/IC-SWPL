@@ -37,10 +37,16 @@ def make_handoff_inputs(root):
                     "selected_attention_backend":"sdpa"}
     (run / "optimization_profile.json").write_text(json.dumps(profile), encoding="utf-8")
     (run / "optimization_decision.json").write_text(json.dumps(decision), encoding="utf-8")
+    config = {"stage":"dev","arms":["swpl_corr"],"seeds":[101],
+              "model":{"id":"Qwen/Qwen3-0.6B","revision":"model-rev"}}
+    (run / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    (run / "environment.json").write_text(json.dumps({"device":"cuda:0"}), encoding="utf-8")
+    (run / "resource_metrics.json").write_text(json.dumps({"timing_components":{}}), encoding="utf-8")
     record = {"command": "train", "arm": "swpl_corr", "seed": 101,
-              "git_commit": "a" * 40, "code_tree_sha": "b" * 64, "config_sha": "c" * 64,
+              "git_commit": "a" * 40, "code_tree_sha": "b" * 64,
+              "config_sha": handoff_module._canonical_sha(config),
               "optimization": optimization}
-    checkpoint = {"arm": "swpl_corr", "seed": 101, "config_sha": "c" * 64,
+    checkpoint = {"arm": "swpl_corr", "seed": 101, "config_sha": record["config_sha"],
                   "git_commit": "a" * 40, "code_tree_sha": "b" * 64,
                   "artifact_sha": sha(controller), "optimization": optimization}
     (run / "run.json").write_text(json.dumps(record), encoding="utf-8")
@@ -54,7 +60,7 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
     packed = pack_handoff(run, data, tmp_path / "out", "swpl_corr_101")
     verified = verify_handoff(packed["archive"], packed["manifest"])
     assert verified["verified"] is True
-    assert verified["files"] == 10
+    assert verified["files"] == 13
     assert verified["run"]["git_commit"] == "a" * 40
 
 
@@ -67,6 +73,13 @@ def test_handoff_refuses_incomplete_run_and_mismatched_data(tmp_path):
     (data / "dev.jsonl").write_text('{"id":"changed"}\n', encoding="utf-8")
     with pytest.raises(ValueError, match="dev split checksum"):
         pack_handoff(run, data, tmp_path / "out", "mismatch")
+
+
+def test_handoff_requires_timing_and_runtime_provenance(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    (run / "resource_metrics.json").unlink()
+    with pytest.raises(FileNotFoundError):
+        pack_handoff(run, data, tmp_path / "out", "missing_timing")
 
 
 def test_handoff_verification_detects_archive_tampering(tmp_path):
@@ -153,8 +166,11 @@ def test_sft_handoff_validates_manifest_and_model_file_hashes(tmp_path):
                       "model_id": "fixture", "model_revision": "a" * 40}
     (run / "model_manifest.json").write_text(json.dumps(model_manifest), encoding="utf-8")
     record = json.loads((run / "run.json").read_text(encoding="utf-8")); record["arm"] = "sft"
+    config = json.loads((run / "config.json").read_text(encoding="utf-8")); config["arms"] = ["sft"]
+    (run / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    record["config_sha"] = handoff_module._canonical_sha(config)
     checkpoint = json.loads((run / "checkpoint.json").read_text(encoding="utf-8"))
-    checkpoint.update(arm="sft", artifact_sha=hashlib.sha256(
+    checkpoint.update(arm="sft", config_sha=record["config_sha"], artifact_sha=hashlib.sha256(
         json.dumps(model_manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest())
     (run / "run.json").write_text(json.dumps(record), encoding="utf-8")

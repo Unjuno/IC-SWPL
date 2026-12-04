@@ -51,24 +51,35 @@ def _canonical_sha(value):
 
 
 def pack_handoff(run_dir, data_dir, out_dir, tag):
-    """Pack only evaluation-required files; verify upstream hashes before writing."""
+    """Pack evaluation and timing-audit artifacts; verify upstream hashes before writing."""
     run = Path(run_dir).resolve()
     data = Path(data_dir).resolve()
     out = Path(out_dir).resolve()
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", tag):
         raise ValueError("tag must contain only letters, digits, dot, underscore, or hyphen")
     run_record = _json(run / "run.json")
+    config = _json(run / "config.json")
+    environment = _json(run / "environment.json")
+    resource_metrics = _json(run / "resource_metrics.json")
     checkpoint = _json(run / "checkpoint.json")
     status = _json(run / "status.json")
     run_data = _json(run / "data_manifest.json")
     if run_record.get("command") != "train" or status.get("state") != "complete":
         raise ValueError("handoff requires a completed training run")
+    if _canonical_sha(config) != run_record.get("config_sha"):
+        raise ValueError("run/config checksum mismatch")
+    if (run_record.get("arm") not in config.get("arms", [])
+            or run_record.get("seed") not in config.get("seeds", [])):
+        raise ValueError("run arm/seed falls outside its config")
+    if not isinstance(environment, dict) or not isinstance(resource_metrics, dict):
+        raise ValueError("handoff lacks environment or resource timing records")
     if run_record.get("arm") != checkpoint.get("arm") or run_record.get("seed") != checkpoint.get("seed"):
         raise ValueError("run/checkpoint arm or seed mismatch")
     for key in ("seed", "config_sha", "git_commit", "code_tree_sha"):
         if run_record.get(key) != checkpoint.get(key):
             raise ValueError(f"run/checkpoint {key} mismatch")
-    required = {"run.json", "checkpoint.json", "status.json", "data_manifest.json"}
+    required = {"run.json", "config.json", "environment.json", "resource_metrics.json",
+                "checkpoint.json", "status.json", "data_manifest.json"}
     optimization = run_record.get("optimization")
     if not isinstance(optimization, dict) or checkpoint.get("optimization") != optimization:
         raise ValueError("handoff lacks matching optimization evidence metadata")

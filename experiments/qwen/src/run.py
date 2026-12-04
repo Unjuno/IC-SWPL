@@ -1509,11 +1509,12 @@ def evaluate_shards(args,c):
         base_hash_seconds=time.perf_counter()-base_hash_started
         target_mlp=model.model.layers[c["layer"]].mlp
         original_projection=target_mlp.down_proj
+        environment_record=environment(device)
         batch.update(dataset_validation_seconds=dataset_validation_seconds,
                      checkpoint_validation_seconds=checkpoint_validation_seconds,
                      model_load_seconds=model_load_seconds,base_hash_seconds=base_hash_seconds,
                      preparation_seconds=time.perf_counter()-batch_started,
-                     base_sha=base_sha,environment=environment(device))
+                     base_sha=base_sha,environment=environment_record)
         write_json(batch_path,batch)
 
         shared=(model,tok,device)
@@ -1622,12 +1623,12 @@ def evaluate(args,c,out):
     model.eval()
     if h.controller is not None:
         h.controller.eval()
-    setup_seconds=time.perf_counter()-evaluation_started
     write_json(out/"environment.json",environment(device))
     write_json(out/"parameter_counts.json",h.counts())
     stochastic=args.arm in {"swpl_corr","swpl_ind","swpl_static","swpl_corr_ind_eval"}
     draws=c["draws"] if stochastic else 1
     start=resource_start(device)
+    setup_seconds=time.perf_counter()-evaluation_started
     task_success_counts={}
     draw_count=0
     length_failures=0

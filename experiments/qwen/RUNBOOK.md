@@ -32,7 +32,7 @@ QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" "$HOME/.venvs/ic-swpl-local-cuda
 
 最新の研究者指示では、本生成/本学習に入る前に実行速度・VRAMを最適化し、モデルの評価はローカルで行う。まず [PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md) のF1受け入れとtrain-only profileを実施し、その結果で固定した設定を別commitにする。予備profileは公式testもtask scoreも参照しない。本学習と評価はprofile結果の確認後に進める。
 
-Colabでcontrollerを学習した後、03_development Notebook末尾のhandoff cellでcompleted training runと対応するtrain/dev data artifactをchecksum付きZIPへまとめる。学習runは使用したprofile結果と最適化decisionのJSONを保存し、canonical SHA、profile commit、採用chunk/recompute/AdamW/attention backendをrun/checkpoint metadataで照合する。handoff ZIPにもこの2つの証拠JSONを含め、改変や欠落があればローカルpreflightで拒否する。通常SFT checkpointでは`controller.safetensors`の代わりに`model_manifest.json`とmanifest記載の`model/`ファイルを含める。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。DriveのWeb UIから`.zip`と`.manifest.json`をローカルへダウンロードする（Colab CLI認証が利用できる場合はCLI転送も可）。WSLで`notebooks/_qwen_handoff.py`の`verify_handoff`を呼び、archive全体と各memberのSHA-256を検査してから展開する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
+Colabでcontrollerを学習した後、03_development Notebook末尾のhandoff cellでcompleted training runと対応するtrain/dev data artifactをchecksum付きZIPへまとめる。学習runは使用したprofile結果と最適化decisionのJSONを保存し、canonical SHA、profile commit、採用chunk/recompute/AdamW/attention backendをrun/checkpoint metadataで照合する。handoff ZIPには2つの証拠JSONに加え、config/environment/resource_metricsも含めてlocal timing auditへ渡す。改変や欠落があればhandoff packing/preflightで拒否する。通常SFT checkpointでは`controller.safetensors`の代わりに`model_manifest.json`とmanifest記載の`model/`ファイルを含める。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。DriveのWeb UIから`.zip`と`.manifest.json`をローカルへダウンロードする（Colab CLI認証が利用できる場合はCLI転送も可）。WSLで`notebooks/_qwen_handoff.py`の`verify_handoff`を呼び、archive全体と各memberのSHA-256を検査してから展開する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
 
 `eval`はQwenをロードする前にcontroller/SFT artifact checksum、完了状態、train-run/config/code/seed provenance、profile結果とdecisionのhash・完全性・training-code SHA・選択設定とeval configの一致、およびローカルtrain/devファイル本体のmanifest hashを検査する。基準Qwen全重みhashはモデルロード後に照合する。summaryではevaluation setup、split/checkpoint検査、model load、base hash、checkpoint load、評価全体の秒数を分けて記録する。`eval-shards`ではsplit検査と読み込みをbatchで一度だけ行い、batch manifestにその時間、model/base hash準備時間、全shard処理を含むbatch wall timeを残す。
 
@@ -192,6 +192,19 @@ matrixの既定は通常SFTを除外。既に完了したrunは上書き不可�
 | max_job_seconds | 協調的な1ジョブ時間上限。候補2700秒。外部のハードタイムアウトは別途設定 |
 | eval_shards | 1 seed・1 arm当たりの評価分割数。候補32。F4で固定 |
 | eval_shards_per_process | 1プロセス内で順に処理する分割数。既定1。実測したモデル起動時間・分割処理時間・max_job_secondsからF4で固定 |
+
+完了済みF3 development runだけを使う時間候補レポートを作れる。Qwen/データ/testは開かずartifactだけ読み、100以上のtrain update sample、train sources同士・eval sources同士のGPU/runtimeと各用途のtiming config一致、共通code/model config、dev評価splitを検査する。Colab trainとlocal CUDA evalは異なるGPU/runtimeでよい。各有効run directoryを複数指定する。
+
+~~~bash
+python -m src.timing_audit \
+  --train-run "$HANDOFF/unpacked/checkpoint" \
+  --train-run ${HANDOFF}/unpacked/checkpoint-seed102 \
+  --eval-run ${LOCAL_RUNS}/f3/swpl_corr_101 \
+  --eval-run ${LOCAL_RUNS}/f3/swpl_corr_102 \
+  --out ${RUNS}/f3/timing_audit.json
+~~~
+
+出力の`budget_candidates_without_safety_margin`は全source sampleの保守的候補であり自動採用値ではない。レポートの`report_sha256`、全source SHA、選択理由、GPU runtime/Driveの余裕を人が確認し、`confirmation_budget.timing_source`へreport path+SHAを記録する。候補の最低条件を満たさない、環境/config/codeが混在、またはtest評価runが含まれる場合CLIは停止する。
 
 予算ガードは合計時間・単一ジョブ時間・指定時の料金を照合して超過見積もりを拒否する。成功表示はPASS_ESTIMATE_ONLYであり、GPUプロバイダの実行許可や実測保証ではない。計測出典の真実性と単価・請求条件は研究者のレビューが必要。設定・lock・コードをcommitし、train/devの監査を終了してから確認計画を生成する。計画hashは実行時に照合される。これは操作ミス防止であり、悪意あるローカル書換えに対するセキュリティ境界ではない。
 

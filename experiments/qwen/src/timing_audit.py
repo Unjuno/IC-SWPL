@@ -1,0 +1,297 @@
+"""Build review-only timing candidates from completed development run artifacts."""
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import numpy as np
+
+from .data import digest, read_json, write_json
+
+
+def file_sha(path):
+    value=hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda:stream.read(1024*1024),b""):
+            value.update(block)
+    return value.hexdigest()
+
+
+def finite_nonnegative(value,name):
+    if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or value<0:
+        raise ValueError(f"{name} must be finite and nonnegative")
+    return float(value)
+
+
+def _environment_identity_from_record(env,label):
+    packages=env.get("packages",{})
+    identity={key:env.get(key) for key in
+              ("python","platform","torch","cuda","device","gpu","vram_bytes","bf16_supported")}
+    identity["transformers"]=packages.get("transformers")
+    identity["driver_version"]=None
+    nvidia=env.get("nvidia_smi")
+    if isinstance(nvidia,str):
+        fields=[field.strip() for field in nvidia.split(",")]
+        identity["driver_version"]=fields[1] if len(fields)>1 else None
+    if not isinstance(identity["device"],str) or not identity["device"].startswith("cuda") or not identity["gpu"]:
+        raise ValueError(f"timing evidence is not from a recorded CUDA GPU: {label}")
+    if not identity["driver_version"] or not identity["transformers"]:
+        raise ValueError(f"timing evidence lacks driver or Transformers version: {label}")
+    return identity
+
+
+def _environment_identity(path):
+    return _environment_identity_from_record(read_json(path),path)
+
+
+def _base_run(run_dir,expected_command):
+    folder=Path(run_dir)
+    run_path=folder/"run.json"
+    config_path=folder/"config.json"
+    status_path=folder/"status.json"
+    for path in (run_path,config_path,status_path):
+        if not path.is_file():
+            raise ValueError(f"missing run artifact: {path}")
+    run=read_json(run_path)
+    cfg=read_json(config_path)
+    status=read_json(status_path)
+    if status.get("state")!="complete" or run.get("command")!=expected_command:
+        raise ValueError(f"expected a completed {expected_command} run: {folder}")
+    if cfg.get("stage")!="dev" or run.get("config_sha")!=digest(cfg):
+        raise ValueError(f"timing evidence must be a valid development run: {folder}")
+    if (run.get("arm") not in cfg.get("arms",[]) or run.get("seed") not in cfg.get("seeds",[])):
+        raise ValueError(f"run arm/seed falls outside its development config: {folder}")
+    if not run.get("git_commit") or not run.get("code_tree_sha"):
+        raise ValueError(f"run provenance is incomplete: {folder}")
+    environment_path=folder/"environment.json"
+    if not environment_path.is_file():
+        raise ValueError(f"missing environment record: {environment_path}")
+    return folder,run,cfg,_environment_identity(environment_path)
+
+
+def _source_record(folder,files):
+    return {"run_dir":str(folder.resolve()),"artifacts":{
+        name:{"path":str((folder/name).resolve()),"sha256":file_sha(folder/name)} for name in files}}
+
+
+def _train_sample(run_dir,min_updates):
+    folder,run,cfg,env=_base_run(run_dir,"train")
+    if run.get("arm")!="swpl_corr":
+        raise ValueError(f"training timing source must use the primary swpl_corr arm: {folder}")
+    metrics_path=folder/"resource_metrics.json"
+    metrics=read_json(metrics_path)
+    timing=metrics.get("timing_components",{})
+    samples=timing.get("optimizer_update_checkpoint_seconds_samples")
+    updates=timing.get("optimizer_updates")
+    if type(updates)is not int or not isinstance(samples,list) or len(samples)!=updates:
+        raise ValueError(f"training update timing samples are incomplete: {folder}")
+    if updates<min_updates:
+        raise ValueError(f"training timing source has fewer than {min_updates} updates: {folder}")
+    clean=[finite_nonnegative(value,"optimizer update time") for value in samples]
+    if any(value==0 for value in clean):
+        raise ValueError(f"training update timing contains zero: {folder}")
+    setup=finite_nonnegative(timing.get("setup_seconds_before_training_loop"),"training setup time")
+    final_save=finite_nonnegative(timing.get("final_artifact_save_seconds"),
+                                  "training final artifact save time")
+    return {"samples":clean,"setup_seconds":setup,"updates":updates,"environment":env,
+            "final_artifact_save_seconds":final_save,
+            "model_config_identity":_model_config_identity(cfg),
+            "timing_config_identity":_timing_config_identity(cfg,"training"),
+            "commit":run["git_commit"],
+            "code_tree_sha":run["code_tree_sha"],
+            "source":_source_record(folder,["run.json","config.json","status.json",
+                                             "environment.json","resource_metrics.json"])}
+
+
+def _model_config_identity(cfg):
+    model=cfg.get("model",{})
+    tokenizer=cfg.get("tokenizer",{})
+    return {"model_id":model.get("id"),"model_revision":model.get("revision"),
+            "tokenizer_id":tokenizer.get("id"),"tokenizer_revision":tokenizer.get("revision"),
+            "dtype":cfg.get("dtype"),"attention_backend":cfg.get("attention_backend"),
+            "layer":cfg.get("layer"),"shape":cfg.get("shape"),
+            "alpha":cfg.get("alpha"),"copula_dim":cfg.get("copula_dim"),
+            "initial_support_fraction":cfg.get("initial_support_fraction"),
+            "chunk":cfg.get("chunk"),"recompute":cfg.get("recompute")}
+
+
+def _timing_config_identity(cfg,kind):
+    keys=("alpha","copula_dim","initial_support_fraction","chunk","recompute",
+          "max_tokens","max_new_tokens","draws","eval_shards","eval_shards_per_process")
+    if kind=="training":
+        keys+=("grad_accum","optimizer_backend","lr","weight_decay","grad_clip")
+    return {key:cfg.get(key) for key in keys}
+
+
+def _require_one_environment(items,label):
+    first=items[0]["environment"]
+    if any(item["environment"]!=first for item in items[1:]):
+        raise ValueError(f"{label} timing sources use different GPU/runtime environments")
+    return first
+
+
+def _eval_sample(run_dir):
+    folder,run,cfg,env=_base_run(run_dir,"eval")
+    if run.get("split")!="dev":
+        raise ValueError(f"evaluation timing source must use the dev split: {folder}")
+    summary_path=folder/"summary.json"
+    items_path=folder/"eval_items.jsonl"
+    metrics_path=folder/"resource_metrics.json"
+    summary=read_json(summary_path)
+    metrics=read_json(metrics_path)
+    batch_path=None
+    batch_preparation_seconds=0.0
+    batch_elapsed_seconds=0.0
+    if run.get("eval_batch_id"):
+        batch_path=folder.parent/"_batches"/f"{run['eval_batch_id']}.json"
+        if not batch_path.is_file():
+            raise ValueError(f"missing evaluation batch manifest: {batch_path}")
+        batch=read_json(batch_path)
+        if (batch.get("status")!="complete" or batch.get("batch_id")!=run["eval_batch_id"]
+                or batch.get("arm")!=run.get("arm") or batch.get("seed")!=run.get("seed")
+                or batch.get("split")!="dev" or run.get("shard_index") not in batch.get("shard_indices",[])
+                or run.get("shard_index") not in batch.get("completed_shards",[])
+                or batch.get("config_sha")!=run.get("config_sha")
+                or batch.get("git_commit")!=run.get("git_commit")
+                or batch.get("code_tree_sha")!=run.get("code_tree_sha")):
+            raise ValueError(f"evaluation batch manifest does not match its completed dev shard: {batch_path}")
+        batch_environment=_environment_identity_from_record(batch.get("environment",{}),batch_path)
+        if batch_environment!=env:
+            raise ValueError(f"evaluation batch/shard environments differ: {batch_path}")
+        batch_preparation_seconds=finite_nonnegative(
+            batch.get("preparation_seconds"),"evaluation batch preparation time")
+        batch_elapsed_seconds=finite_nonnegative(batch.get("elapsed_seconds"),"evaluation batch elapsed time")
+        if batch_elapsed_seconds+1e-9<batch_preparation_seconds:
+            raise ValueError(f"evaluation batch elapsed time is shorter than preparation: {batch_path}")
+    draws=summary.get("draws")
+    timing=summary.get("evaluation_request_timing",{})
+    if type(draws)is not int or draws<1 or timing.get("count")!=draws:
+        raise ValueError(f"evaluation timing summary has inconsistent draw count: {folder}")
+    samples=[]
+    with items_path.open("r",encoding="utf-8") as stream:
+        for line_number,line in enumerate(stream,1):
+            try:
+                row=json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"invalid evaluation record at {items_path}:{line_number}") from exc
+            samples.append(finite_nonnegative(row.get("evaluation_request_seconds"),
+                                               "evaluation request time"))
+    if len(samples)!=draws:
+        raise ValueError(f"evaluation request records do not match summary draw count: {folder}")
+    p95=finite_nonnegative(timing.get("p95_seconds"),"evaluation p95")
+    loop_mean=finite_nonnegative(summary.get("evaluation_loop_mean_seconds_per_request"),
+                                  "evaluation loop mean")
+    request_max=max(samples)
+    calculated={"mean_seconds":float(np.mean(samples)),
+                "median_seconds":float(np.median(samples)),
+                "p95_seconds":float(np.quantile(samples,.95)),
+                "max_seconds":request_max}
+    for key,value in calculated.items():
+        reported=finite_nonnegative(timing.get(key),f"evaluation {key}")
+        if not math.isclose(value,reported,rel_tol=1e-9,abs_tol=1e-12):
+            raise ValueError(f"evaluation request timing {key} does not match raw samples: {folder}")
+    setup=finite_nonnegative(summary.get("evaluation_setup_seconds"),"evaluation setup time")
+    resource_seconds=finite_nonnegative(metrics.get("elapsed_seconds"),"evaluation loop time")
+    loop_seconds=finite_nonnegative(summary.get("evaluation_loop_seconds"),"evaluation loop time")
+    expected_loop_mean=loop_seconds/draws
+    if not math.isclose(loop_mean,expected_loop_mean,rel_tol=1e-9,abs_tol=1e-12):
+        raise ValueError(f"evaluation loop mean does not match loop time: {folder}")
+    if resource_seconds+1e-9<loop_seconds:
+        raise ValueError(f"evaluation resource elapsed is shorter than its loop timer: {folder}")
+    source=_source_record(folder,["run.json","config.json","status.json",
+                                  "environment.json","summary.json",
+                                  "resource_metrics.json","eval_items.jsonl"])
+    if batch_path is not None:
+        source["batch_manifest"]={"path":str(batch_path.resolve()),"sha256":file_sha(batch_path)}
+    return {"p95_seconds":p95,"loop_mean_seconds":loop_mean,
+            "max_request_seconds":request_max,"setup_seconds":setup,
+            "resource_elapsed_seconds":resource_seconds,"draws":draws,
+            "batch_preparation_seconds":batch_preparation_seconds,
+            "batch_elapsed_seconds":batch_elapsed_seconds,
+            "environment":env,"model_config_identity":_model_config_identity(cfg),
+            "timing_config_identity":_timing_config_identity(cfg,"evaluation"),
+            "commit":run["git_commit"],"code_tree_sha":run["code_tree_sha"],
+            "source":source}
+
+
+def audit_timing_sources(train_runs,eval_runs,min_updates=100):
+    if not train_runs or not eval_runs:
+        raise ValueError("at least one completed development train and eval run are required")
+    if type(min_updates)is not int or min_updates<1:
+        raise ValueError("min_updates must be positive")
+    train=[_train_sample(path,min_updates) for path in train_runs]
+    evaluations=[_eval_sample(path) for path in eval_runs]
+    all_sources=train+evaluations
+    train_environment=_require_one_environment(train,"training")
+    eval_environment=_require_one_environment(evaluations,"evaluation")
+    model_config0=all_sources[0]["model_config_identity"]
+    commit0=all_sources[0]["commit"]
+    code0=all_sources[0]["code_tree_sha"]
+    for item in all_sources[1:]:
+        if item["model_config_identity"]!=model_config0:
+            raise ValueError("timing sources use different model/dtype/attention configurations")
+        if item["commit"]!=commit0 or item["code_tree_sha"]!=code0:
+            raise ValueError("timing sources use different code revisions")
+    for group,label in ((train,"training"),(evaluations,"evaluation")):
+        if any(item["timing_config_identity"]!=group[0]["timing_config_identity"]
+               for item in group[1:]):
+            raise ValueError(f"{label} timing sources use different runtime configuration")
+    train_candidate=max(value for item in train for value in item["samples"])
+    eval_candidate=max(max(item["p95_seconds"],item["loop_mean_seconds"])
+                       for item in evaluations)
+    training_overhead=max(item["setup_seconds"]+item["final_artifact_save_seconds"] for item in train)
+    evaluation_overhead=max(max(item["setup_seconds"],item["batch_preparation_seconds"])
+                            for item in evaluations)
+    overhead_candidate=max(training_overhead,evaluation_overhead)
+    return {"schema":1,"scope":"development timing only; reads run artifacts, not model/data/test files",
+            "environment_note":"training sources must match one another and evaluation sources must match one another; Colab training and local CUDA evaluation may use different environments",
+            "environments":{"training":train_environment,"evaluation":eval_environment},
+            "model_config_identity":model_config0,
+            "timing_config_identities":{"training":train[0]["timing_config_identity"],
+                                        "evaluation":evaluations[0]["timing_config_identity"]},
+            "code":{"git_commit":commit0,"code_tree_sha":code0},
+            "sources":{"training":[item["source"] for item in train],
+                       "evaluation":[item["source"] for item in evaluations]},
+            "measurements":{"training_update_samples":sum(item["updates"] for item in train),
+                "training_update_sample_max_seconds":train_candidate,
+                "training_setup_max_seconds":max(item["setup_seconds"] for item in train),
+                "training_final_artifact_save_max_seconds":max(
+                    item["final_artifact_save_seconds"] for item in train),
+                "evaluation_draws":sum(item["draws"] for item in evaluations),
+                "evaluation_request_p95_max_seconds":max(item["p95_seconds"] for item in evaluations),
+                "evaluation_loop_mean_max_seconds":max(item["loop_mean_seconds"] for item in evaluations),
+                "evaluation_request_max_seconds":max(item["max_request_seconds"] for item in evaluations),
+                "evaluation_setup_max_seconds":max(item["setup_seconds"] for item in evaluations),
+                "evaluation_batch_preparation_max_seconds":max(
+                    item["batch_preparation_seconds"] for item in evaluations),
+                "evaluation_batch_elapsed_max_seconds":max(
+                    item["batch_elapsed_seconds"] for item in evaluations)},
+            "budget_candidates_without_safety_margin":{"train_step_seconds":train_candidate,
+                "eval_draw_seconds":eval_candidate,"training_job_overhead_seconds":training_overhead,
+                "evaluation_job_overhead_seconds":evaluation_overhead,
+                "job_overhead_seconds":overhead_candidate},
+            "review":{"required":True,"add_runtime_and_storage_margin":True,
+                       "set_timing_source_to_this_report_sha256":"<report_sha256>",
+                       "not_an_approval_or_provider_quote":True}}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--train-run",action="append",required=True,
+                        help="completed primary development training run directory; repeatable")
+    parser.add_argument("--eval-run",action="append",required=True,
+                        help="completed development evaluation run directory; repeatable")
+    parser.add_argument("--min-updates",type=int,default=100)
+    parser.add_argument("--out")
+    args=parser.parse_args()
+    report=audit_timing_sources(args.train_run,args.eval_run,args.min_updates)
+    report["report_sha256_scope"]="canonical report JSON before adding report_sha256"
+    canonical=json.dumps(report,ensure_ascii=False,sort_keys=True,separators=(",",":"))
+    report["report_sha256"]=hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    if args.out:
+        write_json(args.out,report)
+    print(json.dumps(report,ensure_ascii=False,indent=2,sort_keys=True))
+
+
+if __name__=="__main__":
+    main()
