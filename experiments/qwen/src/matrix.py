@@ -6,7 +6,8 @@ from pathlib import Path
 from .run import read_config, TRAIN_ARMS
 
 
-def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=None,phase="all"):
+def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=None,phase="all",
+             profile_results=None,optimization_decision=None):
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
     if c["stage"]=="smoke":
@@ -30,7 +31,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                 if arm in TRAIN_ARMS:
                     yield [sys.executable,"-m","src.run","train","--config",config,"--data",data,
                            "--seed",str(seed),"--arm",arm,"--device",device,
-                           "--out",f"{out}/train/{arm}_{seed}","--execute",*approval]
+                           "--out",f"{out}/train/{arm}_{seed}","--profile-results",profile_results or "",
+                           "--optimization-decision",optimization_decision or "","--execute",*approval]
         if phase in {"all","eval"}:
             for arm in arms:
                 for index in range(c.get("eval_shards",1)):
@@ -56,10 +58,15 @@ def main():
     p.add_argument("--seeds",type=int,nargs="+")
     p.add_argument("--phase",choices=("all","train","eval"),default="all",
                    help="print all jobs or only the training/evaluation subset")
+    p.add_argument("--profile-results",help="required before printing train commands")
+    p.add_argument("--optimization-decision",help="required before printing train commands")
     a=p.parse_args()
     c=read_config(a.config)
     print("# Review commands and resource budget before manual execution. No jobs launched.")
-    for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,a.phase):
+    if a.phase in {"all","train"} and (not a.profile_results or not a.optimization_decision):
+        p.error("train command generation requires --profile-results and --optimization-decision")
+    for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
+                        a.phase,a.profile_results,a.optimization_decision):
         print(shlex.join(cmd))
 
 

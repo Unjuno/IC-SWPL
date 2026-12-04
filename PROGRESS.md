@@ -101,3 +101,12 @@
 - WSL CUDA環境の既存オフライン単体テスト57件PASS、Notebook全5件のJSON読込とPythonセル構文走査PASS、`git diff --check` PASS。モデル/データ取得・GPU・評価は未実施。
 - commit `8ef24be0482f6d605024856ab8fbb718562029a6` をGitHub mainへpush。
 - 本生成/本学習前の実測最適化（F1受入後の固定train-only profile）は未実施。Colab GPU時間/CU上限と実行枠が確定しておらず、profile結果から最適設定を選びcommitするまで本学習を開始しない。
+
+
+## 2026-12-04 学習前最適化の実行ゲート
+
+- 03_developmentの順序をF1受入→train-only profile→測定結果のレビュー記録→開発学習へ変更。F1の必須条件が未達ならprofileへ進まず、profile完了/決定記録が揃わない間はNotebookを止める。
+- profile結果へcommit/code/config/seed provenanceを追加。profile決定検査は8測定、各variantの2反復・同一起点・更新状態、OOM/例外、時間/VRAM数値、結果SHA、採用条件/理由、profile commitと後続decision commitを検証。
+- CLIの`train`とmatrix train-only command生成にprofile結果・決定JSONを必須化。profile実行commit/config/seedと学習configのchunk/recomputeが合わなければ拒否する。RUNBOOKの最小試験、F3、resumeコマンドも証拠引数を追加。
+- WSL Python 3.12.3 / torch 2.6.0+cu124のCPU単体tests 59件PASS。Notebook 5件のJSON/Pythonセル構文走査PASS。`git diff --check` PASS。Qwen/データ取得、CUDA実験、profile計測、task評価は未実施。
+- 次段階: diffをcommit/pushし、承認済み計算上限とColab runtimeが設定された後、F1と本学習前profileを実行。結果レビュー後の最適configを別commitで固定するまで学習開始不可。

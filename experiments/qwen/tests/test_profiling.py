@@ -4,7 +4,8 @@ import pytest
 import torch
 
 from src.profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
-                           same_profile_hardware, validate_f1_artifacts)
+                           same_profile_hardware, validate_f1_artifacts,
+                           validate_profile_decision)
 from src.data import digest
 
 
@@ -62,3 +63,28 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
     changed = dict(environment, nvidia_smi="RTX 4060, 622.00, 2000 MHz, 8000 MHz, 8192 MiB")
     with pytest.raises(ValueError, match="driver"):
         same_profile_hardware(environment, changed)
+
+
+def test_profile_decision_requires_complete_bound_evidence():
+    measured=[]
+    for chunk,recompute in PROFILE_VARIANTS:
+        for repeat in (0,1):
+            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+                "initial_controller_sha":f"init-{chunk}-{recompute}",
+                "updated_controller_sha":f"updated-{chunk}-{recompute}-{repeat}",
+                "elapsed_seconds":2.0,"peak_cuda_allocated_bytes":100,
+                "peak_cuda_reserved_bytes":120})
+    result={"status":"complete","variants":measured,"git_commit":"abc"}
+    decision={"selected_chunk":65536,"selected_recompute":True,
+              "rationale":"reference was stable and left sufficient memory headroom",
+              "profile_results_sha256":digest(result),"reviewed_commit":"abc",
+              "decision_commit":"def"}
+    assert validate_profile_decision(result,decision)==decision
+    with pytest.raises(ValueError,match="exactly two"):
+        validate_profile_decision({**result,"variants":measured[:-1]},decision)
+    with pytest.raises(ValueError,match="bind"):
+        validate_profile_decision(result,{**decision,"profile_results_sha256":"0"*64})
+    with pytest.raises(ValueError,match="committed"):
+        validate_profile_decision(result,{**decision,"decision_commit":"abc"})
+    with pytest.raises(ValueError,match="not measured"):
+        validate_profile_decision(result,{**decision,"selected_chunk":32768,"selected_recompute":False})

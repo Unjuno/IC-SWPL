@@ -99,6 +99,23 @@ def guard(c,args):
         raise ValueError("arm outside plan")
     if getattr(args,"command",None)=="eval":
         validate_index(c.get("eval_shards",1),args.shard_index)
+    if getattr(args,"command",None)=="train":
+        decision_path=getattr(args,"optimization_decision",None)
+        profile_path=getattr(args,"profile_results",None)
+        if not decision_path or not profile_path:
+            raise ValueError("training requires reviewed pre-training profile results and decision")
+        from .profiling import validate_profile_decision
+        profile=read_json(profile_path)
+        decision=read_json(decision_path)
+        validate_profile_decision(profile,decision)
+        if profile.get("git_commit")!=git_head():
+            raise ValueError("profiled code must match the training checkout; commit optimized config and profile evidence first")
+        if profile.get("config_sha")!=digest(c):
+            raise ValueError("profiled config differs from training config")
+        if profile.get("seed") not in c["seeds"]:
+            raise ValueError("profile seed is outside training configuration")
+        if (c.get("chunk"),c.get("recompute"))!=(decision["selected_chunk"],decision["selected_recompute"]):
+            raise ValueError("training config does not use the reviewed profile selection")
     if getattr(args,"split",None)=="test" or c["stage"]=="confirm":
         if c["stage"]!="confirm" or not getattr(args,"data",None):
             raise ValueError("test requires confirmation configuration")
@@ -770,6 +787,8 @@ def profile_training(args,c,out):
     write_json(out/"profile_results.json",{
         "schema":1,"status":"complete","variants":results,
         "model_base_sha":base_sha,"controller_initial_sha":initial_hash,
+        "git_commit":git_head(),"code_tree_sha":code_tree_sha(),
+        "config_sha":digest(c),"seed":args.seed,
         "model_load_seconds":model_load_seconds,
         "input_preparation_seconds":input_preparation_seconds,
         "selection":"manual review required; no automatic winner",
@@ -1121,6 +1140,10 @@ def main():
             a.add_argument("--shard-index",type=int,default=0)
         if command=="train":
             a.add_argument("--resume-from")
+            a.add_argument("--profile-results",required=True,
+                           help="completed pre-training profile_results.json")
+            a.add_argument("--optimization-decision",required=True,
+                           help="committed review decision bound to profile results")
         if command=="profile":
             a.add_argument("--max-seconds",type=float,default=900)
             a.add_argument("--f1-run",required=True,

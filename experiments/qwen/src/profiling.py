@@ -15,6 +15,50 @@ PROFILE_VARIANTS = (
 )
 
 
+def validate_profile_decision(results, decision):
+    """Require complete, manually reviewed profile evidence before model training."""
+    if results.get("status") != "complete":
+        raise ValueError("profile is not complete")
+    variants = results.get("variants")
+    expected = {(chunk, recompute, repeat)
+                for chunk, recompute in PROFILE_VARIANTS for repeat in (0, 1)}
+    actual = {(item.get("chunk"), item.get("recompute"), item.get("repeat"))
+              for item in variants or [] if item.get("phase") not in {"warmup"}}
+    if actual != expected:
+        raise ValueError("profile does not contain exactly two measured updates per variant")
+    for item in variants:
+        if item.get("phase") == "warmup":
+            continue
+        if item.get("oom") or item.get("error"):
+            raise ValueError("profile contains a failed or OOM measurement")
+        if not all(isinstance(item.get(key), (int, float)) and item[key] >= 0
+                   for key in ("elapsed_seconds", "peak_cuda_allocated_bytes", "peak_cuda_reserved_bytes")):
+            raise ValueError("profile measurement lacks valid timing or memory evidence")
+    measured = [item for item in variants if item.get("phase") != "warmup"]
+    groups = {}
+    for item in measured:
+        groups.setdefault((item["chunk"], item["recompute"]), []).append(item)
+    if any(len(items) != 2 or len({x.get("initial_controller_sha") for x in items}) != 1
+           or len({x.get("updated_controller_sha") for x in items}) != 2
+           for items in groups.values()):
+        raise ValueError("profile variants require two comparable updates from the same initial controller")
+    if not isinstance(decision, dict) or decision.get("selected_chunk") not in {32768, 65536, 131072}:
+        raise ValueError("profile decision must select a measured chunk size")
+    if decision.get("selected_recompute") not in {True, False}:
+        raise ValueError("profile decision must select recompute explicitly")
+    if (decision["selected_chunk"], decision["selected_recompute"]) not in PROFILE_VARIANTS:
+        raise ValueError("profile decision selects a chunk/recompute combination that was not measured")
+    if not str(decision.get("rationale", "")).strip():
+        raise ValueError("profile decision requires a written rationale")
+    if decision.get("profile_results_sha256") != digest(results):
+        raise ValueError("profile decision does not bind to these results")
+    if decision.get("reviewed_commit") != results.get("git_commit"):
+        raise ValueError("profile decision must cite the profiled checkout")
+    if not decision.get("decision_commit") or decision.get("decision_commit") == results.get("git_commit"):
+        raise ValueError("profile decision must be committed after the profile run")
+    return decision
+
+
 def controller_sha(state):
     """Stable digest of a controller state dict without serializing a file."""
     digest = hashlib.sha256()

@@ -32,7 +32,7 @@ python -m src.run profile --execute --config configs/f3.minimum.json \
 
 profile CLIは、同一commit/code hash・seed・凍結基準重みの完全hash・model/tokenizer revision・対象層・摂動設定・Python/PyTorch/CUDA/GPU/VRAM/driverを持つ完了済みF1 smoke artifactを要求する。環境またはF1証拠が異なれば、profile forward前に停止する。
 
-`profile_results.json`は各候補/反復の実時間、peak VRAM、loss（診断だけ）、gradient norm、初期/更新controller hash、baseline更新との差分を保存する。更新差分に自動合否閾値や自動winner選択を設けず、結果から都合よく許容差を設定しない。最適設定の採用には数値差・勾配・OOM・VRAM余裕の人手レビューを要する。
+`profile_results.json`は各候補/反復の実時間、peak VRAM、loss（診断だけ）、gradient norm、初期/更新controller hash、baseline更新との差分、commit/code/config/seedを保存する。更新差分に自動合否閾値や自動winner選択を設けず、結果から都合よく許容差を設定しない。最適設定の採用には数値差・勾配・OOM・VRAM余裕の人手レビューを要する。レビュー記録は結果JSONのSHA、選択したchunk/recompute、理由、profile済commit、決定ファイルcommitに結び付ける。以後の`train` CLIはその証拠を検証し、profileと一致するcommit/config/seed/選択設定以外の学習を拒否する。
 
 各runでColab runtime/driver/CUDA/PyTorch/Transformers/GPU/VRAM、model revision、config/code hash、初期controller hash、elapsed time、peak allocated/reserved VRAM、loss、gradient norm、更新後controller hash、OOM/非有限値を記録する。CUDA eventか明示同期を使い計時範囲を記録する。モデル読み込み時間とprofile時間を分離する。最低2回の計測を行い、順序効果を避けるため候補順を交互化する。
 
@@ -47,4 +47,4 @@ chunkによる数値差が許容できるかは、実測controller差・loss・g
 
 ## 状態
 
-profile CLIとCPU単体検査は準備済み。F1受け入れ、実GPUのprofile、GPU時間/VRAM計測、最適設定選択は未実施。これは実行可能な手順であり最適化結果ではない。
+profile CLIとCPU単体検査は準備済み。Colab NotebookはF1 pass、train-only profile完了、レビュー記録commitの順に進む。実行gateもprofile結果と選択記録を照合してからtrainを許す。F1受け入れ、実GPUのprofile、GPU時間/VRAM計測、最適設定選択は未実施。これは実行可能な手順であり最適化結果ではない。

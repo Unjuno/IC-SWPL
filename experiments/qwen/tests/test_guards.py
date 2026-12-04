@@ -20,12 +20,18 @@ def test_config_and_matrix():
     assert "runs/f3/train/swpl_corr_101" in cmd[2]
     with pytest.raises(ValueError):
         list(commands(c,"c","d","o","cuda",seeds=[999]))
-    train_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train"))
+    train_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="profile.json",optimization_decision="decision.json"))
     eval_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="eval"))
     assert [x[3] for x in train_only]==["train"]
+    assert "--profile-results" in train_only[0] and "profile.json" in train_only[0]
     assert [x[3] for x in eval_only]==["eval"]*3
     with pytest.raises(ValueError,match="phase"):
         list(commands(c,"cfg","data","out","cuda",phase="unknown"))
+    with pytest.raises(SystemExit):
+        import src.matrix as matrix
+        from unittest.mock import patch
+        with patch("sys.argv",["matrix","--config",str(CONFIG/"f3.json"),"--data","d","--out","o","--phase","train"]):
+            matrix.main()
 
 
 def test_no_execution_by_default():
@@ -36,6 +42,39 @@ def test_no_execution_by_default():
         guard(c,SimpleNamespace(execute=True,split="test"))
     with pytest.raises(ValueError):
         guard(c,SimpleNamespace(execute=True,seed=999))
+
+
+def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monkeypatch):
+    import src.run as run
+    from src.profiling import PROFILE_VARIANTS
+    c=read_config(CONFIG/"f3.json")
+    measured=[]
+    for chunk,recompute in PROFILE_VARIANTS:
+        for repeat in (0,1):
+            measured.append({"chunk":chunk,"recompute":recompute,"repeat":repeat,
+                "initial_controller_sha":f"init-{chunk}-{recompute}",
+                "updated_controller_sha":f"updated-{chunk}-{recompute}-{repeat}",
+                "elapsed_seconds":1.0,"peak_cuda_allocated_bytes":100,
+                "peak_cuda_reserved_bytes":120})
+    profile={"status":"complete","variants":measured,"git_commit":"commit",
+             "config_sha":digest(c),"seed":101}
+    decision={"selected_chunk":32768,"selected_recompute":True,"rationale":"measured stable reference",
+              "profile_results_sha256":digest(profile),"reviewed_commit":"commit","decision_commit":"later"}
+    profile_file=tmp_path/"profile.json"; decision_file=tmp_path/"decision.json"
+    write_json(profile_file,profile); write_json(decision_file,decision)
+    monkeypatch.setattr(run,"git_head",lambda:"commit")
+    args=SimpleNamespace(execute=True,command="train",seed=101,arm="swpl_corr",
+        profile_results=str(profile_file),optimization_decision=str(decision_file),
+        resume_from=None,split=None,data="data",plan=None,confirm_plan_sha=None)
+    with pytest.raises(ValueError,match="does not use"):
+        run.guard(c,args)
+    c["chunk"]=32768;c["recompute"]=True
+    profile["config_sha"]=digest(c);write_json(profile_file,profile)
+    decision["profile_results_sha256"]=digest(profile);write_json(decision_file,decision)
+    run.guard(c,args)
+    bad=SimpleNamespace(**vars(args));bad.profile_results=None
+    with pytest.raises(ValueError,match="requires reviewed"):
+        run.guard(c,bad)
 
 
 def test_execute_requires_clean_committed_checkout(monkeypatch):
