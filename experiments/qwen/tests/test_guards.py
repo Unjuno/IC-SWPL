@@ -32,6 +32,16 @@ def test_no_execution_by_default():
         guard(c,SimpleNamespace(execute=True,seed=999))
 
 
+def test_execute_requires_clean_committed_checkout(monkeypatch):
+    import src.run as run
+    monkeypatch.setattr(run.subprocess, "check_output", lambda *a, **k: " M experiments/qwen/configs/f3.json\n")
+    with pytest.raises(RuntimeError, match="dirty checkout"):
+        run.require_clean_checkout()
+    monkeypatch.setattr(run.subprocess, "check_output", lambda *a, **k: "")
+    monkeypatch.setattr(run, "git_head", lambda: "a" * 40)
+    assert run.require_clean_checkout() == "a" * 40
+
+
 def test_confirm_guard(tmp_path,monkeypatch):
     import src.run as run
     c=read_config(CONFIG/"f5.template.json")

@@ -31,6 +31,17 @@ def git_head():
     return subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()
 
 
+def require_clean_checkout():
+    status = subprocess.check_output(
+        ["git", "-C", str(ROOT), "status", "--porcelain"], text=True
+    )
+    if status.strip():
+        raise RuntimeError(
+            "refusing --execute from a dirty checkout; commit code, config, and dependency locks first"
+        )
+    return git_head()
+
+
 def code_tree_sha():
     root=Path(__file__).resolve().parents[1]
     files=sorted(p for p in root.rglob("*") if p.is_file()
@@ -845,6 +856,8 @@ def main():
             a.add_argument("--input",required=True)
     args=p.parse_args()
     c=read_config(args.config)
+    if args.execute:
+        require_clean_checkout()
     if args.command=="plan":
         if not args.execute or c["stage"]!="confirm":
             raise SystemExit("plan requires --execute and confirm config; no test read")

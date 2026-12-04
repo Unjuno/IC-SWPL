@@ -34,3 +34,10 @@
 - 重複6件を除き、異なる単体検査29件PASS。元の7+5件から17件追加。後続commitではtiming_sourceのNone拒否とそのテストケースを追加しCPU側20件を再実行してPASS、ドキュメントを追加。
 - Python構文、JSON、bash構文、--executeなしの起動拒否、未予算確認templateのplan拒否、dry workload 384評価要求を確認。実際のQwen、実験データ、学習・推論・GPU実験は行っていない。
 - GPU接続は再確認して未設定。新しい設計・残件は[READINESS_AUDIT.md](READINESS_AUDIT.md)。
+
+## Colab/commit provenance再監査（2026-12-04 JST）
+
+- Colab persistence再監査で実験Notebookがrepo内一時`runs/`へ書いていた経路を発見。02–05はdev/test data、計画、学習checkpoint、評価shard、解析報告をDriveのRUNS rootへ直接書くよう修正。Drive FUSE上のI/O、atomic rename、実復元は未検証。
+- 全CLIの`--execute`経路でclean git checkoutを要求。dirty/untracked lock/config/codeからのdata/plan/model実験開始を拒否する。Notebook 03/04にもclean gate。生成lockをcommit/push後、runtime再起動でそのcommitをcloneする。
+- 独立する32単体テストがWindows CPUとWSL Linux CPUでPASS。WSLの最終実行32 passed / 2.35秒。Linux `bash -n setup_env.sh` PASS。Pythonソースcompileall、5 NotebookのJSON/Pythonセル構文PASS。最小planは40 train micro-forwards / 384 eval requests。dirty checkoutでconfirmation plan CLIを呼び、data/planアクセス前の拒否を確認。
+- いずれもoffline準備検査。Colab runtime、GPU、実Qwen、実データによる学習・評価・checkpoint復元は未実施。確認計画・予算承認も未実施。

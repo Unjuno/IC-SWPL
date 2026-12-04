@@ -30,6 +30,17 @@ def git_commit():
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
 
+def assert_clean_checkout():
+    """Require committed code/config/lock provenance before research runs."""
+    status = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True)
+    if status.strip():
+        raise RuntimeError(
+            "Repository has uncommitted or untracked files. Review and commit the lock, "
+            "configuration, and code, then reload this exact commit before running experiments."
+        )
+    return git_commit()
+
+
 def sha256(path):
     h = hashlib.sha256()
     with Path(path).open("rb") as f:

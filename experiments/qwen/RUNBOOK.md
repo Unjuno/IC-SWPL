@@ -18,7 +18,8 @@ df -h .
 export RUNS="${RUNS:-/content/drive/MyDrive/IC-SWPL/runs}"
 mkdir -p "$RUNS"
 # 初回はColab runtime上でresolve/installする。NotebookがlockとprovenanceをDriveへ保存する。
-# 3ファイルをレビューしてrepoへcommitした後、以後の再現実行はそのlockをinstallする。
+# 3ファイルをレビューしてrepoへcommit/pushし、runtimeを再起動してclean cloneから再開する。
+# 実行CLIも全--execute要求でclean checkoutを強制し、未commit条件のrunを拒否する。
 if [[ -s requirements.lock && -s requirements.lock.python.txt && -s requirements.lock.runtime.txt ]]; then
   bash setup_env.sh install cuda
 else
