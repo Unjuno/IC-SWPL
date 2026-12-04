@@ -19,4 +19,6 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在地
 
-既存リポジトリの引き継ぎHEADは `0d149df4063adb6cdfffd3af96b493834c73b3f4`。Qwen実機、モデル・データ取得、GPU学習・評価は未実施。Colab Notebookと環境手順を追加した。trainerにはoptimizer/RNG/data cursorを含む更新境界snapshotとbest-effort continuationがあるが、exact mid-training resumeは提供しない。CPU人工モデルの限定一致検査をQwen/CUDAへ一般化しない。Colab/CUDA実機での再現性、性能、予算は未確認。
+引き継ぎ時点のHEADは `0d149df4063adb6cdfffd3af96b493834c73b3f4`。現在の実装HEADは2026-12-04時点で `937785463258a12b5e0381593916db29a600e78c`。Colab用5 Notebook、依存・実行手順、実験ガードとtrain-only profileを用意し、学習前のCPU最適化・診断を進行中。全86 CPU testsがPASSした。prompt condition batch cache、profile warmup形状、Windows lock同期、座標別BF16丸め診断、checkpoint write-time SHAを改善・検査済み。
+
+Qwen実機、モデル・ベンチマークデータ取得、CUDA/Colab F1、GPU profile、学習、ローカル評価、独立確認試験は未実施。ユーザーの指示に従い本学習・本生成・評価を開始していない。GPU/Driveでの性能・VRAM・checkpoint永続化は未確認で、未実施を実証済みと扱わない。trainerはoptimizer/RNG/data cursorを含む更新境界snapshotによるbest-effort continuationであり、exact mid-training resumeを提供しない。仮説の結果・結論を示す `RESULTS.md` / `LIMITATIONS.md` と論文原稿は実験後の成果物で、現時点では未作成。

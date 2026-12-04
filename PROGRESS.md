@@ -237,3 +237,12 @@
 - `resource_metrics.json`にsetup合計、input cache（setup内数）、optimizer update合計、更新後log fsync+checkpoint保存合計、最終推論artifact保存時間を追加。1 step computeと耐久保存のI/Oを実運用で分離し、profile update時間との差を評価可能にする。
 - resume元runと実際のstep start/targetをrun metadataとresource recordに残す。elapsedは継続runのみで元run累積とは区別する。optimizer updateの計時開始をprofileと同様にzero_grad後へ揃える。
 - CPU unit testでresource component出力を検査。WSL CPU suite 78 passed、`git diff --check` PASS。GPU/Drive上の実時間は未測定。
+
+## 2026-12-04 現在地同期と学習前最適化（HEAD 9377854）
+
+- `GOAL.md`の現在地を引継ぎcommitと現HEADに分けて更新。Definition of Doneを維持し、実験後に作る`RESULTS.md` / `LIMITATIONS.md` / 論文原稿は未作成と明記。
+- profile warmupをgradient accumulation・clip・AdamW stepまで本番updateと同じ形状にし、結果を破棄して計時外にする。prompt condition cacheを8例単位にbatch化し、FP32/BF16・可変長CPU検査、座標別BF16丸め交絡とrow/column層化サンプル、quadrature解像度感度を追加。
+- checkpoint保存時SHAをserializer write時に計算し、保存後のcheckpoint全量再読込を除去。非逐次writeは例外停止し、CPU testでdigest一致・write失敗時の旧世代保持を確認。resource metricsにsnapshot bytesと省略read bytesを記録。
+- Windows改行変換を考慮したGit blob照合でColab用lock同期を修正。統計解析の主/副比較family設定・探索的合成校正も記録。`python -m pytest -q tests`: 86 passed、compileallと`git diff --check` PASS。
+- 以上はCPU/静的準備で、実行最適化のGPU実測ではない。Qwen/model/data取得、Colab runtime、F1、profile、本学習・本生成、ローカル評価、確認試験は未実施。Colab/Drive I/O durabilityとCUDA BF16差も未検証。測定値を得て最適設定を固定するには、研究者によるColab計算上限・実行承認とF1後のGPU profileが必要。
+- commit `937785463258a12b5e0381593916db29a600e78c` を `origin/main` へpush。作業tree cleanを確認。
