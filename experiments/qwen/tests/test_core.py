@@ -10,7 +10,7 @@ from src.data import make_row, numeric, score, digest, sample_rows, validate_spl
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
-                    move_training_tensors, prompt_condition, resource_end,
+                    move_training_tensors, prompt_condition, prompt_conditions, resource_end,
                     validate_generation_weight_trace)
 
 
@@ -285,6 +285,34 @@ def test_training_tensor_staging_preserves_cached_example():
     moved=move_training_tensors(prompt,full,labels,torch.device("cpu"))
     assert all(torch.equal(source,staged) for source,staged in zip(
         (prompt,full,labels),moved))
+
+
+def test_batched_prompt_condition_cache_matches_single_prompt_and_preserves_order():
+    class CountingEmbedding(nn.Embedding):
+        def __init__(self):
+            super().__init__(16,5)
+            self.calls=0
+        def forward(self,ids):
+            self.calls+=1
+            return super().forward(ids)
+    class Model(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.embedding=CountingEmbedding()
+        def get_input_embeddings(self):
+            return self.embedding
+
+    model=Model()
+    prompts=[torch.tensor([[1,2,3]]),torch.tensor([[4]]),torch.tensor([[5,6]])]
+    batched=prompt_conditions(model,prompts,torch.device("cpu"),batch_size=2)
+    reference=[prompt_condition(model,prompt) for prompt in prompts]
+    assert len(batched)==len(prompts)
+    assert model.embedding.calls==2+len(prompts)
+    for actual,expected in zip(batched,reference):
+        assert actual.dtype==torch.float32 and actual.device.type=="cpu"
+        assert torch.allclose(actual,expected,atol=1e-6,rtol=1e-6)
+    with pytest.raises(ValueError,match="nonzero_length"):
+        prompt_conditions(model,[torch.empty((1,0),dtype=torch.long)],torch.device("cpu"))
 
 
 def test_resource_metrics_preserve_training_timing_components(tmp_path):

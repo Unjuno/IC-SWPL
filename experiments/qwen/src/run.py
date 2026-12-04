@@ -274,6 +274,32 @@ def prompt_condition(model,prompt):
         return model.get_input_embeddings()(prompt).float().mean(dim=1).squeeze(0)
 
 
+def prompt_conditions(model,prompts,device,batch_size=8):
+    """Build ordered prompt-only mean embeddings with bounded-size batches."""
+    import torch
+    if batch_size < 1:
+        raise ValueError("prompt condition batch size must be positive")
+    prompts=list(prompts)
+    if any(item.ndim!=2 or item.shape[0]!=1 or item.shape[1]<1 for item in prompts):
+        raise ValueError("each prompt must have shape [1, nonzero_length]")
+    embedding=model.get_input_embeddings()
+    conditions=[]
+    with torch.no_grad():
+        for start in range(0,len(prompts),batch_size):
+            batch=prompts[start:start+batch_size]
+            lengths=[item.shape[1] for item in batch]
+            width=max(lengths)
+            ids=torch.zeros((len(batch),width),dtype=batch[0].dtype,device="cpu")
+            for row,item in enumerate(batch):
+                ids[row,:lengths[row]]=item[0].to(device="cpu")
+            ids=ids.to(device)
+            mask=torch.arange(width,device=device)[None,:] < torch.tensor(lengths,device=device)[:,None]
+            vectors=embedding(ids).float()
+            means=(vectors*mask.unsqueeze(-1)).sum(dim=1)/mask.sum(dim=1,keepdim=True)
+            conditions.extend(means.unbind(0))
+    return conditions
+
+
 def move_training_tensors(prompt,full,labels,device):
     """Stage one cached CPU example on the training device."""
     return prompt.to(device),full.to(device),labels.to(device)
@@ -621,12 +647,18 @@ def train(args,c,out):
     cache_started=time.perf_counter()
     input_cache=[]
     cache_condition=h.wrapper is not None and args.arm!="lora"
+    token_rows=[]
     for row in rows:
         check_deadline(args)
         prompt_cpu,full_cpu,labels_cpu=ids_for(tok,row,torch.device("cpu"),True)
-        condition_cache=(prompt_condition(model,prompt_cpu.to(device))
-                         if cache_condition and full_cpu.shape[1]<=c["max_tokens"] else None)
-        input_cache.append((prompt_cpu,full_cpu,labels_cpu,condition_cache))
+        token_rows.append((prompt_cpu,full_cpu,labels_cpu))
+    eligible_indices=[index for index,(_,full_cpu,_) in enumerate(token_rows)
+                      if full_cpu.shape[1]<=c["max_tokens"]]
+    cached_conditions=(prompt_conditions(model,[token_rows[index][0] for index in eligible_indices],device)
+                       if cache_condition else [])
+    condition_by_index=dict(zip(eligible_indices,cached_conditions))
+    for index,(prompt_cpu,full_cpu,labels_cpu) in enumerate(token_rows):
+        input_cache.append((prompt_cpu,full_cpu,labels_cpu,condition_by_index.get(index)))
     sync(device)
     input_cache_seconds=time.perf_counter()-cache_started
     input_cache_bytes=sum(t.numel()*t.element_size() for entry in input_cache
@@ -789,7 +821,7 @@ def profile_training(args,c,out):
     fixed=[eligible[index] for index in fixed_indices]
     input_preparation_seconds=time.perf_counter()-preparation_started
     condition_started=time.perf_counter()
-    eligible_conditions=[prompt_condition(model,item[1].to(device)) for item in eligible]
+    eligible_conditions=prompt_conditions(model,[item[1] for item in eligible],device)
     sync(device)
     condition_preparation_seconds=time.perf_counter()-condition_started
     input_preparation_seconds+=condition_preparation_seconds
