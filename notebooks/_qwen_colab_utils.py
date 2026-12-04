@@ -74,14 +74,20 @@ def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
             raise RuntimeError("Lock files are tracked or staged locally; synchronize from a fresh clone")
         if not set(changed) <= set(rel_lock_files):
             raise RuntimeError("Colab clone has unrelated changes; archive/review them before updating")
-        remote_bytes = {}
+        remote_blob_ids = {}
         for rel in rel_lock_files:
-            remote_bytes[rel] = subprocess.check_output(
-                ["git", "show", f"{remote_ref}:{rel}"], cwd=repo
-            )
+            remote_blob_ids[rel] = subprocess.check_output(
+                ["git", "rev-parse", f"{remote_ref}:{rel}"], cwd=repo, text=True
+            ).strip()
         for rel in changed:
             local_path = repo / rel
-            if not local_path.is_file() or local_path.read_bytes() != remote_bytes[rel]:
+            if not local_path.is_file():
+                raise RuntimeError(f"Local lock differs from fetched commit: {rel}")
+            local_blob_id = subprocess.check_output(
+                ["git", "hash-object", f"--path={rel}", str(local_path)],
+                cwd=repo, text=True
+            ).strip()
+            if local_blob_id != remote_blob_ids[rel]:
                 raise RuntimeError(f"Local lock differs from fetched commit: {rel}")
         if lock_archive_root is None:
             raise RuntimeError("Drive lock archive root is required before replacing local locks")
@@ -91,9 +97,15 @@ def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
             for folder in archive_root.iterdir():
                 if not folder.is_dir():
                     continue
-                if all((folder / Path(rel).name).is_file() and
-                       (folder / Path(rel).name).read_bytes() == remote_bytes[rel]
-                       for rel in rel_lock_files):
+                if all(
+                    (folder / Path(rel).name).is_file()
+                    and subprocess.check_output(
+                        ["git", "hash-object", f"--path={rel}",
+                         str(folder / Path(rel).name)],
+                        cwd=repo, text=True
+                    ).strip() == remote_blob_ids[rel]
+                    for rel in rel_lock_files
+                ):
                     backed_up = True
                     break
         if not backed_up:
