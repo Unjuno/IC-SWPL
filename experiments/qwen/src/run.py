@@ -9,6 +9,7 @@ from pathlib import Path
 import random
 import re
 import subprocess
+import tempfile
 import time
 
 from .data import checked_rows, digest, read_json, read_jsonl, write_json, prepare, prepare_scorer
@@ -596,19 +597,38 @@ def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,to
              "metrics_sha":metrics_sha,
              "config_sha":config_sha,"base_sha":base_sha,"data_sha":data_sha,"code_sha":code_sha}
     path=Path(path)
-    generation=path.with_name(f"{path.stem}.step{step:08d}{path.suffix}")
-    sha=atomic_torch_save(payload,generation)
+    generation=path.with_name(f"{path.stem}.step{step:08d}.{time.time_ns():020d}{path.suffix}")
     checksum=Path(str(generation)+".sha256")
-    checksum_tmp=checksum.with_suffix(checksum.suffix+".tmp")
-    checksum_tmp.write_text(sha+"  "+generation.name+"\n",encoding="ascii")
-    os.replace(checksum_tmp,checksum)
+    # Serialize to a fresh generation first. Never replace the last valid
+    # payload before its checksum is durable: interruption during a repeated
+    # save at the same optimizer step must leave the old generation readable.
+    fd, payload_tmp_name = tempfile.mkstemp(prefix=generation.name+".", suffix=".tmp", dir=path.parent)
+    os.close(fd)
+    payload_tmp = Path(payload_tmp_name)
+    try:
+        sha=atomic_torch_save(payload,payload_tmp)
+        checksum_tmp=checksum.with_name(checksum.name+".tmp")
+        checksum_tmp.write_text(sha+"  "+generation.name+"\n",encoding="ascii")
+        with checksum_tmp.open("rb") as handle:
+            os.fsync(handle.fileno())
+        os.replace(payload_tmp,generation)
+        os.replace(checksum_tmp,checksum)
+    finally:
+        payload_tmp.unlink(missing_ok=True)
+        checksum.with_name(checksum.name+".tmp").unlink(missing_ok=True)
     latest=path.with_suffix(path.suffix+".latest")
     latest_tmp=latest.with_suffix(latest.suffix+".tmp")
     latest_tmp.write_text(generation.name+"\n",encoding="ascii")
     os.replace(latest_tmp,latest)
     # Retain the current and immediately previous complete generations. This
     # bounds storage while keeping a fallback if the newest payload is damaged.
-    generations=sorted(path.parent.glob(f"{path.stem}.step*{path.suffix}"),reverse=True)
+    generation_re=re.compile(re.escape(path.stem)+r"\.step(\d{8})\.(\d{20})"+
+                             re.escape(path.suffix)+r"$")
+    generations=sorted(
+        (p for p in path.parent.glob(f"{path.stem}.step*{path.suffix}")
+         if generation_re.fullmatch(p.name)),
+        key=lambda p:(int(generation_re.fullmatch(p.name).group(1)),
+                      int(generation_re.fullmatch(p.name).group(2))), reverse=True)
     for old in generations[2:]:
         old.unlink(missing_ok=True)
         Path(str(old)+".sha256").unlink(missing_ok=True)
@@ -622,12 +642,13 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
     # atomically replaced. A runtime can stop in that gap, or the pointer itself
     # can be lost on Drive; scan all retained generations and recover the newest
     # checksum-valid one instead of trusting the pointer as the only index.
-    prefix=f"{path.stem}.step"
+    generation_re=re.compile(re.escape(path.stem)+r"\.step(\d{8})\.(\d{20})"+
+                             re.escape(path.suffix)+r"$")
     generations=sorted(
-        (p for p in path.parent.glob(f"{prefix}????????{path.suffix}")
-         if p.name.endswith(path.suffix)
-         and p.name[len(prefix):-len(path.suffix) if path.suffix else None].isdigit()),
-        reverse=True)
+        (p for p in path.parent.glob(f"{path.stem}.step*{path.suffix}")
+         if generation_re.fullmatch(p.name)),
+        key=lambda p:(int(generation_re.fullmatch(p.name).group(1)),
+                      int(generation_re.fullmatch(p.name).group(2))), reverse=True)
     candidates=generations+[path]
     def checksum_valid(candidate):
         checksum=Path(str(candidate)+".sha256")

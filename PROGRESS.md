@@ -463,3 +463,9 @@
 - 同じhandoff tagを再利用すると既存ZIP/manifestを置換できる点を修正し、どちらかの出力が既に存在すれば中断する。回帰testで再実行拒否後も両ファイルのbytesが不変であることを確認。
 - manifest/ZIP member検査にWindows drive・backslash traversal・alternate data stream形式の拒否を追加。POSIX形式だけではWindows展開時のpath解釈を守れないため。
 - `test_handoff.py`: 12 passed。Qwen全CPU suite: 120 passed、`compileall`と`git diff --check` PASS。Colab/OAuth、Qwen・実データ取得、GPU、学習・生成・評価は実行していない。handoffは合成fixtureのfilesystem/archive検査で、実モデル成果物の受け入れではない。
+
+## 2026-12-05 世代checkpointの失敗時復旧強化
+
+- 同一optimizer stepへの再保存や中断タイミングで、既存payloadと新checksumが不一致になる余地を除くため、各保存をtimestamp付きの固有世代へ書く。payload公開後にchecksum公開が失敗した世代は復元時に除外し、直前のchecksum有効世代へfallbackする。保持世代の順序はstepと世代timestampで決定。
+- CPU人工モデルでchecksum公開直前の失敗を注入し、直前stepから再開できることを追加確認。既存の中断なし/再開一致、破損・pointer復旧testも含め`test_resume.py`: 7 passed。全Qwen CPU suite: 121 passed、`compileall`と`git diff --check` PASS。
+- これはローカルfilesystem上の故障注入。Colab Driveのrename/write durability、CUDA RNG/topology、Qwen実機での再開は未検査。実験・モデル/データ取得なし。

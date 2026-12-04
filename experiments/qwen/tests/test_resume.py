@@ -10,6 +10,7 @@ from src.distribution import Controller
 from src.run import (atomic_torch_save, file_sha, load_training_state,
                      metrics_chain_digest, metrics_chain_next, rng_for,
                      save_training_state)
+import src.run as run_module
 
 
 def test_streaming_checkpoint_hash_matches_bytes_and_failed_write_preserves_old(tmp_path,monkeypatch):
@@ -71,8 +72,9 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path):
                         metrics_sha=metrics_chain_digest(log.read_bytes()),
                         config_sha="c"*64, base_sha="b"*64,
                         data_sha="d"*64, code_sha="e"*64)
-    assert checkpoint_bytes == Path(str(base.with_name("training_state.step00000003.pt"))).stat().st_size
-    assert checkpoint_sha == file_sha(base.with_name("training_state.step00000003.pt"))
+    generation = next(tmp_path.glob("training_state.step00000003.*.pt"))
+    assert checkpoint_bytes == generation.stat().st_size
+    assert checkpoint_sha == file_sha(generation)
 
     # Fresh initialization deliberately consumes RNG; restoring the snapshot must undo it.
     resumed = nn.Linear(3, 2)
@@ -120,7 +122,8 @@ def test_checkpoint_restore_reproduces_controller_mean_and_sampled_weights(tmp_p
                         order=[0, 1], cursor=1, skipped=0, tokens=2,
                         order_rng=random.Random(3), metrics_offset=0, metrics_sha=metrics_sha,
                         config_sha="c"*64, base_sha="b"*64, data_sha="d"*64, code_sha="e"*64)
-    assert len(checkpoint_sha)==64 and checkpoint_bytes == Path(str(checkpoint.with_name("controller.step00000001.pt"))).stat().st_size
+    generation = next(tmp_path.glob("controller.step00000001.*.pt"))
+    assert len(checkpoint_sha)==64 and checkpoint_bytes == generation.stat().st_size
 
     restored = Controller(4, 5, 3, d=2, chunk=4)
     restored_optimizer = torch.optim.AdamW(restored.parameters(), lr=1e-3)
@@ -192,5 +195,36 @@ def test_resume_recovers_when_latest_pointer_is_missing_corrupt_or_stale(tmp_pat
     assert resume()["step"] == 2
     latest.write_text("training_state.step00000001.pt\n", encoding="ascii")
     assert resume()["step"] == 2
-    (tmp_path / "training_state.step00000002.pt.sha256").write_text("", encoding="ascii")
+    generation = next(tmp_path.glob("training_state.step00000002.*.pt"))
+    Path(str(generation)+".sha256").write_text("", encoding="ascii")
     assert resume()["step"] == 1
+
+
+def test_failed_new_generation_publication_preserves_previous_resume(tmp_path, monkeypatch):
+    model = nn.Linear(2, 1)
+    opt = torch.optim.AdamW(model.parameters())
+    order_rng = random.Random(4)
+    path = tmp_path / "training_state.pt"
+    kwargs = dict(controller=model, optimizer=opt, order=[0, 1], cursor=1,
+                  skipped=0, tokens=2, order_rng=order_rng, metrics_offset=0,
+                  metrics_sha=__import__("hashlib").sha256(b"").hexdigest(),
+                  config_sha="c"*64, base_sha="b"*64,
+                  data_sha="d"*64, code_sha="e"*64)
+    save_training_state(path, step=1, **kwargs)
+    original_replace = run_module.os.replace
+
+    def fail_checksum_publish(source, destination):
+        if str(destination).endswith(".sha256"):
+            raise OSError("simulated checksum publication failure")
+        return original_replace(source, destination)
+
+    monkeypatch.setattr(run_module.os, "replace", fail_checksum_publish)
+    with pytest.raises(OSError, match="checksum publication failure"):
+        save_training_state(path, step=2, **kwargs)
+    monkeypatch.setattr(run_module.os, "replace", original_replace)
+
+    state = load_training_state(path, controller=model, optimizer=opt,
+                                config_sha="c"*64, base_sha="b"*64,
+                                data_sha="d"*64, code_sha="e"*64,
+                                device=torch.device("cpu"))
+    assert state["step"] == 1
