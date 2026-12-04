@@ -7,7 +7,8 @@ import torch
 from torch import nn
 from src.distribution import (Controller, BoundLinear, bounded_cast, copula_uniform,
                               expected, knots_from_logits, quantile)
-from src.data import make_row, numeric, score, digest, sample_rows, validate_split, write_json, read_json
+from src.data import (make_row, numeric, score, prepare_scorer, digest, sample_rows,
+                      validate_split, write_json, read_json)
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
@@ -442,6 +443,18 @@ def test_prompt_reference_separation_and_score():
     validate_split([x])
     with pytest.raises(ValueError):
         validate_split([x,x])
+
+
+def test_prepared_scorer_matches_reference_scorer_for_repeated_draws():
+    for task,reference,labels,answers in (
+        ("gsm8k","1,000",[],["1000","1,000.00","Answer: 1000","1,000\n1,000"]),
+        ("arc","B",["A","B","C"],[" B ","b","C","B. explanation"]),
+    ):
+        prepared=prepare_scorer(task,reference,labels)
+        assert [prepared(answer) for answer in answers]==[
+            score(task,answer,reference,labels) for answer in answers]
+    with pytest.raises(ValueError,match="unknown"):
+        prepare_scorer("unknown","x")
 
 
 def test_bootstrap_contract():

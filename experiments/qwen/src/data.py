@@ -74,6 +74,24 @@ def score(task, answer, reference, labels=()):
     raise ValueError(task)
 
 
+def prepare_scorer(task, reference, labels=()):
+    """Pre-parse invariant reference fields once for repeated evaluation draws."""
+    if task == "gsm8k":
+        expected=numeric(reference)
+        def score_gsm_answer(answer):
+            actual=numeric(answer)
+            return actual is not None and expected is not None and actual==expected
+        return score_gsm_answer
+    if task == "arc":
+        expected=reference
+        allowed=frozenset(labels)
+        def score_arc_answer(answer):
+            actual=str(answer).strip()
+            return actual in allowed and actual==expected
+        return score_arc_answer
+    raise ValueError(task)
+
+
 def make_row(task, source_split, index, row):
     if task == "gsm8k":
         reference = row["answer"].rsplit("####", 1)[-1].strip()

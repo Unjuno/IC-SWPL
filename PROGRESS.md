@@ -262,6 +262,12 @@
 - 評価要求ごとのJSONL `flush()`を外し、標準buffered writeとfile close flushを使う。各結果のJSONL形式・順序は不変。成功終了およびPython例外終了時にcloseされ、協調deadline中断でも書込み済みbufferはcloseで処理される。ランタイム強制終了時末尾の耐久性やfsyncは保証せず、評価shardは再開せず新attemptで全体再実行。
 - 1件writer CPU testでJSON内容/newlineとexplicit flushなしを確認。I/O実測は未実施。
 - suite `python -m pytest -q tests`: 90 passed。compileall / `git diff --check` PASS。
+
+## 2026-12-04 ローカル反復drawの採点前処理を再利用
+
+- GSM8K referenceをdrawごとにDecimal/regex parseしていた処理とARC label list走査を、例ごと一度のprepared scorerへ変更。各drawでgenerated answerを従来同様に採点し、reference/labelsはweight controllerへ渡さない。旧score関数との数値一致テストを追加。
+- CPU microbenchmarkはWindows Python 3.11で同じGSM8K answer/referenceの300,000回採点: 旧方式0.335秒、prepared scorer 0.181秒、約1.85倍。これはCPU関数単位・単回答の測定で、実Qwen評価全体時間を表さない。
+- 全suite 91 passed、compileall / `git diff --check` PASS。GPU/モデル/実験データ未使用。
 - raw計測後・controller hash前の中断状態を`measurement_saved` phaseとして残し、profile decision validatorがこの未完了記録を拒否する回帰を追加。89 tests PASS、compileall / diff check PASS。
 - この進捗更新時のHEADは `be2e32ab2220a3b62707e9c54d60072c0fc78ae9`、origin/mainと一致、worktree clean。GOAL.mdの旧HEAD/86 tests記載を現状へ同期。
 - 実機profileは未実施。Colab認証が未接続で、Qwen F1・CUDA検査と研究者によるGPU時間/CU上限承認も未取得。ユーザー指示に従い、本学習・本生成・評価は起動していない。

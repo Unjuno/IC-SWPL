@@ -10,7 +10,7 @@ import re
 import subprocess
 import time
 
-from .data import checked_rows, digest, read_json, read_jsonl, score, write_json, prepare
+from .data import checked_rows, digest, read_json, read_jsonl, write_json, prepare, prepare_scorer
 from .guardrails import confirmation_budget, Deadline, check_deadline, positive
 from .sharding import validate_index, select_shard, validate_shard, assemble_shards
 
@@ -1224,6 +1224,7 @@ def evaluate(args,c,out):
     with torch.inference_mode(),(out/"eval_items.jsonl").open("x",encoding="utf-8") as log:
         for row in rows:
             prompt,full,labels=ids_for(tok,row,device,True)
+            score_answer=prepare_scorer(row["task"],row["reference"],row["labels"])
             target_token_count=full.shape[1]-prompt.shape[1]
             for draw in range(draws):
                 check_deadline(args)
@@ -1262,7 +1263,7 @@ def evaluate(args,c,out):
                     if h.wrapper is not None and h.wrapper.bind_count-before!=1:
                         raise RuntimeError("weight binding count != 1")
                 result={"id":row["id"],"task":row["task"],"draw":draw,"answer":answer,
-                        "success":bool(not fail_length and score(row["task"],answer,row["reference"],row["labels"])),
+                        "success":bool(not fail_length and score_answer(answer)),
                         "length_failure":bool(fail_length),"controller_seconds":controller_s,"generation_seconds":generate_s,
                         "prefill_forward_seconds":prefill_s,"decode_forward_seconds":decode_s,"generation_forward_calls":calls,
                         "answer_token_nll":nll,"answer_tokens":target_tokens,
