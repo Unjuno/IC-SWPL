@@ -90,6 +90,23 @@ def validate_profile_decision(results, decision):
                      for repeat in (0,1)}
     if not isinstance(profile_inputs,dict) or profile_inputs.get("measured_candidate_order")!=expected_orders:
         raise ValueError("profile is missing its predeclared candidate-order record")
+    cache_examples=profile_inputs.get("prompt_condition_cache_examples")
+    if type(cache_examples) is not int or cache_examples < 1:
+        raise ValueError("profile lacks an eligible input cache count")
+    if (profile_inputs.get("device_staged_token_examples")!=cache_examples
+            or profile_inputs.get("device_token_buffer_count")!=3):
+        raise ValueError("profile token cache is not fully staged in three buffers")
+    for key in ("device_staged_token_bytes","prompt_condition_cache_bytes"):
+        if type(profile_inputs.get(key)) is not int or profile_inputs[key] <= 0:
+            raise ValueError("profile lacks resident input cache byte counts")
+    stage_seconds=profile_inputs.get("device_token_stage_seconds")
+    if type(stage_seconds) not in (int,float) or not math.isfinite(stage_seconds) or stage_seconds < 0:
+        raise ValueError("profile lacks a valid token cache staging duration")
+    batch_size=profile_inputs.get("prompt_condition_batch_size")
+    lookup_batches=profile_inputs.get("prompt_condition_lookup_batches")
+    if (type(batch_size) is not int or batch_size < 1 or type(lookup_batches) is not int
+            or lookup_batches != math.ceil(cache_examples/batch_size)):
+        raise ValueError("profile prompt condition cache batch accounting is invalid")
     variants = results.get("variants")
     if results.get("summary") != summarize_profile_variants(variants):
         raise ValueError("profile summary does not match raw variant measurements")

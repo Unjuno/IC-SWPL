@@ -67,7 +67,11 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
                    "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens")
     profile={"status":"complete","variants":measured,
              "profile_inputs":{"measured_candidate_order":{
-                 str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)}},
+                 str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
+                 "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
+                 "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
+                 "device_staged_token_examples":32,"device_staged_token_bytes":196608,
+                 "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
              "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":digest(c),"seed":101},
              "profile_config":{key:c[key] for key in profiled_keys}}
     profile["summary"]=summarize_profile_variants(measured)

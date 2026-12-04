@@ -295,3 +295,4 @@
 - per-example CUDA allocationが3×eligible件数となる点を追加で発見。prompt/full/labelsを各一つの連続flat bufferへpackしてからdevice転送し、例ごとは同じ値を持つviewで参照。profile側も同じ3 buffersを保持する。CPU回帰は複数長/順序/value/storage共有/bytesを検査。実GPU時間とallocator挙動は未測定。
 - 可変長人工例で元token tensor対packed viewのloss・全勾配完全一致テストを追加。全suite 94 passed、compileallと`git diff --check` PASS。Qwen/CUDA実測は未実施。
 - 停止/再開経路を確認。checkpointはdevice cacheではなくcontroller/optimizer、data permutation/cursor、RNG状態を保存し、再開時にcacheを同じmanifest/code/configから再構築する。packed cache化後のresume unit testsもPASS。pack後にeligible元CPU tensorと重複Python referenceを解放し、overlong例のみCPU cacheへ残す。
+- profile validatorを強化し、eligible condition count = staged token example count、3つのdevice buffer、resident bytes、stage duration、condition batch accountingを検査。欠損/不一致をtraining gateで拒否する回帰を追加。関連21 tests・全94 tests PASS、compileall / diff check PASS。CUDA runなし。

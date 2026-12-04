@@ -111,7 +111,11 @@ def test_profile_decision_requires_complete_bound_evidence():
                    if repeat==1 else {})})
     result={"status":"complete","variants":measured,
             "profile_inputs":{"measured_candidate_order":{
-                str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)}},
+                str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
+                "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
+                "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
+                "device_staged_token_examples":32,"device_staged_token_bytes":196608,
+                "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
             "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
             "profile_config":{"chunk":65536,"grad_accum":4}}
     result["summary"]=summarize_profile_variants(measured)
@@ -140,6 +144,16 @@ def test_profile_decision_requires_complete_bound_evidence():
     missing_decision={**decision,"profile_results_sha256":digest(missing_order)}
     with pytest.raises(ValueError,match="candidate-order"):
         validate_profile_decision(missing_order,missing_decision)
+    partial_cache={**result,"profile_inputs":{**result["profile_inputs"],
+        "device_staged_token_examples":31}}
+    partial_cache_decision={**decision,"profile_results_sha256":digest(partial_cache)}
+    with pytest.raises(ValueError,match="not fully staged"):
+        validate_profile_decision(partial_cache,partial_cache_decision)
+    wrong_batch_count={**result,"profile_inputs":{**result["profile_inputs"],
+        "prompt_condition_lookup_batches":3}}
+    wrong_batch_decision={**decision,"profile_results_sha256":digest(wrong_batch_count)}
+    with pytest.raises(ValueError,match="batch accounting"):
+        validate_profile_decision(wrong_batch_count,wrong_batch_decision)
     truncated={**result,"variants":measured[:-1]}
     truncated["summary"]=summarize_profile_variants(truncated["variants"])
     with pytest.raises(ValueError,match="one outcome"):
@@ -176,7 +190,11 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
                    if repeat==1 else {})})
     result={"status":"complete_with_failures","variants":measured,
         "profile_inputs":{"measured_candidate_order":{
-            str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)}},
+            str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
+            "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
+            "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
+            "device_staged_token_examples":32,"device_staged_token_bytes":196608,
+            "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"grad_accum":4}}
     result["summary"]=summarize_profile_variants(measured)
@@ -209,7 +227,11 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
                    if repeat==1 and not ((chunk,recompute)==(131072,True) and failed_repeat==0) else {})})
     result={"status":"complete_with_failures","variants":measured,
         "profile_inputs":{"measured_candidate_order":{
-            str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)}},
+            str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
+            "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
+            "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
+            "device_staged_token_examples":32,"device_staged_token_bytes":196608,
+            "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
             "training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"grad_accum":4}}
