@@ -91,7 +91,7 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
         write_json(source / "data_manifest.json", manifest)
         import hashlib
         for step, payload in ((2, b"previous-valid-checkpoint"), (3, b"latest-corrupt-checkpoint")):
-            state = source / f"training_state.step{step:08d}.pt"
+            state = source / f"training_state.step{step:08d}.{step:020d}.pt"
             state.write_bytes(payload)
             checksum = hashlib.sha256(payload).hexdigest()
             if step == 3:
