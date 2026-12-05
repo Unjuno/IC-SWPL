@@ -701,3 +701,10 @@
 - 一時bare remoteを用いて、既存tracked lockのDrive退避・Colab clone内削除、runtime向け再生成、別checkoutでのcommit、三点archive、Colab clone fast-forwardを一連で検査。
 - 旧Drive archiveが不変、新lockがremote+archiveに一致、cloneのGit状態がcleanであることを確認。同期/退避suite 24 passed、full suite 221 passed / 29.48秒。test-only commit `e76bec4`。
 - これはローカルfixtureでありGoogle Drive FUSE/Colab実機のdurability・runtime互換性は未検証。
+
+
+## 2026-12-06 duplicate test定義の除去と再検査
+
+- `tests/test_colab_sync.py`にarchive-helper tests 2件の同名定義が重複していたため、後半の重複ブロックを削除。testの仕様や合格条件は変更せず、pytestの二重計上だけを解消した。
+- WSL同期suite: 24 passed / 2.60秒。全Qwen CPU/fixture suite: 221 passed / 27.58秒。full-suite件数は削除前後で変わらず、過去の221件に水増しはなかった。29.48秒はその旧実行記録として維持。
+- 最新suite時間をREADMEに反映。Colab/Drive実機、Qwen/CUDA、学習・評価の証拠ではない。

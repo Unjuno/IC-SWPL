@@ -333,3 +333,10 @@
 
 - bare Git remoteとtemporary Drive archiveを使い、旧tracked lockの退避・clone削除から、新runtime lockの再生成・別checkout commit・archive・元clone fast-forwardまで一連で検査するtestを追加。
 - 同期/退避suite 24 passed、全Qwen CPU/fixture suite 221 passed / 29.48s。cloneが新しい三点lockを取り込みcleanになり、旧archiveが変更されないことを確認。test-only commit `e76bec4`。実Drive/Colabは未検証。
+
+
+## 2026-12-06 重複test定義の整理と再実行
+
+- archive helperの同名test定義2件を重複削除。別個の同期/refresh testsは24件残存。
+- 同期suite 24 passed / 2.60s、全WSL Qwen CPU/fixture suite 221 passed / 27.58s。削除後も総数は同じで、重複実行によるfull-suite件数水増しはなかった。
+- READMEの最新時間を更新。Colab/Drive FUSE実機耐久性、Qwen/CUDA実行、学習・評価は未確認。

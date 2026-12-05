@@ -131,7 +131,7 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 ## 2026-12-06 lock refresh end-to-end test（code HEAD `e76bec4`）
 
-- bare Git remote fixtureで旧lock archive・再resolve・commit・新archive・Colab clone syncを連結し、24 sync/refresh testsと221件full CPU/fixture suiteがPASS。旧archive保持と同期後clean treeを検査。
+- bare Git remote fixtureで旧lock archive・再resolve・commit・新archive・Colab clone syncを連結し、24 sync/refresh testsと221件full CPU/fixture suiteがPASS。旧archive保持と同期後clean treeを検査。後日、archive-helper testsの重複定義2件を削除して再実行し、24/221件のPASSを再確認（27.58秒）。
 - このfixtureはローカルfilesystem上のみ。Colab allocation、Google Drive copy/rename/readback durability、実runtime dependency check、Qwen/CUDA F1を検証しない。OAuth認証と新予算承認は未確認/期限切れ。
 
 

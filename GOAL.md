@@ -82,6 +82,12 @@ development artifactだけから確認予算候補とsource SHAを出す`src.tim
 - refresh/sync suite 24 passed、全Qwen CPU/fixture suite 221 passed / 29.48秒。旧archiveが不変で、cloneが新lockを取り込みcleanになることを検査。Colab/Drive実機耐久性は証明しない。
 - 認証・新しい予算承認およびQwen実機ゲートは未達のまま。
 
+## 重複test定義の除去と再実行（2026-12-06）
+
+- `tests/test_colab_sync.py`でarchive helper用test定義が同名で二重になっていたため、重複ブロックを削除。
+- 同期suiteを再実行して24 passed / 2.60秒、全Qwen CPU/fixture suiteを再実行して221 passed / 27.58秒。以前の総数221はこの二重定義削除後も再現し、suite数の水増しはなかった。前回の29.48秒は旧実行の所要時間として扱う。
+- ローカルfixtureの結果で、Colab/Drive durability、Qwen/CUDA、学習・評価を示さない。
+
 
 ## 現在地更新（2026-12-05、実装HEAD `8bd09e2`のread-only再監査）
 

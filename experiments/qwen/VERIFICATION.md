@@ -389,3 +389,9 @@
 - Added one end-to-end fixture that starts from a clone tracking the prior lock, archives/verifies the old three files, removes only the clone copies, simulates runtime-specific lock resolution, commits the new files from a second checkout, archives the new set, and fast-forwards the original clone.
 - The fixture verified the refreshed clone is clean and uses all three new files while the previous Drive archive remains unchanged. Colab sync/refresh suite: 24 passed. Full WSL CPU/fixture suite at code commit `e76bec4`: 221 passed in 29.48 seconds.
 - This uses a local bare Git remote and temporary filesystem archive; it does not establish Colab/Drive FUSE durability or runtime compatibility.
+
+## 2026-12-06 duplicate test definition removal and rerun
+
+- Removed a duplicate copy of two archive-helper tests from `tests/test_colab_sync.py`; the suite still contains 24 distinct passing tests.
+- Reran `tests/test_colab_sync.py`: 24 passed in 2.60 seconds. Reran the full WSL CPU/fixture suite: 221 passed in 27.58 seconds. The earlier full-suite count was not inflated by these duplicate definitions; the observed runtime changed.
+- These are local CPU/fixture results only. No Colab, Drive durability, Qwen/CUDA, training, or evaluation claim follows.

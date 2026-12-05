@@ -78,45 +78,6 @@ def test_archive_and_remove_lock_set_keeps_sources_on_mismatch_or_partial_set(tm
     assert all((work / rel).is_file() for rel in LOCK_PATHS[:2])
 
 
-def test_archive_and_remove_lock_set_verifies_complete_drive_copy_first(tmp_path):
-    work, _ = prepare_repos(tmp_path)
-    archive_root = tmp_path / "preserved-locks"
-
-    result = colab_utils.archive_and_remove_lock_set(work, archive_root)
-
-    archive = Path(result["archive"])
-    assert all(not (work / rel).exists() for rel in LOCK_PATHS)
-    assert set(path.name for path in archive.iterdir()) == {Path(rel).name for rel in LOCK_PATHS}
-    for rel in LOCK_PATHS:
-        source = tmp_path / "seed" / rel
-        archived = archive / Path(rel).name
-        assert hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(archived.read_bytes()).digest()
-
-
-def test_archive_and_remove_lock_set_keeps_sources_on_mismatch_or_partial_set(tmp_path):
-    work, _ = prepare_repos(tmp_path)
-    archive_root = tmp_path / "preserved-locks"
-    archive_root.mkdir()
-    expected_archive = archive_root / (
-        f"pre-refresh-{colab_utils.git_commit(work)[:12]}-"
-        f"{colab_utils.sha256(work / LOCK_PATHS[0])[:12]}-"
-        f"{colab_utils.sha256(work / LOCK_PATHS[2])[:12]}"
-    )
-    expected_archive.mkdir()
-    for rel in LOCK_PATHS:
-        (expected_archive / Path(rel).name).write_text("tampered\n", encoding="utf-8")
-
-    with pytest.raises(RuntimeError, match="archive differs"):
-        colab_utils.archive_and_remove_lock_set(work, archive_root)
-    assert all((work / rel).is_file() for rel in LOCK_PATHS)
-
-    (expected_archive / Path(LOCK_PATHS[0]).name).unlink()
-    (work / LOCK_PATHS[2]).unlink()
-    with pytest.raises(RuntimeError, match="All three regular"):
-        colab_utils.archive_and_remove_lock_set(work, archive_root)
-    assert all((work / rel).is_file() for rel in LOCK_PATHS[:2])
-
-
 def test_colab_setup_avoids_ensurepip_and_pins_uv_in_an_isolated_target():
     repo = Path(__file__).resolve().parents[3]
     setup = (repo / "experiments/qwen/setup_env.sh").read_text(encoding="utf-8")
