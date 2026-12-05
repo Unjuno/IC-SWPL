@@ -718,3 +718,9 @@
 - Notebook 03の説明も修正し、14,400/9,000秒は期限切れscope用の実装上限で、同じ条件を明記した新規承認なしに`approved=True`としてはならないこと、reference/start/ledger/sessionは新規にすることを明示。RUNBOOKは異なるbudgetにはNotebook/guard実装・CPU検証・commitが先行すると記載。
 - Notebook JSONを読み込み確認。`git diff --check` PASS。変更は説明文のみで、GPU操作なし。テストsuiteは実行していない。
 - 追跡範囲をRUNBOOKのCLI例・通常F3/復旧説明とNotebookのtraining-command commentまで広げ、期限切れscopeを「current/approved」と誤認させる表現を除去。Notebook JSON parse PASS、`git diff --check` PASS。
+
+## Colab/ローカルNotebook静的ゲート監査（2026-12-06）
+
+- `notebooks/01_setup.ipynb`〜`05_analysis.ipynb`の5件が存在し、各JSON parseがPASS。
+- `02_validation`には`--execute`がなく、モデル取得/GPU操作は別承認後と記載。`04_confirmation`はtrain/dev artifactで候補計画を作成・reviewするだけで、公式test例をmaterializeしない。`05_analysis`はtest解析時に承認済みplan fileとSHA-256を要求する。
+- これは静的Notebook本文の確認であり、セル実行、Colab認証、Drive、モデル/data、GPUまたはconfirmation実験の検証ではない。公式testにはアクセスしていない。

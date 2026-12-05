@@ -350,3 +350,9 @@
 - Notebook 03へも、旧14,400/9,000秒は期限切れscopeの実装条件であり、新規承認が同じ上限・job構成を明記しない限りGPU操作を有効化しない、と追記。異なる予算はNotebook/guardを更新しCPU検証・commitしてから扱う。
 - Notebook JSON parseと`git diff --check`を確認。Notebook説明文のみの変更のためtest suiteは実行せず、GPU/Colab操作もしていない。
 - RUNBOOKの通常F3/continuation記述とNotebookのtrain command commentも同じ期限切れ/new-approval条件に統一。変更は文章のみ、testsは未実行。
+
+## Colab/ローカルNotebook静的ゲート監査（2026-12-06）
+
+- 01_setupから05_analysisまで全5 Notebookが存在し、JSON parse PASS。
+- 02_validationは実行フラグなし、04_confirmationは開発データによる計画reviewのみ、05_analysisのtest解析はplan fileと全SHA-256の指定・再照合を要求することをNotebook本文で確認。
+- 静的確認のみ。Colab/Drive、GPU、Qwen、公式test、Notebookセルの実行は未実施。
