@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from src.profiling import (ATTENTION_BACKENDS, COMPUTE_VARIANTS, PROFILE_VARIANTS, controller_difference, controller_sha,
-                           profile_order, same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
+                           profile_config_record, profile_order, same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
                            validate_profile_decision)
 from src.data import digest
 from src.run import make_adamw
@@ -85,18 +85,20 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
     for name, value in artifacts.items():
         (tmp_path / name).write_text(json.dumps(value), encoding="utf-8")
 
-    result = validate_f1_artifacts(tmp_path, config, "commit", "tree", 101)
+    recorded_profile_config=profile_config_record(config)
+    assert recorded_profile_config["chunk"]==65536 and recorded_profile_config["recompute"] is True
+    result = validate_f1_artifacts(tmp_path, recorded_profile_config, "commit", "tree", 101)
     assert len(result["run_sha256"]) == 64
     assert len(result["summary_sha256"]) == 64
     summary["generation_weight_fixed"]=False
     (tmp_path/"summary.json").write_text(json.dumps(summary),encoding="utf-8")
     with pytest.raises(ValueError,match="required integration checks"):
-        validate_f1_artifacts(tmp_path,config,"commit","tree",101)
+        validate_f1_artifacts(tmp_path,recorded_profile_config,"commit","tree",101)
     summary["generation_weight_fixed"]=True
     summary["generation_weight_trace"]["cached"]["forward_calls"]=1
     (tmp_path/"summary.json").write_text(json.dumps(summary),encoding="utf-8")
     with pytest.raises(ValueError,match="cached generation lacks fixed-weight"):
-        validate_f1_artifacts(tmp_path,config,"commit","tree",101)
+        validate_f1_artifacts(tmp_path,recorded_profile_config,"commit","tree",101)
     summary["generation_weight_trace"]["cached"]["forward_calls"]=3
     (tmp_path/"summary.json").write_text(json.dumps(summary),encoding="utf-8")
     same_profile_hardware(environment, dict(environment, nvidia_smi=
@@ -107,7 +109,7 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
     with pytest.raises(ValueError, match="code provenance"):
         validate_f1_artifacts(tmp_path, config, "other", "tree", 101)
     with pytest.raises(ValueError, match="F1 smoke attention_backend differs"):
-        validate_f1_artifacts(tmp_path,{**config,"attention_backend":"eager"},"commit","tree",101)
+        validate_f1_artifacts(tmp_path,{**recorded_profile_config,"attention_backend":"eager"},"commit","tree",101)
     changed = dict(environment, nvidia_smi="RTX 4060, 622.00, 2000 MHz, 8000 MHz, 8192 MiB")
     with pytest.raises(ValueError, match="driver"):
         same_profile_hardware(environment, changed)
@@ -137,13 +139,17 @@ def test_profile_decision_requires_complete_bound_evidence():
                 "device_staged_token_examples":32,"device_staged_token_bytes":196608,
                 "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
             "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
-            "profile_config":{"chunk":65536,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
+            "profile_config":{"chunk":65536,"recompute":True,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
     result["summary"]=summarize_profile_variants(measured)
     decision={"selected_chunk":65536,"selected_recompute":True,"selected_optimizer_backend":"default","selected_attention_backend":"sdpa",
               "rationale":"reference was stable and left sufficient memory headroom",
               "profile_results_sha256":digest(result),"reviewed_commit":"a"*40,
               }
     assert validate_profile_decision(result,decision)==decision
+    incomplete_config={**result,"profile_config":{
+        key:value for key,value in result["profile_config"].items() if key!="recompute"}}
+    with pytest.raises(ValueError,match="chunk/recompute settings"):
+        validate_profile_decision(incomplete_config,decision)
     eager_decision={**decision,"selected_attention_backend":"eager",
         "rationale":"same compute candidate measured with eager attention"}
     assert validate_profile_decision(result,eager_decision)==eager_decision
@@ -225,7 +231,7 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
             "device_staged_token_examples":32,"device_staged_token_bytes":196608,
             "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
-        "profile_config":{"chunk":65536,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
+        "profile_config":{"chunk":65536,"recompute":True,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
     result["summary"]=summarize_profile_variants(measured)
     decision={"selected_chunk":65536,"selected_recompute":True,"selected_optimizer_backend":"default","selected_attention_backend":"sdpa",
         "rationale":"two successful paired updates; failed OOM candidate excluded",
@@ -269,7 +275,7 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
             "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
             "training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
-        "profile_config":{"chunk":65536,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
+        "profile_config":{"chunk":65536,"recompute":True,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
     result["summary"]=summarize_profile_variants(measured)
     decision={"selected_chunk":65536,"selected_recompute":True,"selected_optimizer_backend":"default","selected_attention_backend":"sdpa",
         "rationale":"reference has two successful paired updates; single-repeat OOM is excluded",

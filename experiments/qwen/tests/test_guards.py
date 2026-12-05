@@ -85,7 +85,7 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
     profiled_keys=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
-                   "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens",
+                   "initial_support_fraction","chunk","recompute","lr","weight_decay","grad_clip","grad_accum","max_tokens",
                    "optimizer_backend","attention_backend")
     profile={"schema":3,"status":"complete","variants":measured,
              "profile_inputs":{"data_manifest_sha":digest(data_manifest),
@@ -119,7 +119,7 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     with pytest.raises(ValueError,match="does not use"):
         run.guard(c,args)
     c["chunk"]=32768;c["recompute"]=True
-    profile["provenance"]["config_sha"]=digest(c);profile["profile_config"]={key:c[key] for key in profiled_keys};profile["summary"]=summarize_profile_variants(measured);write_json(profile_file,profile)
+    profile["provenance"]["config_sha"]=digest(c);profile["summary"]=summarize_profile_variants(measured);write_json(profile_file,profile)
     decision["profile_results_sha256"]=digest(profile);write_json(decision_file,decision)
     monkeypatch.setattr(run,"training_code_sha",lambda:"e"*64)
     with pytest.raises(ValueError,match="implementation or dependency lock changed"):

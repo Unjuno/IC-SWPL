@@ -55,7 +55,7 @@ def make_bundle(tmp_path, monkeypatch):
             "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"d"*40,"code_tree_sha":"f"*64,
             "training_code_sha":"e"*64,"config_sha":"9"*64,"seed":101},
-        "profile_config":{"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
+        "profile_config":{"chunk":65536,"recompute":True,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
     profile["summary"]=summarize_profile_variants(variants)
     decision={"profile_results_sha256":digest(profile),"selected_chunk":cfg["chunk"],
         "selected_recompute":cfg["recompute"],

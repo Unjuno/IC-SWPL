@@ -24,6 +24,14 @@ PROFILE_VARIANTS = tuple(
     for backend in OPTIMIZER_BACKENDS
     for attention in ATTENTION_BACKENDS
 )
+PROFILE_CONFIG_KEYS=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
+    "initial_support_fraction","chunk","recompute","lr","weight_decay","grad_clip",
+    "grad_accum","max_tokens","optimizer_backend","attention_backend")
+
+
+def profile_config_record(config):
+    """Capture settings needed to validate the F1/profile pair and training shape."""
+    return {key:config.get(key) for key in PROFILE_CONFIG_KEYS}
 
 
 def profile_order(repeat):
@@ -103,9 +111,12 @@ def validate_profile_decision(results, decision):
         raise ValueError("profile seed provenance is invalid")
     if not isinstance(results.get("profile_config"),dict):
         raise ValueError("profile is missing the settings used for its compute comparison")
-    if results["profile_config"].get("optimizer_backend")!="default":
+    recorded_config=results["profile_config"]
+    if recorded_config.get("chunk")!=65536 or recorded_config.get("recompute") is not True:
+        raise ValueError("profile reference chunk/recompute settings are missing or invalid")
+    if recorded_config.get("optimizer_backend")!="default":
         raise ValueError("profile reference configuration must use the default AdamW backend")
-    if results["profile_config"].get("attention_backend")!="sdpa":
+    if recorded_config.get("attention_backend")!="sdpa":
         raise ValueError("profile reference configuration must use SDPA attention")
     profile_inputs=results.get("profile_inputs")
     expected_orders={str(repeat):[list(item) for item in profile_order(repeat)]
@@ -163,7 +174,7 @@ def validate_profile_decision(results, decision):
             raise ValueError("profile measurement lacks a finite gradient norm")
         if type(item.get("loss_mean_diagnostic_only")) not in (int,float) or not math.isfinite(item["loss_mean_diagnostic_only"]):
             raise ValueError("profile measurement lacks a finite diagnostic loss")
-        if item.get("train_micro_forwards") != results["profile_config"].get("grad_accum"):
+        if item.get("train_micro_forwards") != recorded_config.get("grad_accum"):
             raise ValueError("profile measurement micro-forward count differs from its recorded config")
         key=(item["chunk"],item["recompute"],item["optimizer_backend"],
              item["attention_backend"],item["repeat"])

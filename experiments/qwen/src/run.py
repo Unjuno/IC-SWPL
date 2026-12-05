@@ -991,6 +991,7 @@ def profile_training(args,c,out):
     import copy
     import torch
     from .profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
+                            profile_config_record,
                             profile_order, same_profile_hardware, summarize_profile_variants,
                             validate_f1_artifacts)
 
@@ -1284,10 +1285,7 @@ def profile_training(args,c,out):
         "provenance":{"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
                       "training_code_sha":training_code_sha(),
                       "config_sha":digest(c),"seed":args.seed},
-        "profile_config":{key:c.get(key) for key in
-            ("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
-             "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum","max_tokens",
-             "optimizer_backend","attention_backend")},
+        "profile_config":profile_config_record(c),
         "model_load_seconds":model_load_seconds,
         "input_preparation_seconds":input_preparation_seconds,
         "profile_inputs":read_json(out/"profile_inputs.json"),

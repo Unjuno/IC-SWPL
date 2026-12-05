@@ -88,6 +88,8 @@ profile CLIとCPU単体検査は準備済み。Colab NotebookはF1 pass、train-
 
 学習開始ゲートは実行CLIだけでなく`src.matrix`のtrain/all command generationでも必須である。`--profile-results`と`--optimization-decision`がないとき、学習用commandを表示せず停止する。評価専用command生成は引き続き許可する。
 
+F1→profile接続の再監査で、profile結果の`profile_config`がF1照合に必要なbaseline `chunk`と`recompute`を記録しておらず、実際のprofile開始時にF1 artifact validatorが拒否する不整合を修正した。共通`profile_config_record()`をserializerで使い、profile validatorはbaseline `65536/True`を必須化する。選択後のchunk/recomputeは別のoptimization decisionとtrain configで検証する。
+
 ## 2026-12-05 追加ホットパス監査と未解決項目
 
 - ローカル評価の主指標は生成回答の採点であり、各要求後にanswer NLL用のteacher-forced full-sequence forwardを追加していた。確認設定は`compute_nll=false`を明示し、不要な追加forwardを省く。副次指標のNLLが必要な場合のみ全比較arm/seedで`compute_nll=true`へ固定し、異なる設定のtimingを同一候補へ混ぜない。configにbooleanを記録し、run/config hashとtiming auditで識別する。追加forward分の削減量は概ね評価要求ごと最大1回のQwen full forwardだが、wall-time/VRAM削減幅は実測していない。全configで既定値をfalseにし、型検査とtiming identityのCPU regressionを追加した。

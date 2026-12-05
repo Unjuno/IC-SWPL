@@ -277,4 +277,8 @@
 ## Train command generation gate (2026-12-05)
 
 - Source audit found `src.matrix.commands(..., phase="train")` could print train commands without profile and decision paths, although execution guard would later reject them. Command generation now rejects such a request; CLI converts the missing-gate condition to an argument error. Evaluation-only dry-run remains permitted. `tests/test_guards.py tests/test_colab_sync.py`: 22 passed; full suite: 147 passed in 4.79s; compileall and diff check passed. No command was executed and no model/GPU work occurred.
+
+## F1-to-profile artifact contract fix (2026-12-05)
+
+- Static path audit found `validate_f1_artifacts()` requires profile config fields `chunk` and `recompute`, but `profile_training()` did not serialize them. Thus a completed valid F1 artifact could never pass the profile gate. Added shared `profile_config_record()` to serialize all contract fields, and required reference profile config `chunk=65536`, `recompute=true`; the post-profile selected settings remain separately checked against decision/train config. Updated F1/profile/guard fixtures. Targeted profiling/checkpoint/guard tests: 26 passed; full suite 147 passed in 4.95s, compileall and diff check passed. No GPU or profile run was performed.
 - Post-change local environment check: `pip check` reported no broken requirements and `src.preflight --backend local-cuda` passed for Python 3.12.3, PyTorch 2.6.0+cu124, Transformers 4.52.4, CUDA 12.4, NVIDIA GeForce RTX 4060 / 8,585,216,000 VRAM bytes, BF16 supported. The preflight read device/package attributes only; no model/data download, model load, or forward pass occurred.
