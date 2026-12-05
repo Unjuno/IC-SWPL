@@ -145,12 +145,32 @@ def guard(c,args):
             raise ValueError("GPU execution requires a researcher approval reference")
         if type(approved_seconds) is not int or approved_seconds<=0:
             raise ValueError("GPU execution requires an approved total runtime ceiling in seconds")
+        command_budget=getattr(args,"approved_command_budget_seconds",None)
+        ledger=getattr(args,"approval_ledger",None)
+        approval_job=getattr(args,"approval_job",None)
+        if type(command_budget) is not int or command_budget<=0 or not ledger or not approval_job:
+            raise ValueError("GPU execution requires a persistent approval ledger, command budget and stage")
         command_seconds=(getattr(args,"max_seconds",None) if args.command=="profile"
                          else c.get("max_job_seconds"))
         if command_seconds is None or command_seconds<=0:
             raise ValueError("GPU execution requires a positive cooperative command deadline")
         if approved_seconds<command_seconds:
             raise ValueError("approved total runtime ceiling is below this command's cooperative deadline")
+        if command_budget>approved_seconds or command_seconds>command_budget:
+            raise ValueError("command deadline exceeds the approved cumulative command budget")
+        stage=args.approval_job
+        stage_matches={
+            "f1_smoke":args.command=="smoke" and c.get("stage")=="smoke" and c.get("steps")==1,
+            "minimum_profile":args.command=="profile" and c.get("steps")==10
+                and c.get("grad_accum")==4 and getattr(args,"max_seconds",None)==1800,
+            "f3_profile":args.command=="profile" and c.get("steps")==100
+                and c.get("grad_accum")==16 and getattr(args,"max_seconds",None)==1800,
+            "minimum_train":args.command=="train" and c.get("steps")==10
+                and c.get("grad_accum")==4 and getattr(args,"arm",None)=="swpl_corr"
+                and getattr(args,"seed",None)==101,
+        }
+        if not stage_matches.get(stage,False):
+            raise ValueError("command/config does not match this approved job stage")
     if getattr(args,"seed",None) is not None and args.seed not in c["seeds"]:
         raise ValueError("seed outside plan")
     if getattr(args,"arm",None) is not None and args.arm not in c["arms"]:
@@ -594,7 +614,11 @@ def initialize_run(args,c):
          "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1),
          "eval_batch_id":getattr(args,"_eval_batch_id",None),
          "execution_approval":({"reference":getattr(args,"approval_reference",None),
-             "approved_total_runtime_seconds":getattr(args,"approved_total_runtime_seconds",None)}
+             "approved_total_runtime_seconds":getattr(args,"approved_total_runtime_seconds",None),
+             "approved_command_budget_seconds":getattr(args,"approved_command_budget_seconds",None),
+             "approval_job":getattr(args,"approval_job",None),
+             "ledger_path":str(Path(args.approval_ledger).resolve()) if getattr(args,"approval_ledger",None) else None,
+             "ledger_entry_id":getattr(args,"_approval_ledger_entry_id",None)}
              if getattr(args,"command",None) in {"smoke","profile","train"} else None),
          "optimization":optimization})
     if getattr(args,"data",None) and (Path(args.data)/"manifest.json").is_file():
@@ -2364,6 +2388,9 @@ def main():
         if command in {"smoke","profile","train"}:
             a.add_argument("--approval-reference",required=True)
             a.add_argument("--approved-total-runtime-seconds",type=int,required=True)
+            a.add_argument("--approved-command-budget-seconds",type=int,required=True)
+            a.add_argument("--approval-ledger",required=True)
+            a.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train"),required=True)
         if command in {"train","eval","eval-shards"}:
             a.add_argument("--arm",choices=sorted(TRAIN_ARMS if command=="train" else EVAL_ARMS),required=True)
         if command=="eval":
@@ -2414,10 +2441,31 @@ def main():
         args._deadline=Deadline(positive(args.max_seconds,"max_seconds"))
     else:
         args._deadline=Deadline(c.get("max_job_seconds")) if args.command in {"smoke","train","eval"} else None
-    out=initialize_run(args,c)
+    budget_entry_id=None
+    budget_path=None
+    budget_started=time.perf_counter()
+    if args.command in {"smoke","profile","train"}:
+        import math
+        from .approval_budget import reserve
+        budget_path=Path(args.approval_ledger)
+        budget_entry_id=reserve(budget_path,approval_reference=args.approval_reference,
+            total_seconds=args.approved_total_runtime_seconds,
+            command_budget_seconds=args.approved_command_budget_seconds,
+            reservation_seconds=math.ceil(args.max_seconds if args.command=="profile" else c["max_job_seconds"]),
+            command=args.command,approval_job=args.approval_job,run_path=args.out)
+        args._approval_ledger_entry_id=budget_entry_id
+    try:
+        out=initialize_run(args,c)
+    except BaseException:
+        if budget_entry_id is not None:
+            from .approval_budget import finish
+            finish(budget_path,entry_id=budget_entry_id,
+                   elapsed_seconds=time.perf_counter()-budget_started,succeeded=False)
+        raise
     previous_sigterm=None
     if args.command=="train":
         previous_sigterm=install_training_sigterm_handler()
+    succeeded=False
     try:
         check_deadline(args)
         {"smoke":smoke,"profile":profile_training,"train":train,"eval":evaluate,"analyze":analyze}[args.command](args,c,out)
@@ -2428,9 +2476,14 @@ def main():
     else:
         write_json(out/"status.json",{"state":"complete",
                                        "process_elapsed_seconds":time.perf_counter()-process_started})
+        succeeded=True
     finally:
         if previous_sigterm is not None:
             signal.signal(signal.SIGTERM,previous_sigterm)
+        if budget_entry_id is not None:
+            from .approval_budget import finish
+            finish(budget_path,entry_id=budget_entry_id,
+                   elapsed_seconds=time.perf_counter()-budget_started,succeeded=succeeded)
 
 
 if __name__=="__main__":

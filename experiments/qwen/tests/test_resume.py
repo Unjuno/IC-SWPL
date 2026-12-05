@@ -25,9 +25,14 @@ def test_train_cli_records_failed_status_on_sigterm(tmp_path,monkeypatch):
     monkeypatch.setattr(sys,"argv",["src.run","train","--config","fixture.json",
         "--data","fixture-data","--out",str(tmp_path),"--arm","swpl_corr",
         "--seed","3","--device","cpu","--approval-reference","fixture",
-        "--approved-total-runtime-seconds","7200","--profile-results","profile.json",
+        "--approved-total-runtime-seconds","14400","--approved-command-budget-seconds","9000",
+        "--approval-ledger",str(tmp_path/"approval.json"),"--approval-job","minimum_train",
+        "--profile-results","profile.json",
         "--optimization-decision","decision.json"])
-    monkeypatch.setattr(run_module,"read_config",lambda _: {})
+    import src.approval_budget as approval_budget
+    monkeypatch.setattr(approval_budget,"reserve",lambda *args,**kwargs:"fixture-entry")
+    monkeypatch.setattr(approval_budget,"finish",lambda *args,**kwargs:None)
+    monkeypatch.setattr(run_module,"read_config",lambda _: {"max_job_seconds":2700})
     monkeypatch.setattr(run_module,"guard",lambda config,args: None)
     monkeypatch.setattr(run_module,"initialize_run",lambda args,config: tmp_path)
     monkeypatch.setattr(run_module,"check_deadline",lambda args: None)
@@ -51,13 +56,18 @@ def test_train_cli_survives_delivered_process_sigterm(tmp_path):
 import os, signal, sys
 from pathlib import Path
 import src.run as run
+import src.approval_budget as budget
+budget.reserve=lambda *args,**kwargs:"fixture-entry"
+budget.finish=lambda *args,**kwargs:None
 out=Path(sys.argv.pop())
 out.mkdir()
 sys.argv=["src.run","train","--config","fixture.json","--data","fixture-data",
  "--out",str(out),"--arm","swpl_corr","--seed","3","--device","cpu",
- "--approval-reference","fixture","--approved-total-runtime-seconds","7200",
+ "--approval-reference","fixture","--approved-total-runtime-seconds","14400",
+ "--approved-command-budget-seconds","9000","--approval-ledger",str(out.parent/"approval.json"),
+ "--approval-job","minimum_train",
  "--profile-results","profile.json","--optimization-decision","decision.json"]
-run.read_config=lambda _: {}
+run.read_config=lambda _: {"max_job_seconds":2700}
 run.guard=lambda config,args: None
 run.initialize_run=lambda args,config: out
 run.check_deadline=lambda args: None
@@ -750,12 +760,17 @@ def test_sigterm_run_audit_retains_last_restorable_checkpoint(tmp_path):
 import os, signal, sys
 from pathlib import Path
 import src.run as run
+import src.approval_budget as budget
+budget.reserve=lambda *args,**kwargs:"fixture-entry"
+budget.finish=lambda *args,**kwargs:None
 out=Path(sys.argv.pop())
 sys.argv=["src.run","train","--config","fixture.json","--data","fixture-data",
  "--out",str(out),"--arm","swpl_corr","--seed","5","--device","cpu",
- "--approval-reference","fixture","--approved-total-runtime-seconds","7200",
+ "--approval-reference","fixture","--approved-total-runtime-seconds","14400",
+ "--approved-command-budget-seconds","9000","--approval-ledger",str(out.parent/"approval.json"),
+ "--approval-job","minimum_train",
  "--profile-results","profile.json","--optimization-decision","decision.json"]
-run.read_config=lambda _: {}
+run.read_config=lambda _: {"max_job_seconds":2700}
 run.guard=lambda config,args: None
 run.initialize_run=lambda args,config: out
 run.check_deadline=lambda args: None

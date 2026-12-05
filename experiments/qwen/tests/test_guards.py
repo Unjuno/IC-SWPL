@@ -8,6 +8,8 @@ from src.data import digest, manifest_key, make_row, write_json, write_jsonl, di
 from src.matrix import commands
 
 CONFIG=Path(__file__).resolve().parents[1]/"configs"
+APPROVAL_BUDGET={"approved_command_budget_seconds":9000,"approval_ledger":"runs/approval.json",
+                "approval_job":"minimum_train"}
 
 
 def timing_source(tmp_path,c):
@@ -40,22 +42,25 @@ def timing_source(tmp_path,c):
 
 
 def test_config_and_matrix():
-    c=read_config(CONFIG/"f3.json")
-    cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],profile_results="p",optimization_decision="d",approval_reference="approval-fixture",approved_total_runtime_seconds=2700))
+    c=read_config(CONFIG/"f3.minimum.json")
+    cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],profile_results="p",optimization_decision="d",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
     assert len(cmd)==4
     assert [x[3] for x in cmd]==["train","eval","eval","eval"]
     assert all("--execute" in x for x in cmd)
     assert "--checkpoint" not in cmd[-1]
     assert "runs/f3/train/swpl_corr_101" in cmd[2]
     assert "--approval-reference" in cmd[0] and "approval-fixture" in cmd[0]
-    assert "--approved-total-runtime-seconds" in cmd[0] and "2700" in cmd[0]
+    assert "--approved-total-runtime-seconds" in cmd[0] and "14400" in cmd[0]
+    assert "--approved-command-budget-seconds" in cmd[0] and "9000" in cmd[0]
+    assert cmd[0][cmd[0].index("--approval-ledger")+1]=="runs/approval.json"
+    assert cmd[0][cmd[0].index("--approval-job")+1]=="minimum_train"
     with pytest.raises(ValueError,match="approved runtime ceiling"):
         list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr"],seeds=[101],phase="train",
             profile_results="p",optimization_decision="d",approval_reference="approval-fixture",
-            approved_total_runtime_seconds=2699))
+            approved_total_runtime_seconds=2699,**APPROVAL_BUDGET))
     with pytest.raises(ValueError):
         list(commands(c,"c","d","o","cuda",seeds=[999]))
-    train_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="profile.json",optimization_decision="decision.json",approval_reference="approval-fixture",approved_total_runtime_seconds=2700))
+    train_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="profile.json",optimization_decision="decision.json",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
     eval_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="eval"))
     assert [x[3] for x in train_only]==["train"]
     assert "--profile-results" in train_only[0] and "profile.json" in train_only[0]
@@ -90,7 +95,16 @@ def test_no_execution_by_default():
             approved_total_runtime_seconds=3000,seed=101,arm="swpl_corr"))
     with pytest.raises(ValueError,match="below this command's cooperative deadline"):
         guard(c,SimpleNamespace(execute=True,command="train",approval_reference="approval",
-            approved_total_runtime_seconds=1000,seed=101,arm="swpl_corr"))
+            approved_total_runtime_seconds=1000,approved_command_budget_seconds=900,
+            approval_ledger="ledger.json",approval_job="minimum_train",seed=101,arm="swpl_corr"))
+    with pytest.raises(ValueError,match="cumulative command budget"):
+        guard(c,SimpleNamespace(execute=True,command="train",approval_reference="approval",
+            approved_total_runtime_seconds=14400,approved_command_budget_seconds=2699,
+            approval_ledger="ledger.json",approval_job="minimum_train",seed=101,arm="swpl_corr"))
+    with pytest.raises(ValueError,match="persistent approval ledger"):
+        guard(c,SimpleNamespace(execute=True,command="train",approval_reference="approval",
+            approved_total_runtime_seconds=14400,approved_command_budget_seconds=9000,
+            approval_ledger=None,approval_job="minimum_train",seed=101,arm="swpl_corr"))
 
 
 def test_compute_nll_is_an_explicit_boolean_evaluation_option(tmp_path):
@@ -108,7 +122,7 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     import src.run as run
     from src.profiling import (PROFILE_SELECTION_RULE, PROFILE_VARIANTS, profile_order,
         profile_selection_evidence, summarize_profile_variants)
-    c=read_config(CONFIG/"f3.json")
+    c=read_config(CONFIG/"f3.minimum.json")
     data_dir=tmp_path/"training-data";data_dir.mkdir()
     data_manifest={"source":{"fixture":"profile-gate"},"files":{"train":"f"*64}}
     write_json(data_dir/"manifest.json",data_manifest)
@@ -163,7 +177,8 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     monkeypatch.setattr(run,"environment",lambda device:profile_environment)
     args=SimpleNamespace(execute=True,command="train",seed=101,arm="swpl_corr",
         profile_results=str(profile_file),optimization_decision=str(decision_file),
-        approval_reference="approval-fixture",approved_total_runtime_seconds=2700,
+        approval_reference="approval-fixture",approved_total_runtime_seconds=14400,
+        **APPROVAL_BUDGET,
         resume_from=None,split=None,data=str(data_dir),plan=None,confirm_plan_sha=None,device="cuda")
     with pytest.raises(ValueError,match="does not use"):
         run.guard(c,args)
@@ -220,7 +235,8 @@ def test_training_run_copies_and_binds_optimization_evidence(tmp_path,monkeypatc
         split=None,confirm_plan_sha=None,checkpoint=None,shard_index=0,data=None,
         resume_from=str(tmp_path/"source_run"),
         profile_results=str(profile_path),optimization_decision=str(decision_path),
-        approval_reference="approval-fixture",approved_total_runtime_seconds=2700)
+        approval_reference="approval-fixture",approved_total_runtime_seconds=14400,
+        **APPROVAL_BUDGET, _approval_ledger_entry_id="fixture-entry")
     monkeypatch.setattr(run,"git_head",lambda:"b"*40)
     monkeypatch.setattr(run,"code_tree_sha",lambda:"c"*64)
     out=run.initialize_run(args,read_config(CONFIG/"f3.json"))
@@ -229,7 +245,10 @@ def test_training_run_copies_and_binds_optimization_evidence(tmp_path,monkeypatc
     assert run.read_json(out/"optimization_decision.json")==decision
     assert record["resume_from"]==str(tmp_path/"source_run")
     assert record["execution_approval"]=={"reference":"approval-fixture",
-        "approved_total_runtime_seconds":2700}
+        "approved_total_runtime_seconds":14400,"approved_command_budget_seconds":9000,
+        "approval_job":"minimum_train",
+        "ledger_path":str(Path("runs/approval.json").resolve()),
+        "ledger_entry_id":"fixture-entry"}
     assert record["optimization"]=={"profile_sha256":digest(profile),
         "decision_sha256":digest(decision),"profile_commit":"a"*40,
         "selected_chunk":32768,"selected_recompute":True,
@@ -344,9 +363,9 @@ def test_test_data_cli_requires_confirmation_plan_before_prepare(tmp_path,monkey
 def test_matrix_uses_shard_paths():
     c=read_config(CONFIG/"f3.json")
     c.update(eval_shards=3,eval_shards_per_process=2)
-    cmd=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval"],seeds=[101],profile_results="profile.json",optimization_decision="decision.json",approval_reference="approval-fixture",approved_total_runtime_seconds=2700))
-    assert len(cmd)==5
-    evals=cmd[1:]
+    cmd=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval"],seeds=[101],phase="eval"))
+    assert len(cmd)==4
+    evals=cmd
     assert all(x[3]=="eval-shards" for x in evals)
     assert all("--shard-indices" in x for x in evals)
     assert [x[x.index("--shard-indices")+1:x.index("--execute")] for x in evals]==[

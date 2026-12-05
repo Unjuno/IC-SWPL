@@ -44,7 +44,7 @@ COLAB="$HOME/.venvs/ic-swpl-colab-cli/bin/colab"
 
 `colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。これはGPU時間の上限でもremote処理の停止保証でもない。Notebook/CLIを閉じても処理が続く可能性があるため、実行中は専用sessionの状態を確認し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 
-2026-12-05に承認された4時間の専用runtime範囲は、F1 smoke 2,700秒、minimum/F3の2 profile各1,800秒、minimum `swpl_corr` 10-update train 2,700秒（計9,000秒の協調deadline）まで。残りは環境/データ準備、model load/overrun、停止前checkpoint監査とruntime停止に充てる。Notebookの承認チェックは9,000秒を超える総上限を要求し、当該承認で生成するtrain commandはminimum 1本だけ。通常F3 training、評価（ローカルで実施）、confirmation、retryは含まない。各deadlineはblocking CUDA/model-loadを止めるprovider hard capではないため、総4時間に近づく前に処理を終えてcheckpoint auditを実施し、問題時は残り予算を消費して強行せず保存状態を維持する。
+2026-12-05に承認された4時間の専用runtime範囲は総14,400秒。F1 smoke 2,700秒、minimum/F3の2 profile各1,800秒、minimum `swpl_corr` 10-update train 2,700秒（GPU jobの協調deadline合計9,000秒）までとし、残る5,400秒をsetup/data/model取得・deadline超過・停止前checkpoint監査・停止に確保する。Notebookは総上限を14,400秒に固定し、`RUNS/approval_ledgers/<approval-reference-sha256>.json`へ順序固定の4 job（`f1_smoke`, `minimum_profile`, `f3_profile`, `minimum_train`）を起動前予約する。予約と実測時間の大きい方を累積計上し、retry・job順序違反・未承認stage・累積9,000秒超過を拒否する。各stageはconfig条件とdeadlineに照合する。異常終了で`running`予約または`.lock`が残った場合も次jobは拒否する。停止前監査はledger entryをrun.json/status.jsonへ照合し、未解決状態を拒否する。通常F3 training、評価（ローカルで実施）、confirmation、retryは含まない。台帳はGPU jobだけの予約/実測で、Colabのprovider請求hard capではない。CUDA/model-loadのblockingやsetup/data時間は協調deadline外であり、停止前に合計14,400秒へ達する前の監視と停止が別途必要。Drive FUSEのatomic replace/耐久性も実機確認が必要。
 
 WSL/Linuxのローカル評価環境はColabのbase runtimeから分離し、専用 `requirements-local-cuda.lock` とリポジトリ外のvenvを使う。現行候補はPython 3.12 / PyTorch 2.6.0+cu124であり、ColabのTorch/CUDA buildとは別backendとして記録する。WSLではWindowsマウント上の大量wheel展開が非常に遅いため、venvはLinux filesystemに置く。`setup_env.sh install local-cuda`は、WSLの作業treeとvenvの両方がWindows mount (`v9fs`) 上の場合、展開遅延・Windows disk圧迫を避けるため拒否する。`QWEN_VENV_DIR`に`$HOME/.venvs/...`などLinux側パスを指定する。
 
@@ -151,10 +151,10 @@ WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はve
 
 `configs/f0.json`はCLI deadline 2,700秒。F1と二本のprofileはdeadline設定だけで最大6,300秒（105分）を見込む。これはhard capや費用見積ではない。Colab起動・data preparation・取得/読込・deadline overrunを含む総runtimeと費用上限を別途決める。
 
-以下の`${APPROVAL_REFERENCE}`と`${APPROVED_TOTAL_RUNTIME_SECONDS}`は、研究者が明示的に承認した記録と総runtime上限へ置換する。F1/profile notebookは総runtime上限が6,300秒を超え、起動・データ準備・モデル取得/読込・deadline超過余裕を含むことを要求する。CLIも各GPU jobの協調deadline以下の承認上限を拒否し、run provenanceに参照と上限を保存する。
+以下の`${APPROVAL_REFERENCE}`、`${APPROVED_TOTAL_RUNTIME_SECONDS}`、`${APPROVED_COMMAND_BUDGET_SECONDS}`、`${APPROVAL_LEDGER}`は承認記録とDrive上の同一ledgerへ対応させる。2026-12-05の承認値は14,400秒総上限・9,000秒GPU job累積枠。`${APPROVAL_JOB}`は実行順に`f1_smoke`、`minimum_profile`、`f3_profile`、`minimum_train`を指定する。CLIはjob開始前に各協調deadlineを予約し、完了/失敗後に予約時間と実測時間の大きい方を計上する。失敗job後はこの承認scopeを停止し、残りjobも開始しない。
 
 ~~~bash
-python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --out ${RUNS}/f0/smoke --execute
+python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job f1_smoke --out ${RUNS}/f0/smoke --execute
 ~~~
 
 このコマンドは実際のQwenを取得し、ゼロ摂動一致・KV cache有無のgreedy列と各step raw logits・cached/uncached各forwardでの実効重みobject固定と一回bind・丸め後摂動上限・制御器勾配・基準凍結を調べる。smoke生成では最低2 tokenを強制し、対象linearの各forwardで同じW_eff objectが使われたことを確認してsummaryへ記録する。logitの最大絶対差/RMS差とtop1 marginも保存し、token/weight不一致・非有限値は停止する。backend共通のlogit許容差は置かず、実測を統計的にレビューしてF4計画を固定する。optimizer updateなし。異常はstatus.jsonに記録して停止。残りのT01-T15はIMPLEMENTATION.mdと照合し、必要な実機検査を補う。ここを通過するまではF3を実行しない。
@@ -184,7 +184,7 @@ python -m src.run data --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --spli
 # 各profileは16候補×(warmup 1 + 計測2)=最大48 optimizer updates。grad_accum=4/16なので両方で最大960 micro-forwards。
 # 各1,800秒の協調deadline（合計3,600秒/60分）。F1・model/data取得/読込・起動/後処理は別枠。deadlineはhard timeoutではない。
 # task評価は行わない。Colab実時間・費用の総上限と超過余裕を承認後に開始し、決定/configは両profile完了後に作る。
-python -m src.run profile --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --out ${RUNS}/pretrain-profile --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 1800 --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --execute
+python -m src.run profile --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --out ${RUNS}/pretrain-profile --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 1800 --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job minimum_profile --execute
 ~~~
 
 以下は通常F3へ進む場合の別構成。
@@ -192,28 +192,25 @@ python -m src.run profile --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --o
 ~~~bash
 python -m src.run data --config ${F3_CONFIG} --data ${RUNS}/data --split dev --execute
 # f3.minimumとはgrad_accumが異なるため、通常F3と同じconfig/dataで別途train-only profileする。
-python -m src.run profile --config ${F3_CONFIG} --data ${RUNS}/data --out ${RUNS}/pretrain-profile-f3 --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 1800 --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --execute
+python -m src.run profile --config ${F3_CONFIG} --data ${RUNS}/data --out ${RUNS}/pretrain-profile-f3 --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 1800 --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job f3_profile --execute
 # 両profile結果をレビュー後、それぞれのprofile_results.json SHA・採用chunk/recompute/AdamW/attention backend・理由を記録した決定ファイルと選択済configを作る。
 # ${MIN_CONFIG}からf3.minimum.optimized.json、${F3_CONFIG}からf3.optimized.jsonへ測定済みchunk/recompute/AdamW/attention backendを反映する。
 # decision templateからoptimization_decision.minimum.jsonとoptimization_decision.f3.jsonを作り、4ファイルをcommitする。
 # 学習matrixはprofile結果と決定ファイルを要求する。task評価はWSLローカルで別途実行。
-python -m src.matrix --config configs/f3.minimum.optimized.json --data ${RUNS}/minimum_data --out ${RUNS}/f3_minimum --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision configs/optimization_decision.minimum.json --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS}
-python -m src.matrix --config configs/f3.optimized.json --data ${RUNS}/data --out ${RUNS}/f3 --phase train --profile-results ${RUNS}/pretrain-profile-f3/profile_results.json --optimization-decision configs/optimization_decision.f3.json --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS}
+python -m src.matrix --config configs/f3.minimum.optimized.json --data ${RUNS}/minimum_data --out ${RUNS}/f3_minimum --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision configs/optimization_decision.minimum.json --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job minimum_train
+# Normal F3 training is outside the approved 4-hour scope. Its later approval requires a separately reviewed ledger job sequence/deadline, not reuse of this minimum_train stage.
 # 固定基準Qwenの評価はColabでなくWSLのlocal-cuda環境から実施する（後述のローカル評価手順）。
 ~~~
 
 dev生成はtrain/devだけを要求する（公式testの採点・利用なし）。公式revisionはconfigに固定。ID・正規化hash・近重複監査・SHA-256で管理する。長すぎる入力は評価分母から黙って除外せず失敗として記録する。GSM8Kは最終数値、ARCは選択肢ラベルを厳格採点。独自の短答greedy評価であり、標準ベンチマークスコアとは区別する。
 
-## 4. 開発試験 F3
+## 4. 開発試験 F3（追加承認後）
+
+通常F3 trainingとそのdev evaluationは、2026-12-05の4時間承認範囲外である。現行ledger stage `minimum_train` は10-update minimum config専用。通常F3を始める際は、測定したminimum実験の資源/性能と新しい承認budgetをレビューし、通常F3用stage・deadline・ledger sequenceを追加してから実行する。
 
 まず1方式・1seedのみ。実際の時間/VRAMを見て次の計算予算を決める。
 
-~~~bash
-python -m src.run train --config configs/f3.optimized.json --data ${RUNS}/data --arm swpl_corr --seed 101 --device cuda --profile-results ${RUNS}/pretrain-profile-f3/profile_results.json --optimization-decision configs/optimization_decision.f3.json --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --out ${RUNS}/f3/train/swpl_corr_101 --execute
-python -m src.run eval --config configs/f3.optimized.json --data ${RUNS}/data --split dev --arm swpl_corr --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_101 --execute
-python -m src.run eval --config configs/f3.optimized.json --data ${RUNS}/data --split dev --arm swpl_corr_mean_eval --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_mean_eval_101 --execute
-python -m src.run eval --config configs/f3.optimized.json --data ${RUNS}/data --split dev --arm swpl_corr_ind_eval --seed 101 --device cuda --checkpoint ${RUNS}/f3/train/swpl_corr_101 --out ${RUNS}/f3/eval/swpl_corr_ind_eval_101 --execute
-~~~
+通常F3の学習CLI例とtask評価CLIは、追加承認・新しいledger stageが用意されるまで提示しない。評価はColabでなくWSL local-cuda環境で行い、上記handoff手順とローカル評価コマンドを使う。現行の4時間承認はF1・2 profile・10-update minimumのみを対象とする。
 
 全方式のコマンド生成（表示のみ、自動実行なし）:
 
@@ -236,7 +233,7 @@ python -m src.run analyze --config configs/f3.optimized.json --data ${RUNS}/data
 既存の継続コマンドは診断・復旧用であり、研究実行前に使う場合も失敗runと新runの両方を保存する。次の主学習は承認済み設定から新規runとして開始する。
 
 ~~~bash
-python -m src.run train --config configs/f3.optimized.json --data ${RUNS}/data --arm swpl_corr --seed 101 --device cuda --resume-from ${RUNS}/f3/train/swpl_corr_101 --profile-results ${RUNS}/pretrain-profile-f3/profile_results.json --optimization-decision configs/optimization_decision.f3.json --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --out ${RUNS}/f3/resume/swpl_corr_101 --execute
+# Resume/continuation consumes a new GPU job and is not included in this ledger sequence; obtain separate approval and define its stage before execution.
 ~~~
 
 完了runからの再開、チェックサム不一致、データ・設定・基盤重み・コード不一致、異なるCUDA RNG device数は拒否する。世代checkpointの保存量と書込み時間は実機計測が必要。CPUの小型人工モデルでは中断なしと再開後の重み一致を検査するが、Qwen/CUDA/Driveでのresumeは実機確認前。

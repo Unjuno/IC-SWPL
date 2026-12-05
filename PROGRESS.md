@@ -1,6 +1,6 @@
 # IC-SWPL Qwen移植 進捗
 
-更新日: 2026-12-04 JST
+更新日: 2026-12-05 JST
 
 ## 完了
 
@@ -598,3 +598,6 @@
 - 上記記録後の現HEAD `3e73732e45760cf709b669037dbcd1fefd91aa2b`でQwen全CPU/fixture suiteを再実行し、182 passed (13.39s)。これはモデルロードなしのローカル回帰検査であり、Qwen/CUDA/Colab実機検査ではない。
 - 追加のColab CLI状態確認では、WSL隔離CLI・Windows CLIのどちらにも保存済みOAuth tokenが見つからず、両方の `whoami` が認証コード入力を要求して終了した。セッション一覧/使用量APIは呼び出せず、GPU sessionの作成・停止・照会、実験実行は行っていない。認証コードをチャットへ出さず、手元のColab CLI OAuthフローで再認証後に専用session状態を確認する必要がある。
 - `03_development.ipynb`でtrain command提示→停止前checkpoint監査→完了runのローカル評価用packageの順を回帰テストで固定。Notebook cell順序のテスト1件PASS。実行時に未完了runを評価packageへ混ぜない既存条件も維持。Colab/Drive実験は未実施。
+- 本 turnの追加監査で、個別job期限は記録されても同一4時間承認下の累積GPU job枠とretry制限がコードで強制されていないことを発見。固定順序・固定job期限・一回実行のapproval ledgerを追加し、jobごとに事前予約、実測時間と予約時間の大きい方を課金、ledger/run/status/checkpoint provenanceを停止前に照合するようにした。承認値は総14,400秒、累積job予約上限9,000秒、5,400秒をsetup/起動/超過余裕として留保。CLIのdeadlineは協調制御でありGoogle側のhard stopではない。
+- ledger stageはf1_smoke 2,700秒、minimum_profile 1,800秒、f3_profile 1,800秒、minimum_train 2,700秒の固定順。失敗後・未解決ledger・同じstage再試行・予算超過はfail closed。Notebook停止前監査はledger terminal状態とtraining checkpoint監査を照合し、checkpointがなければ存在しないと明示する。通常F3の未承認train例とColab task eval例をRUNBOOKから除去し、task評価をWSL local-cudaへ固定。
+- WSL隔離CPU venvでapproval ledger/guard/resume/Colab notebook対象61 tests PASS、Qwen全CPU/fixture suite 189 passed。`compileall`、全notebook JSON parse、`git diff --check` PASS。GPU・Colab・Drive実機処理は起動していないため実機checkpointはまだない。Drive ledgerのatomic replace/visibility、CLI deadline超過時の停止保証も未実証。

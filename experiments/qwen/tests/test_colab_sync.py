@@ -61,27 +61,34 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert '"approved": False' in setup
     assert '"reference": ""' in setup
     assert '"max_total_runtime_seconds": None' in setup
-    assert 'if type(ceiling) is not int or ceiling <= 9000:' in setup
+    assert '"approved_command_budget_seconds": 9000' in setup
+    assert 'if type(ceiling) is not int or ceiling != 14400:' in setup
     assert '"--approval-reference"' in setup and '"--approved-total-runtime-seconds"' in setup
+    assert '"--approved-command-budget-seconds"' in setup and '"--approval-ledger"' in setup
+    assert '"--approval-job"' in setup
+    assert 'RUNS/"approval_ledgers"' in setup
     expected = "require_gpu_execution_approval()"
     for index in (3, 6, 8, 10):
         source = "".join(cells[index]["source"])
         assert expected in source
         if index in (3, 8, 10):
-            assert "*gpu_approval_cli_args()" in source
+            stage={3:"f1_smoke",8:"minimum_profile",10:"f3_profile"}[index]
+            assert f'*gpu_approval_cli_args("{stage}")' in source
         operation = source.find("subprocess.run(")
         assert operation >= 0 and source.find(expected) < operation
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
-    assert "approval reference and approved total runtime ceiling" in markdown
+    assert "approval reference and 14,400-second total runtime ceiling" in markdown
     assert "setup/download/overrun margin" in markdown
-    assert "15-minute checkpoint-audit/shutdown reserve" in markdown
+    assert "900-second (15-minute) checkpoint-audit/shutdown reserve" in markdown
+    assert "ledger charges each job at least its reserved deadline" in markdown
+    assert "denies retries" in markdown
     train_matrix = "".join(cells[14]["source"])
     resume_preview = next("".join(cell["source"]) for cell in cells
                           if cell["cell_type"] == "code" and
                           "def checkpoint_generations" in "".join(cell["source"]))
-    assert "*gpu_approval_cli_args()" in train_matrix
-    assert "*gpu_approval_cli_args()" in resume_preview
+    assert '*gpu_approval_cli_args("minimum_train")' in train_matrix
+    assert '*gpu_approval_cli_args("minimum_train")' in resume_preview
 
 
 def test_development_notebook_profile_workload_matches_current_profile():
@@ -158,7 +165,9 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
     assert "while the Colab runtime is still available" in audit_markdown
     assert "If verification raises an error, keep the runtime" in audit_markdown
     assert "audit_training_checkpoint(audit_path)" in audit_code
-    assert "No training runs found; do not stop the runtime" in audit_code
+    assert "audit_approval_budget(APPROVAL_LEDGER" in audit_code
+    assert "Ledger training jobs and audited checkpoint runs differ" in audit_code
+    assert "no model checkpoint exists" in audit_code
     assert 'checkpoint_audit_roots=[F3_MIN_OUT/"train",F3_OUT/"train"]' in audit_code
     assert "for run_dir in sorted(audit_root.iterdir())" in audit_code
     assert 'audit["arm"]+"_"+str(audit["seed"])==audit_path.name' in audit_code
@@ -190,7 +199,15 @@ def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_
         return {"run_dir": str(path), "status": "failed", "arm": arm, "seed": int(seed)}
 
     monkeypatch.setattr(run_module, "audit_training_checkpoint", fake_audit)
-    namespace = {"F3_MIN_OUT": minimum_root.parent, "F3_OUT": full_root.parent}
+    import src.approval_budget as approval_budget_module
+    monkeypatch.setattr(approval_budget_module, "audit",
+                        lambda *args, **kwargs: {"jobs": [{"command": "train"}]})
+    namespace = {"F3_MIN_OUT": minimum_root.parent, "F3_OUT": full_root.parent,
+        "APPROVAL_LEDGER":tmp_path/"approval.json",
+        "GPU_EXECUTION_APPROVAL":{"reference":"fixture","max_total_runtime_seconds":14400,
+                                   "approved_command_budget_seconds":9000},
+        "audit_approval_budget":lambda *args,**kwargs:{"jobs":[{"command":"train"}]},
+        "audit_training_checkpoint":fake_audit}
     exec(compile(audit_code, "03_development_checkpoint_audit", "exec"), namespace)
     assert observed == [run_dir for run_dir, _, _ in expected]
     assert len(namespace["checkpoint_audit_results"]) == 2
@@ -217,8 +234,9 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
                      cell["cell_type"] == "code" and
                      "def checkpoint_generations" in "".join(cell.get("source", [])))
     namespace = {"__name__": "resume_preview_test", "Path": Path,
-                 "gpu_approval_cli_args": lambda: ["--approval-reference", "fixture",
-                     "--approved-total-runtime-seconds", "7200"]}
+                 "gpu_approval_cli_args": lambda approval_job: ["--approval-reference", "fixture",
+                     "--approved-total-runtime-seconds", "14400", "--approval-job", approval_job],
+                 "audit_approval_budget": lambda *args, **kwargs: {"jobs": [{"command": "train"}]}}
     run_root = tmp_path / "runs"
     qwen_root = tmp_path / "experiments" / "qwen"
     config = {"steps": 10, "dtype": "bfloat16", "chunk": 65536, "recompute": True,
@@ -277,6 +295,7 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
         F3_MIN_OUT=run_root / "minimum", F3_OUT=run_root / "f3",
         DATA_MIN=candidates[0][1], DATA_F3=candidates[1][1],
         PROFILE_MIN=candidates[0][2], PROFILE_F3=candidates[1][2],
+        audit_approval_budget=lambda *args,**kwargs:{"jobs":[{"command":"train"}]},
     )
     # Place the synthetic source runs at the exact paths used by the notebook.
     for source, parent in ((candidates[0][0], run_root / "minimum"),
