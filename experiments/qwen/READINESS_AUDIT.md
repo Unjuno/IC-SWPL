@@ -107,3 +107,4 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - WSL全Qwen CPU/fixture suite 208 passed in 102.28s、monitor専用suite 8 passed、`compileall` PASS。synthetic fixtureがwait timeoutと終了wakeを確認する。
 - Colab GPU/Driveでの実時間・SIGTERM挙動、remote checkpoint durabilityは未検証。Colab lock 3ファイル、専用runtime、Qwen実験checkpointは依然存在しないため、実験ゲート判定は変更なし。
 - 追加のWindows CPU検査では `tests/test_checkpoint_monitor.py` が8 passed / 14.50s / exit 0。専用pytest basetempを使ったローカルfixture検査であり、Colab実行・Drive永続性・GPU処理の証拠ではない。
+- Notebookのbest-effort resume previewが監視器を迂回する直接train argvを出していた点を修正。現在は承認済みcommand budget以下のconfig deadlineを検査し、`src.checkpoint_watch`を外側に置く。関連preview gate/fixture testは個別PASS。全同期suiteはWindows temp/I/O遅延で未完了のためPASS扱いにしない。修正はローカルのコマンド生成検査のみで、Colabでのcheckpoint/Drive実機検証ではない。

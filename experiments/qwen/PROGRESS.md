@@ -252,3 +252,4 @@
 - READMEの古い「current 177 tests」記録を、最新full-suite206件と後続の重複する対象suiteへ訂正。Colab/Qwen実機未実施も明記。
 - watcherがtraining CLI終了後に最大30秒sleepする挙動を修正。子process終了で即座にwakeし、wait timeoutをpoll間隔/残りjob deadlineで上限化する。monitor専用8 testsと全suite208 tests PASS; `compileall` PASS。GPU/Drive上の計時とhard-stop能力は未検証。
 - 2026-12-06 Windows Python 3.11.9上で `tests/test_checkpoint_monitor.py` を専用basetempで再実行し、8 passed / 14.50s / exit 0。試験は世代pointer/sidecar観測、期限wait、worker終了wake、CLI・独立復元audit一致、実子processのcheckpoint記録とstop-safe監査を含む。Colab/Linux・Drive durabilityの実証ではない。
+- 追加監査でNotebookのbest-effort再開previewだけが`src.run train`を直接出力し、恒久規則のcheckpoint watcherを通らないことを発見。期限を再開scope内に検査し、`src.checkpoint_watch --run-dir ... --deadline-seconds ... -- <train command>`を出力するよう修正。Notebook同期テスト2件（preview gate、再開fixture/コマンドpreview）PASS、Notebook JSON parseと`git diff --check` PASS。Windows上の全17件suiteは別のtemp/I/O停滞で完走を確認できず中断し、全体PASSとは記録しない。Colab/Drive実機・再開実行は未実施。

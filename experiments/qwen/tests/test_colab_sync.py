@@ -140,6 +140,11 @@ def test_development_notebook_resume_is_gated_and_preview_only():
     assert "hasher.hexdigest()!=fields[0]" in code
     assert "run.get(\"code_tree_sha\")==code_tree_sha()" in code
     assert '"--resume-from",str(source)' in code
+    assert 'training_command=[str(Q/".venv-cuda/bin/python"),"-m","src.run","train"' in code
+    assert 'command=[str(Q/".venv-cuda/bin/python"),"-m","src.checkpoint_watch"' in code
+    assert '"--run-dir",str(destination),"--deadline-seconds",str(deadline_seconds)' in code
+    assert '"--",*training_command' in code
+    assert 'deadline_seconds<=resume_approval["approved_command_budget_seconds"]' in code
     assert "validate_profile_decision(profile,decision)" in code
     assert 'profile.get("provenance",{}).get("training_code_sha")==training_code_sha()' in code
     assert '(config.get("chunk"),config.get("recompute"),config.get("optimizer_backend"),config.get("attention_backend"))==(decision.get("selected_chunk"),decision.get("selected_recompute"),decision.get("selected_optimizer_backend"),decision.get("selected_attention_backend"))' in code
@@ -309,7 +314,7 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     run_root = tmp_path / "runs"
     qwen_root = tmp_path / "experiments" / "qwen"
     config = {"steps": 10, "dtype": "bfloat16", "chunk": 65536, "recompute": True,
-              "optimizer_backend":"default","attention_backend":"sdpa"}
+              "optimizer_backend":"default","attention_backend":"sdpa", "max_job_seconds":2700}
     manifest = {"source": "fixture", "files": {"train": "a" * 64, "dev": "b" * 64}}
     profile = {"status": "complete", "provenance": {
         "git_commit": "a" * 40, "training_code_sha": "fixture-training-sha"}}
@@ -409,6 +414,9 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     assert "latest checksum-valid candidate step=2; preview only" in output
     assert output.count("latest checksum-valid candidate step=2; preview only") == 1
     assert "--resume-from" in output and "--execute" in output
+    assert "-m src.checkpoint_watch" in output
+    assert "--deadline-seconds 2700 --" in output
+    assert "-m src.run train" in output
     assert "minimum_train_resume" in output
     assert (minimum_run/"recovery_audit.json").is_file()
     assert "subprocess" not in output
