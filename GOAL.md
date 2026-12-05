@@ -25,6 +25,8 @@ Colab用完全lock（`requirements.lock`とPython/runtime provenance）は対象
 
 学習前のCPU/static最適化（入力の一括stage、反復同期・tokenization・scorer・保存処理の削減など）と、未測定の環境依存候補（optimizer backend、pinned/nonblocking転送、attention backend）は`experiments/qwen/PRETRAIN_OPTIMIZATION.md`に区別して記録した。候補設定の採用には実機profileが必要。trainerはoptimizer/RNG/data cursorを含む更新境界snapshotによるbest-effort continuationであり、exact mid-training resumeを提供しない。`RESULTS.md`、`LIMITATIONS.md`、論文原稿は研究実験後に作成する未完了成果物である。
 
+最新状態（2026-12-05、HEAD `6763c6c3caa6180acf0429a222a031989416f06a`）: 固定Colab CLI 0.8.1で`whoami`を確認したが、OS keyringにOAuth tokenがなく、正規ブラウザcode flow入力待ちとなったため未認証のまま中断した。新runtimeの前に承認済みaccountとの一致を確認する手順へ更新し、他学習session一覧や状態を照会しない。専用L4作成は同日にallocation refusalとなったため、可用性が変わるまで再試行しない。runtime・Qwen実機checkpoint・F1・GPU profile・学習・実モデル評価は存在せず未実施。checkpoint/resumeとNotebook同期回帰43件PASS。`RESULTS.md`、`LIMITATIONS.md`、論文原稿を含む研究成果は未完了。
+
 
 ## 実行準備の判定（2026-12-05）
 
