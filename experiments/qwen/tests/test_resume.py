@@ -10,7 +10,9 @@ from torch import nn
 from src.distribution import Controller
 from src.run import (atomic_torch_save, file_sha, load_training_state,
                      make_adamw, metrics_chain_digest, metrics_chain_next, rng_for,
-                     save_training_state)
+                     save_training_state, audit_training_checkpoint, code_tree_sha,
+                     git_head, training_data_sha)
+from src.data import digest, write_json
 import src.run as run_module
 
 
@@ -286,3 +288,91 @@ def test_failed_new_generation_publication_preserves_previous_resume(tmp_path, m
     assert state["step"] == 1
     assert not any(p.exists() for p in tmp_path.glob("training_state.step00000001.*.pt")
                    if not Path(str(p)+".sha256").exists())
+
+
+def _make_auditable_run(folder, *, status="failed", complete_artifact=False, log_tail=b"",
+                       checkpoint_step=1):
+    folder.mkdir()
+    config={"steps":1}
+    manifest={"source":{"dataset":"synthetic"},"files":{"train":"a"*64,"dev":"b"*64}}
+    model=nn.Linear(3,2)
+    optimizer=make_adamw(model.parameters(),lr=0.003,weight_decay=0.01,backend="default")
+    if checkpoint_step:
+        optimizer.zero_grad(set_to_none=True)
+        model(torch.ones(1,3)).square().mean().backward()
+        optimizer.step()
+    record=b'{"step":1}\n' if checkpoint_step else b""
+    (folder/"train_metrics.jsonl").write_bytes(record+log_tail)
+    config_sha=digest(config)
+    data_sha=training_data_sha(manifest)
+    code_sha=code_tree_sha()
+    base_sha="c"*64
+    save_training_state(folder/"training_state.pt",controller=model,optimizer=optimizer,
+        step=checkpoint_step,order=[0],cursor=0,skipped=0,tokens=2*checkpoint_step,order_rng=random.Random(5),
+        metrics_offset=len(record),metrics_sha=metrics_chain_digest(record),
+        config_sha=config_sha,base_sha=base_sha,data_sha=data_sha,code_sha=code_sha)
+    write_json(folder/"config.json",config)
+    write_json(folder/"data_manifest.json",manifest)
+    write_json(folder/"run.json",{"command":"train","arm":"swpl_corr","seed":7,
+        "config_sha":config_sha,"git_commit":git_head(),"code_tree_sha":code_sha})
+    write_json(folder/"status.json",{"state":status})
+    if complete_artifact:
+        artifact=folder/"controller.safetensors"
+        artifact.write_bytes(b"synthetic inference artifact")
+        write_json(folder/"checkpoint.json",{"arm":"swpl_corr","seed":7,
+            "config_sha":config_sha,"git_commit":git_head(),"code_tree_sha":code_sha,
+            "base_sha":base_sha,"artifact_sha":file_sha(artifact)})
+
+
+def test_pre_shutdown_audit_verifies_checkpoint_log_and_completed_artifact(tmp_path):
+    initial=tmp_path/"initial"
+    _make_auditable_run(initial,checkpoint_step=0)
+    audit=audit_training_checkpoint(initial)
+    assert audit["status"]=="failed" and audit["step"]==0
+
+    failed=tmp_path/"failed"
+    _make_auditable_run(failed,log_tail=b'{"step":2,"uncommitted":true}\n')
+    audit=audit_training_checkpoint(failed)
+    assert audit["status"]=="failed" and audit["step"]==1
+    assert audit["uncheckpointed_log_bytes"]>0
+    assert audit["fallback_generation"] is False
+
+    complete=tmp_path/"complete"
+    _make_auditable_run(complete,status="complete",complete_artifact=True)
+    audit=audit_training_checkpoint(complete)
+    assert audit["status"]=="complete" and audit["step"]==1
+    assert audit["inference_artifact_sha256"]==file_sha(complete/"controller.safetensors")
+
+
+def test_pre_shutdown_audit_refuses_live_run_and_log_tampering(tmp_path):
+    running=tmp_path/"running"
+    _make_auditable_run(running,status="running")
+    with pytest.raises(ValueError,match="not terminal"):
+        audit_training_checkpoint(running)
+
+    failed=tmp_path/"failed"
+    _make_auditable_run(failed)
+    (failed/"train_metrics.jsonl").write_bytes(b'{"step":1,"tampered":true}\n')
+    with pytest.raises(ValueError,match="no restorable checkpoint generation"):
+        audit_training_checkpoint(failed)
+
+
+def test_pre_shutdown_audit_falls_back_from_corrupt_latest_generation(tmp_path):
+    failed=tmp_path/"failed"
+    _make_auditable_run(failed)
+    model=nn.Linear(3,2)
+    optimizer=make_adamw(model.parameters(),lr=0.003,weight_decay=0.01,backend="default")
+    record=b'{"step":1}\n'
+    save_training_state(failed/"training_state.pt",controller=model,optimizer=optimizer,
+        step=1,order=[0],cursor=0,skipped=0,tokens=2,order_rng=random.Random(5),
+        metrics_offset=len(record),metrics_sha=metrics_chain_digest(record),
+        config_sha=digest({"steps":1}),base_sha="c"*64,
+        data_sha=training_data_sha({"source":{"dataset":"synthetic"},
+                                   "files":{"train":"a"*64,"dev":"b"*64}}),
+        code_sha=code_tree_sha())
+    latest=(failed/"training_state.pt.latest").read_text(encoding="ascii").strip()
+    newest=failed/latest
+    newest.write_bytes(newest.read_bytes()+b"corrupt")
+    audit=audit_training_checkpoint(failed)
+    assert audit["status"]=="failed" and audit["step"]==1
+    assert audit["fallback_generation"] is True

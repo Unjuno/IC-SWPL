@@ -743,6 +743,128 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
     return state
 
 
+def audit_training_checkpoint(run_dir):
+    """Read-only CPU verification of a terminal training run before runtime shutdown."""
+    import torch
+
+    folder=Path(run_dir).resolve()
+    status=read_json(folder/"status.json")
+    state_name=status.get("state")
+    if state_name not in {"complete","failed"}:
+        raise ValueError("training process is not terminal; do not stop the runtime yet")
+    run=read_json(folder/"run.json")
+    config=read_json(folder/"config.json")
+    manifest=read_json(folder/"data_manifest.json")
+    if run.get("command")!="train":
+        raise ValueError("run is not a training run")
+    if run.get("git_commit")!=git_head():
+        raise ValueError("training git commit differs from this checkout")
+    if run.get("config_sha")!=digest(config):
+        raise ValueError("training config checksum mismatch")
+    if run.get("code_tree_sha")!=code_tree_sha():
+        raise ValueError("training code tree differs from this checkout")
+
+    base=folder/"training_state.pt"
+    pattern=re.compile(r"^training_state\.step(\d{8})\.(\d{20})\.pt$")
+    candidates=[]
+    for artifact in folder.glob("training_state.step*.pt"):
+        match=pattern.fullmatch(artifact.name)
+        sidecar=Path(str(artifact)+".sha256")
+        if not match or not sidecar.is_file():
+            continue
+        try:
+            fields=sidecar.read_text(encoding="ascii").split()
+        except (OSError,UnicodeError):
+            continue
+        if len(fields)!=2 or fields[1]!=artifact.name or not re.fullmatch(r"[0-9a-f]{64}",fields[0]):
+            continue
+        try:
+            actual_sha=file_sha(artifact)
+        except OSError:
+            continue
+        if actual_sha!=fields[0]:
+            continue
+        candidates.append((int(match.group(1)),int(match.group(2)),artifact,fields[0]))
+    candidates.sort(key=lambda item:(item[0],item[1]),reverse=True)
+    if not candidates:
+        raise ValueError("no checksum-valid optimizer checkpoint generation")
+
+    log_path=folder/"train_metrics.jsonl"
+    if not log_path.is_file():
+        raise ValueError("training metrics log is missing")
+    data_sha=training_data_sha(manifest)
+    expected={"config_sha":digest(config),"data_sha":data_sha,
+              "code_sha":run["code_tree_sha"]}
+    errors=[]
+    selected=None
+    for step,timestamp,artifact,sha in candidates:
+        try:
+            payload=torch.load(artifact,map_location="cpu",weights_only=False)
+            if payload.get("schema")!=1 or payload.get("step")!=step:
+                raise ValueError("checkpoint schema/step mismatch")
+            if any(payload.get(key)!=value for key,value in expected.items()):
+                raise ValueError("checkpoint config/data/code provenance mismatch")
+            if not re.fullmatch(r"[0-9a-f]{64}",payload.get("base_sha", "")):
+                raise ValueError("checkpoint base-weight fingerprint is invalid")
+            if not isinstance(payload.get("controller"),dict) or not isinstance(payload.get("optimizer"),dict):
+                raise ValueError("checkpoint is missing controller or optimizer state")
+            if (not isinstance(payload.get("rng"),dict) or not isinstance(payload.get("order"),list)
+                    or not isinstance(payload.get("cursor"),int)
+                    or not 0<=payload["cursor"]<=len(payload["order"])
+                    or not isinstance(payload.get("order_rng"),tuple)):
+                raise ValueError("checkpoint is missing training progress or RNG state")
+            offset=payload.get("metrics_offset")
+            expected_metrics_sha=payload.get("metrics_sha")
+            if not isinstance(offset,int) or offset<0 or not re.fullmatch(r"[0-9a-f]{64}",expected_metrics_sha or ""):
+                raise ValueError("checkpoint metrics boundary is invalid")
+            with log_path.open("rb") as handle:
+                prefix=handle.read(offset)
+            if len(prefix)!=offset or (prefix and not prefix.endswith(b"\n")):
+                raise ValueError("training log is shorter than checkpoint boundary or boundary is torn")
+            if metrics_chain_digest(prefix)!=expected_metrics_sha:
+                raise ValueError("training log checkpoint prefix checksum mismatch")
+            selected={"step":step,"timestamp":timestamp,"path":artifact,"sha256":sha,
+                      "metrics_offset":offset,"metrics_sha256":expected_metrics_sha,
+                      "uncheckpointed_log_bytes":log_path.stat().st_size-offset,
+                      "base_sha":payload["base_sha"]}
+            break
+        except Exception as exc:
+            errors.append(f"{artifact.name}: {exc}")
+    if selected is None:
+        raise ValueError("no restorable checkpoint generation: "+"; ".join(errors))
+
+    target=config.get("steps")
+    if not isinstance(target,int) or target<1 or selected["step"]>target:
+        raise ValueError("checkpoint step is outside the configured training range")
+    if state_name=="complete":
+        if selected["step"]!=target:
+            raise ValueError("completed run does not have a checkpoint at its target step")
+        checkpoint=read_json(folder/"checkpoint.json")
+        expected_checkpoint={"arm":run.get("arm"),"seed":run.get("seed"),
+                             "config_sha":digest(config),"git_commit":run.get("git_commit"),
+                             "code_tree_sha":run.get("code_tree_sha")}
+        if any(checkpoint.get(key)!=value for key,value in expected_checkpoint.items()):
+            raise ValueError("inference checkpoint provenance mismatch")
+        if run.get("arm")=="sft":
+            model_manifest=read_json(folder/"model_manifest.json")
+            if digest(model_manifest)!=checkpoint.get("artifact_sha"):
+                raise ValueError("SFT model manifest checksum mismatch")
+            for relative,sha in model_manifest.get("files",{}).items():
+                artifact=(folder/relative).resolve()
+                if not artifact.is_relative_to(folder) or not artifact.is_file() or file_sha(artifact)!=sha:
+                    raise ValueError("SFT model file checksum mismatch")
+        else:
+            artifact=folder/"controller.safetensors"
+            if not artifact.is_file() or file_sha(artifact)!=checkpoint.get("artifact_sha"):
+                raise ValueError("controller inference artifact checksum mismatch")
+        selected["inference_artifact_sha256"]=checkpoint["artifact_sha"]
+    latest_path=base.with_suffix(base.suffix+".latest")
+    latest_name=latest_path.read_text(encoding="ascii").strip() if latest_path.is_file() else None
+    return {"run_dir":str(folder),"status":state_name,"arm":run.get("arm"),
+            "seed":run.get("seed"),"configured_steps":target,**selected,
+            "fallback_generation":selected["path"].name!=latest_name}
+
+
 def validate_checkpoint_bundle(c,args,source,base_sha=None):
     """Validate transferred artifacts and data before loading a large model."""
     path=Path(args.checkpoint).resolve()
@@ -932,8 +1054,18 @@ def train(args,c,out):
     run_info.update(training_step_start=step_start,training_steps_target=c["steps"])
     write_json(out/"run.json",run_info)
     start=resource_start(device)
-    timing_components={"setup_seconds_before_training_loop":time.perf_counter()-setup_started,
+    with log_path.open("a" if args.resume_from else "x",encoding="utf-8",newline="\n") as log:
+        initial_checkpoint_started=time.perf_counter()
+        _,initial_checkpoint_bytes=save_training_state(checkpoint_path,
+            controller=h.model if args.arm=="sft" else h.controller,optimizer=opt,
+            step=step_start,order=order,cursor=cursor,skipped=skipped,tokens=tokens,
+            order_rng=order_rng,metrics_offset=log.tell(),metrics_sha=metrics_sha,
+            config_sha=digest(c),base_sha=base_sha,data_sha=data_sha,code_sha=run_code_sha)
+        initial_checkpoint_seconds=time.perf_counter()-initial_checkpoint_started
+        timing_components={"setup_seconds_before_training_loop":time.perf_counter()-setup_started,
                        "input_cache_preparation_seconds":input_cache_seconds,
+                       "initial_checkpoint_io_seconds":initial_checkpoint_seconds,
+                       "initial_checkpoint_bytes":initial_checkpoint_bytes,
                        "training_step_start":step_start,
                        "training_steps_target":c["steps"],
                        "optimizer_update_seconds_total":0.,
@@ -941,7 +1073,6 @@ def train(args,c,out):
                        "update_checkpoint_io_seconds_total":0.,"update_checkpoint_bytes_total":0,
                        "update_checkpoint_bytes_max":0,
                        "update_checkpoint_hash_read_bytes_avoided_total":0,"optimizer_updates":0}
-    with log_path.open("a" if args.resume_from else "x",encoding="utf-8",newline="\n") as log:
         for step in range(step_start,c["steps"]):
             opt.zero_grad(set_to_none=True)
             update_started=time.perf_counter()

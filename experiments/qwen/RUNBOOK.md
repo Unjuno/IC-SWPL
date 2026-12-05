@@ -12,7 +12,7 @@ Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` をDrive mount上のrun r
 
 ### 学習runtimeを止める前の必須確認
 
-通常学習はoptimizer updateごとに世代別training-state checkpointとmetrics log prefixを保存する。学習CLIが終わった後もruntimeを止める前に、`status.json`の終端状態、`training_state.pt.latest`が指す最新世代（またはfallback scanで選ばれる世代）の`.sha256`一致、`train_metrics.jsonl`のcheckpoint記録offset/hash一致を確認する。runが`complete`なら加えて推論artifactのmanifest/checksumを検査する。Drive保存先からファイルを再読込し、可能なら別runtimeで既存のresume preflightを通して状態復元まで確認する。検証できない場合はruntimeを止めず、保存先とログを保持して原因を調べる。Colab側の強制終了・時間切れはこの手順を保証しないため、協調deadlineより十分前に停止判定を行う。
+通常学習は最初のoptimizer update前にstep-0状態を保存し、その後はupdateごとに世代別training-state checkpointとmetrics log prefixを保存する。学習CLIが終わった後もruntimeを止める前に、`03_development.ipynb`の「Verify training checkpoints before stopping the runtime」セルを実行する。内部で`src.run.audit_training_checkpoint`を呼び、`status.json`の終端状態、`training_state.pt.latest`が指す最新世代（またはfallback scanで選ばれる世代）の`.sha256`、controller/optimizer/RNG/provenance、`train_metrics.jsonl`のcheckpoint記録offset/hashを検査する。runが`complete`なら加えて推論artifactのmanifest/checksumを検査する。Drive保存先からの読戻し検査であり、可能なら停止後の別runtimeでも既存resume preflightによる復元を確認する。検証セルが失敗した場合はruntimeを止めず、保存先とログを保持して原因を調べる。Colab側の強制終了・時間切れはこの手順を保証しないため、協調deadlineより十分前に停止判定を行う。
 
 これは安全手順であり、Drive FUSEのremote durabilityやQwen/CUDA上の復元を現時点で実証したという意味ではない。CPU人工モデルでは連続実行と更新境界resumeを比較済みだが、Colab/Drive実機確認は未実施。現行CLIのGPU割当拒否を受け、現時点でIC-SWPL用runtime・checkpointは存在しない。研究者の別学習に使われているL4 sessionには接続・照会・停止を行わない。
 

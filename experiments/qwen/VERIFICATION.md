@@ -1,5 +1,12 @@
 # Phase F 準備検査記録
 
+## 停止前checkpoint監査（2026-12-05 JST）
+
+- `audit_training_checkpoint`は終端状態のみを受け付け、Git/config/code/data provenance、最新checksum-valid世代、pickle payload内のcontroller/optimizer/RNG/data cursor、checkpointが記録したmetrics log prefixのoffset/SHAを検査する。complete runでは最終controllerまたはSFT model manifestとファイルchecksumも検査する。
+- trainerは初回optimizer update前にstep-0 snapshotを保存する設計へ変更し、初回update中断時にも復旧開始点を残す。初回snapshot I/Oをsetup timingとresource metricsへ計上する。
+- CPU synthetic fixtureでfailed runの未checkpoint log tailを報告、complete artifactを検証、`running` status拒否、log tampering拒否、破損した最新世代から有効な前世代へのfallbackを確認。
+- `notebooks/03_development.ipynb`にColab runtime shutdown前の監査セルを追加。WSL CPU/fixture suite 158 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。これはCPU/filesystem fixtureであり、Google Drive remote durabilityやQwen/CUDA復元の証明ではない。
+
 ## checkpoint書込時SHAによる再読込I/O削減（2026-12-04 JST）
 
 - 各updateでatomic `torch.save`後に同一checkpoint全体を`file_sha`で再読込していた経路を、append-only serializer writesと同時にSHA-256計算する方式へ変更。非連続writeは誤hashを作らず例外で停止する。resource metricsに書込bytesと同量のhash再読込回避bytesを別々に保存する。

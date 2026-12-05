@@ -50,7 +50,9 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert "approval reference and approved total runtime ceiling" in markdown
     assert "setup/download/overrun margin" in markdown
     train_matrix = "".join(cells[14]["source"])
-    resume_preview = "".join(cells[17]["source"])
+    resume_preview = next("".join(cell["source"]) for cell in cells
+                          if cell["cell_type"] == "code" and
+                          "def checkpoint_generations" in "".join(cell["source"]))
     assert "*gpu_approval_cli_args()" in train_matrix
     assert "*gpu_approval_cli_args()" in resume_preview
 
@@ -95,6 +97,23 @@ def test_development_notebook_resume_is_gated_and_preview_only():
     assert "subprocess.run(command" not in code
     assert "File fsync, checksums, and atomic rename do not prove remote Drive persistence" in markdown
     assert "new runtime can re-read and validate the source checkpoint and log prefix" in markdown
+
+
+def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    cells = notebook["cells"]
+    audit_markdown = next("".join(cell.get("source", [])) for cell in cells
+                          if cell["cell_type"] == "markdown" and
+                          "Verify training checkpoints before stopping the runtime" in
+                          "".join(cell.get("source", [])))
+    audit_code = next("".join(cell.get("source", [])) for cell in cells
+                      if cell["cell_type"] == "code" and
+                      "audit_training_checkpoint" in "".join(cell.get("source", [])))
+    assert "while the Colab runtime is still available" in audit_markdown
+    assert "If verification raises an error, keep the runtime" in audit_markdown
+    assert "audit_training_checkpoint(audit_path)" in audit_code
+    assert "No training runs found; do not stop the runtime" in audit_code
 
 
 def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_path, capsys, monkeypatch):

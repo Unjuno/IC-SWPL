@@ -7,6 +7,13 @@
 - 4時間の総runtime上限と「停止前にcheckpointを確認する」条件を前提に、RUNBOOKへ停止手順を明記。正常終了・終端status・世代checkpoint checksum・学習metrics prefix hash・成果物manifestを確認し、可能なら別runtimeから復元preflightを通す。検証できないときは止めない。Colab強制終了はこの手順を保証しない。
 - CPU人工モデルの再開一致テストは存在するが、Google Drive FUSEのremote永続性、Qwen/CUDA/Colab復元は未実証。今回のallocation拒否により実機確認・学習は未開始であり、学習checkpointも存在しない。
 
+## 2026-12-05 停止前checkpoint監査セル
+
+- `src.run.audit_training_checkpoint`を追加し、terminal run status、Git commit/config/code/data provenance、最新のchecksum-valid optimizer snapshot、controller/optimizer/RNG/cursor state、checkpoint記録metrics prefix/hashをCPUで検査する。完了runではtarget stepと推論artifactのprovenance/checksumも必須。
+- 初回optimizer update前にもstep-0 controller/optimizer/RNG/data cursor snapshotを保存するようにし、最初のupdate中断時も新規runに復旧開始点が残るようにした。initial snapshot時間・bytesはsetup resource recordに含める。
+- `03_development.ipynb`にColab runtimeを止める前に実行する監査セルを追加。training processが`running`、runが無い、または監査失敗の場合は停止しない。破損/不整合世代を検出した場合は有効な直前世代を検査候補にする。
+- 合成run fixtureでfailed/complete状態、未checkpoint log tail、running拒否、log改変、破損した最新世代から前世代へのfallbackを検査するテストを追加。WSL CPU/fixture suite 158 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。Drive remote durabilityおよびQwen/CUDA実復元は未検証。
+
 ## Current state (2026-12-05)
 
 - Confirmation template remains deliberately non-runnable: `confirmation_budget` is null. Official-test-free offline planning with only the planned count argument (2,491) reports 20,000 updates, 320,000 training micro-forwards, 1,693,880 evaluation requests, up to 54,204,160 generation forward calls, and 2,560 evaluation processes at the current group size. Estimated hours/cost remain null; no test file or provider was accessed.
