@@ -36,16 +36,23 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert '"reference": ""' in setup
     assert '"max_total_runtime_seconds": None' in setup
     assert 'if type(ceiling) is not int or ceiling <= 6300:' in setup
+    assert '"--approval-reference"' in setup and '"--approved-total-runtime-seconds"' in setup
     expected = "require_gpu_execution_approval()"
     for index in (3, 6, 8, 10):
         source = "".join(cells[index]["source"])
         assert expected in source
+        if index in (3, 8, 10):
+            assert "*gpu_approval_cli_args()" in source
         operation = source.find("subprocess.run(")
         assert operation >= 0 and source.find(expected) < operation
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
     assert "approval reference and approved total runtime ceiling" in markdown
     assert "setup/download/overrun margin" in markdown
+    train_matrix = "".join(cells[14]["source"])
+    resume_preview = "".join(cells[17]["source"])
+    assert "*gpu_approval_cli_args()" in train_matrix
+    assert "*gpu_approval_cli_args()" in resume_preview
 
 
 def test_development_notebook_profile_workload_matches_current_profile():
@@ -105,7 +112,9 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     code_cell = next(cell for cell in notebook["cells"] if
                      cell["cell_type"] == "code" and
                      "def checkpoint_generations" in "".join(cell.get("source", [])))
-    namespace = {"__name__": "resume_preview_test", "Path": Path}
+    namespace = {"__name__": "resume_preview_test", "Path": Path,
+                 "gpu_approval_cli_args": lambda: ["--approval-reference", "fixture",
+                     "--approved-total-runtime-seconds", "7200"]}
     run_root = tmp_path / "runs"
     qwen_root = tmp_path / "experiments" / "qwen"
     config = {"steps": 10, "dtype": "bfloat16", "chunk": 65536, "recompute": True,

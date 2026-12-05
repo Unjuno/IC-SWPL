@@ -137,6 +137,19 @@ def plan_payload(c,data):
 def guard(c,args):
     if not args.execute:
         raise SystemExit("not executed: explicit --execute required")
+    if getattr(args,"command",None) in {"smoke","profile","train"}:
+        approval_reference=getattr(args,"approval_reference",None)
+        approved_seconds=getattr(args,"approved_total_runtime_seconds",None)
+        if not isinstance(approval_reference,str) or not approval_reference.strip():
+            raise ValueError("GPU execution requires a researcher approval reference")
+        if type(approved_seconds) is not int or approved_seconds<=0:
+            raise ValueError("GPU execution requires an approved total runtime ceiling in seconds")
+        command_seconds=(getattr(args,"max_seconds",None) if args.command=="profile"
+                         else c.get("max_job_seconds"))
+        if command_seconds is None or command_seconds<=0:
+            raise ValueError("GPU execution requires a positive cooperative command deadline")
+        if approved_seconds<command_seconds:
+            raise ValueError("approved total runtime ceiling is below this command's cooperative deadline")
     if getattr(args,"seed",None) is not None and args.seed not in c["seeds"]:
         raise ValueError("seed outside plan")
     if getattr(args,"arm",None) is not None and args.arm not in c["arms"]:
@@ -513,6 +526,9 @@ def initialize_run(args,c):
          "resume_from":getattr(args,"resume_from",None),
          "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1),
          "eval_batch_id":getattr(args,"_eval_batch_id",None),
+         "execution_approval":({"reference":getattr(args,"approval_reference",None),
+             "approved_total_runtime_seconds":getattr(args,"approved_total_runtime_seconds",None)}
+             if getattr(args,"command",None) in {"smoke","profile","train"} else None),
          "optimization":optimization})
     if getattr(args,"data",None) and (Path(args.data)/"manifest.json").is_file():
         write_json(out/"data_manifest.json",read_json(Path(args.data)/"manifest.json"))
@@ -1963,6 +1979,9 @@ def main():
         if command in {"train","eval","eval-shards","smoke","profile"}:
             a.add_argument("--device",default="cuda")
             a.add_argument("--seed",type=int,required=True)
+        if command in {"smoke","profile","train"}:
+            a.add_argument("--approval-reference",required=True)
+            a.add_argument("--approved-total-runtime-seconds",type=int,required=True)
         if command in {"train","eval","eval-shards"}:
             a.add_argument("--arm",choices=sorted(TRAIN_ARMS if command=="train" else EVAL_ARMS),required=True)
         if command=="eval":

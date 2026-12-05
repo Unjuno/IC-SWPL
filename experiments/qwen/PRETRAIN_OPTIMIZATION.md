@@ -55,15 +55,17 @@ DeadlineはCUDA処理やモデル読込を強制中断するハードtimeoutで�
 
 この監査で確認できたのはコード上のデータ経路と制御フローである。Qwen重み上でのkernel dispatch、候補間の数値差、時間、VRAM、Colab/Drive挙動は未検証のまま。profile実行結果を得てレビューするまでは、最適化済みとも実験準備完了とも扱わない。
 
-Profile result schemaはattention backend軸とsequence-length stratified sampling provenanceを含む4へ更新し、旧schemaおよび不明なsampling methodはtrain gateで拒否する。コード変更によりtraining-code SHAも変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。
+Profile result schema 5はattention backend軸、sequence-length stratified sampling provenance、事前固定のpaired-timing/VRAM選択ルールを含む。旧schemaおよび不明なsampling methodはtrain gateで拒否する。コード変更によりtraining-code SHAも変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。
 
-profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。
+profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。`${APPROVAL_REFERENCE}`と`${APPROVED_TOTAL_RUNTIME_SECONDS}`は研究者が承認した参照情報と総runtime上限に置換する。CLIは参照と正の上限を要求し、各runのprovenanceへ記録する。
 
 ~~~bash
-python -m src.run smoke --execute --config configs/f0.json --out runs/f1-smoke --seed 101
+python -m src.run smoke --execute --config configs/f0.json --out runs/f1-smoke --seed 101 \
+  --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS}
 python -m src.run profile --execute --config configs/f3.minimum.json \
   --data runs/dev-data --out runs/pretrain-profile --seed 101 --device cuda \
-  --f1-run runs/f1-smoke --max-seconds 1800
+  --f1-run runs/f1-smoke --max-seconds 1800 \
+  --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS}
 ~~~
 
 profile CLIは、同一commit/code hash・seed・凍結基準重みの完全hash・model/tokenizer revision・対象層・摂動設定・Python/PyTorch/CUDA/GPU/VRAM/driverを持つ完了済みF1 smoke artifactを要求する。環境またはF1証拠が異なれば、profile forward前に停止する。F1とprofileは同一commitで実施する。

@@ -4,10 +4,12 @@ import shlex
 import sys
 from pathlib import Path
 from .run import read_config, TRAIN_ARMS
+from .guardrails import positive
 
 
 def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=None,phase="all",
-             profile_results=None,optimization_decision=None):
+             profile_results=None,optimization_decision=None,approval_reference=None,
+             approved_total_runtime_seconds=None):
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
     if c["stage"]=="smoke":
@@ -19,6 +21,16 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     if (phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in arms)
             and (not profile_results or not optimization_decision)):
         raise ValueError("training commands require reviewed profile results and optimization decision")
+    training_jobs=(len(seeds)*sum(arm in TRAIN_ARMS for arm in arms)
+                   if phase in {"all","train"} else 0)
+    if training_jobs:
+        if not isinstance(approval_reference,str) or not approval_reference.strip():
+            raise ValueError("training commands require a researcher approval reference")
+        if type(approved_total_runtime_seconds) is not int or approved_total_runtime_seconds<=0:
+            raise ValueError("training commands require an approved total runtime ceiling")
+        planned_seconds=training_jobs*positive(c.get("max_job_seconds"),"max_job_seconds")
+        if approved_total_runtime_seconds<planned_seconds:
+            raise ValueError("approved runtime ceiling is below the selected training jobs' cooperative limits")
     split="test" if c["stage"]=="confirm" else "dev"
     approval=[]
     if split=="test":
@@ -36,6 +48,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                     if profile_results and optimization_decision:
                         train_args=["--profile-results",profile_results,
                                     "--optimization-decision",optimization_decision]
+                    train_args += ["--approval-reference",approval_reference,
+                                   "--approved-total-runtime-seconds",str(approved_total_runtime_seconds)]
                     yield [sys.executable,"-m","src.run","train","--config",config,"--data",data,
                            "--seed",str(seed),"--arm",arm,"--device",device,
                            "--out",f"{out}/train/{arm}_{seed}",*train_args,"--execute",*approval]
@@ -83,6 +97,9 @@ def main():
                    help="print all jobs or only the training/evaluation subset")
     p.add_argument("--profile-results",help="required before printing train commands")
     p.add_argument("--optimization-decision",help="required before printing train commands")
+    p.add_argument("--approval-reference",help="researcher approval reference for GPU training commands")
+    p.add_argument("--approved-total-runtime-seconds",type=int,
+                   help="approved total GPU runtime ceiling for selected training jobs")
     a=p.parse_args()
     c=read_config(a.config)
     print("# Review commands and resource budget before manual execution. No jobs launched.")
@@ -92,8 +109,12 @@ def main():
     if (a.phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in selected_arms)
             and not a.profile_results):
         p.error("training commands require --profile-results and --optimization-decision")
+    if (a.phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in selected_arms)
+            and (not a.approval_reference or a.approved_total_runtime_seconds is None)):
+        p.error("training commands require --approval-reference and --approved-total-runtime-seconds")
     for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
-                        a.phase,a.profile_results,a.optimization_decision):
+                        a.phase,a.profile_results,a.optimization_decision,a.approval_reference,
+                        a.approved_total_runtime_seconds):
         print(shlex.join(cmd))
 
 

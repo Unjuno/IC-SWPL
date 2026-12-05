@@ -87,3 +87,9 @@
 
 - `notebooks/03_development.ipynb` now defaults its GPU approval record to false/empty and checks for an approval reference plus a total runtime ceiling above the 6,300 seconds of cooperative F1/profile deadlines before Qwen/CUDA F1, train/dev data retrieval, and each train-only profile. The researcher must include setup/download/overrun margin in that approved ceiling. This prevents an accidental run-all from entering GPU/model/data operations; it does not provide provider admission or a hard provider timeout.
 - Added a regression checking the default-deny value and guard placement ahead of each subprocess call. Full Linux locked CPU suite: 154 passed in 9.44s; compileall and git diff --check passed. Notebook cells were not executed in Colab; no OAuth, model, dataset, GPU, training, or evaluation was accessed.
+
+## 2026-12-05 Colab CLI approval propagation
+
+- Researcher selected Colab CLI/ADC, not GPU Control. Read-only WSL `colab --auth=adc whoami` succeeded; `sessions` reported none. No runtime command was called. GPU Control connection status remained unconfigured, and its connection-start returned blocked without initiating OAuth; that path is not used.
+- Added approval reference and total runtime ceiling requirements/provenance for smoke, profile and train CLI actions. Matrix requires the selected set's aggregate train job deadlines to fit within the approved seconds. Notebook passes those values through F1/profile and generated train/resume commands; RUNBOOK examples were updated.
+- Targeted tests 29 passed; full locked Linux CPU suite 154 passed; compileall, CLI `--help`, and diff checks passed. No GPU work occurred.
