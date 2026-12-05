@@ -74,3 +74,9 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 
 2026-12-05: Profile selection gateをschema 5へ更新。2回のpaired timingが基準の観測range/medianを双方で超えること、peak reserved VRAM <= 90% total VRAM、数値レビュー記録をtrain gateで検査する実装を追加。実測profileは未実施で、最適設定は未選定。
+
+## 2026-12-05 最新Colab CLI状態（bbd3a35以降）
+
+- 専用WSL venvの`colab --auth=adc whoami`でADC tokenが有効であること、および以前に研究者が承認したアカウントであることを確認した。識別子は公開・commitしない。過去の「keyringにtokenがなくidentity未確認」という項目は当時のsnapshotとして残す。
+- `colab sessions`、既存sessionへのstatus照会・接続・停止は行っていない。Colab runtime作成、GPU、モデル/データ取得、学習、Qwen checkpoint作成も未実施。
+- GPU allocation拒否からの再試行可能性は確認していない。実験を開始しておらず、別学習sessionへ影響する操作もしていない。最新コードは学習CLI終了時に`checkpoint_audit.json`を生成し、停止前Notebookセルでも独立再監査するが、いずれも実Qwen/Colab/Drive上では未検証。
