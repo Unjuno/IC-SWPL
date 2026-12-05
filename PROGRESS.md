@@ -14,7 +14,7 @@
 
 - eligible training/profile例は1 forwardに1本のunpadded sequenceを使う。all-ones attention maskは不要で、固定Transformers 4.52.4のQwen3 SDPAではmaskを渡すと `torch.all(mask == 1)` のCUDA結果をPython条件分岐へ変換する同期点が発生するため、学習cacheからmaskを除去。stagingを4 bufferから3 bufferへ減らしprofile schemaを6へ更新。
 - Qwen3小型fixtureで可変長4/6 token、train/eval mode・eager/SDPA両方のlogit/loss/gradient等価性をCPU確認し、任意NLL評価もmask省略へ統一。WSL Torch 2.6.0+cu124 / Transformers 4.52.4で全suite 214 passed / 27.71s、関連63件passed。CUDA時間/VRAM効果と実Qwen動作は未測定。
-- 評価generationでTransformersが自動生成するall-ones maskは、未paddingを明示したQwen3 promptの時だけcausal-mask builderに渡さない一時経路を追加。`finally`でmethodを復元し、eager/SDPA両方でgreedy出力一致とNone mask使用を検査。WSL全suite 215 passed / 26.28s、関連attention/core48 passed。GPU性能と実Qwen生成は未測定。
+- 評価generationでTransformersが自動生成するall-ones maskは、未paddingを明示したQwen3 promptの時だけcausal-mask builderに渡さない一時経路を追加。`finally`でmethodを復元し、eager/SDPA両方でgreedy出力一致とNone mask使用、例外時復元を検査。WSL全suite 216 passed / 32.82s、attention suite4 passed。GPU性能と実Qwen生成は未測定。
 
 ## 完了
 

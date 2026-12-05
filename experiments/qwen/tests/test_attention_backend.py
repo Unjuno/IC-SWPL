@@ -1,7 +1,8 @@
+import pytest
 import torch
 from transformers import Qwen3Config, Qwen3ForCausalLM
 
-from src.run import generate_timed
+from src.run import generate_timed, qwen_unpadded_attention_context
 
 
 def test_qwen3_attention_backend_can_switch_per_profile_variant_and_preserves_outputs():
@@ -98,3 +99,23 @@ def test_unpadded_qwen3_generation_omits_causal_mask_without_changing_tokens():
         assert torch.equal(regular,optimized)
         assert model.model._update_causal_mask is prior
         delattr(model.model,"_update_causal_mask")
+
+
+def test_unpadded_attention_context_restores_qwen_method_after_exception():
+    class Core:
+        def _update_causal_mask(self,attention_mask,input_tensor,cache_position,
+                                past_key_values,output_attentions=False):
+            return attention_mask
+
+    class Model:
+        model=Core()
+
+    model=Model()
+    core=model.model
+    mask=object()
+    assert core._update_causal_mask(mask,None,None,None) is mask
+    with pytest.raises(RuntimeError,match="generation failed"):
+        with qwen_unpadded_attention_context(model,True):
+            assert core._update_causal_mask(mask,None,None,None) is None
+            raise RuntimeError("generation failed")
+    assert core._update_causal_mask(mask,None,None,None) is mask

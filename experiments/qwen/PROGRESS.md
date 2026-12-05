@@ -8,7 +8,7 @@
 ## 2026-12-06 unpadded Qwen3 generation
 
 - Transformers 4.52.4の`generate()`が自動生成するall-ones maskについて、未paddingが分かっているpromptだけcausal-mask builderへ`None`を渡す一時contextを実装。original bound methodをfinallyで復元する。位置ID等のGenerationMixin処理とweight bind期間は維持。
-- Tiny Qwen3 CPU fixtureでeager/SDPAのgreedy token列一致、および最適化中にcausal-mask builderがNoneだけを受け取ることを検査。関連48 passed、全suite215 passed / 26.28s。実Qwen/CUDA latency・VRAMは未測定。
+- Tiny Qwen3 CPU fixtureでeager/SDPAのgreedy token列一致、最適化中にcausal-mask builderがNoneだけを受け取ること、例外時に元methodへ戻ることを検査。attention suite4 passed、全suite216 passed / 32.82s。実Qwen/CUDA latency・VRAMは未測定。
 
 ## 2026-12-06 CLI OAuth2認証の導線
 

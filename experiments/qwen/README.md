@@ -20,6 +20,6 @@
 
 ## 現在地
 
-2026-12-06時点で、Qwen CPU/fixtureの最新full-suite実行は215件PASS（26.28秒）。小型人工checkpointの復元・前世代fallback・SIGTERM停止検査・監視器deadline waitに加え、Qwen3 eager/SDPAのmask有無に関するlogit/loss/gradientとgreedy生成の等価性、任意NLL forwardをCPU fixtureで確認済みだが、Colab Driveの耐久性やQwen/CUDAの実時間を示さない。現在のWindows環境と隔離WSL CLI 0.8.1の両方でADC credentialsが見つからず、OAuth2 code flowもコード入力前に中断しているため、承認済みidentityは未確認。対象runtimeで解決するColab lock 3ファイルは未生成。Qwenの事前学習済み重み取得/forward、GPU F1/profile/学習、ローカル実モデル評価、独立確認は未実施であり、実機動作や性能の保証とは扱わない。監査時点のcommitと最新状態は上位の`GOAL.md`、`PROGRESS.md`、`READINESS_AUDIT.md`を参照。
+2026-12-06時点で、Qwen CPU/fixtureの最新full-suite実行は216件PASS（32.82秒）。小型人工checkpointの復元・前世代fallback・SIGTERM停止検査・監視器deadline waitに加え、Qwen3 eager/SDPAのmask有無に関するlogit/loss/gradientとgreedy生成の等価性、任意NLL forward、method例外復元をCPU fixtureで確認済みだが、Colab Driveの耐久性やQwen/CUDAの実時間を示さない。現在のWindows環境と隔離WSL CLI 0.8.1の両方でADC credentialsが見つからず、OAuth2 code flowもコード入力前に中断しているため、承認済みidentityは未確認。対象runtimeで解決するColab lock 3ファイルは未生成。Qwenの事前学習済み重み取得/forward、GPU F1/profile/学習、ローカル実モデル評価、独立確認は未実施であり、実機動作や性能の保証とは扱わない。監査時点のcommitと最新状態は上位の`GOAL.md`、`PROGRESS.md`、`READINESS_AUDIT.md`を参照。
 
 GPU実行・モデル/データ取得・課金計算は研究者の承認後のみ行う。Colabではモデル構築/学習を行い、評価はchecksum付きhandoff後にローカルで行う。最適化profileの結果だけでモデル品質を判定せず、10-update minimumも研究仮説の検証とみなさない。
