@@ -340,3 +340,10 @@
 - archive helperの同名test定義2件を重複削除。別個の同期/refresh testsは24件残存。
 - 同期suite 24 passed / 2.60s、全WSL Qwen CPU/fixture suite 221 passed / 27.58s。削除後も総数は同じで、重複実行によるfull-suite件数水増しはなかった。
 - READMEの最新時間を更新。Colab/Drive FUSE実機耐久性、Qwen/CUDA実行、学習・評価は未確認。
+
+
+## 2026-12-06 RUNBOOK承認scopeの再監査
+
+- 過去の4時間/14,400秒GPU scopeは期限切れと確認し、現行承認ではないこと、旧時刻・ledger・job内訳を再利用しないことをRUNBOOKに明記。
+- 2026-12-05の初回allocation拒否より後にColab専用runtimeでlock/provenanceを生成・回収した履歴がある一方、Qwen/CUDA F1/profile/trainingは未実施で、現在runtimeの状態は照会していないと訂正。
+- このturnはファイル監査・文書更新のみ。CLI認証、session一覧/status照会、Google Drive、GPU実験は実行していない。研究者の別sessionを調べたり操作したりしていない。

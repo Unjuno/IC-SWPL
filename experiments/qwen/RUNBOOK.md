@@ -20,7 +20,7 @@ Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` をDrive mount上のrun r
 
 Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Driveの`IC-SWPL/locks/<commit>-<lock-sha>-<runtime-sha>/`へ保存する。研究者は表示されたフォルダから`requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`をローカルcloneの`experiments/qwen/`へコピーし、内容を確認して通常のGit操作でcommit/pushする。認証tokenをNotebookやrepositoryへ保存しない。Colabへ戻りsetup cellを再実行すると、同期helperがlock三ファイルの内容とDrive archiveを照合してcommit済み`origin/main`へfast-forwardする。その後runtimeを再起動し、clean checkout・依存lock・preflightを確認してから03へ進む。ローカルとremoteのlockが一致しない、またはarchiveが欠ける場合はhelperがファイルを残したまま停止する。`03_development.ipynb`の開始cellはclean checkoutを要求するため、lock未commitのままF1/profileへ進めない。
 
-2026-12-05の今回試行では、WSLのGoogle Colab CLI `--auth=adc`で専用L4 session作成要求が`Allocation refused (precondition failed)`となり、指定名のstatusも`Session not found`だった。IC-SWPL runtimeは確保されず、モデル/データ取得、GPU計算、checkpoint生成は行っていない。研究者が別の学習に使用しているL4 sessionにはアクセス・照会・停止を行わない。CLI認証成功はruntime利用可能性や実験予算承認を意味しない。再開時は専用実行枠だけを新たに確認する。
+2026-12-05の初回専用L4作成要求は`Allocation refused (precondition failed)`、指定名のstatusは`Session not found`だった。その後、別の専用runtimeでColab lock/provenanceを生成しDrive経由で回収した記録があるが、モデル/データ取得、Qwen load/forward、GPU F1/profile/trainingは実施していない。現時点のruntime状態は確認していない。研究者の別学習sessionにはアクセス・一覧照会・status照会・接続・停止を行わない。Colab CLI認証はGPU実行承認や利用可能性を意味しない。
 
 ### Colab CLI経路（ローカル端末）
 
@@ -40,11 +40,12 @@ COLAB="$HOME/.venvs/ic-swpl-colab-cli/bin/colab"
 date +%s
 # Do not run `colab sessions`: it enumerates other sessions. Verify only this new target below.
 # If creation was previously refused, do not retry until availability changes and the researcher authorizes it.
-# Only after identity and target resource availability are confirmed:
-"$COLAB" new -s ic-swpl-qwen-20261205 --gpu L4
-"$COLAB" status -s ic-swpl-qwen-20261205
-"$COLAB" drivemount -s ic-swpl-qwen-20261205
-"$COLAB" exec -s ic-swpl-qwen-20261205 --timeout 0 -f notebooks/01_setup.ipynb
+# Only after identity, fresh approval, and target resource availability are confirmed,
+# choose a new unique name; replace the placeholder below (do not paste it literally).
+"$COLAB" new -s NEW_UNIQUE_DEDICATED_SESSION --gpu L4
+"$COLAB" status -s NEW_UNIQUE_DEDICATED_SESSION
+"$COLAB" drivemount -s NEW_UNIQUE_DEDICATED_SESSION
+"$COLAB" exec -s NEW_UNIQUE_DEDICATED_SESSION --timeout 0 -f notebooks/01_setup.ipynb
 ```
 
 `01_setup.ipynb`はDrive mountをOAuthで起動せず、`/content/drive/MyDrive`が既に存在することを確認する。setup完了後、必要ならCLI経由でNotebookを再実行し、statusとDrive lock archiveを確認する。lock三ファイルをローカルcloneでcommit/pushした後、runtimeを再起動する場合も同じ専用sessionだけを対象にし、Notebookをclean checkoutからsetupし直す。学習終了時は03_developmentのcheckpoint auditを通し、成果物確認前に専用sessionをstopしない。
@@ -55,9 +56,9 @@ Colab runtimeのPython minorまたはbase Torch/CUDA buildが既存lockと異な
 
 認証にはColab CLI既定のOAuth2、または事前設定済みADCを使う。Windows PowerShellでは対話可能なterminalで `$env:PYTHONUTF8='1'; colab --auth=oauth2 whoami` を実行する。CLIが表示するGoogle URLをブラウザーで開き、認証コードはチャットやGitへ貼らず、同じterminalの入力promptへ直接入力する。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。研究者本人の同意後、`whoami`出力のaccountを確認する。確認済みの承認アカウントと一致しない場合やidentityを取得できない場合はsessionを作成しない。別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない。新規sessionの作成がallocation refusalになった場合、可用性が変わるまで再試行しない。認証はGPU session作成や計算予算承認とは別条件。
 
-`date +%s`で取得した値はNotebook 03の承認dictへ入力し、**専用runtime作成要求の直前**から総14,400秒を数える。scope開始値はDrive上のapproval ledgerへ最初のdata/model/GPU operationより先に永続化される。Notebook/CLI再実行でも開始時刻はリセットされず、残り時間から後続jobの全予約と900秒のcheckpoint監査/shutdown reserveを差し引く。setup/data prepには残った余裕だけを使い、時間が足りなければ次jobを拒否する。これは協調deadlineでありGoogle provider hard-stopではない。`src.checkpoint_watch`も学習プロセスを監視・協調終了するだけでColab sessionを停止しない。Notebook停止前監査と成果物確認が成功した後に限り、研究者が自分で作成した専用sessionを`colab stop -s <専用session名>`で明示停止する。監査エラー時は停止せず、合計14,400秒の期限前に停止操作を完了する。`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。Notebook/CLIを閉じても処理が続く可能性があるため、実行中に確認する場合も自分が作成した専用sessionの状態だけを照会し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
+新たなscopeが明示承認された場合のみ、`date +%s`の開始値をNotebook 03承認dictへ入力し、**専用runtime作成要求の直前**から新規承認の総時間を数える。期限切れscopeの開始値・ledgerを再利用しない。scope開始値はDrive上のapproval ledgerへ最初のdata/model/GPU operationより先に永続化される。Notebook/CLI再実行でも開始時刻はリセットされず、残り時間から後続jobの全予約と900秒のcheckpoint監査/shutdown reserveを差し引く。setup/data prepには残った余裕だけを使い、時間が足りなければ次jobを拒否する。これは協調deadlineでありGoogle provider hard-stopではない。`src.checkpoint_watch`も学習プロセスを監視・協調終了するだけでColab sessionを停止しない。Notebook停止前監査と成果物確認が成功した後に限り、研究者が自分で作成した専用sessionを`colab stop -s <専用session名>`で明示停止する。監査エラー時は停止せず、承認scopeの総時間上限前に停止操作を完了する。`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。Notebook/CLIを閉じても処理が続く可能性があるため、実行中に確認する場合も自分が作成した専用sessionの状態だけを照会し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 
-2026-12-05に承認された4時間の専用runtime範囲は総14,400秒。F1 smoke 2,700秒、minimum/F3の2 profile各1,800秒、minimum `swpl_corr` 10-update train 2,700秒（GPU jobの協調deadline合計9,000秒）までとし、残る5,400秒をsetup/data/model取得・deadline超過・停止前checkpoint監査・停止に確保する。Notebookは総上限を14,400秒に固定し、`RUNS/approval_ledgers/<approval-reference-sha256>.json`へ順序固定の4 job（`f1_smoke`, `minimum_profile`, `f3_profile`, `minimum_train`）を起動前予約する。予約と実測時間の大きい方を累積計上し、retry・job順序違反・未承認stage・累積9,000秒超過を拒否する。各stageはconfig条件とdeadlineに照合する。異常終了で`running`予約または`.lock`が残った場合も次jobは拒否する。停止前監査はledger entryをrun.json/status.jsonへ照合し、未解決状態を拒否する。通常F3 training、評価（ローカルで実施）、confirmation、retryは含まない。台帳はGPU jobだけの予約/実測で、Colabのprovider請求hard capではない。CUDA/model-loadのblockingやsetup/data時間は協調deadline外であり、停止前に合計14,400秒へ達する前の監視と停止が別途必要。Drive FUSEのatomic replace/耐久性も実機確認が必要。
+**失効した過去の承認記録（再利用禁止）:** 2026-12-05に総14,400秒の専用runtime scopeが承認され、F1 smoke 2,700秒、minimum/F3の2 profile各1,800秒、minimum `swpl_corr` 10-update train 2,700秒（GPU job協調deadline合計9,000秒）を計画した。このscopeは期限切れであり、開始時刻の変更・再解釈・ledger再利用をしてはならない。GPU実行は現在未承認。再開には、本人確認済みアカウント、当該scopeが期限切れであることを明記した新たな研究者承認、専用Colab runtimeの新規割当、承認された総時間・job内訳・費用上限を別々に記録する。旧14,400秒値やjob構成を新承認として転用しない。Colab CLIの`whoami`で承認済み本人を確認し、他sessionの一覧/status/接続/停止を避け、専用runtimeだけを対象とする。実行開始時にNotebook 03のapproval dict/ledgerへ新scopeを記録し、その値を既定値として暗黙に有効化しない。\n\n旧scopeにおけるNotebook ledger設計は当時計画された制御であって、Google provider請求hard capではない。過去のscopeでGPU作業が実際に行われたかはledger/runtime artifactで別途確認し、推測で実行済み扱いしない。Google Drive FUSE durabilityも未検証。
 
 WSL/Linuxのローカル評価環境はColabのbase runtimeから分離し、専用 `requirements-local-cuda.lock` とリポジトリ外のvenvを使う。現行候補はPython 3.12 / PyTorch 2.6.0+cu124であり、ColabのTorch/CUDA buildとは別backendとして記録する。WSLではWindowsマウント上の大量wheel展開が非常に遅いため、venvはLinux filesystemに置く。`setup_env.sh install local-cuda`は、WSLの作業treeとvenvの両方がWindows mount (`v9fs`) 上の場合、展開遅延・Windows disk圧迫を避けるため拒否する。`QWEN_VENV_DIR`に`$HOME/.venvs/...`などLinux側パスを指定する。
 

@@ -708,3 +708,10 @@
 - `tests/test_colab_sync.py`にarchive-helper tests 2件の同名定義が重複していたため、後半の重複ブロックを削除。testの仕様や合格条件は変更せず、pytestの二重計上だけを解消した。
 - WSL同期suite: 24 passed / 2.60秒。全Qwen CPU/fixture suite: 221 passed / 27.58秒。full-suite件数は削除前後で変わらず、過去の221件に水増しはなかった。29.48秒はその旧実行記録として維持。
 - 最新suite時間をREADMEに反映。Colab/Drive実機、Qwen/CUDA、学習・評価の証拠ではない。
+
+
+## 2026-12-06 実験再開ゲートの期限切れscope明確化
+
+- RUNBOOKを現状と照合。2026-12-05に承認された旧14,400秒scopeは期限切れで、開始時刻変更・ledger再利用・旧job構成の新承認扱いを禁止することを明記。新scopeには本人確認、明示承認、専用runtime、総時間・job配分・費用上限の再設定が必要。
+- 過去のL4 allocation refusalだけで「以降runtimeなし」と読める箇所を修正。後日Colab専用runtimeでlock/provenanceを生成し回収したが、Qwen/CUDA F1/profile/trainingは未実施、現在runtime状態は未照会と記録。
+- 本 turn は文書監査・更新のみ。Colab CLI、session一覧/status、GPU、モデル/データ取得、学習、評価にはアクセスしていない。既存別学習sessionも触れていない。
