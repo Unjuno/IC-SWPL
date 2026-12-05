@@ -5,6 +5,11 @@
 - 1-example/forwardのunpadded training/profile sequenceにall-ones attention maskを渡さない経路へ変更。Transformers 4.52.4 Qwen3 SDPAの `torch.all(mask == 1)` と暗黙GPU-host同期、および常駐int64 mask bufferを避け、token stagingを4から3 bufferへ削減。
 - Qwen3 tiny CPU fixtureで可変長4/6 token・train/eval mode・eager/SDPAのlogit/loss/gradient一致を検証し、任意NLL評価もmask省略へ統一。WSLのPyTorch 2.6.0+cu124 / Transformers 4.52.4全suite 214 passed / 27.71s、関連63件passed。CUDA上の速度/VRAM改善、実Qwen weightsの動作は未測定。profile schemaは6へ更新した。
 
+## 2026-12-06 unpadded Qwen3 generation
+
+- Transformers 4.52.4の`generate()`が自動生成するall-ones maskについて、未paddingが分かっているpromptだけcausal-mask builderへ`None`を渡す一時contextを実装。original bound methodをfinallyで復元する。位置ID等のGenerationMixin処理とweight bind期間は維持。
+- Tiny Qwen3 CPU fixtureでeager/SDPAのgreedy token列一致、および最適化中にcausal-mask builderがNoneだけを受け取ることを検査。関連48 passed、全suite215 passed / 26.28s。実Qwen/CUDA latency・VRAMは未測定。
+
 ## 2026-12-06 CLI OAuth2認証の導線
 
 - `colab --auth=adc whoami`はcredentialなしで失敗し、Windows `gcloud`も未導入。

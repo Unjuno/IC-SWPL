@@ -1,6 +1,6 @@
 """Opt-in Phase F CLI. Import and --help never start model/data/GPU work."""
 import argparse
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import math
@@ -1741,9 +1741,38 @@ def profile_training(args,c,out):
         "scope":"one optimizer update on fixed train split rows; no dev/test reads or task scoring"})
 
 
+@contextmanager
+def qwen_unpadded_attention_context(model, enabled):
+    """Skip redundant causal-mask checks only when the caller guarantees no padding."""
+    if type(enabled) is not bool:
+        raise ValueError("enabled must be boolean")
+    if not enabled:
+        yield
+        return
+    core=getattr(model,"model",None)
+    original=getattr(core,"_update_causal_mask",None)
+    if not callable(original):
+        raise ValueError("unpadded generation optimization requires a Qwen3 causal-mask builder")
+    missing=object()
+    prior=core.__dict__.get("_update_causal_mask",missing)
+
+    def omit_padding_mask(attention_mask,input_tensor,cache_position,past_key_values,
+                          output_attentions=False):
+        return original(None,input_tensor,cache_position,past_key_values,output_attentions)
+
+    core._update_causal_mask=omit_padding_mask
+    try:
+        yield
+    finally:
+        if prior is missing:
+            delattr(core,"_update_causal_mask")
+        else:
+            core._update_causal_mask=prior
+
+
 def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False,
-                   synchronize_after=True,attention_mask=None):
-    """Measure generation latency; optionally add per-forward diagnostic instrumentation."""
+                   synchronize_after=True,attention_mask=None,assume_unpadded=False):
+    """Measure generation; assume_unpadded enables a temporary Qwen3 mask fast path."""
     import torch
     times=[]
     started=[]
@@ -1767,10 +1796,11 @@ def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False,
         hooks=(model.register_forward_pre_hook(pre),model.register_forward_hook(post))
     try:
         generation_mask=torch.ones_like(prompt) if attention_mask is None else attention_mask
-        output=model.generate(input_ids=prompt,attention_mask=generation_mask,
-                  max_new_tokens=max_new_tokens,do_sample=False,num_beams=1,
-                  temperature=None,top_p=None,top_k=None,use_cache=True,
-                  pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id)
+        with qwen_unpadded_attention_context(model,assume_unpadded):
+            output=model.generate(input_ids=prompt,attention_mask=generation_mask,
+                      max_new_tokens=max_new_tokens,do_sample=False,num_beams=1,
+                      temperature=None,top_p=None,top_k=None,use_cache=True,
+                      pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id)
     finally:
         for hook in hooks:
             hook.remove()
@@ -1785,11 +1815,12 @@ def generate_timed(model, tok, prompt, device, max_new_tokens, detailed=False,
     return output,times[0],sum(times[1:]),len(times)
 
 
-def generate_wall_timed(model,tok,prompt,device,max_new_tokens,attention_mask=None):
+def generate_wall_timed(model,tok,prompt,device,max_new_tokens,attention_mask=None,
+                        assume_unpadded=False):
     """Return end-to-end wall latency only after generation work is synchronized."""
     started=time.perf_counter()
     result=generate_timed(model,tok,prompt,device,max_new_tokens,synchronize_after=True,
-                          attention_mask=attention_mask)
+                          attention_mask=attention_mask,assume_unpadded=assume_unpadded)
     elapsed=time.perf_counter()-started
     return result[0],elapsed,*result[1:]
 
@@ -2132,7 +2163,7 @@ def evaluate(args,c,out):
                     with h.bind(eff):
                         generated,generate_s,prefill_s,decode_s,calls=generate_wall_timed(
                             model,tok,prompt,device,c["max_new_tokens"],
-                            attention_mask=prompt_attention_mask)
+                            attention_mask=prompt_attention_mask,assume_unpadded=True)
                         answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
                         # Cached answer tokens are used only for post-generation NLL; the controller sees prompt alone.
                         if c.get("compute_nll",False) and full.shape[1]<=c["max_tokens"]:

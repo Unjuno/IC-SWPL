@@ -1,6 +1,8 @@
 import torch
 from transformers import Qwen3Config, Qwen3ForCausalLM
 
+from src.run import generate_timed
+
 
 def test_qwen3_attention_backend_can_switch_per_profile_variant_and_preserves_outputs():
     torch.manual_seed(29)
@@ -59,3 +61,40 @@ def test_unpadded_qwen3_forward_matches_all_ones_attention_mask_omission():
                 for name,param in model.named_parameters():
                     if param.grad is not None:
                         assert torch.allclose(masked_grads[name],param.grad,rtol=2e-5,atol=2e-6),name
+
+
+def test_unpadded_qwen3_generation_omits_causal_mask_without_changing_tokens():
+    torch.manual_seed(37)
+    config=Qwen3Config(vocab_size=32,hidden_size=16,intermediate_size=32,
+        num_hidden_layers=1,num_attention_heads=4,num_key_value_heads=2,
+        head_dim=4,max_position_embeddings=32,use_sliding_window=False,
+        eos_token_id=None,pad_token_id=0,attention_dropout=0.0)
+    model=Qwen3ForCausalLM(config).eval()
+    prompt=torch.tensor([[1,4,7,9]])
+    mask=torch.ones_like(prompt)
+
+    class Tokenizer:
+        pad_token_id=0
+        eos_token_id=None
+
+    for backend in ("eager","sdpa"):
+        model.config._attn_implementation=backend
+        observed=[]
+        original=model.model._update_causal_mask
+
+        def capture(attention_mask,*args,**kwargs):
+            observed.append(attention_mask)
+            return original(attention_mask,*args,**kwargs)
+
+        model.model._update_causal_mask=capture
+        prior=model.model.__dict__["_update_causal_mask"]
+        regular=generate_timed(model,Tokenizer(),prompt,torch.device("cpu"),3,
+                               attention_mask=mask)[0]
+        assert observed and all(value is not None for value in observed)
+        observed.clear()
+        optimized=generate_timed(model,Tokenizer(),prompt,torch.device("cpu"),3,
+                                 attention_mask=mask,assume_unpadded=True)[0]
+        assert observed and all(value is None for value in observed)
+        assert torch.equal(regular,optimized)
+        assert model.model._update_causal_mask is prior
+        delattr(model.model,"_update_causal_mask")
