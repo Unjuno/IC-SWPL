@@ -12,6 +12,7 @@
 - 停止前監査と再開loaderが、checksum-validだが構造不整合な最新checkpointに対して同じ世代を選ぶか検査。監査側にもnon-SFT Controllerのstate key/shape、AdamW parameter mapping・moment shape検証を追加し、loaderとvalidatorを共有。run.jsonの基準重みfingerprintも必須にした。
 - checksumを付け直した破損fixture（controller shape、optimizer moment shape、base fingerprint）で監査とloaderがともに前世代step 1へfallbackすることを確認。fixtureのログ境界も実際の追記動作に合わせた。
 - Windows `tests/test_resume.py`: 25 passed, 2 POSIX-only skipped。WSL `/home/user/.venvs/ic-swpl-local-cuda`: 27 passed。Colab/Drive/Qwen実checkpointは未実行・未確認。
+- 追試としてWSL全suiteを再実行: 180 passed in 12.93s。`notebooks/03_development.ipynb`の停止前監査セル配置とNotebook JSONも確認。これはローカルfixtureまでの証拠で、Colab/Drive耐久性や実Qwen checkpointは未確認。
 
 ## 2026-12-05 停止前checkpoint監査セル
 
