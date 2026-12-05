@@ -661,7 +661,9 @@ def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,to
         sha=atomic_torch_save(payload,payload_tmp)
         checksum_tmp=checksum.with_name(checksum.name+".tmp")
         checksum_tmp.write_text(sha+"  "+generation.name+"\n",encoding="ascii")
-        with checksum_tmp.open("rb") as handle:
+        # Windows requires a writable descriptor for fsync; Colab/Linux also
+        # accepts this mode. The file was just written and is not modified.
+        with checksum_tmp.open("r+b") as handle:
             os.fsync(handle.fileno())
         os.replace(payload_tmp,generation)
         os.replace(checksum_tmp,checksum)
