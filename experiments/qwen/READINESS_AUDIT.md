@@ -203,3 +203,10 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - 学習/profileは各forwardに1つのunpadded sequenceを渡す。4番目のall-ones attention-mask bufferを削除し、`attention_mask=None`を使う。固定Transformers 4.52.4のQwen3 SDPAでall-ones maskの`torch.all`結果をPython分岐に使う暗黙同期も避ける。profile schema 6は新しい3-buffer配置を要求し、旧schema 5を拒否する。
 - WSL Torch 2.6.0+cu124 / Transformers 4.52.4で関連63 tests PASS、全suite 214 passed / 27.71s。Qwen3 tiny CPU fixtureで系列長4と6、train/eval mode・eager/SDPAについてmask有無のlogits/loss/gradientを照合し、任意NLL評価forwardもmaskを省く。実Qwen重み、CUDA kernel、Colab VRAM/速度は未検査。
 - さらに、paddingなしと分かっている評価promptでは、Transformers 4.52.4 `generate()`内のall-ones maskをQwen3 causal-mask builderだけで`None`に置換する一時経路を追加。出力はeager/SDPAで同一token列、成功/例外後のmethod復元を検査し、全suite216 passed / 32.82s（attention suite4 passed）。位置ID生成とmask bookkeepingは残す。実Qwen/CUDA生成性能は未検査。
+
+## 2026-12-06 現在状態の追記（実装HEAD `97159a9`）
+
+- `main`と`origin/main`は`97159a99d623f49c02cf42339fc2262e595a2d66`で一致し、実装更新後の作業ツリーはclean。WSL CPU/fixture suiteは234 passed / 23.78秒、関連watcher・Notebook suiteは37 passed / 7.50秒。Notebook 03の全22セルはJSON/Python compile検査PASS。
+- F1と2つのtrain-only profileにDrive mountログと15秒heartbeat付き子プロセスwatcherを組み込み、timeout時に対象process groupだけを終了するfixtureを追加した。これはローカル合成試験のみで、Colab上のsignal動作、Drive FUSE遠隔耐久性、モデルloadの停止動作を証明しない。通常学習は従来のcheckpoint監視器を使う。
+- 現行Colab CLI identity/session状態は今回も照会していない。最新履歴`f5fad80`のADC不在/OAuth中断記録以降は認証未確認。別学習sessionは触れていない。前の4時間scopeは期限切れで、GPU実行は未承認。
+- Qwen重み取得/load、CUDA forward/backward、F1/profile、学習、Qwen生成、ローカル実モデル評価、確認試験は未実施。実機最適化結果・学習checkpointはない。公式testデータも未取得・未閲覧。
