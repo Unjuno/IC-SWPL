@@ -53,6 +53,22 @@ def test_scope_refuses_job_without_time_for_reserved_shutdown(tmp_path,monkeypat
             approval_job="f1_smoke",run_path=tmp_path/"too-late")
 
 
+def test_expired_scope_cannot_be_reinitialized_or_clock_reset(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    ledger=tmp_path/"expired-approval.json"
+    now=[2_000_000_000]
+    monkeypatch.setattr(budget.time,"time",lambda:now[0])
+    started=now[0]
+    initialize_scope(ledger,approval_reference="expired-scope",total_seconds=14_400,
+        command_budget_seconds=9_000,started_unix_seconds=started)
+    now[0]=started+14_400+1
+    with pytest.raises(ValueError,match="no longer has time"):
+        initialize_scope(ledger,approval_reference="expired-scope",total_seconds=14_400,
+            command_budget_seconds=9_000,started_unix_seconds=started)
+    record=json.loads(ledger.read_text(encoding="utf-8"))
+    assert record["scope_started_unix_seconds"]==started
+
+
 def test_scope_budget_must_leave_shutdown_reserve(tmp_path):
     with pytest.raises(ValueError,match="leave the fixed shutdown reserve"):
         initialize_scope(tmp_path/"approval.json",approval_reference="approved-scope",

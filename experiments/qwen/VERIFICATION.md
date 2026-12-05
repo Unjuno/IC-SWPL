@@ -400,3 +400,8 @@
 
 - At code HEAD `9e31676`, WSL `pytest tests/test_resume.py -q`: 29 passed in 18.03 seconds.
 - The suite covers synthetic checkpoint publication/validation, corruption fallback, checkpoint audit and artificial-model resume behavior. It does not exercise Qwen weights/forward, CUDA model execution, Colab, or Google Drive remote persistence; production resume remains best-effort and unverified on target hardware.
+
+## 2026-12-06 expired approval scope regression
+
+- Added `test_expired_scope_cannot_be_reinitialized_or_clock_reset`, which advances a synthetic ledger beyond its approved wall-clock window, verifies scope reinitialization fails closed, and confirms the persisted start timestamp remains unchanged.
+- WSL `pytest tests/test_approval_budget.py -q`: 14 passed in 1.37 seconds. This uses a local temporary ledger and mocked clock; no Colab, session, GPU job, model, or dataset access occurred.

@@ -726,3 +726,4 @@
 - これは静的Notebook本文の確認であり、セル実行、Colab認証、Drive、モデル/data、GPUまたはconfirmation実験の検証ではない。公式testにはアクセスしていない。
 - local evaluation venvを再照合: WSL `pip check` PASS、`src.preflight --backend local-cuda` PASS（Python 3.12.3、Torch 2.6.0+cu124、Transformers 4.52.4、lock SHA `739eaaf7026bcdfaa79b6b68c41d52856b91d707374b3e7d2be21932484d41f9`、RTX 4060、8,585,216,000 VRAM bytes、BF16 supported）。`bash -n setup_env.sh`もPASS。Qwen weights/load/forward、学習、評価は未実施。この確認はColab runtime互換性を証明しない。
 - 更新境界checkpointの回帰を現HEADで再確認: WSL `pytest tests/test_resume.py -q` 29 passed / 18.03秒。これは人工CPU fixtureで、Qwen/CUDA/Colab Drive durability・exact production resumeを示さない。
+- 期限切れapproval ledgerの再利用を直接拒否する回帰testを追加し、WSL `pytest tests/test_approval_budget.py -q` 14 passed / 1.37秒。開始時刻は期限超過後も保存値のまま維持され、時計resetによる復活はない。GPUは未使用。
