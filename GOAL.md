@@ -23,7 +23,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 当時のsnapshot（2026-12-05、lock回収前）: Colab用完全lock（`requirements.lock`とPython/runtime provenance）は対象runtime上で未生成/未commit。WSL Google Colab CLI ADCの認証成功記録はあるが、その後のread-only再照会ではOS keyringのOAuth token取得がtimeoutし、その時点では認証状態は未確認。2026-12-05の専用L4 session作成要求は`Allocation refused (precondition failed)`で拒否され、要求した新規session名は`Session not found`だった。研究者は別のL4 sessionで学習中と明示しており、そのsessionには接続・照会・停止を行わない。IC-SWPLのruntimeはなく、Qwen・GSM8K/ARCデータ取得、F1実機受け入れ、CUDA kernel統合、train-only GPU profile、学習、local real-run評価、独立確認はすべて未実施。承認された4時間上限はGoogle側の割当やhard-stopを保証しない。別GPUへの切替や追加割当試行はせず、専用runtimeが確保できるまでCPU単体準備を続ける。モデル評価は学習後artifactをhandoffしてローカルで行う。
 
-現HEAD `8ca3d9815c588fb12c65780ee34d476b5ffa2bab`はGitHub mainへpush済み。Colab lock三点はGit管理されているが、base package競合を避けるoverlay-only preflight修正はColab上で再検証していない。最新記録ではColab CLIの認証identityは不明、Qwen実機処理は未実施、旧4時間GPU計算scopeは期限切れ。確認試験用の明示承認sidecarは実装済みだが承認記録は作っていない。
+実装HEAD `8ca3d9815c588fb12c65780ee34d476b5ffa2bab`を含む現在の作業はGitHub mainへ同期済み。Colab lock三点はGit管理されているが、base package競合を避けるoverlay-only preflight修正はColab上で再検証していない。最新記録ではColab CLIの認証identityは不明、Qwen実機処理は未実施、旧4時間GPU計算scopeは期限切れ。確認試験用の明示承認sidecarは実装済みだが承認記録は作っていない。
 
 学習前のCPU/static最適化（入力の一括stage、反復同期・tokenization・scorer・保存処理の削減など）と、未測定の環境依存候補（optimizer backend、pinned/nonblocking転送、attention backend）は`experiments/qwen/PRETRAIN_OPTIMIZATION.md`に区別して記録した。候補設定の採用には実機profileが必要。trainerはoptimizer/RNG/data cursorを含む更新境界snapshotによるbest-effort continuationであり、exact mid-training resumeを提供しない。`LIMITATIONS.md`には実験前時点の既知限界を記録し、`RESULTS.md`は未実施状態と仮説別UNCERTAINを明示する結果台帳として作成した。実測値・図表・結論および論文原稿は実験後の未完了成果物である。
 

@@ -1,8 +1,8 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
-## 2026-12-06 現HEADの総合状態（`8ca3d9815c588fb12c65780ee34d476b5ffa2bab`）
+## 2026-12-06 現行状態（実装基準commit `8ca3d98`、文書同期commit `6432294`時点）
 
-- `main`と`origin/main`は同一commitで、確認用testアクセスの研究者承認sidecarを実装済み。承認記録自体は未作成。testデータは読んでいない。
+- 実装基準commit `8ca3d98`と文書同期commit `6432294`はGitHub mainへpush済み。確認用testアクセスの研究者承認sidecarを実装済み。承認記録自体は未作成。testデータは読んでいない。
 - Git管理されたColab dependency/runtime lock三点は存在する。ただし前回Colabの全環境`pip check`はbase package競合で失敗し、overlay-only checkへ変更後のColab再実行と新runtime provenance一致は未確認。よってColab環境再現ゲートは未達。
 - WSL Python 3.12.3 / PyTorch 2.6.0+cu124 / Transformers 4.52.4で最終全suite 245 passed。これはCPU/fixture検査であり、Qwen重みのload、CUDA forward/backward、F1、profile、学習、ローカル実モデル生成・評価の証拠ではない。
 - 最新に記録されたColab ADC/OAuth確認は未認証・identity未確定であり、その後の状態は照会していない。ユーザーの別学習sessionや現runtimeには接続・照会・停止していない。
