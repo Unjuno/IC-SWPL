@@ -4,6 +4,7 @@ __pycache__/
 .venv-*/
 .resolver-*/
 *.log
+notebooks/*_output.ipynb
 experiments/qwen/runs/
 experiments/phase3/groups/
 experiments/phase3/phase2_inputs/groups/
