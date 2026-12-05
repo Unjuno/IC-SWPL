@@ -20,7 +20,7 @@
 
 [実行手順・環境](experiments/qwen/README.md) · [実験プロトコル・評価条件](experiments/qwen/PROTOCOL.md) · [実装仕様・受け入れテスト](experiments/qwen/IMPLEMENTATION.md)
 
-2026-12-05 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。local-CUDA lock / `pip check` / preflight、およびQwen CPU suiteのPASS記録があるが、Colab用lock生成・Qwen/CUDA F1・profile・学習・生成・実評価は未実施。今回Colab CLI ADCで専用L4 runtime作成が拒否され、IC-SWPL runtime・学習・checkpointはまだない。研究者の別学習用L4 sessionには触れない。実験可能性・実機最適化を確認済みとは扱わない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](PROGRESS.md)を参照。
+2026-12-05 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。local-CUDA lock / `pip check` / preflight、およびQwen CPU suiteのPASS記録があるが、Colab用lock生成・Qwen/CUDA F1・profile・学習・生成・実評価は未実施。Colab CLI ADC認証はread-onlyで承認済みidentityと一致することを確認済みだが、専用L4 runtime作成は過去に拒否され、可用性変化は未確認。IC-SWPL runtime・学習・checkpointはまだない。研究者の別学習用L4 sessionには触れない。実験可能性・実機最適化を確認済みとは扱わない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](PROGRESS.md)、現在わかっている方法上・実行上の限界は[LIMITATIONS.md](LIMITATIONS.md)を参照。
 
 ## 再実行
 

@@ -47,7 +47,8 @@ def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_
     assert "If it differs or cannot be verified, stop here" in setup
     assert "別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない" in runbook
     assert "可用性が変わるまで再試行しない" in runbook
-    assert "現行固定CLI 0.8.1の再確認ではOS keyringからOAuth tokenを取得できず" in runbook
+    assert "最新の専用WSL venv CLI 0.8.1で`--auth=adc whoami`が研究者承認済みidentityを返す" in runbook
+    assert "過去のtoken欠落/code-flow待ち記録はその時点のsnapshotであり現在状態ではない" in runbook
     assert "必要時は研究者がCLIの正規OAuth同意手順を完了してから`whoami`と`sessions`を再確認する" not in runbook
 
 

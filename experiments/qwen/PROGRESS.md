@@ -226,3 +226,9 @@
 - WSL専用CLI venvのColab CLI 0.8.1で`whoami`を読み取り実行。研究者が以前確認・承認したidentityに一致し、ADC tokenが有効期限内であることを確認した。個人メールアドレスは記録しない。`colab sessions`、session status/接続/stop、runtime作成は未実施。
 - `colab new --help`でL4指定optionをローカル表示だけで確認。これは現在の割当可用性の証拠ではない。前回allocation refusal後にavailability changeを確認できていないので再要求せず、GPU実験も未起動。
 - RUNBOOKの中断復旧記述を現実装へ同期。正常停止時はSIGTERM→CLI終端status/ledger/checkpoint audit→Notebook独立監査PASS→runtime stop。強制終了時は研究者が元runtime停止を確認し、新しい独立14,400秒scopeを承認した後だけ、失敗確定・checkpoint再監査・再開previewを行う。復旧はbest-effort continuationでexact resumeではない。
+
+## 2026-12-05 実験前limitations文書
+
+- ルート`LIMITATIONS.md`を追加し、実機実験前に証拠から述べられる範囲だけを記録。Qwen/GPUの性能結果や仮説判定は含めず、対象行列・初期分布実装・有限精度・データ範囲・profile/統計校正・Drive checkpoint永続性・best-effort resumeの限界を明記した。実験後に実測された失敗と仮説別結論を追記する。root READMEから参照し、GOALでもdraft状態を記録。
+- 認証状態の更新後に古いtoken未確認表現を要求していたNotebook同期regression testを修正。正しいQwen working directoryから全CPU/fixture suiteを再実行し、200 passed。
+- この文書とテストはColab/GPU実機証拠ではない。runtime・Qwen checkpoint・F1/profile・学習は未実施。

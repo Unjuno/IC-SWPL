@@ -1,0 +1,36 @@
+# IC-SWPL Qwen移植研究の限界
+
+状態: 実験前の既知の限界を記録した文書。Qwen実機の結果が得られた後に、観測事実・追加の限界・未解決点を追記する。以下は性能結果や仮説判定ではない。
+
+## 現時点の証拠範囲
+
+- ColabのCUDA runtimeでQwenをloadした実機検査、F1 smoke、train-only profile、controller学習、Qwen生成評価はまだ実行していない。実験用Qwen checkpoint、Colab runtime用依存lock、実測速度/VRAM値は存在しない。
+- WSL CPU/人工fixtureの200件のテスト通過は、Colab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、生成挙動の実証ではない。
+- したがって、移植可能性、性能向上、重み間協調、確率性固有の寄与についてPASS/FAILの結論を出せない。現時点の経験的判定はすべて未実施である。
+
+## 適用範囲
+
+- 主系列は固定revision `Qwen/Qwen3-0.6B`、`model.layers.14.mlp.down_proj.weight`の1行列（1024×3072、3,145,728係数）だけを対象とする。結果が得られても、他層、他行列、他規模・系列のモデルへ一般化できない。
+- 初期実装はprompt-only条件付け、8区間の有界分位点関数、潜在次元4のGaussian copulaを使う。これは研究構想全体ではなく、他の分布族・相関構造を代表しない。
+- 計画したベンチマークは英語のGSM8KとARC-Challengeである。既存能力への入力依存制御を測る範囲であり、事前学習汚染を排除できず、新規機能の獲得や一般的な推論能力を示さない。公式testは独立確認計画が固定・承認されるまで未使用とする。
+- greedy decoding、最大32 new tokens、長さフィルタ等の実験設定は公式ベンチマーク条件と異なる。公開leaderboard値との直接比較はしない。
+- 初期minimum configは1 seed・10 optimizer updatesであり、実装経路の成立確認向けである。これだけで仮説や性能を判定しない。H-F4の機能容量検証は別の拡張研究である。
+
+## 数値と対照群
+
+- BF16 castと摂動上限処理は非線形写像であり、丸め前期待摂動を使う期待重み対照は、丸め後実効重みの期待値と一般に一致しない。選択128座標・有限分位点積分の診断は、3,145,728係数全体の誤差上限ではない。H-F3ではBF16の数値差だけから確率性固有の寄与を断定しない。FP32対照とその適用範囲も別途報告する。
+- 独立化対照、期待重み対照、決定論的補正、LoRA、通常SFTは、それぞれ異なる介入または容量・学習経路を持つ。係数数だけでは完全に同条件ではない。通常SFTで得た能力はIC-SWPL効果として扱わない。
+- train-only profileは16個のcompute/backend候補に対しwarmup 1回と計測2回を行う実装選択用の小規模profileであり、正式な性能ベンチマークではない。二反復は信頼区間にならず、Colabの将来のGPU・clock・負荷を保証しない。GPU実測がない現時点では最適設定を選定できない。
+- 事前の統計校正は合成データ生成過程に対する診断であり、実Qwenの分散構造、欠損、GPU失敗、全ての効果異質性に対する被覆保証や検出力保証ではない。確認seed数、draw数、最小効果、CI判定規則は開発終了後、test閲覧前に実測予算と追加校正を踏まえて固定する必要がある。
+
+## チェックポイントと計算環境
+
+- 通常停止はrunのterminal status、CLIの`checkpoint_audit.json`、Notebook独立停止前監査のすべてがPASSした後に限る。SIGTERMは協調的停止の経路であり、SIGKILL、VM消失、Colab強制終了では保存処理を実行できない。
+- checkpointのchecksum・atomic replace・fsyncは、Google Drive FUSEからremoteへ永続化されたことを証明しない。切断後のreadback、別runtimeでのrestore、CUDA RNG/device topologyを含むQwen実機復元は未検証である。
+- trainerの更新境界stateはbest-effort continuation用で、exact mid-training resumeやbitwise/trajectory一致を保証しない。強制終了後の台帳復旧は、元runtime停止確認と別の明示承認が必要で、再開は新しい計算jobとして課金する。
+- Colab runtimeで実際に得られるPython、CUDA、PyTorch、Transformers、driver、GPU/VRAM、disk、model/data revisionを記録し、そこからColab lockを生成するまで環境再現性は未確立である。現行のlocal-CUDA環境情報をColabの証拠として代用しない。
+- ユーザーの別Colab sessionは一覧・個別照会・接続・停止の対象にしない。過去の専用L4割当拒否後、availability changeを確認できておらず、IC-SWPL runtimeは確保されていない。
+
+## 結論の更新
+
+実機・開発・独立確認の後、この文書を実測された失敗、仮説ごとのPASS/FAIL/UNCERTAIN、条件依存性、計算資源と再現性の限界で更新する。結果が得られなかった項目は成功・失敗に読み替えず、未実施またはUNCERTAINとして残す。研究進捗と現在の実行状態は [`GOAL.md`](GOAL.md) と [`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)、実験手順は [`experiments/qwen/RUNBOOK.md`](experiments/qwen/RUNBOOK.md) を参照。
