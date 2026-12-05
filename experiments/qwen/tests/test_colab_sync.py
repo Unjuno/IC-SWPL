@@ -35,8 +35,10 @@ def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_
     repo = Path(__file__).resolve().parents[3]
     runbook = (repo / "experiments/qwen/RUNBOOK.md").read_text(encoding="utf-8")
     commands = [line.strip() for line in runbook.splitlines()
-                if line.strip().startswith("colab exec ")]
+                if line.strip().startswith('"$COLAB" exec -s ')]
     assert commands and all("--timeout 0" in command for command in commands)
+    assert 'pip install google-colab-cli==0.8.1' in runbook
+    assert 'exec --help' in runbook
     assert "既定idle timeoutは30秒" in runbook
     assert "GPU時間の上限でもremote処理の停止保証でもない" in runbook
 

@@ -24,13 +24,18 @@ Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Drive�
 
 ### Colab CLI経路（ローカル端末）
 
-CLIで割り当てた専用runtimeを使う。ユーザーの既存sessionをstop/restart/変更しない。ローカル端末で次を実行し、まず一意な専用session名を付ける。CLIの `colab sessions` はアカウントのactive session一覧を表示するため、他者/他目的のsessionへ操作を行わない。
+CLIはWindows側ではなくWSL/Linux側で実行する。公式CLIの現行PyPI安定版 `google-colab-cli==0.8.1` を専用venvへ隔離し、Windows側のCLIや他のPython環境を変更しない。インストール後、`exec --help`にtimeout=0 no-limitがあることを確認する。
 
 ```bash
-colab new -s ic-swpl-qwen-20261205 --gpu L4
-colab status -s ic-swpl-qwen-20261205
-colab drivemount -s ic-swpl-qwen-20261205
-colab exec -s ic-swpl-qwen-20261205 --timeout 0 -f notebooks/01_setup.ipynb
+python3 -m venv "$HOME/.venvs/ic-swpl-colab-cli"
+"$HOME/.venvs/ic-swpl-colab-cli/bin/python" -m pip install google-colab-cli==0.8.1
+COLAB="$HOME/.venvs/ic-swpl-colab-cli/bin/colab"
+"$COLAB" version
+"$COLAB" exec --help
+"$COLAB" new -s ic-swpl-qwen-20261205 --gpu L4
+"$COLAB" status -s ic-swpl-qwen-20261205
+"$COLAB" drivemount -s ic-swpl-qwen-20261205
+"$COLAB" exec -s ic-swpl-qwen-20261205 --timeout 0 -f notebooks/01_setup.ipynb
 ```
 
 `01_setup.ipynb`はDrive mountをOAuthで起動せず、`/content/drive/MyDrive`が既に存在することを確認する。setup完了後、必要ならCLI経由でNotebookを再実行し、statusとDrive lock archiveを確認する。lock三ファイルをローカルcloneでcommit/pushした後、runtimeを再起動する場合も同じ専用sessionだけを対象にし、Notebookをclean checkoutからsetupし直す。学習終了時は03_developmentのcheckpoint auditを通し、成果物確認前に専用sessionをstopしない。
