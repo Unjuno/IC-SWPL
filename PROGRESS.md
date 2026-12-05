@@ -578,3 +578,4 @@
 - `experiments/qwen`で対象25 tests PASS。Qwen/CUDA/Colab/Driveでの保存耐久性は未検証、学習checkpointはまだない。commit `65288559d4ae370de98ad50d27efd8ce37344f0a`。
 - 小型人工モデルのcheckpointを一時保存し、別Pythonプロセスで停止監査・optimizer/controller復元・tensor SHA-256一致を確認。CPU fixtureの確認であり、Colab/Drive/Qwen/CUDA実証ではない。
 - 修正後の現HEADでWSL専用venvの全Qwen CPU/fixture suite 164 tests PASS (58.80s)。Windows既定PythonはTransformers未導入のため全suite collection不可だが、checkpoint関連25 testsはWindowsでPASS。
+- 上記別プロセス復元をpytest回帰テスト化。WSL全suite 165 passed in 71.45s、Windowsで別プロセス復元/停止監査2 tests PASS。

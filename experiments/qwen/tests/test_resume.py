@@ -1,5 +1,8 @@
+import hashlib
 import json
 import random
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -355,6 +358,39 @@ def test_pre_shutdown_audit_verifies_checkpoint_log_and_completed_artifact(tmp_p
     audit=audit_training_checkpoint(complete)
     assert audit["status"]=="complete" and audit["step"]==1
     assert audit["inference_artifact_sha256"]==file_sha(complete/"controller.safetensors")
+
+
+def test_checkpoint_restores_in_independent_process(tmp_path):
+    repo=Path(__file__).resolve().parents[3]
+    run_dir=tmp_path/"cross_process"
+    model, _, _, _ = _make_auditable_run(run_dir, status="failed")
+    expected_sha=hashlib.sha256(b"".join(
+        parameter.detach().cpu().numpy().tobytes() for parameter in model.parameters())).hexdigest()
+    script=r'''import hashlib, json, sys
+from pathlib import Path
+import torch
+from torch import nn
+from src.data import digest, read_json
+from src.run import (audit_training_checkpoint, code_tree_sha, load_training_state,
+    make_adamw, training_data_sha)
+folder=Path(sys.argv[1]); audit=audit_training_checkpoint(folder)
+config=read_json(folder/"config.json"); manifest=read_json(folder/"data_manifest.json")
+model=nn.Linear(3,2)
+optimizer=make_adamw(model.parameters(),lr=0.003,weight_decay=0.01,backend="default")
+state=load_training_state(folder/"training_state.pt",controller=model,optimizer=optimizer,
+    config_sha=digest(config),base_sha="c"*64,data_sha=training_data_sha(manifest),
+    code_sha=code_tree_sha(),device=torch.device("cpu"))
+actual=hashlib.sha256(b"".join(
+    parameter.detach().cpu().numpy().tobytes() for parameter in model.parameters())).hexdigest()
+print(json.dumps({"audit_status":audit["status"],"audit_step":audit["step"],
+    "restored_step":state["step"],"controller_tensor_sha256":actual},sort_keys=True))
+'''
+    restored = subprocess.run([sys.executable, "-c", script, str(run_dir)],
+        cwd=repo/"experiments/qwen", check=True, capture_output=True, text=True, timeout=90)
+    result = json.loads(restored.stdout)
+    assert result["audit_status"]=="failed"
+    assert result["audit_step"]==result["restored_step"]==1
+    assert result["controller_tensor_sha256"]==expected_sha
 
 
 def test_pre_shutdown_audit_refuses_live_run_and_log_tampering(tmp_path):
