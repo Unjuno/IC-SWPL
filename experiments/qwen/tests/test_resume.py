@@ -20,15 +20,26 @@ from src.data import digest, read_json, write_json
 import src.run as run_module
 
 
-def test_training_sigterm_becomes_caught_checkpoint_preserving_interrupt():
-    previous=run_module.install_training_sigterm_handler()
-    try:
-        handler=signal.getsignal(signal.SIGTERM)
-        with pytest.raises(KeyboardInterrupt,match="preserving the last completed checkpoint"):
-            handler(signal.SIGTERM,None)
-        assert signal.getsignal(signal.SIGTERM)==signal.SIG_IGN
-    finally:
-        signal.signal(signal.SIGTERM,previous)
+def test_train_cli_records_failed_status_on_sigterm(tmp_path,monkeypatch):
+    monkeypatch.setattr(sys,"argv",["src.run","train","--config","fixture.json",
+        "--data","fixture-data","--out",str(tmp_path),"--arm","swpl_corr",
+        "--seed","3","--device","cpu","--approval-reference","fixture",
+        "--approved-total-runtime-seconds","7200","--profile-results","profile.json",
+        "--optimization-decision","decision.json"])
+    monkeypatch.setattr(run_module,"read_config",lambda _: {})
+    monkeypatch.setattr(run_module,"guard",lambda config,args: None)
+    monkeypatch.setattr(run_module,"initialize_run",lambda args,config: tmp_path)
+    monkeypatch.setattr(run_module,"check_deadline",lambda args: None)
+    def request_sigterm(args,config,out):
+        signal.getsignal(signal.SIGTERM)(signal.SIGTERM,None)
+    monkeypatch.setattr(run_module,"train",request_sigterm)
+    previous=signal.getsignal(signal.SIGTERM)
+    with pytest.raises(KeyboardInterrupt,match="preserving the last completed checkpoint"):
+        run_module.main()
+    assert read_json(tmp_path/"status.json")=={
+        "state":"failed","error":"KeyboardInterrupt",
+        "message":"SIGTERM received; preserving the last completed checkpoint"}
+    assert signal.getsignal(signal.SIGTERM)==previous
 
 
 def test_streaming_checkpoint_hash_matches_bytes_and_failed_write_preserves_old(tmp_path,monkeypatch):
