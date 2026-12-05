@@ -2,7 +2,9 @@
 
 ## Current state (2026-12-05)
 
-- The Qwen implementation and Colab/local handoff are prepared. Training, model generation and evaluation optimization work continues before any experiment is started.
+- The Qwen implementation and Colab/local handoff are prepared. `notebooks/03_development.ipynb` runs the model smoke, train-only performance profile, and controller training on Colab; task scoring and analysis remain local. The notebook packages completed model artifacts and the exact train/dev data for local evaluation.
+- Repository HEAD is `0174c17faac5fe75c3e442d4789549c2a1aaa422` (`main`, synchronized with `origin/main`) at this progress update. The CPU-only lock/setup change is already committed; it is not a remaining gate.
+- Training optimization is not yet demonstrated on Qwen hardware. Static hot-path reductions are implemented and CPU-tested, but no GPU F1 smoke, candidate timing/VRAM profile, or measured optimization decision exists. Do not describe the Qwen model path as hardware-optimized or ready for a main training run yet.
 - No Qwen checkpoint/data download, GPU model check, profile, training, development evaluation or confirmation test has run in this phase. Existing pilot results remain untouched.
 - A current local-only timing audit update records whole-process wall time and uses development evaluation artifacts to derive job overhead from process time minus the sum of completed shard loop times. Child shard provenance, status, timing records and completed index coverage are checked and hashed. Training setup plus final-save timing remains the separate training overhead candidate.
 - A clean Linux CPU-only PyTorch 2.6.0+cpu virtual environment with the pinned project dependencies completed the entire Qwen suite: 137 passed. This provides stronger evidence than the earlier partial Windows suite, but remains CPU/fixture evidence and does not validate CUDA or pretrained Qwen integration.
@@ -18,8 +20,13 @@
 
 ## Remaining gates
 
-1. Commit the now tested CPU lock, runtime record, setup path and progress evidence.
-2. Validate the Qwen model, CUDA path, numerical invariants, peak VRAM, and one update/request on the authorized execution host.
-3. Profile real training candidates and commit a reviewed optimization decision before building the development model.
-4. Run development comparisons, derive measured timing/compute bounds, then fix and approve an independent confirmation plan.
+1. On an authorized Colab GPU runtime, validate the pinned Qwen revision, CUDA path, numerical invariants, peak VRAM, and one model request/update. This gate is unrun; no model or dataset has been downloaded in this phase.
+2. After the F1 gate, run the predeclared train-only candidate profile on that exact runtime, inspect timing, numerical deltas, failures and VRAM headroom, then commit a reasoned optimization decision before development training.
+3. Build/train only within the separately approved compute budget; hand off completed model artifacts and train/dev provenance to the local machine for task evaluation.
+4. Use local development results and measured resource records to choose comparisons and budgets. Fix and approve the independent confirmation plan before accessing official test data.
 5. Execute confirmation, analyze uncertainty and limitations, and preserve all outcomes and lightweight provenance in Git.
+
+## Evaluation location audit
+
+- Source inspection of `notebooks/03_development.ipynb` found no evaluation CLI invocation. Its final artifact handoff is limited to completed training output and corresponding train/dev data. Local evaluation commands and validation requirements are documented in `RUNBOOK.md`.
+- This is a code/documentation audit only. It does not establish that Colab execution, artifact transfer, or local evaluation has worked end to end.
