@@ -672,6 +672,10 @@ def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,to
         payload_tmp.unlink(missing_ok=True)
         checksum.with_name(checksum.name+".tmp").unlink(missing_ok=True)
     latest=path.with_suffix(path.suffix+".latest")
+    try:
+        previous_latest_name=latest.read_text(encoding="ascii").strip()
+    except (OSError,UnicodeError):
+        previous_latest_name=None
     latest_tmp=latest.with_suffix(latest.suffix+".tmp")
     latest_tmp.write_text(generation.name+"\n",encoding="ascii")
     os.replace(latest_tmp,latest)
@@ -690,6 +694,16 @@ def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,to
         key=lambda p:(int(generation_re.fullmatch(p.name).group(1)),
                       int(generation_re.fullmatch(p.name).group(2))), reverse=True)
     keep={p for p in generations[:2]}
+    # The just-published payload is authoritative even if a remote filesystem
+    # temporarily delays visibility of its checksum sidecar. The latest
+    # pointer already names it; deleting it as an orphan would invalidate that
+    # pointer and can discard the newest recoverable state on Drive FUSE.
+    keep.add(generation)
+    # The previous pointer may name a generation whose sidecar is temporarily
+    # invisible during this cleanup pass. Preserve that just-prior candidate
+    # too, even though publishing the new pointer has already replaced it.
+    if isinstance(previous_latest_name,str) and generation_re.fullmatch(previous_latest_name):
+        keep.add(path.parent/previous_latest_name)
     for orphan in all_generations:
         if orphan not in keep and not Path(str(orphan)+".sha256").is_file():
             orphan.unlink(missing_ok=True)

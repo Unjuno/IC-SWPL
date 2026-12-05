@@ -418,6 +418,60 @@ def test_failed_new_generation_publication_preserves_previous_resume(tmp_path, m
                    if not Path(str(p)+".sha256").exists())
 
 
+def test_save_preserves_latest_payload_when_sidecar_visibility_lags(tmp_path,monkeypatch):
+    model=nn.Linear(2,1)
+    optimizer=torch.optim.AdamW(model.parameters())
+    order_rng=random.Random(17)
+    path=tmp_path/"training_state.pt"
+    (tmp_path/"train_metrics.jsonl").write_bytes(b"")
+    kwargs=dict(controller=model,optimizer=optimizer,order=[0,1],skipped=0,tokens=0,
+        order_rng=order_rng,metrics_offset=0,metrics_sha=hashlib.sha256(b"").hexdigest(),
+        config_sha="c"*64,base_sha="b"*64,data_sha="d"*64,code_sha="e"*64)
+    save_training_state(path,step=0,cursor=0,**kwargs)
+
+    original_replace=run_module.os.replace
+    original_is_file=Path.is_file
+    lagged_sidecar={"path":None,"hide_new":False}
+    def delayed_visibility_replace(source,destination):
+        result=original_replace(source,destination)
+        if str(destination).endswith(".sha256") and lagged_sidecar["hide_new"]:
+            lagged_sidecar["path"]=Path(destination)
+        return result
+    def lagged_is_file(candidate):
+        if candidate==lagged_sidecar["path"]:
+            return False
+        return original_is_file(candidate)
+    monkeypatch.setattr(run_module.os,"replace",delayed_visibility_replace)
+    monkeypatch.setattr(Path,"is_file",lagged_is_file)
+    lagged_sidecar["hide_new"]=True
+    first_record=b'{"step":1}\n'
+    (tmp_path/"train_metrics.jsonl").write_bytes(first_record)
+    kwargs.update(metrics_offset=len(first_record),metrics_sha=metrics_chain_digest(first_record))
+    save_training_state(path,step=1,cursor=1,**kwargs)
+    previous=(tmp_path/"training_state.pt.latest").read_text(encoding="ascii").strip()
+    assert previous.startswith("training_state.step00000001.")
+    lagged_sidecar["path"]=Path(str(tmp_path/previous)+".sha256")
+    lagged_sidecar["hide_new"]=False
+    second_record=first_record+b'{"step":2}\n'
+    (tmp_path/"train_metrics.jsonl").write_bytes(second_record)
+    kwargs.update(metrics_offset=len(second_record),metrics_sha=metrics_chain_digest(second_record))
+    save_training_state(path,step=2,cursor=0,**kwargs)
+    monkeypatch.setattr(Path,"is_file",original_is_file)
+    monkeypatch.setattr(run_module.os,"replace",original_replace)
+
+    latest=(tmp_path/"training_state.pt.latest").read_text(encoding="ascii").strip()
+    assert latest.startswith("training_state.step00000002.")
+    previous_generation=tmp_path/previous
+    assert previous_generation.is_file() and Path(str(previous_generation)+".sha256").is_file()
+    newest=tmp_path/latest
+    assert newest.is_file() and Path(str(newest)+".sha256").is_file()
+    newest.write_bytes(newest.read_bytes()+b"simulated corruption after publication")
+    state=load_training_state(path,controller=model,optimizer=optimizer,
+        config_sha="c"*64,base_sha="b"*64,data_sha="d"*64,code_sha="e"*64,
+        device=torch.device("cpu"))
+    assert state["step"]==1
+
+
 def _make_auditable_run(folder, *, status="failed", complete_artifact=False, log_tail=b"",
                        checkpoint_step=1, record_step=None):
     folder.mkdir()

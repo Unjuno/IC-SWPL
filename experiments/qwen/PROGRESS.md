@@ -158,3 +158,8 @@
 
 - `train` CLIに限りSIGTERMを`KeyboardInterrupt`として捕捉し、outer run handlerがterminal `failed` statusを書いてから終了する。optimizer update途中の未保存in-memory stateは採用せず、直前の更新境界checkpointがshutdown audit/resume候補として残る。反復SIGTERMはstatus書込み中に無視する。
 - CLI `main()`経路fixtureに加えLinuxの実プロセスへSIGTERMを送るfixtureで、failed status記録とsignal handlerの動作を確認。追加で実プロセスSIGTERM後にshutdown auditがstep 1 checkpointを選ぶことを確認。Windows `tests/test_resume.py`: 20 passed, 2 POSIX-only tests skipped; Linux/WSL resume suite: 22 passed; WSL CPU/fixture全suite: 175 passed in 13.26s。SIGKILL/VM強制終了やColab Drive remote durabilityは保証せず、実機検証も未実施。
+
+## 2026-12-05 sidecar遅延時のcheckpoint保持
+
+- Drive FUSE等でchecksum sidecarの可視性が遅れた状態で次世代を保存すると、cleanupが最新/直前payloadを孤立ファイルと誤認し得る。保存開始時の旧latest pointerを取得し、新世代とともに保持集合へ加える。通常は直近2世代、sidecar可視性が遅れた間は旧latest候補も一時保持する。
+- sidecarを連続2回遅延させるfixtureで、新payloadと旧latest payloadを保持し、step 2 payload破損後にstep 1へfallbackすることを検証。Windows resume 21 passed/2 POSIX-only skipped、Linux/WSL resume 23 passed、全suite 176 passed in 15.75s。実Drive挙動は未検証。

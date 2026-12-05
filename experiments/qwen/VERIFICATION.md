@@ -344,3 +344,9 @@
 
 - The `train` CLI installs a SIGTERM handler that raises `KeyboardInterrupt`; the outer run handler records terminal `failed` status, leaving the latest completed optimizer-update checkpoint eligible for pre-shutdown audit and best-effort continuation. Repeated SIGTERM is ignored during status writing. A hard kill, VM loss, or Colab forced termination can bypass the handler.
 - CLI `main()` path fixture verified failed status recording and restoration of the prior signal handler. Windows `tests/test_resume.py`: 20 passed, 2 POSIX-only tests skipped; Linux/WSL `tests/test_resume.py`: 22 passed, including SIGTERM followed by audit of the retained checkpoint; full WSL CPU/fixture suite: 175 passed in 13.26s. No Colab/Drive/Qwen/CUDA signal or durability test was run.
+
+
+## Checkpoint cleanup under delayed sidecar visibility (2026-12-05)
+
+- save_training_state now pins the just-published payload and the generation named by the previous latest pointer while pruning. This avoids deleting a just-written payload or its prior recoverable checkpoint when a remote mount temporarily reports the checksum sidecar as absent. Under ordinary local visibility, the existing two-generation retention remains; delayed candidates may remain temporarily.
+- Failure-injection fixture delays sidecar visibility on consecutive saves, then corrupts the newest payload and confirms fallback to step 1. Windows resume: 21 passed, 2 POSIX-only tests skipped; Linux/WSL resume: 23 passed; full WSL suite: 176 passed in 15.75s. Google Drive FUSE behavior remains unverified.
