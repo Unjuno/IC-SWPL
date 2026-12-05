@@ -87,3 +87,14 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - 専用WSL venvの`colab version`は0.8.1。`colab --auth=adc whoami`は研究者が承認したidentityを返し、tokenが有効期限内であることを確認した（個人メールアドレスは記録しない）。この確認は既存のL4割当拒否が解消した証拠ではない。
 - `colab new --help`はL4を要求できることを示すが、現在の割当可用性は確認していない。`colab sessions`・既存sessionのstatus/接続・stop・runtime作成は行っていない。前回の`Allocation refused (precondition failed)`以降、専用GPUを要求していないため、Qwen/Drive上の実験・学習・checkpointは依然として未実施/未作成。
 - 直近HEAD `5e91002`で、停止前terminal checkpoint auditと、強制終了後の明示確認・独立予算によるfailed-ledger recoveryを追加。WSL全CPU/fixture suite 200 passed。これはColab Driveのdurabilityまたは実機Qwen checkpointを検証しない。
+
+
+## 現在状態再確認（2026-12-06, HEAD `d24c405`）
+
+- `main` HEAD `d24c405`とorigin/mainが一致し、作業ツリーclean。
+- 隔離Colab CLI `/home/user/.venvs/ic-swpl-colab-cli/bin/colab` version 0.8.1でADC `whoami`をread-only実行。以前承認されたGoogle identityと一致しtoken有効。通常PATHの`~/.local/bin/colab`は0.8.0なので、runtime操作を行う場合は隔離CLIを使う。個人メールは記録しない。
+- `colab sessions`、session status/接続/stop、runtime作成、GPU availability APIは照会していない。前回のL4 allocation refusal以後にavailability changeがあるとは確認できていないため、割当を再試行しない。ユーザーの別学習sessionへ操作なし。
+- Colab target-runtime lockである`requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`はすべて存在しない。Notebook 01は実際のColab runtime上でoverlayを解決し、base PyTorch/CUDA/Python ABI provenanceを保存する設計。runtime lock取得とreviewed commit前に再現環境ゲートを通過したと扱わない。
+- `src.checkpoint_watch`はmatrix出力train commandへ組み込まれ、CLI checkpoint auditと独立restore auditの全provenance/recovery fields一致を必須化した。WSL CPU/fixtureの全suiteは直近 full runで206 passed、以降checkpoint/resume suite 35 passed、monitor専用suite 7 passed。これは実Colab/Drive耐久性、Qwen/CUDA実機統合、学習動作の証拠ではない。
+- F1、profile、最小学習、Qwen実生成、local real-model evaluation、独立確認はいずれも未実施。Qwen実験checkpoint・Colab lock・仮説を判定する経験的データは存在せず、H-F1〜H-F3は`UNCERTAIN — 未実施`のまま。公式testは未取得・未閲覧。
+- 判定: **実験開始ゲート未達（専用runtime未取得・Colab lock未生成）**。前回allocation refusal後のavailability changeは未確認のため、拒否状態のまま再要求しない。可用性が変化した証拠が得られた後、別sessionを照会せずに専用runtimeを取得し、Notebook 01でlock/provenanceを生成・review・commitする。そのclean revisionからF1→profile→最小学習へ進み、watcherとNotebook停止前監査を実機確認する。

@@ -248,3 +248,4 @@
 - `checkpoint_watch.py`の終了直前generation取得・CLI/独立audit一致、matrix生成command、Notebook working directory/同期検査を反映後、全suite 206 passed in 90.00s。monitor/matrix/Notebookに絞った最終関連suiteは35 passed。compileall、Notebook JSON parse、`git diff --check`もPASS。
 - shutdown監査parityを全provenance/recovery fieldへ拡大。`test_checkpoint_monitor.py tests/test_resume.py`: 35 passed in 69.21s。fallback marker不一致の拒否もfixture assertionへ追加。実Colab実行なし。
 - Generated monitor CLIの`--` delimiter越しにtrain argvが変わらず転送されることも確認。`test_checkpoint_monitor.py`: 7 passed。
+- READINESS_AUDITをHEAD `d24c405`時点へ更新。隔離Colab CLI 0.8.1 ADC token確認と通常PATH 0.8.0との差、runtime lock3ファイル未生成、前回L4 refusal後にavailability照会/再要求していない点を記録。`test_readiness.py tests/test_colab_sync.py`: 32 passed。

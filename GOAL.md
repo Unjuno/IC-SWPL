@@ -67,7 +67,8 @@ development artifactだけから確認予算候補とsource SHAを出す`src.tim
 
 ## 2026-12-06 継続監査
 
-- HEAD `37f92c5`からの作業ツリー変更はcheckpoint監視追加のみ。Colab CLIのADC `whoami`は以前承認されたidentityと一致しtoken有効を確認した。実験runtime割当の可用性は照会・再試行していない。別学習session一覧、個別status、接続、停止にも触れていない。
+- 現在HEAD `d24c405`はorigin/mainと一致し、作業ツリーはclean。Colab CLI ADC `whoami`は隔離CLI 0.8.1でread-only確認し、以前承認されたidentityとtoken有効を確認。通常PATHの0.8.0は使わない。runtime割当の可用性は確認・再試行していない。別学習session一覧、個別status、接続、停止にも触れていない。
 - `src.matrix`が生成するtrainコマンドを監視スクリプト経由に変更。監視は公開済み世代・step・sidecar checksum/サイズを記録し、job deadlineで一度SIGTERMを送り、終了後にCLI監査と独立復元監査が同じstep/hash/log prefixを示すまで停止安全を報告しない。監視ログと学習出力はDrive上のrun親へ保存し、成功監査はrun内に保存する。
 - CPU fixtureで監視ログ・終了直前checkpoint・両監査一致/不一致を検査。Qwen/GPU/Colab/Drive実機、性能、学習は未実施。2026-12-05に記録したGPU未実施状態と仮説別UNCERTAINは継続中。
 - 追加レビューで監視器の監査照合を厳密化。run/arm/seed/設定step/metrics境界/base hash/fallbackと完了時inference artifact hashまでCLI監査との一致を要求する。
+- Colab runtime依存lock 3ファイルは未生成。Notebook setupが対象runtime内で解決し、環境記録とともにcommitするまで再現環境ゲートは未達。runtime割当拒否後にsessionを照会していないため、availability changeも未確認。
