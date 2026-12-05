@@ -169,7 +169,7 @@ WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はve
 
 `configs/f0.json`はCLI deadline 2,700秒。F1と二本のprofileはdeadline設定だけで最大6,300秒（105分）を見込む。これはhard capや費用見積ではない。Colab起動・data preparation・取得/読込・deadline overrunを含む総runtimeと費用上限を別途決める。
 
-以下の`${APPROVAL_REFERENCE}`、`${APPROVED_TOTAL_RUNTIME_SECONDS}`、`${APPROVED_COMMAND_BUDGET_SECONDS}`、`${APPROVAL_LEDGER}`は承認記録とDrive上の同一ledgerへ対応させる。2026-12-05の承認値は14,400秒総上限・9,000秒GPU job累積枠。`${APPROVAL_JOB}`は実行順に`f1_smoke`、`minimum_profile`、`f3_profile`、`minimum_train`を指定する。CLIはjob開始前に各協調deadlineを予約し、完了/失敗後に予約時間と実測時間の大きい方を計上する。失敗job後はこの承認scopeを停止し、残りjobも開始しない。
+以下の`${APPROVAL_REFERENCE}`、`${APPROVED_TOTAL_RUNTIME_SECONDS}`、`${APPROVED_COMMAND_BUDGET_SECONDS}`、`${APPROVAL_LEDGER}`は、今後の新しい明示承認とDrive上の新規ledgerへ対応させる。2026-12-05のscope（14,400秒総上限・9,000秒GPU job累積枠）は期限切れであり、値・開始時刻・reference・ledgerを再利用しない。Notebook 03の現行ガードはこの14,400/9,000秒の組合せだけを実装上受理する。別条件を承認する場合はNotebook/guard更新とCPU検証を先にcommitし、GPU操作より前に別途レビューする。現行承認は存在しない。`${APPROVAL_JOB}`は実行順に`f1_smoke`、`minimum_profile`、`f3_profile`、`minimum_train`を指定する。CLIはjob開始前に各協調deadlineを予約し、完了/失敗後に予約時間と実測時間の大きい方を計上する。失敗job後はこの承認scopeを停止し、残りjobも開始しない。
 
 ~~~bash
 python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job f1_smoke --out ${RUNS}/f0/smoke --execute
@@ -216,7 +216,7 @@ python -m src.run profile --config ${F3_CONFIG} --data ${RUNS}/data --out ${RUNS
 # decision templateからoptimization_decision.minimum.jsonとoptimization_decision.f3.jsonを作り、4ファイルをcommitする。
 # 学習matrixはprofile結果と決定ファイルを要求する。task評価はWSLローカルで別途実行。
 python -m src.matrix --config configs/f3.minimum.optimized.json --data ${RUNS}/minimum_data --out ${RUNS}/f3_minimum --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision configs/optimization_decision.minimum.json --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job minimum_train
-# Normal F3 training is outside the approved 4-hour scope. Its later approval requires a separately reviewed ledger job sequence/deadline, not reuse of this minimum_train stage.
+# Normal F3 training was outside the expired 2026-12-05 scope. Any future F3 work requires fresh explicit approval and a reviewed ledger job sequence/deadline; do not reuse the old minimum_train stage or approval.
 # 固定基準Qwenの評価はColabでなくWSLのlocal-cuda環境から実施する（後述のローカル評価手順）。
 ~~~
 
@@ -224,7 +224,7 @@ dev生成はtrain/devだけを要求する（公式testの採点・利用なし�
 
 ## 4. 開発試験 F3（追加承認後）
 
-通常F3 trainingとそのdev evaluationは、2026-12-05の4時間承認範囲外である。現行ledger stage `minimum_train` は10-update minimum config専用。通常F3を始める際は、測定したminimum実験の資源/性能と新しい承認budgetをレビューし、通常F3用stage・deadline・ledger sequenceを追加してから実行する。
+通常F3 trainingとそのdev evaluationは、期限切れの2026-12-05 scopeに含まれなかった。現行ledger stage `minimum_train` は10-update minimum config専用。通常F3を始める際は、測定したminimum実験の資源/性能と新しい明示承認budgetをレビューし、Notebook/guardへ通常F3用stage・deadline・ledger sequenceを実装してCPU検証・commitした後に実行する。
 
 まず1方式・1seedのみ。実際の時間/VRAMを見て次の計算予算を決める。
 
@@ -248,7 +248,7 @@ python -m src.run analyze --config configs/f3.optimized.json --data ${RUNS}/data
 
 ただし、これはexact mid-training resumeを保証しない。CPU人工モデルの限定試験で一致した結果をQwen/CUDAへ一般化しない。Qwen実学習では同一commitだけでなく、同一runtime・PyTorch/CUDA・GPU kernel・Driveの永続化特性を含む再現性を検証していない。`controller.safetensors`は学習完了後の推論用controllerで、optimizer stateを含まず中断復帰に使えない。`training_state.*`からの`--resume-from`は、失敗runの最新有効なupdate境界から新runへ進めるbest-effort continuationとしてのみ扱い、再開前後のビット一致・学習軌跡一致を主張しない。
 
-既存runがColab VM強制終了で`running`のまま残った場合、別runtimeを用意する前に元runtimeの終了を研究者が確認する。元の承認ledgerを再利用・resetしてはならない。Notebook 03のresume previewは、明示された停止確認と新しい独立承認（新規14,400秒scope、`minimum_train_resume` 1件・2,700秒job reservation）を先に確認し、専用の新ledgerを初期化してから、元run/statusとledger reservationをterminal `failed`に確定する。その後、元training-state checkpoint・sidecar・学習log prefixを通常のterminal `audit_training_checkpoint`で照合し、証跡をDriveへ保存したうえで、再開CLIを表示する。CLIはpreview cellでは実行しない。元runtimeがまだ動く、approval/ledgerが不正、ledger lockが残る、またはcheckpoint監査が失敗する場合はrunを再開せず、そのまま成果物を保持して調査する。復旧後もexact resumeではなく新しいGPU jobとして予算計上し、best-effort continuationとして報告する。正常停止できる場合はSIGTERMを先に使い、CLIが`failed` status・ledger・`checkpoint_audit.json`を書き終わった後、Notebookの独立停止前監査がPASSしていることを確認してからruntimeを停止する。
+既存runがColab VM強制終了で`running`のまま残った場合、別runtimeを用意する前に元runtimeの終了を研究者が確認する。元の承認ledgerを再利用・resetしてはならない。Notebook 03のresume previewは、明示された停止確認と新しい独立承認（新しい独立した明示承認scope（Notebook 03が受け付ける現行形は総14,400秒、`minimum_train_resume` 1件・2,700秒job reservation））を先に確認し、専用の新ledgerを初期化してから、元run/statusとledger reservationをterminal `failed`に確定する。その後、元training-state checkpoint・sidecar・学習log prefixを通常のterminal `audit_training_checkpoint`で照合し、証跡をDriveへ保存したうえで、再開CLIを表示する。CLIはpreview cellでは実行しない。元runtimeがまだ動く、approval/ledgerが不正、ledger lockが残る、またはcheckpoint監査が失敗する場合はrunを再開せず、そのまま成果物を保持して調査する。復旧後もexact resumeではなく新しいGPU jobとして予算計上し、best-effort continuationとして報告する。正常停止できる場合はSIGTERMを先に使い、CLIが`failed` status・ledger・`checkpoint_audit.json`を書き終わった後、Notebookの独立停止前監査がPASSしていることを確認してからruntimeを停止する。
 
 完了runからの再開、チェックサム不一致、データ・設定・基盤重み・コード不一致、異なるCUDA RNG device数は拒否する。世代checkpointの保存量と書込み時間は実機計測が必要。CPUの小型人工モデルでは中断なしと再開後の重み一致を検査するが、Qwen/CUDA/Driveでのresumeは実機確認前。
 

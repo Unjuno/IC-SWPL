@@ -347,3 +347,5 @@
 - 過去の4時間/14,400秒GPU scopeは期限切れと確認し、現行承認ではないこと、旧時刻・ledger・job内訳を再利用しないことをRUNBOOKに明記。
 - 2026-12-05の初回allocation拒否より後にColab専用runtimeでlock/provenanceを生成・回収した履歴がある一方、Qwen/CUDA F1/profile/trainingは未実施で、現在runtimeの状態は照会していないと訂正。
 - このturnはファイル監査・文書更新のみ。CLI認証、session一覧/status照会、Google Drive、GPU実験は実行していない。研究者の別sessionを調べたり操作したりしていない。
+- Notebook 03へも、旧14,400/9,000秒は期限切れscopeの実装条件であり、新規承認が同じ上限・job構成を明記しない限りGPU操作を有効化しない、と追記。異なる予算はNotebook/guardを更新しCPU検証・commitしてから扱う。
+- Notebook JSON parseと`git diff --check`を確認。Notebook説明文のみの変更のためtest suiteは実行せず、GPU/Colab操作もしていない。

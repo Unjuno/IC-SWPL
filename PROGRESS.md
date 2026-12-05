@@ -715,3 +715,5 @@
 - RUNBOOKを現状と照合。2026-12-05に承認された旧14,400秒scopeは期限切れで、開始時刻変更・ledger再利用・旧job構成の新承認扱いを禁止することを明記。新scopeには本人確認、明示承認、専用runtime、総時間・job配分・費用上限の再設定が必要。
 - 過去のL4 allocation refusalだけで「以降runtimeなし」と読める箇所を修正。後日Colab専用runtimeでlock/provenanceを生成し回収したが、Qwen/CUDA F1/profile/trainingは未実施、現在runtime状態は未照会と記録。
 - 本 turn は文書監査・更新のみ。Colab CLI、session一覧/status、GPU、モデル/データ取得、学習、評価にはアクセスしていない。既存別学習sessionも触れていない。
+- Notebook 03の説明も修正し、14,400/9,000秒は期限切れscope用の実装上限で、同じ条件を明記した新規承認なしに`approved=True`としてはならないこと、reference/start/ledger/sessionは新規にすることを明示。RUNBOOKは異なるbudgetにはNotebook/guard実装・CPU検証・commitが先行すると記載。
+- Notebook JSONを読み込み確認。`git diff --check` PASS。変更は説明文のみで、GPU操作なし。テストsuiteは実行していない。
