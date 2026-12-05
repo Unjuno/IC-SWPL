@@ -363,9 +363,11 @@ def test_pre_shutdown_audit_verifies_checkpoint_log_and_completed_artifact(tmp_p
 def test_checkpoint_restores_in_independent_process(tmp_path):
     repo=Path(__file__).resolve().parents[3]
     run_dir=tmp_path/"cross_process"
-    model, _, _, _ = _make_auditable_run(run_dir, status="failed")
+    model, optimizer, _, _ = _make_auditable_run(run_dir, status="failed")
     expected_sha=hashlib.sha256(b"".join(
         parameter.detach().cpu().numpy().tobytes() for parameter in model.parameters())).hexdigest()
+    expected_optimizer_steps=sorted(int(state["step"].item())
+                                    for state in optimizer.state.values())
     script=r'''import hashlib, json, sys
 from pathlib import Path
 import torch
@@ -380,10 +382,13 @@ optimizer=make_adamw(model.parameters(),lr=0.003,weight_decay=0.01,backend="defa
 state=load_training_state(folder/"training_state.pt",controller=model,optimizer=optimizer,
     config_sha=digest(config),base_sha="c"*64,data_sha=training_data_sha(manifest),
     code_sha=code_tree_sha(),device=torch.device("cpu"))
+optimizer_steps=sorted(int(state["step"].item()) for state in optimizer.state.values())
+assert len(optimizer_steps)==2 and optimizer_steps==[1,1]
 actual=hashlib.sha256(b"".join(
     parameter.detach().cpu().numpy().tobytes() for parameter in model.parameters())).hexdigest()
 print(json.dumps({"audit_status":audit["status"],"audit_step":audit["step"],
-    "restored_step":state["step"],"controller_tensor_sha256":actual},sort_keys=True))
+    "restored_step":state["step"],"controller_tensor_sha256":actual,
+    "optimizer_steps":optimizer_steps},sort_keys=True))
 '''
     restored = subprocess.run([sys.executable, "-c", script, str(run_dir)],
         cwd=repo/"experiments/qwen", check=True, capture_output=True, text=True, timeout=90)
@@ -391,6 +396,7 @@ print(json.dumps({"audit_status":audit["status"],"audit_step":audit["step"],
     assert result["audit_status"]=="failed"
     assert result["audit_step"]==result["restored_step"]==1
     assert result["controller_tensor_sha256"]==expected_sha
+    assert result["optimizer_steps"]==expected_optimizer_steps==[1,1]
 
 
 def test_pre_shutdown_audit_refuses_live_run_and_log_tampering(tmp_path):
