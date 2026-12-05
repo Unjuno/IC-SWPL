@@ -26,7 +26,7 @@
 
 ## 予備profileの候補
 
-F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU・同一token列・同一controller初期状態を使い、以下を比較する。`src.run profile`を追加し、学習用splitから長さ条件を満たす例をseed固定で抽出する。split/manifest・example ID・prompt/target token数を記録するが、公式test/devの例やtask scoreは読まない。
+F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU・同一token列・同一controller初期状態を使い、以下を比較する。`src.run profile`は学習用splitから長さ条件を満たす例だけを使う。勾配累積数が4の最小設定で系列長分布が偶然偏らないよう、eligible例をprompt+target全系列長で順位付けし、同数のrank stratumからseed固定で1例ずつ抽出する。抽出は重複なしで、選択順はseedから再現する。これはtrain-onlyの計算shapeを広く代表させるprofile設計であり、実データ全体の性能保証ではない。split/manifest・example ID・prompt/target token数を記録するが、公式test/devの例やtask scoreは読まない。
 
 1. `(chunk,recompute)`は(32,768,true)、(65,536,true)、(131,072,true)、(65,536,false)の4候補。AdamWはPyTorch既定 (`default`) / 明示`fused=True`、attentionはQwen3がサポートする`sdpa` / `eager`を交差させ、合計16条件とする。`fused`未対応は失敗として記録し、既定実装へfallbackしない。全候補を一度warmupし、2反復測定するため、上限は48 optimizer updates（warmup 16、計測32、各gradient accumulation分を含む）。profileはattention configをvariantごとに切替える。Transformers 4.52.4のQwen3 attention forwardはconfigの実装名からdispatchするが、target revision・CUDAでのkernel可用性と数値はF1/profileで確認する。
 2. 参照は `(65,536,true,default,sdpa)`。各反復で候補順を反転し、referenceを中央近くへ置く（16候補なので反復0は8番目、反復1は9番目）。実行順を`profile_inputs.json`に記録する。各variantのwarmupも`grad_accum` micro-forwards・backward・clip・AdamW stepまで通し、その更新を破棄して計時対象から除く。これによりwarmupと計時updateのgradient accumulation/optimizer形状を揃える。全候補/反復でcontroller state、optimizer初期状態、CPU/CUDA RNG、各microのsampling RNG、tokenized inputを一致させる。GPU演算がbitwise決定的とは仮定せず、同一variant反復間のcontroller update差も記録する。各反復内の他候補の更新差はreferenceとの差で比較する。controllerは最初に作ったstate dictをsnapshotし、後続controllerへ直接loadする。

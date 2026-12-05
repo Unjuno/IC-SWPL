@@ -1,6 +1,7 @@
 """Pure helpers for the pre-training performance profile."""
 import hashlib
 import math
+import random
 import re
 import statistics
 from pathlib import Path
@@ -27,6 +28,25 @@ PROFILE_VARIANTS = tuple(
 PROFILE_CONFIG_KEYS=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
     "initial_support_fraction","chunk","recompute","lr","weight_decay","grad_clip",
     "grad_accum","max_tokens","optimizer_backend","attention_backend")
+
+
+def sample_length_stratified_indices(lengths, count, seed):
+    """Sample one train row per equal-rank sequence-length stratum."""
+    if type(count) is not int or count < 1 or count > len(lengths):
+        raise ValueError("profile sample count must be within the eligible row count")
+    if type(seed) is not int:
+        raise ValueError("profile sample seed must be an integer")
+    if any(type(length) is not int or length < 1 for length in lengths):
+        raise ValueError("profile sequence lengths must be positive integers")
+    ordered=sorted(range(len(lengths)),key=lambda index:(lengths[index],index))
+    rng=random.Random(seed)
+    selected=[]
+    for stratum in range(count):
+        start=stratum*len(ordered)//count
+        stop=(stratum+1)*len(ordered)//count
+        selected.append(ordered[rng.randrange(start,stop)])
+    rng.shuffle(selected)
+    return selected
 
 
 def profile_config_record(config):

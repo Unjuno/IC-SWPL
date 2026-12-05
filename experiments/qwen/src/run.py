@@ -993,7 +993,7 @@ def profile_training(args,c,out):
     from .profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
                             profile_config_record,
                             profile_order, same_profile_hardware, summarize_profile_variants,
-                            validate_f1_artifacts)
+                            sample_length_stratified_indices, validate_f1_artifacts)
 
     check_deadline(args)
     if c["optimizer_backend"]!="default":
@@ -1020,7 +1020,8 @@ def profile_training(args,c,out):
             eligible.append((row,prompt,full,labels))
     if len(eligible)<c["grad_accum"]:
         raise RuntimeError("training split lacks enough profile examples within max_tokens")
-    fixed_indices=random.Random(args.seed).sample(range(len(eligible)),c["grad_accum"])
+    fixed_indices=sample_length_stratified_indices(
+        [int(item[2].shape[1]) for item in eligible],c["grad_accum"],args.seed)
     condition_started=time.perf_counter()
     eligible_conditions=prompt_conditions(model,[item[1] for item in eligible],device,
                                           PROMPT_CONDITION_BATCH_SIZE)
@@ -1051,7 +1052,7 @@ def profile_training(args,c,out):
     write_json(out/"profile_inputs.json",{
         "split":"train","data_manifest_sha":digest(read_json(Path(args.data)/"manifest.json")),
         "training_data_sha":training_data_sha(read_json(Path(args.data)/"manifest.json")),
-        "sampling":"uniform without replacement from length-eligible train rows using profile seed",
+        "sampling":"one train row sampled uniformly within each equal-rank full-sequence-length stratum using profile seed; no replacement",
         "f1_run":str(Path(args.f1_run).resolve()),"f1_run_sha256":f1["run_sha256"],
         "f1_summary_sha256":f1["summary_sha256"],"f1_base_sha":f1["base_sha"],
         "train_data_load_seconds":train_data_load_seconds,

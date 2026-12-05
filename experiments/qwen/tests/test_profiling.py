@@ -4,7 +4,8 @@ import pytest
 import torch
 
 from src.profiling import (ATTENTION_BACKENDS, COMPUTE_VARIANTS, PROFILE_VARIANTS, controller_difference, controller_sha,
-                           profile_config_record, profile_order, same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
+                           profile_config_record, profile_order, sample_length_stratified_indices,
+                           same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
                            validate_profile_decision)
 from src.data import digest
 from src.run import make_adamw
@@ -41,6 +42,23 @@ def test_profile_order_centers_reference_and_reverses_candidates():
     assert sorted(first)==sorted(second)==sorted(PROFILE_VARIANTS)
     with pytest.raises(ValueError,match="repeat"):
         profile_order(2)
+
+
+def test_profile_sample_stratifies_sequence_lengths_deterministically_without_replacement():
+    lengths=list(range(1,33))
+    first=sample_length_stratified_indices(lengths,4,101)
+    second=sample_length_stratified_indices(lengths,4,101)
+    selected_strata=sorted(index*4//len(lengths) for index in first)
+    assert first==second
+    assert len(set(first))==4
+    assert selected_strata==[0,1,2,3]
+
+
+@pytest.mark.parametrize("lengths,count,seed",[
+    ([],1,101),([1],0,101),([1],2,101),([1,0],1,101),([1],1,True)])
+def test_profile_sample_rejects_invalid_strata_inputs(lengths,count,seed):
+    with pytest.raises(ValueError):
+        sample_length_stratified_indices(lengths,count,seed)
 
 
 def test_controller_profile_helpers_are_stable_and_measure_changes():
