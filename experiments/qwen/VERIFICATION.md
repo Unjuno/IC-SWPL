@@ -343,4 +343,4 @@
 ## Train SIGTERM checkpoint handling (2026-12-05)
 
 - The `train` CLI installs a SIGTERM handler that raises `KeyboardInterrupt`; the outer run handler records terminal `failed` status, leaving the latest completed optimizer-update checkpoint eligible for pre-shutdown audit and best-effort continuation. Repeated SIGTERM is ignored during status writing. A hard kill, VM loss, or Colab forced termination can bypass the handler.
-- CLI `main()` path fixture verified failed status recording and restoration of the prior signal handler. Windows `tests/test_resume.py`: 20 passed in 42.34s; full WSL CPU/fixture suite: 173 passed in 17.28s. No Colab/Drive/Qwen/CUDA signal or durability test was run.
+- CLI `main()` path fixture verified failed status recording and restoration of the prior signal handler. Windows `tests/test_resume.py`: 20 passed, 1 POSIX-only process-signal test skipped; Linux/WSL `tests/test_resume.py`: 21 passed including delivered process SIGTERM; full WSL CPU/fixture suite: 174 passed in 17.12s. No Colab/Drive/Qwen/CUDA signal or durability test was run.

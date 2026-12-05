@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import random
 import signal
 import subprocess
@@ -40,6 +41,42 @@ def test_train_cli_records_failed_status_on_sigterm(tmp_path,monkeypatch):
         "state":"failed","error":"KeyboardInterrupt",
         "message":"SIGTERM received; preserving the last completed checkpoint"}
     assert signal.getsignal(signal.SIGTERM)==previous
+
+
+@pytest.mark.skipif(os.name=="nt",reason="Windows terminate() bypasses Python SIGTERM handlers")
+def test_train_cli_survives_delivered_process_sigterm(tmp_path):
+    repo=Path(__file__).resolve().parents[3]
+    out=tmp_path/"signal_run"
+    script='''
+import os, signal, sys
+from pathlib import Path
+import src.run as run
+out=Path(sys.argv.pop())
+out.mkdir()
+sys.argv=["src.run","train","--config","fixture.json","--data","fixture-data",
+ "--out",str(out),"--arm","swpl_corr","--seed","3","--device","cpu",
+ "--approval-reference","fixture","--approved-total-runtime-seconds","7200",
+ "--profile-results","profile.json","--optimization-decision","decision.json"]
+run.read_config=lambda _: {}
+run.guard=lambda config,args: None
+run.initialize_run=lambda args,config: out
+run.check_deadline=lambda args: None
+def interrupt(args,config,destination):
+ print("READY",flush=True)
+ os.kill(os.getpid(),signal.SIGTERM)
+run.train=interrupt
+run.main()
+'''
+    process=subprocess.Popen([sys.executable,"-c",script,str(out)],cwd=repo/"experiments"/"qwen",
+        stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    ready=process.stdout.readline().strip()
+    assert ready=="READY"
+    _,stderr=process.communicate(timeout=15)
+    assert process.returncode!=0
+    status=read_json(out/"status.json")
+    assert status["state"]=="failed"
+    assert status["error"]=="KeyboardInterrupt"
+    assert "preserving the last completed checkpoint" in status["message"]
 
 
 def test_streaming_checkpoint_hash_matches_bytes_and_failed_write_preserves_old(tmp_path,monkeypatch):

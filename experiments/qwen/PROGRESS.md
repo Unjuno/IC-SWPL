@@ -157,4 +157,4 @@
 ## 2026-12-05 train SIGTERM checkpoint handling
 
 - `train` CLIに限りSIGTERMを`KeyboardInterrupt`として捕捉し、outer run handlerがterminal `failed` statusを書いてから終了する。optimizer update途中の未保存in-memory stateは採用せず、直前の更新境界checkpointがshutdown audit/resume候補として残る。反復SIGTERMはstatus書込み中に無視する。
-- CLI `main()`経路fixtureでSIGTERM後のfailed status記録とsignal handler復元を確認。Windows `tests/test_resume.py`: 20 passed in 42.34s、WSL CPU/fixture全suite: 173 passed in 17.28s。SIGKILL/VM強制終了やColab Drive remote durabilityは保証せず、実機検証も未実施。
+- CLI `main()`経路fixtureに加えLinuxの実プロセスへSIGTERMを送るfixtureで、failed status記録とsignal handlerの動作を確認。Windows `tests/test_resume.py`: 20 passed, 1 POSIX-only process-signal test skipped; Linux/WSL resume suite: 21 passed; WSL CPU/fixture全suite: 174 passed in 17.12s。SIGKILL/VM強制終了やColab Drive remote durabilityは保証せず、実機検証も未実施。
