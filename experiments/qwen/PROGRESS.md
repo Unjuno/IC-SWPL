@@ -4,7 +4,7 @@
 
 - Audit found that the confirmation plan SHA was checked, but test data preparation, test evaluation, and test analysis did not require a separate recorded researcher approval. Added a timestamped approval sidecar schema bound to the exact canonical plan SHA; confirmation commands now fail closed without it. Run artifacts retain the approval reference, plan SHA, and UTC timestamp for traceability. This is an accidental-access guard and attestation record, not a security boundary against manual data access or file forgery.
 - Notebook 04 now creates only a train/dev-derived candidate plan, never an approval or test-data artifact. Notebook 05 and RUNBOOK require the separate sidecar for test analysis and CLI operations. No approved sidecar was created.
-- Local verification: targeted gate/notebook tests 47 passed; full WSL CPU/fixture suite 245 passed in 27.00s before final provenance assertion; changed notebook JSON/Python syntax and `git diff --check` passed. No test examples, Qwen weights, Colab session, Google Drive, or GPU were accessed. Run the suite once more after this last metadata assertion before commit.
+- Local verification: targeted gate/notebook tests 47 passed; final full WSL CPU/fixture suite 245 passed in 27.00s after run-artifact provenance assertion; changed notebook JSON/Python syntax and `git diff --check` passed. This entry is committed and pushed at `8ca3d9815c588fb12c65780ee34d476b5ffa2bab`. No test examples, Qwen weights, Colab session, Google Drive, or GPU were accessed.
 
 ## 2026-12-06 watcher artifact re-audit gates
 

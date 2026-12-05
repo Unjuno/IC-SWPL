@@ -20,7 +20,7 @@
 
 [実行手順・環境](experiments/qwen/README.md) · [実験プロトコル・評価条件](experiments/qwen/PROTOCOL.md) · [実装仕様・受け入れテスト](experiments/qwen/IMPLEMENTATION.md)
 
-2026-12-06 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。local-CUDA lock / `pip check` / preflight、およびQwen CPU suiteのPASS記録があるが、Colab用lock生成・Qwen/CUDA F1・profile・学習・生成・実評価は未実施。最新の`colab --auth=adc whoami`はADC credentialsなしで失敗。CLI OAuth2の対話フローは開始したが、認証コード入力前に中断し、identity未確認。Google CLI認証も専用L4 runtimeも未確認で、IC-SWPL runtime・学習・checkpointはまだない。研究者の別学習用L4 sessionには触れない。実験可能性・実機最適化を確認済みとは扱わない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](PROGRESS.md)、現在の結果台帳は[RESULTS.md](RESULTS.md)、方法上・実行上の限界は[LIMITATIONS.md](LIMITATIONS.md)を参照。
+2026-12-06 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。Colab dependency/runtime lock三点はGit管理済みだが、初回の全環境`pip check`はColab base package競合で失敗し、overlay-only修正をColabで再検証していないため環境再現ゲートは未達。最新記録のCLI ADC/OAuth認証は未完了で、その後のidentity/session状態は未照会。Qwen実機F1・profile・学習・生成・ローカル実モデル評価・独立確認は未実施。WSLのCPU/fixture suiteはcommit `8ca3d98`で245件PASSだが、実機動作や速度/VRAM最適化を示す結果ではない。前回の4時間計算scopeは期限切れとして記録され、新しい明示承認前にGPU/CUを使わない。研究者の別学習sessionには触れない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](experiments/qwen/PROGRESS.md)、現在の結果台帳は[RESULTS.md](experiments/qwen/RESULTS.md)、方法上・実行上の限界は[LIMITATIONS.md](LIMITATIONS.md)を参照。
 
 ## 再実行
 
