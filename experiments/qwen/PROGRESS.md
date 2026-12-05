@@ -43,3 +43,6 @@
 
 - Source inspection of `notebooks/03_development.ipynb` found no evaluation CLI invocation. Its final artifact handoff is limited to completed training output and corresponding train/dev data. Local evaluation commands and validation requirements are documented in `RUNBOOK.md`.
 - This is a code/documentation audit only. It does not establish that Colab execution, artifact transfer, or local evaluation has worked end to end.
+
+- The main-generation preflight is the existing minimum local dev evaluation: 384 real Qwen requests with per-request controller/generation/end-to-end timing and peak CUDA memory. RUNBOOK now makes review of these measurements (and any dev-only code optimization/re-measurement) a gate before large-scale generation/confirmation. This does not provide a separate synthetic profile or a measured result; local Qwen eval has not run.
+- Offline planning audit of `f3.minimum.json` reports 64 examples per arm/seed and 384 total requests across the configured arms (12,288 upper-bound generation forwards). This matches the documented pilot workload; it is configuration arithmetic, not a model run or measured forecast.
