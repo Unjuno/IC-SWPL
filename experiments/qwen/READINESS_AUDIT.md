@@ -159,4 +159,4 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 ## 2026-12-06 padding-free training forward最適化
 
 - 学習/profileは各forwardに1つのunpadded sequenceを渡す。4番目のall-ones attention-mask bufferを削除し、`attention_mask=None`を使う。固定Transformers 4.52.4のQwen3 SDPAでall-ones maskの`torch.all`結果をPython分岐に使う暗黙同期も避ける。profile schema 6は新しい3-buffer配置を要求し、旧schema 5を拒否する。
-- WSL Torch 2.6.0+cu124 / Transformers 4.52.4で関連62 tests PASS、全suite 214 passed / 40.51s。Qwen3 tiny CPU fixtureで系列長4と6、eager/SDPAについてmask有無のlogits/loss/gradientを照合。実Qwen重み、CUDA kernel、Colab VRAM/速度は未検査。
+- WSL Torch 2.6.0+cu124 / Transformers 4.52.4で関連63 tests PASS、全suite 214 passed / 27.71s。Qwen3 tiny CPU fixtureで系列長4と6、train/eval mode・eager/SDPAについてmask有無のlogits/loss/gradientを照合し、任意NLL評価forwardもmaskを省く。実Qwen重み、CUDA kernel、Colab VRAM/速度は未検査。

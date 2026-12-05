@@ -2109,8 +2109,6 @@ def evaluate(args,c,out):
             target_token_count=full.shape[1]-prompt.shape[1]
             request_fits=prompt.shape[1]+c["max_new_tokens"]<=c["max_tokens"]
             prompt_attention_mask=torch.ones_like(prompt) if request_fits else None
-            full_attention_mask=(torch.ones_like(full)
-                                 if request_fits and full.shape[1]<=c["max_tokens"] else None)
             for draw in range(draws):
                 request_started=row_started if draw==0 else time.perf_counter()
                 check_deadline(args)
@@ -2138,8 +2136,7 @@ def evaluate(args,c,out):
                         answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
                         # Cached answer tokens are used only for post-generation NLL; the controller sees prompt alone.
                         if c.get("compute_nll",False) and full.shape[1]<=c["max_tokens"]:
-                            nll=float(model(input_ids=full,attention_mask=full_attention_mask,
-                                            labels=labels,use_cache=False).loss.item())
+                            nll=float(model(input_ids=full,labels=labels,use_cache=False).loss.item())
                             if not __import__("math").isfinite(nll):
                                 raise RuntimeError("nonfinite evaluation loss")
                             target_tokens=target_token_count

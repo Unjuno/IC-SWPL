@@ -3,7 +3,7 @@
 ## 2026-12-06 学習attention mask除去
 
 - 1-example/forwardのunpadded training/profile sequenceにall-ones attention maskを渡さない経路へ変更。Transformers 4.52.4 Qwen3 SDPAの `torch.all(mask == 1)` と暗黙GPU-host同期、および常駐int64 mask bufferを避け、token stagingを4から3 bufferへ削減。
-- Qwen3 tiny CPU fixtureで可変長4/6 token・eager/SDPAのlogit/loss/gradient一致を検証。WSLのPyTorch 2.6.0+cu124 / Transformers 4.52.4全suite 214 passed / 40.51s。CUDA上の速度/VRAM改善、実Qwen weightsの動作は未測定。profile schemaは6へ更新した。
+- Qwen3 tiny CPU fixtureで可変長4/6 token・train/eval mode・eager/SDPAのlogit/loss/gradient一致を検証し、任意NLL評価もmask省略へ統一。WSLのPyTorch 2.6.0+cu124 / Transformers 4.52.4全suite 214 passed / 27.71s、関連63件passed。CUDA上の速度/VRAM改善、実Qwen weightsの動作は未測定。profile schemaは6へ更新した。
 
 ## 2026-12-06 CLI OAuth2認証の導線
 

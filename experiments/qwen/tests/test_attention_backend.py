@@ -29,31 +29,33 @@ def test_qwen3_attention_backend_can_switch_per_profile_variant_and_preserves_ou
         assert torch.allclose(eager_grads[name],sdpa_grads[name],rtol=2e-5,atol=2e-6),name
 
 
-def test_unpadded_qwen3_training_matches_all_ones_attention_mask_omission():
+def test_unpadded_qwen3_forward_matches_all_ones_attention_mask_omission():
     torch.manual_seed(31)
     config=Qwen3Config(vocab_size=32,hidden_size=16,intermediate_size=32,
         num_hidden_layers=1,num_attention_heads=4,num_key_value_heads=2,
         head_dim=4,max_position_embeddings=32,use_sliding_window=False,
         eos_token_id=2,pad_token_id=0,attention_dropout=0.0)
-    model=Qwen3ForCausalLM(config).train()
+    model=Qwen3ForCausalLM(config)
     examples=(torch.tensor([[1,4,7,9]]),torch.tensor([[2,5,8,11,13,15]]))
-    for backend in ("eager","sdpa"):
-        model.config._attn_implementation=backend
-        for tokens in examples:
-            mask=torch.ones_like(tokens)
-            model.zero_grad(set_to_none=True)
-            masked=model(input_ids=tokens,attention_mask=mask,labels=tokens,
-                         use_cache=False)
-            masked.loss.backward()
-            masked_grads={name:param.grad.detach().clone() for name,param in model.named_parameters()
-                          if param.grad is not None}
-            model.zero_grad(set_to_none=True)
-            unmasked=model(input_ids=tokens,labels=tokens,use_cache=False)
-            unmasked.loss.backward()
-            assert torch.allclose(masked.logits,unmasked.logits,rtol=1e-5,atol=1e-6)
-            assert torch.allclose(masked.loss,unmasked.loss,rtol=1e-6,atol=1e-7)
-            assert masked_grads.keys()=={name for name,param in model.named_parameters()
-                                         if param.grad is not None}
-            for name,param in model.named_parameters():
-                if param.grad is not None:
-                    assert torch.allclose(masked_grads[name],param.grad,rtol=2e-5,atol=2e-6),name
+    for training in (True,False):
+        model.train(training)
+        for backend in ("eager","sdpa"):
+            model.config._attn_implementation=backend
+            for tokens in examples:
+                mask=torch.ones_like(tokens)
+                model.zero_grad(set_to_none=True)
+                masked=model(input_ids=tokens,attention_mask=mask,labels=tokens,
+                             use_cache=False)
+                masked.loss.backward()
+                masked_grads={name:param.grad.detach().clone() for name,param in model.named_parameters()
+                              if param.grad is not None}
+                model.zero_grad(set_to_none=True)
+                unmasked=model(input_ids=tokens,labels=tokens,use_cache=False)
+                unmasked.loss.backward()
+                assert torch.allclose(masked.logits,unmasked.logits,rtol=1e-5,atol=1e-6)
+                assert torch.allclose(masked.loss,unmasked.loss,rtol=1e-6,atol=1e-7)
+                assert masked_grads.keys()=={name for name,param in model.named_parameters()
+                                             if param.grad is not None}
+                for name,param in model.named_parameters():
+                    if param.grad is not None:
+                        assert torch.allclose(masked_grads[name],param.grad,rtol=2e-5,atol=2e-6),name

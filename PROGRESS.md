@@ -13,7 +13,7 @@
 ## 2026-12-06 学習forwardの不要mask除去
 
 - eligible training/profile例は1 forwardに1本のunpadded sequenceを使う。all-ones attention maskは不要で、固定Transformers 4.52.4のQwen3 SDPAではmaskを渡すと `torch.all(mask == 1)` のCUDA結果をPython条件分岐へ変換する同期点が発生するため、学習cacheからmaskを除去。stagingを4 bufferから3 bufferへ減らしprofile schemaを6へ更新。
-- Qwen3小型fixtureで可変長4/6 token、eager/SDPA両方のlogit/loss/gradient等価性をCPU確認。WSL Torch 2.6.0+cu124 / Transformers 4.52.4で全suite 214 passed / 40.51s。CUDA時間/VRAM効果と実Qwen動作は未測定。
+- Qwen3小型fixtureで可変長4/6 token、train/eval mode・eager/SDPA両方のlogit/loss/gradient等価性をCPU確認し、任意NLL評価もmask省略へ統一。WSL Torch 2.6.0+cu124 / Transformers 4.52.4で全suite 214 passed / 27.71s、関連63件passed。CUDA時間/VRAM効果と実Qwen動作は未測定。
 
 ## 完了
 
