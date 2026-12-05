@@ -191,6 +191,15 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
     assert training_cell_index < audit_markdown_index < audit_code_index < package_cell_index
 
 
+def test_nontraining_failures_do_not_request_training_checkpoint_audit():
+    repo=Path(__file__).resolve().parents[3]
+    notebook=json.loads((repo/"notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    for index in (2,7,9):
+        source="".join(notebook["cells"][index].get("source",[]))
+        assert "checkpoint audit" not in source.lower() or "do not apply" in source.lower() or "do not call" in source.lower()
+        assert "approval ledger" in source
+
+
 def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_path, monkeypatch):
     import src.run as run_module
 

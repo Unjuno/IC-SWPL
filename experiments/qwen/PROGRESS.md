@@ -208,3 +208,8 @@
 - audit失敗後も`status.json`が`complete`であればlocal evaluation packageを作れていたため、handoffに未監査runが流れる穴を修正。`pack_handoff`はPASS audit、completed step、optimizer generation payload/sidecar SHA、metrics log prefix chain、inference artifact SHAを梱包直前に再照合する。
 - `checkpoint_audit.json`をchecksum manifest付きhandoff archiveに含め、archive verifierもaudit statusとrun/checkpoint metadataの一致を確認。Notebookのpackage案内にもゲートを記載。
 - fixtureでaudit欠落/失敗、optimizer checkpoint破損を拒否し、通常/SFT packageとarchive検証を確認。WSL Qwen CPU/fixture全suite: 196 passed。Colab/Drive/Qwen実機は未実施。
+
+## 2026-12-05 非学習runの停止手順修正
+
+- F1 smokeおよびminimum/F3 train-only profileはoptimizer checkpointを生成しないが、Notebookは失敗時にtraining checkpoint auditを指示していた。run種別に応じてF1のrun/status/summary/resource/ledger、profileのpartial profile/run/status/ledgerを保持・確認し、training checkpoint auditを呼ばない手順へ修正。
+- Regression testを追加。Notebook同期関連17 passed、WSL Qwen CPU/fixture suite 197 passed、compileall/Notebook JSON/diff check PASS。GPU実機検査は未実施。
