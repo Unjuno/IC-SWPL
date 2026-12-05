@@ -1,6 +1,15 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
-2026-12-05 JST再確認。状態: 準備・オフライン単体検査のみ。本実験は未実施。既存パイロット成果は変更していない。過去の記録は当時のsnapshotとして保持し、最新のColab認証・割当状態は末尾「現在状態再監査」を参照。
+2026-12-06 JST再確認。状態: 準備・オフライン単体検査のみ。本実験は未実施。既存パイロット成果は変更していない。履歴の認証・割当記録は当時のsnapshotとして保持し、現状は本書末尾「2026-12-06 現在状態の追記」を参照。
+
+## 現在の実行ゲート要約（2026-12-06, HEAD `41499ba`）
+
+- 作業ツリーは`main` / `origin/main`一致でclean。Qwen CPU/fixture suiteの直近記録は216 passed、checkpoint monitor専用suiteは8 passed。これらは実Qwen/CUDA/Colab実行の証拠ではない。
+- Colab認証は未確認。Windows ADCと隔離WSL CLI ADCの`whoami`はcredentialsなし。OAuth2 browser-code flowは入力前に中断され、認証済みidentity/tokenは得ていない。認証コードをチャットへ送らず、対話PowerShellで完了後に`whoami`のidentityだけを照合する。
+- 2026-12-05 18:29:19 UTC開始の4時間承認scopeは期限切れ。予算起点をリセットせず、GPU runtime要求、モデル/データ取得、GPU計算をしない。新しいscope/予算承認が必要。別学習sessionの一覧・status・接続・停止には触れない。
+- 前回Colab setupはoverlay install後の全体`pip check`がColab base package競合で失敗し、修正版はoverlay-only checkへ変更済み。ただし修正版setup/preflightをColab上で再実行していない。Colab runtime lock 3ファイルも未生成なので、環境再現ゲート未達。
+- Qwen重みのload、CUDA forward/backward、F1、train-only profile、10-update学習、Qwen実生成、local real-model評価、独立確認は未実施。実機checkpoint・仮説判定結果はない。
+- 再開順は、承認済みidentityで`whoami`確認 → 新しい明示的scope/予算承認 → 専用GPU runtimeの可用性と割当を確認（他sessionには触れない） → setup/lock/preflight → F1 → minimum/F3別profile → profileレビューと選択設定commit → 承認範囲内のminimum学習。GPU実行前の実験最適化は準備済みだが、最適chunk/backendは実測前のため未選択。
 
 ## 1. 有限精度の注意
 
