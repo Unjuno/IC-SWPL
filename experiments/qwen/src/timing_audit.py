@@ -119,7 +119,8 @@ def _model_config_identity(cfg):
 
 def _timing_config_identity(cfg,kind):
     keys=("alpha","copula_dim","initial_support_fraction","chunk","recompute",
-          "max_tokens","max_new_tokens","draws","eval_shards","eval_shards_per_process")
+          "max_tokens","max_new_tokens","draws","compute_nll",
+          "eval_shards","eval_shards_per_process")
     if kind=="training":
         keys+=("grad_accum","optimizer_backend","lr","weight_decay","grad_clip")
     return {key:cfg.get(key) for key in keys}

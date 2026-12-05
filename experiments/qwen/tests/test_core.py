@@ -17,7 +17,7 @@ from src.run import (Harness, compare_generation_outputs, generate_timed, ids_fo
                     require_finite_update,
                     validate_generation_weight_trace,
                     write_eval_record, generate_wall_timed, summarize_evaluation_counts,
-                    summarize_eval_request_times)
+                    summarize_eval_request_times, update_nll_totals)
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):
@@ -338,6 +338,12 @@ def test_streamed_evaluation_summary_rejects_empty_input():
         summarize_evaluation_counts({"gsm8k":[2,1]},1)
     with pytest.raises(ValueError,match="invalid draw count"):
         summarize_evaluation_counts({"gsm8k":[0,2]},3)
+
+
+def test_optional_nll_accounting_is_inert_when_disabled():
+    assert update_nll_totals(False,None,0,0.,0,0)==(0.,0,0)
+    assert update_nll_totals(True,None,0,0.,0,0)==(0.,0,1)
+    assert update_nll_totals(True,2.5,4,1.,2,1)==(11.,6,1)
 
 
 def test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards():

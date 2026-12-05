@@ -98,6 +98,8 @@ def read_config(path):
         raise ValueError("invalid dtype")
     if c.get("optimizer_backend") not in {"default","fused"}:
         raise ValueError("optimizer_backend must be default or fused")
+    if type(c.get("compute_nll", False)) is not bool:
+        raise ValueError("compute_nll must be boolean")
     if c.get("attention_backend") not in {"sdpa","eager"}:
         raise ValueError("attention_backend must be sdpa or eager")
     if not 0<=c["alpha"]<=.5 or c["chunk"]<=0 or c["copula_dim"]<=0:
@@ -1379,6 +1381,15 @@ def summarize_evaluation_counts(task_success_counts,draw_count):
             "draws":draw_count}
 
 
+def update_nll_totals(enabled,nll,target_tokens,weighted_sum,token_count,missing_draws):
+    """Keep optional answer-NLL accounting inert when its extra forward is disabled."""
+    if not enabled:
+        return weighted_sum,token_count,missing_draws
+    if nll is None:
+        return weighted_sum,token_count,missing_draws+1
+    return weighted_sum+nll*target_tokens,token_count+target_tokens,missing_draws
+
+
 def summarize_eval_request_times(seconds):
     """Summarize end-to-end request wall samples for later budget review."""
     import numpy as np
@@ -1681,7 +1692,7 @@ def evaluate(args,c,out):
                             attention_mask=prompt_attention_mask)
                         answer=tok.decode(generated[0,prompt.shape[1]:],skip_special_tokens=True)
                         # Cached answer tokens are used only for post-generation NLL; the controller sees prompt alone.
-                        if full.shape[1]<=c["max_tokens"]:
+                        if c.get("compute_nll",False) and full.shape[1]<=c["max_tokens"]:
                             nll=float(model(input_ids=full,attention_mask=full_attention_mask,
                                             labels=labels,use_cache=False).loss.item())
                             if not __import__("math").isfinite(nll):
@@ -1708,11 +1719,9 @@ def evaluate(args,c,out):
                 length_failures+=int(result["length_failure"])
                 if not result["length_failure"]:
                     generation_request_times.append(request_seconds)
-                if nll is None:
-                    nll_missing_draws+=1
-                else:
-                    nll_weighted_sum+=nll*target_tokens
-                    nll_token_count+=target_tokens
+                nll_weighted_sum,nll_token_count,nll_missing_draws=update_nll_totals(
+                    c.get("compute_nll",False),nll,target_tokens,nll_weighted_sum,
+                    nll_token_count,nll_missing_draws)
                 write_eval_record(log,result)
             counts=task_success_counts.setdefault(row["task"],[0,0])
             counts[0]+=example_successes
@@ -1728,6 +1737,7 @@ def evaluate(args,c,out):
     summary["weight_diagnostic_first_example_per_task"]=diagnostics
     summary["token_weighted_nll"]=nll_weighted_sum/nll_token_count if nll_token_count else None
     summary["nll_missing_draws"]=nll_missing_draws
+    summary["nll_enabled"]=c.get("compute_nll",False)
     summary["eval_items_sha256"]=file_sha(out/"eval_items.jsonl")
     summary["evaluation_setup_seconds"]=setup_seconds
     summary["evaluation_setup_components"]={

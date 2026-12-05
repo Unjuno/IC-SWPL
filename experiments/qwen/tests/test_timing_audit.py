@@ -3,7 +3,13 @@ import json
 import pytest
 
 from src.data import digest, write_json
-from src.timing_audit import audit_timing_sources
+from src.timing_audit import audit_timing_sources, _timing_config_identity
+
+
+def test_eval_nll_setting_is_part_of_timing_identity():
+    without={"compute_nll":False}
+    with_nll={"compute_nll":True}
+    assert _timing_config_identity(without,"evaluation") != _timing_config_identity(with_nll,"evaluation")
 
 
 def environment(gpu="Fixture GPU",torch_version="2.6.0+cu124",driver="555.55"):

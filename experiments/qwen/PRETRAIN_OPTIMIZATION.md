@@ -88,6 +88,8 @@ profile CLIとCPU単体検査は準備済み。Colab NotebookはF1 pass、train-
 
 ## 2026-12-05 追加ホットパス監査と未解決項目
 
+- ローカル評価の主指標は生成回答の採点であり、各要求後にanswer NLL用のteacher-forced full-sequence forwardを追加していた。確認設定は`compute_nll=false`を明示し、不要な追加forwardを省く。副次指標のNLLが必要な場合のみ全比較arm/seedで`compute_nll=true`へ固定し、異なる設定のtimingを同一候補へ混ぜない。configにbooleanを記録し、run/config hashとtiming auditで識別する。追加forward分の削減量は概ね評価要求ごと最大1回のQwen full forwardだが、wall-time/VRAM削減幅は実測していない。全configで既定値をfalseにし、型検査とtiming identityのCPU regressionを追加した。
+
 - 学習loopを再確認。各microのinput staging、controllerによる実重み生成、Qwen forward/backward、optimizer stepと更新境界checkpointは既存のprofile/resource記録で識別できる。microごとのloss/token GPU同期、prompt conditionの反復算出、更新ごとのcheckpoint hash再読込は既に除去済み。
 - `h.effective()`は各入力のpromptだけでconditionを作り、一回の実重み抽出後、bind contextをその入力のforward/generate完了まで保持する。評価requestのbatch化は、現行`BoundLinear`が単一の実効行列を保持する設計と「入力ごと一回の独立抽出」に触れるため、単純なbatch化を最適化として採用しない。
 - 現行profileでAdamW default/fusedは比較候補に追加した。foreach個別指定、pinned-memory・nonblocking転送、より大きな転送単位、attention backendの切替は未計測の候補として残す。Qwen実機profile未実施のため、fusedの効果も未確認。

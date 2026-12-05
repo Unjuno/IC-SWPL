@@ -46,6 +46,17 @@ def test_no_execution_by_default():
         guard(c,SimpleNamespace(execute=True,seed=999))
 
 
+def test_compute_nll_is_an_explicit_boolean_evaluation_option(tmp_path):
+    source=CONFIG/"f3.minimum.json"
+    raw=json.loads(source.read_text(encoding="utf-8"))
+    assert raw["compute_nll"] is False
+    raw["compute_nll"]="false"
+    path=tmp_path/"invalid-nll.json"
+    path.write_text(json.dumps(raw),encoding="utf-8")
+    with pytest.raises(ValueError,match="compute_nll must be boolean"):
+        read_config(path)
+
+
 def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monkeypatch):
     import src.run as run
     from src.profiling import PROFILE_VARIANTS, profile_order, summarize_profile_variants

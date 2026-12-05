@@ -58,6 +58,7 @@
     "swpl_corr_mean_eval"
   ],
   "threshold": 0.05,
+  "compute_nll": false,
   "bootstrap_reps": 2000,
   "initial_support_fraction": 0.25,
   "eval_shards": 1,
