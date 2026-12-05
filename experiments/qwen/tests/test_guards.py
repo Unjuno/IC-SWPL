@@ -10,6 +10,35 @@ from src.matrix import commands
 CONFIG=Path(__file__).resolve().parents[1]/"configs"
 
 
+def timing_source(tmp_path,c):
+    common=("alpha","copula_dim","initial_support_fraction","chunk","recompute",
+            "max_tokens","max_new_tokens","draws","compute_nll","eval_shards",
+            "eval_shards_per_process")
+    report={"schema":3,"scope":"development timing only; reads run artifacts, not model/data/test files",
+        "review":{"required":True,"add_runtime_and_storage_margin":True,
+                  "not_an_approval_or_provider_quote":True},
+        "sources":{"training":[{"run_dir":"train-fixture"}],"evaluation":[{"run_dir":"eval-fixture"}]},
+        "minimum_evaluation_generation_requests_per_source":100,
+        "measurements":{"training_update_samples_min_per_source":100,
+            "training_update_sample_max_seconds":.009,"evaluation_request_p95_max_seconds":.0008,
+            "evaluation_loop_mean_max_seconds":.0009,"training_job_overhead_max_seconds":.8,
+            "evaluation_process_overhead_max_seconds":.7},
+        "budget_candidates_without_safety_margin":{"train_step_seconds":.009,
+            "eval_draw_seconds":.0009,"job_overhead_seconds":.8},
+        "model_config_identity":{"model_id":c["model"]["id"],"model_revision":c["model"]["revision"],
+            "tokenizer_id":c["tokenizer"]["id"],"tokenizer_revision":c["tokenizer"]["revision"],
+            **{key:c.get(key) for key in ("dtype","attention_backend","layer","shape","alpha",
+                "copula_dim","initial_support_fraction","chunk","recompute")}},
+        "timing_config_identities":{"training":{key:c.get(key) for key in common+(
+            "grad_accum","optimizer_backend","lr","weight_decay","grad_clip")},
+            "evaluation":{key:c.get(key) for key in common}}}
+    report["report_sha256_scope"]="canonical report JSON before adding report_sha256"
+    report["report_sha256"]=digest(report)
+    path=tmp_path/"timing_report.json"
+    write_json(path,report)
+    return {"path":str(path),"report_sha256":report["report_sha256"]}
+
+
 def test_config_and_matrix():
     c=read_config(CONFIG/"f3.json")
     cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],profile_results="p",optimization_decision="d",approval_reference="approval-fixture",approved_total_runtime_seconds=2700))
@@ -243,9 +272,11 @@ def test_confirm_guard(tmp_path,monkeypatch):
     c=read_config(CONFIG/"f5.template.json")
     c["train_per_task"]=1
     c["dev_per_task"]=1
-    c["confirmation_budget"]={"timing_source":"synthetic guard test","test_examples":2491,
+    c["confirmation_budget"]={"timing_source":None,"runtime_margin_fraction":.1,
+             "runtime_margin_rationale":"fixture-only margin","test_examples":2491,
              "test_examples_by_task":{"gsm8k":1319,"arc":1172},
              "train_step_seconds":.01,"eval_draw_seconds":.001,"job_overhead_seconds":1,"max_hours":100}
+    c["confirmation_budget"]["timing_source"]=timing_source(tmp_path,c)
     monkeypatch.setattr(run,"git_head",lambda:"a"*40)
     monkeypatch.setattr(run,"code_tree_sha",lambda:"b"*64)
     for i,s in enumerate(("train","dev")):
@@ -280,10 +311,12 @@ def test_test_data_cli_requires_confirmation_plan_before_prepare(tmp_path,monkey
     c["steps"]=1
     c["grad_accum"]=1
     c["eval_shards"]=1
-    c["confirmation_budget"]={"timing_source":"synthetic gate fixture",
+    c["confirmation_budget"]={"timing_source":None,"runtime_margin_fraction":.1,
+        "runtime_margin_rationale":"fixture-only margin",
         "test_examples":2,"test_examples_by_task":{"gsm8k":1,"arc":1},
         "train_step_seconds":.01,"eval_draw_seconds":.01,
         "job_overhead_seconds":1,"max_hours":10}
+    c["confirmation_budget"]["timing_source"]=timing_source(tmp_path,c)
     config_path=tmp_path/"confirm.json"
     write_json(config_path,c)
     data=tmp_path/"data"

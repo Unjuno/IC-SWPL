@@ -345,7 +345,7 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100,
     training_overhead=max(item["setup_seconds"]+item["final_artifact_save_seconds"] for item in train)
     evaluation_overhead=max(item["process_overhead_seconds"] for item in evaluations)
     overhead_candidate=max(training_overhead,evaluation_overhead)
-    return {"schema":2,"scope":"development timing only; reads run artifacts, not model/data/test files",
+    return {"schema":3,"scope":"development timing only; reads run artifacts, not model/data/test files",
             "environment_note":"training sources must match one another and evaluation sources must match one another; Colab training and local CUDA evaluation may use different environments",
             "evaluation_timing_note":"request p95/max use only length-eligible requests that actually generated; loop mean divides the complete measured loop (including length failures and JSONL writes) by generated requests, conservatively retaining overhead",
             "overhead_definition":"evaluation process_elapsed_seconds minus the sum of completed shard resource_metrics.elapsed_seconds; includes startup, preparation, batch/shard orchestration and finalization outside measured shard loops",
@@ -358,6 +358,7 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100,
             "sources":{"training":[item["source"] for item in train],
                        "evaluation":[item["source"] for item in evaluations]},
             "measurements":{"training_update_samples":sum(item["updates"] for item in train),
+                "training_update_samples_min_per_source":min(item["updates"] for item in train),
                 "training_update_sample_max_seconds":train_candidate,
                 "training_setup_max_seconds":max(item["setup_seconds"] for item in train),
                 "training_final_artifact_save_max_seconds":max(
@@ -379,7 +380,8 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100,
                 "evaluation_job_overhead_seconds":evaluation_overhead,
                 "job_overhead_seconds":overhead_candidate},
             "review":{"required":True,"add_runtime_and_storage_margin":True,
-                       "set_timing_source_to_this_report_sha256":"<report_sha256>",
+                       "confirmation_timing_source_example":{"path":"<report_path>",
+                           "report_sha256":"<report_sha256>"},
                        "not_an_approval_or_provider_quote":True}}
 
 

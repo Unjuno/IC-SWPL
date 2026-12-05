@@ -22,6 +22,7 @@
 - 停止前Notebook監査セルをsynthetic minimum/F3の複数runディレクトリで実行し、全run監査とrun.json欠落の拒否をfixtureで検査。Qwen CPU/fixture suite 159 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。
 - 統計校正CLIのFWER fieldが「全null比較同時棄却」を計算していた不整合を修正。FWER（いずれかの両側CI棄却）と同時全棄却を分離し、確認候補例数・20 seed・16 drawで課題効果+8/-8ptの合成校正を実行。97.5% CI family FWER 17/300=5.7%（Wilson .036–.089）でUNCERTAIN。詳細と旧fieldの扱いはPROTOCOL/VERIFICATIONに記録。モデル・実データ・GPU未使用。
 - current FWER-any vs all-null-joint semanticsの回帰fixtureを追加。Qwen CPU/fixture suiteは161 passed。確認候補shapeのtask-heterogeneity校正出力とpre-fix joint-exclusion結果を別々に保存し、後者はFWER証拠に使わないと記録。
+- confirmation予算の`timing_source`を実在schema-3 timing audit report path+canonical SHAへ結び付ける。モデル/実行条件、100 update/requestのsource最低数、候補値のreport内部整合性を検査し、明示されたruntime marginと理由を要求。相対pathをplan provenanceに保持する。全suite 163 passed、`compileall`/diff-check PASS。実測レポート未生成のため確認予算・計画は未作成。
 
 ## Current state (2026-12-05)
 

@@ -94,6 +94,7 @@ def test_audit_uses_development_measurements_and_hashes_sources(tmp_path):
         "code_tree_sha":"b"*64,"environment":local_environment,
         "preparation_seconds":13,"elapsed_seconds":253,"process_elapsed_seconds":300})
     report=audit_timing_sources([train],[evaluation],min_generation_requests=100)
+    assert report["schema"]==3
 
     candidates=report["budget_candidates_without_safety_margin"]
     assert candidates["train_step_seconds"]==pytest.approx(1.99)
@@ -102,6 +103,7 @@ def test_audit_uses_development_measurements_and_hashes_sources(tmp_path):
     assert candidates["evaluation_job_overhead_seconds"]==pytest.approx(49.9)
     assert candidates["job_overhead_seconds"]==pytest.approx(49.9)
     assert report["measurements"]["training_update_samples"]==100
+    assert report["measurements"]["training_update_samples_min_per_source"]==100
     assert report["environments"]["training"]["gpu"]=="Fixture GPU"
     assert report["environments"]["evaluation"]["gpu"]=="Local RTX"
     assert "may use different environments" in report["environment_note"]

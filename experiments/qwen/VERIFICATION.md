@@ -63,6 +63,12 @@
 - 平均効果5%の現行PASS率は95% CIで53.3%、97.5%で48.7%、7.5%は双方100%。このDGPのみの限定校正で、任意のtask効果異質性・実Qwen性能を保証しない。CPU人工計算のみで、モデル、ベンチマークデータ、GPUは使用していない。
 - Deterministic regression fixture verifies that a family with one rejected and one retained null counts as one FWER error but zero joint rejections. Full WSL CPU/fixture suite: 161 passed; `compileall` and `git diff --check` passed. Calibration JSON `calibrate.py` source SHA was cross-checked against the exact run file.
 
+## 確認予算の開発計測report provenance gate（2026-12-05 JST）
+
+- `confirmation_budget.timing_source`はschema-3 `timing_audit` JSONのpath+canonical SHAを要求し、report SHA、model/tokenizer/model-configとtrain/eval timing identity、reviewフラグ、source sample数、report内のmeasurement/candidate一致を検査する。相対pathはQwen experiment root基準で読み込むがplanには元の相対pathを保持し、Colab/ローカル間の絶対path差を避ける。
+- train-step、eval-draw、job-overheadへ正の`runtime_margin_fraction`と理由を必須化し、それぞれ測定候補×(1+margin)を下回る設定を拒否。これは研究者の承認やprovider hard-limitの代替ではない。`f5.template.json`はnullの実行禁止状態のまま。
+- 合成report fixtureでSHA改変、config不一致、余裕不足、相対path維持を検査。全WSL CPU/fixture suite 163 passed、`compileall`と`git diff --check` PASS。実計測report/確認planは未作成。
+
 2026-12-04 JST / **本実験未実施**。
 
 ## 検査結果
