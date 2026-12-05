@@ -20,6 +20,7 @@
 - `01_setup.ipynb`が`google.colab.drive.mount()`とUIからの過去runtime選択を前提にしていたため、専用CLI runtime上で事前mountされたDriveを検査する方式へ変更。実runtimeのPython/OS/base Torch/CUDAを記録してlockする流れを明記し、RUNBOOKへ専用session限定の`new/status/drivemount/exec`例を追加。
 - CLI setup回帰testを追加。Colab sync tests 15 passed、全WSL CPU/fixture suite 181 passed、Notebook JSONと`git diff --check` PASS。GPU runtime/Drive mount自体は起動・実行していない。
 - 続けて公式CLI execution docsで`colab exec`の既定30秒idle timeoutを確認。03 notebookの長時間subprocessはセル完了まで沈黙する場合があるため、RUNBOOKのCLI実行例を`--timeout 0`へ修正し、無出力timeout解除と計算予算/remote停止保証を混同しない注意を追記。Colab sync regression suite 16 passed。実機実行は未実施。
+- 4時間承認計画の予算再監査でminimum train 2,700秒が従来の6,300秒集計から漏れていたため、Notebook gateを9,000秒超へ更新（F1 2,700 + profiles 3,600 + minimum train 2,700）。この承認で出すtrain commandをminimumの1 jobに絞り、通常F3 training・評価・confirmation・retryを除外。RUNBOOKに範囲と15分停止前audit reserveを記録。Colab sync tests 16 passed、全suite 182 passed。4hはprovider hard capではなく、CUDA/model loadの協調deadline overrunもあり得るため実行時監視が必要。実GPUは未起動。
 
 ## 2026-12-05 停止前checkpoint監査セル
 

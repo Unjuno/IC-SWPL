@@ -59,7 +59,7 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert '"approved": False' in setup
     assert '"reference": ""' in setup
     assert '"max_total_runtime_seconds": None' in setup
-    assert 'if type(ceiling) is not int or ceiling <= 6300:' in setup
+    assert 'if type(ceiling) is not int or ceiling <= 9000:' in setup
     assert '"--approval-reference"' in setup and '"--approved-total-runtime-seconds"' in setup
     expected = "require_gpu_execution_approval()"
     for index in (3, 6, 8, 10):
@@ -73,6 +73,7 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
                          if cell["cell_type"] == "markdown")
     assert "approval reference and approved total runtime ceiling" in markdown
     assert "setup/download/overrun margin" in markdown
+    assert "15-minute checkpoint-audit/shutdown reserve" in markdown
     train_matrix = "".join(cells[14]["source"])
     resume_preview = next("".join(cell["source"]) for cell in cells
                           if cell["cell_type"] == "code" and
@@ -92,10 +93,15 @@ def test_development_notebook_profile_workload_matches_current_profile():
     assert code.count("'--max-seconds','1800'") == 2
     assert "'--max-seconds','900'" not in code
     assert "16 train-only candidates, one warmup update and two measured updates per candidate: at most 48 optimizer updates per profile" in markdown
-    assert "192 + 768 = 960 micro-forwards across both profiles" in markdown
-    assert "3,600 seconds (60 minutes) combined" in markdown
+    assert "at most 960 micro-forwards" in markdown
+    assert "3,600 seconds combined" in markdown
     assert "2,700-second cooperative deadline" in markdown
-    assert "6,300 seconds (105 minutes)" in markdown
+    assert "9,000 seconds (150 minutes)" in markdown
+    train_matrix = next("".join(cell.get("source", [])) for cell in notebook["cells"]
+                        if cell["cell_type"] == "code" and
+                        "validate_profile_decision(profile,decision)" in "".join(cell.get("source", [])))
+    assert "profiles=[('minimum'" in train_matrix
+    assert "('f3',PROFILE_F3" not in train_matrix
 
 
 def test_development_notebook_resume_is_gated_and_preview_only():

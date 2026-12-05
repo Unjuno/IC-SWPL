@@ -39,6 +39,8 @@ colab exec -s ic-swpl-qwen-20261205 --timeout 0 -f notebooks/01_setup.ipynb
 
 `colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。これはGPU時間の上限でもremote処理の停止保証でもない。Notebook/CLIを閉じても処理が続く可能性があるため、実行中は専用sessionの状態を確認し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 
+2026-12-05に承認された4時間の専用runtime範囲は、F1 smoke 2,700秒、minimum/F3の2 profile各1,800秒、minimum `swpl_corr` 10-update train 2,700秒（計9,000秒の協調deadline）まで。残りは環境/データ準備、model load/overrun、停止前checkpoint監査とruntime停止に充てる。Notebookの承認チェックは9,000秒を超える総上限を要求し、当該承認で生成するtrain commandはminimum 1本だけ。通常F3 training、評価（ローカルで実施）、confirmation、retryは含まない。各deadlineはblocking CUDA/model-loadを止めるprovider hard capではないため、総4時間に近づく前に処理を終えてcheckpoint auditを実施し、問題時は残り予算を消費して強行せず保存状態を維持する。
+
 WSL/Linuxのローカル評価環境はColabのbase runtimeから分離し、専用 `requirements-local-cuda.lock` とリポジトリ外のvenvを使う。現行候補はPython 3.12 / PyTorch 2.6.0+cu124であり、ColabのTorch/CUDA buildとは別backendとして記録する。WSLではWindowsマウント上の大量wheel展開が非常に遅いため、venvはLinux filesystemに置く。`setup_env.sh install local-cuda`は、WSLの作業treeとvenvの両方がWindows mount (`v9fs`) 上の場合、展開遅延・Windows disk圧迫を避けるため拒否する。`QWEN_VENV_DIR`に`$HOME/.venvs/...`などLinux側パスを指定する。
 
 ~~~bash
