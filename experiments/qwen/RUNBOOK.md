@@ -149,7 +149,9 @@ F3_CONFIG=configs/f3.json
 # F3_CONFIG=configs/f3.fp32.json
 python -m src.run data --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --split dev --execute
 # F1 PASS後、最小条件と通常F3条件のprofileを、同じclean commit・同じF1受け入れrunの下で続けて実施する。
-# どちらもtrain splitの1 update診断のみで、task評価は行わない。決定/configは両profile完了後に作る。
+# 各profileは16候補×(warmup 1 + 計測2)=最大48 optimizer updates。grad_accum=4/16なので両方で最大960 micro-forwards。
+# 各1,800秒の協調deadline（合計3,600秒/60分）。F1・model/data取得/読込・起動/後処理は別枠。deadlineはhard timeoutではない。
+# task評価は行わない。Colab実時間・費用の総上限と超過余裕を承認後に開始し、決定/configは両profile完了後に作る。
 python -m src.run profile --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --out ${RUNS}/pretrain-profile --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 1800 --execute
 ~~~
 

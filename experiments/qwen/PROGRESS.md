@@ -2,6 +2,7 @@
 
 ## Current state (2026-12-05)
 
+- Current profile workload audit: the implementation has 16 candidate combinations, each with one warmup plus two measured optimizer updates (at most 48 updates/profile). Notebook profiles both minimum and F3 settings separately, totaling at most 960 micro-forwards and 3,600 seconds of cooperative profile deadlines. Corrected stale Notebook limits (900s) to match RUNBOOK (1,800s each), documented that F1/model/data setup are additional and the deadline is not a hard interrupt, and added an offline regression for candidate count/workload/deadline drift. This is arithmetic/source verification only; no GPU profile was launched and wall time/cost remains unknown.
 - The Qwen implementation and Colab/local handoff are prepared. `notebooks/03_development.ipynb` runs the model smoke, train-only performance profile, and controller training on Colab; task scoring and analysis remain local. The notebook packages completed model artifacts and the exact train/dev data for local evaluation.
 - The CPU-only lock/setup change (`0174c17`) is already committed to `main`; it is not a remaining gate.
 - Training optimization is not yet demonstrated on Qwen hardware. Static hot-path reductions are implemented and CPU-tested, but no GPU F1 smoke, candidate timing/VRAM profile, or measured optimization decision exists. Do not describe the Qwen model path as hardware-optimized or ready for a main training run yet.

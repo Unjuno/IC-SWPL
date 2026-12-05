@@ -41,6 +41,12 @@ F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU�
 
 候補の勾配更新はプロセス内controllerにのみ適用する。profile経路は評価dataset split、scorer、task score、通常学習用checkpointを呼ばず、raw profile timing・VRAM・診断値のみを保存する。したがって、このprofile単独でモデル品質の比較や開発学習の成果物は生成しない。
 
+### profile計算枠とdeadline
+
+現在の候補集合は4つのcompute設定×2つのAdamW backend×2つのattention backendで16条件。各条件にwarmup 1 updateと計測2 updateを行うため、最大48 optimizer updates/profileとなる。最小設定の`grad_accum=4`では最大192 micro-forwards、通常F3の`grad_accum=16`では最大768 micro-forwards。Notebookは両profileを別々に実行し、CLI協調deadlineは各1,800秒、合計上限は3,600秒（60 GPU分）である。これは実測時間・課金額の予測ではなく、F1、データ/モデル取得・読込、環境起動、deadline超過余裕を含まない。
+
+DeadlineはCUDA処理やモデル読込を強制中断するハードtimeoutではない。単一処理が続いている間は設定秒数を超過し得るため、実行承認時はColab runtimeの実時間上限と必要な余裕を含め、profile合計だけでなくF1/準備/終了処理込みの総上限を明示する。NotebookのprofileコマンドはこのCLI値と同期させる。実機計測前に所要時間や費用を断定しない。
+
 この監査で確認できたのはコード上のデータ経路と制御フローである。Qwen重み上でのkernel dispatch、候補間の数値差、時間、VRAM、Colab/Drive挙動は未検証のまま。profile実行結果を得てレビューするまでは、最適化済みとも実験準備完了とも扱わない。
 
 Profile result schemaはattention backend軸の追加に伴って3へ更新し、旧schemaはtrain gateで拒否する。コード変更によりtraining-code SHAが変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。

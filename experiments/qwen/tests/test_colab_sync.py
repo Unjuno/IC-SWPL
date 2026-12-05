@@ -27,6 +27,21 @@ def test_development_notebook_uses_the_training_data_profile_fingerprint():
     assert "inputs.get('data_manifest_sha')==digest(manifest)" not in code
 
 
+def test_development_notebook_profile_workload_matches_current_profile():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    sources = ["".join(cell.get("source", [])) for cell in notebook["cells"]]
+    code = "\n".join(source for cell, source in zip(notebook["cells"], sources)
+                      if cell.get("cell_type") == "code")
+    markdown = "\n".join(source for cell, source in zip(notebook["cells"], sources)
+                         if cell.get("cell_type") == "markdown")
+    assert code.count("'--max-seconds','1800'") == 2
+    assert "'--max-seconds','900'" not in code
+    assert "16 train-only candidates, one warmup update and two measured updates per candidate: at most 48 optimizer updates per profile" in markdown
+    assert "192 + 768 = 960 micro-forwards across both profiles" in markdown
+    assert "3,600 seconds (60 minutes) combined" in markdown
+
+
 def test_development_notebook_resume_is_gated_and_preview_only():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))

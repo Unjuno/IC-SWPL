@@ -188,7 +188,7 @@
 - 専用CUDA環境の `pytest -q tests`: 50 passed / 5.02秒。bash -n、compile/importを含むテスト、`git diff --check`を確認。実Qwen/実データ/生成/学習/性能測定は未実施。
 - このbackendはColab環境とは別のローカル評価用基準。venvはC:空き容量を圧迫しないようGit checkout外のWSL Linux filesystemへ置く。次段階はF1実機受け入れと、本生成・本学習前のtrain-only性能/VRAM profile。GPU実行前に予算上限の承認が必要。
 
-## 本学習前profile CLI実装（2026-12-04 JST）
+## 本学習前profile CLI実装（2026-12-04 JST、当時の候補構成）
 
 - `src.run profile`は実行未実施のコード準備。seed固定で長さ適格train rowsを抽出し、同一controller初期状態/RNG/inputを使って4候補（chunk 32768/65536/131072 recompute on、baseline 65536 recompute off）を各2回、一optimizer updateずつ比較する。公式test/devの例をロードせず、task scoreも計算しない。出力は時間、peak allocated/reserved VRAM、gradient norm、診断loss、controller state hashとbaseline更新差。winnerの自動選択や数値差の自動合否は行わない。
 - 実行前にcompleted F1 smoke artifactのstatus/config/code/seed/runtimeおよび全base weight hashを照合し、同じモデル・tokenizer revision、対象層、摂動設定、Python/PyTorch/CUDA/GPU/VRAM/driverでなければ停止する。profileはtrain splitのみを使い、model-load/tokenize準備時間をupdate時間と分ける。CLI既定 `--max-seconds=900` のcooperative deadlineを持つ（model load等で到達した場合は後続checkで停止）。OOM/非有限値等はpartial resultsに失敗条件を記録してrunをfailedとする。
