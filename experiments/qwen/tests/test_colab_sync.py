@@ -49,6 +49,8 @@ def test_development_notebook_resume_is_gated_and_preview_only():
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
     code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
                      if cell.get("cell_type") == "code")
+    markdown = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                         if cell.get("cell_type") == "markdown")
     assert "SOURCE_RUNTIME_TERMINATED = False" in code
     assert "if not SOURCE_RUNTIME_TERMINATED:" in code
     assert "status not in {\"failed\",\"running\"}" in code
@@ -63,6 +65,8 @@ def test_development_notebook_resume_is_gated_and_preview_only():
     assert "assert not destination.exists()" in code
     assert "print(shlex.join(command))" in code
     assert "subprocess.run(command" not in code
+    assert "File fsync, checksums, and atomic rename do not prove remote Drive persistence" in markdown
+    assert "new runtime can re-read and validate the source checkpoint and log prefix" in markdown
 
 
 def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_path, capsys, monkeypatch):

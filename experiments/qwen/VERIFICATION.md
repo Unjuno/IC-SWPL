@@ -248,4 +248,9 @@
 
 - Strengthened `test_interrupted_resume_matches_uninterrupted`: an 8-item shuffled order runs 19 updates continuously versus 7 updates, snapshot/restore, then 12 updates. Exact model weights, AdamW tensor/scalar state, current order/cursor, order-RNG and Python/NumPy/PyTorch CPU/CUDA RNG state all match for default and fused CPU AdamW fixtures. The fixture compares full metric-log bytes and chain SHA; a source log with complete rows beyond the snapshot offset plus a torn trailing record is recovered using only the recorded prefix.
 - Full suite in the CUDA-enabled WSL venv: 144 passed in 5.88s; `compileall` and `git diff --check` passed. The fixture has no Qwen forward, CUDA model tensor, Colab Drive or runtime interruption; exact production resume remains unverified and is not claimed.
+
+## Checkpoint storage durability scope audit (2026-12-05)
+
+- `atomic_torch_save` fsyncs the temporary payload file before replace; `save_training_state` fsyncs the checksum sidecar before publishing its generation, then atomically replaces the advisory latest pointer. No parent-directory fsync occurs. These calls establish file-level intent on ordinary filesystems but cannot prove Drive FUSE remote persistence or reconnect visibility.
+- RUNBOOK and Notebook recovery wording now distinguish writes to the Drive mount from proven remote durability and require a new runtime to reread/checksum the state and log prefix before suggesting continuation. The Colab persistence path remains untested; no runtime, model, or GPU operation was started.
 - Post-change local environment check: `pip check` reported no broken requirements and `src.preflight --backend local-cuda` passed for Python 3.12.3, PyTorch 2.6.0+cu124, Transformers 4.52.4, CUDA 12.4, NVIDIA GeForce RTX 4060 / 8,585,216,000 VRAM bytes, BF16 supported. The preflight read device/package attributes only; no model/data download, model load, or forward pass occurred.
