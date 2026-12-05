@@ -98,7 +98,7 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
                           if cell["cell_type"] == "code" and
                           "def checkpoint_generations" in "".join(cell["source"]))
     assert '*gpu_approval_cli_args("minimum_train")' in train_matrix
-    assert '*gpu_approval_cli_args("minimum_train")' in resume_preview
+    assert 'resume_cli_args=resume_gpu_approval_cli_args("minimum_train")' in resume_preview
 
 
 def test_development_notebook_profile_workload_matches_current_profile():
@@ -181,8 +181,14 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
     assert "requires a passed `checkpoint_audit.json`" in handoff_markdown
     assert "If verification raises an error, keep the runtime" in audit_markdown
     assert "audit_training_checkpoint(audit_path)" in audit_code
-    assert "audit_approval_budget(APPROVAL_LEDGER" in audit_code
-    assert "Ledger training jobs and audited checkpoint runs differ" in audit_code
+    assert "recover_interrupted_approval_job" in "".join(cells[19].get("source",[]))
+    assert "status==\"failed\"" in "".join(cells[19].get("source",[]))
+    assert "allow_running" not in audit_code
+    resume_code="".join(cells[19].get("source",[]))
+    assert resume_code.index("resume_cli_args=resume_gpu_approval_cli_args") < resume_code.index("recover_interrupted_approval_job")
+    assert '"--execute"' in resume_code and "subprocess" not in resume_code
+    assert "audit_approval_budget(ledger_path" in audit_code
+    assert "Approved training ledger jobs and audited checkpoint runs differ" in audit_code
     assert "no model checkpoint exists" in audit_code
     assert 'checkpoint_audit_roots=[F3_MIN_OUT/"train",F3_OUT/"train"]' in audit_code
     assert "for run_dir in sorted(audit_root.iterdir())" in audit_code
@@ -202,47 +208,63 @@ def test_nontraining_failures_do_not_request_training_checkpoint_audit():
 
 def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_path, monkeypatch):
     import src.run as run_module
-
-    repo = Path(__file__).resolve().parents[3]
-    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
-    audit_code = next("".join(cell.get("source", [])) for cell in notebook["cells"]
-                      if cell["cell_type"] == "code" and
-                      "checkpoint_audit_roots" in "".join(cell.get("source", [])))
-    minimum_root = tmp_path / "minimum" / "train"
-    full_root = tmp_path / "full" / "train"
-    expected = [(minimum_root / "swpl_corr_101", "swpl_corr", 101),
-                (full_root / "lora_102", "lora", 102)]
-    for run_dir, _, _ in expected:
-        run_dir.mkdir(parents=True)
-        (run_dir / "run.json").write_text("{}", encoding="utf-8")
-    observed = []
-
-    def fake_audit(path):
-        path = Path(path)
-        observed.append(path)
-        arm, seed = path.name.rsplit("_", 1)
-        return {"run_dir": str(path), "status": "failed", "arm": arm, "seed": int(seed)}
-
-    monkeypatch.setattr(run_module, "audit_training_checkpoint", fake_audit)
     import src.approval_budget as approval_budget_module
-    monkeypatch.setattr(approval_budget_module, "audit",
-                        lambda *args, **kwargs: {"jobs": [{"command": "train"}],
-                                                 "scope_overrun_seconds": 0, "work_budget_exceeded": False})
-    namespace = {"F3_MIN_OUT": minimum_root.parent, "F3_OUT": full_root.parent,
-        "APPROVAL_LEDGER":tmp_path/"approval.json",
+
+    repo=Path(__file__).resolve().parents[3]
+    notebook=json.loads((repo/"notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    audit_code=next("".join(cell.get("source",[])) for cell in notebook["cells"]
+        if cell["cell_type"]=="code" and "checkpoint_audit_roots" in "".join(cell.get("source",[])))
+    minimum_root=tmp_path/"minimum"/"train"
+    full_root=tmp_path/"full"/"train"
+    expected=[(minimum_root/"swpl_corr_101","swpl_corr",101),
+              (full_root/"lora_102","lora",102)]
+    ledger=tmp_path/"approval.json"
+    ledger.write_text(json.dumps({"entries":[{}]}),encoding="utf-8")
+    for run_dir,_,_ in expected:
+        run_dir.mkdir(parents=True)
+        (run_dir/"status.json").write_text(json.dumps({"state":"failed"}),encoding="utf-8")
+        (run_dir/"run.json").write_text(json.dumps({"execution_approval":{
+            "ledger_path":str(ledger),"reference":"fixture-approval",
+            "approved_total_runtime_seconds":14400,"approved_command_budget_seconds":9000,
+            "scope_kind":"development"}}),encoding="utf-8")
+    observed=[]
+    def fake_audit(path):
+        path=Path(path).resolve(); observed.append(path)
+        arm,seed=path.name.rsplit("_",1)
+        return {"run_dir":str(path),"status":"failed","arm":arm,"seed":int(seed),"path":"fixture.pt"}
+    monkeypatch.setattr(run_module,"audit_training_checkpoint",fake_audit)
+    monkeypatch.setattr(approval_budget_module,"audit",lambda *args,**kwargs:{
+        "jobs":[{"command":"train","run_path":str(path.resolve())} for path,_,_ in expected],
+        "scope_overrun_seconds":0,"work_budget_exceeded":False})
+    resume_ledger=tmp_path/"resume.json"
+    resume_ledger.write_text(json.dumps({"entries":[{}]}),encoding="utf-8")
+    resume_run=tmp_path/"runs"/"resume_minimum_fixture_attempt01"/"swpl_corr_101"
+    resume_run.mkdir(parents=True)
+    (resume_run/"status.json").write_text(json.dumps({"state":"failed"}),encoding="utf-8")
+    (resume_run/"run.json").write_text(json.dumps({"execution_approval":{
+        "ledger_path":str(resume_ledger),"reference":"resume-fixture",
+        "approved_total_runtime_seconds":14400,"approved_command_budget_seconds":2700,
+        "scope_kind":"minimum_train_resume"}}),encoding="utf-8")
+    monkeypatch.setattr(approval_budget_module,"audit",lambda *args,**kwargs:{
+        "jobs":[{"command":"train","run_path":str(path.resolve())} for path,_,_ in expected]+
+               [{"command":"train","run_path":str(resume_run.resolve())}],
+        "scope_overrun_seconds":0,"work_budget_exceeded":False})
+    namespace={"F3_MIN_OUT":minimum_root.parent,"F3_OUT":full_root.parent,
+        "RUNS":tmp_path/"runs","RUN_TAG":"fixture","APPROVAL_LEDGER":ledger,
         "GPU_EXECUTION_APPROVAL":{"reference":"fixture","max_total_runtime_seconds":14400,
-                                   "approved_command_budget_seconds":9000},
-        "audit_approval_budget":lambda *args,**kwargs:{"jobs":[{"command":"train"}]},
+                                  "approved_command_budget_seconds":9000},
+        "RESUME_EXECUTION_APPROVAL":{"reference":"resume-fixture"},
+        "resume_approval_ledger_path":lambda:resume_ledger,
+        "audit_approval_budget":lambda *args,**kwargs:None,
         "audit_training_checkpoint":fake_audit}
-    exec(compile(audit_code, "03_development_checkpoint_audit", "exec"), namespace)
-    assert observed == [run_dir for run_dir, _, _ in expected]
-    assert len(namespace["checkpoint_audit_results"]) == 2
+    exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
+    assert set(observed)=={path.resolve() for path,_,_ in expected}|{resume_run.resolve()}
+    assert len(namespace["checkpoint_audit_results"])==3
 
-    orphan = full_root / "det_103"
+    orphan=full_root/"det_103"
     orphan.mkdir()
-    with pytest.raises(AssertionError, match="lacks run metadata"):
-        exec(compile(audit_code, "03_development_checkpoint_audit", "exec"), namespace)
-
+    with pytest.raises(AssertionError,match="lacks run metadata"):
+        exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
 
 def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_path, capsys, monkeypatch):
     from src.data import digest, write_json
@@ -253,15 +275,34 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     monkeypatch.setattr(run_module, "git_head", lambda: "a" * 40)
     monkeypatch.setattr(run_module, "training_code_sha", lambda: "fixture-training-sha")
     monkeypatch.setattr(profiling_module, "validate_profile_decision", lambda profile, decision: decision)
+    import hashlib
 
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
     code_cell = next(cell for cell in notebook["cells"] if
                      cell["cell_type"] == "code" and
                      "def checkpoint_generations" in "".join(cell.get("source", [])))
+    def recovery_audit(path):
+        path=Path(path)
+        checkpoint=next(path.glob("training_state.step00000002.*.pt"))
+        return {"run_dir":str(path.resolve()),"status":"failed","arm":"swpl_corr","seed":101,
+            "configured_steps":10,"step":2,"path":str(checkpoint.resolve()),
+            "sha256":hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+            "metrics_offset":0,"metrics_sha256":"0"*64,"uncheckpointed_log_bytes":0,"base_sha":"c"*64}
+    monkeypatch.setattr(run_module,"audit_training_checkpoint",recovery_audit)
+    def recover(path,confirmed_stopped):
+        assert confirmed_stopped is True
+        write_json(Path(path)/"status.json",{"state":"failed"})
+        return {"state":"recovered"}
+    import src.approval_budget as approval_budget_module
+    monkeypatch.setattr(approval_budget_module,"recover_interrupted_approval_job",recover)
     namespace = {"__name__": "resume_preview_test", "Path": Path,
-                 "gpu_approval_cli_args": lambda approval_job: ["--approval-reference", "fixture",
-                     "--approved-total-runtime-seconds", "14400", "--approval-job", approval_job],
+                 "RESUME_EXECUTION_APPROVAL":{"approved":True,"reference":"resume-fixture",
+                     "max_total_runtime_seconds":14400,"approved_command_budget_seconds":2700,
+                     "scope_started_unix_seconds":1},
+                 "resume_gpu_approval_cli_args": lambda approval_job: ["--approval-reference", "resume-fixture",
+                     "--approved-total-runtime-seconds", "14400", "--approval-scope-kind",
+                     "minimum_train_resume", "--approval-job", approval_job],
                  "audit_approval_budget": lambda *args, **kwargs: {"jobs": [{"command": "train"}]}}
     run_root = tmp_path / "runs"
     qwen_root = tmp_path / "experiments" / "qwen"
@@ -274,7 +315,7 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
                 "selected_optimizer_backend":"default","selected_attention_backend":"sdpa"}
 
     candidates = []
-    for label in ("minimum", "f3"):
+    for label in ("minimum",):
         source = run_root / f"source_{label}"
         source.mkdir(parents=True)
         data_dir = run_root / f"data_{label}"
@@ -319,23 +360,21 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     namespace.update(
         Q=qwen_root, RUNS=run_root, RUN_TAG="fixture", COMMIT="a" * 40,
         F3_MIN_OUT=run_root / "minimum", F3_OUT=run_root / "f3",
-        DATA_MIN=candidates[0][1], DATA_F3=candidates[1][1],
-        PROFILE_MIN=candidates[0][2], PROFILE_F3=candidates[1][2],
+        DATA_MIN=candidates[0][1], DATA_F3=run_root/"unused_data_f3",
+        PROFILE_MIN=candidates[0][2], PROFILE_F3=run_root/"unused_profile_f3",
         audit_approval_budget=lambda *args,**kwargs:{"jobs":[{"command":"train"}]},
     )
     # Place the synthetic source runs at the exact paths used by the notebook.
-    for source, parent in ((candidates[0][0], run_root / "minimum"),
-                           (candidates[1][0], run_root / "f3")):
+    for source, parent in ((candidates[0][0], run_root / "minimum"),):
         target = parent / "train" / "swpl_corr_101"
         target.parent.mkdir(parents=True)
         source.rename(target)
 
-    for label, candidate in (("minimum", candidates[0]), ("f3", candidates[1])):
+    for label, candidate in (("minimum", candidates[0]),):
         decision_path = candidate[3]
         config_path = candidate[4]
         expected = qwen_root / "configs" / f"optimization_decision.{label}.json"
-        expected_config = qwen_root / "configs" / (
-            "f3.minimum.optimized.json" if label == "minimum" else "f3.optimized.json")
+        expected_config = qwen_root / "configs" / "f3.minimum.optimized.json"
         expected.parent.mkdir(parents=True, exist_ok=True)
         expected_config.parent.mkdir(parents=True, exist_ok=True)
         decision_path.replace(expected)
@@ -366,8 +405,10 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     exec("".join(code_cell["source"]), namespace)
     output = capsys.readouterr().out
     assert "latest checksum-valid candidate step=2; preview only" in output
-    assert output.count("latest checksum-valid candidate step=2; preview only") == 2
+    assert output.count("latest checksum-valid candidate step=2; preview only") == 1
     assert "--resume-from" in output and "--execute" in output
+    assert "minimum_train_resume" in output
+    assert (minimum_run/"recovery_audit.json").is_file()
     assert "subprocess" not in output
     assert not (run_root / "resume_minimum_fixture_attempt01").exists()
 

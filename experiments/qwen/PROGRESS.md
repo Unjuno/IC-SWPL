@@ -213,3 +213,9 @@
 
 - F1 smokeおよびminimum/F3 train-only profileはoptimizer checkpointを生成しないが、Notebookは失敗時にtraining checkpoint auditを指示していた。run種別に応じてF1のrun/status/summary/resource/ledger、profileのpartial profile/run/status/ledgerを保持・確認し、training checkpoint auditを呼ばない手順へ修正。
 - Regression testを追加。Notebook同期関連17 passed、WSL Qwen CPU/fixture suite 197 passed、compileall/Notebook JSON/diff check PASS。GPU実機検査は未実施。
+
+## 2026-12-05 中断runの予算復旧と独立承認scope
+
+- 強制runtime終了でrun statusとapproval ledgerがともにrunningのまま残る場合に備え、元runtime停止を明示確認したときだけ予約をfailedへ確定し、最低予約時間または実経過時間を課金する復旧関数を追加。ledger lock、run/ledger provenance、entry ID・run pathを照合し、再実行は冪等。
+- 通常4時間scopeと別の`minimum_train_resume` scopeを追加し、デフォルト無効・単一minimum_trainのみ許可。元scopeの承認を引き継がず、独立承認・新しい開始時刻・専用ledgerを必須とする。Notebookのpreview順を「停止確認→別承認確認→元run/ledger失敗確定→終端checkpoint audit→再開CLI表示」に修正し、自動実行はしない。停止前監査は全runでterminal statusとcheckpoint auditを要求し、再開runも台帳・対象一覧へ含める。
+- 合成fixtureで未確認時拒否、lock拒否、再開台帳の一回限りtrain、失敗復旧/冪等性/超過課金、Notebook preview/監査を確認。関連Windows suite 69 passed, 2 skipped。WSL CPU/fixture全suite 200 passed。Windows全suiteの直接実行は`transformers`未導入でcollection不可だが、依存が揃ったWSL環境で全件通過。Colab/Drive実験は未実施。Qwen学習checkpointは未作成。

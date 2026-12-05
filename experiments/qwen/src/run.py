@@ -148,6 +148,7 @@ def guard(c,args):
         command_budget=getattr(args,"approved_command_budget_seconds",None)
         ledger=getattr(args,"approval_ledger",None)
         approval_job=getattr(args,"approval_job",None)
+        scope_kind=getattr(args,"approval_scope_kind","development")
         scope_started=getattr(args,"approval_scope_started_unix_seconds",None)
         if (type(command_budget) is not int or command_budget<=0 or not ledger or not approval_job
                 or type(scope_started) is not int or scope_started<=0):
@@ -171,6 +172,10 @@ def guard(c,args):
                 and c.get("grad_accum")==4 and getattr(args,"arm",None)=="swpl_corr"
                 and getattr(args,"seed",None)==101,
         }
+        if (scope_kind not in {"development","minimum_train_resume"}
+                or (scope_kind=="minimum_train_resume"
+                    and (args.command!="train" or approval_job!="minimum_train"))):
+            raise ValueError("approval scope kind does not permit this GPU job")
         if not stage_matches.get(stage,False):
             raise ValueError("command/config does not match this approved job stage")
         if scope_started > int(time.time()) + 5:
@@ -624,6 +629,7 @@ def initialize_run(args,c):
          "execution_approval":({"reference":getattr(args,"approval_reference",None),
              "approved_total_runtime_seconds":getattr(args,"approved_total_runtime_seconds",None),
              "approved_command_budget_seconds":getattr(args,"approved_command_budget_seconds",None),
+             "scope_kind":getattr(args,"approval_scope_kind","development"),
              "scope_started_unix_seconds":getattr(args,"approval_scope_started_unix_seconds",None),
              "approval_job":getattr(args,"approval_job",None),
              "ledger_path":str(Path(args.approval_ledger).resolve()) if getattr(args,"approval_ledger",None) else None,
@@ -2417,6 +2423,8 @@ def main():
             a.add_argument("--approved-command-budget-seconds",type=int,required=True)
             a.add_argument("--approval-ledger",required=True)
             a.add_argument("--approval-scope-started-unix-seconds",type=int,required=True)
+            a.add_argument("--approval-scope-kind",choices=("development","minimum_train_resume"),
+                           default="development")
             a.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train"),required=True)
         if command in {"train","eval","eval-shards"}:
             a.add_argument("--arm",choices=sorted(TRAIN_ARMS if command=="train" else EVAL_ARMS),required=True)
@@ -2488,6 +2496,7 @@ def main():
             command_budget_seconds=args.approved_command_budget_seconds,
             reservation_seconds=math.ceil(args.max_seconds if args.command=="profile" else c["max_job_seconds"]),
             scope_started_unix_seconds=args.approval_scope_started_unix_seconds,
+            scope_kind=args.approval_scope_kind,
             command=args.command,approval_job=args.approval_job,run_path=args.out)
         args._approval_ledger_entry_id=budget_entry_id
     try:

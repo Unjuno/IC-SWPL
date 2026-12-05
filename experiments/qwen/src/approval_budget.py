@@ -8,9 +8,11 @@ import time
 import uuid
 
 
-SCHEMA = 2
+SCHEMA = 3
 SHUTDOWN_RESERVE_SECONDS = 900
 JOB_SEQUENCE = ("f1_smoke", "minimum_profile", "f3_profile", "minimum_train")
+JOB_SEQUENCES = {"development": JOB_SEQUENCE,
+                 "minimum_train_resume": ("minimum_train",)}
 JOB_COMMANDS = {"f1_smoke": "smoke", "minimum_profile": "profile",
                 "f3_profile": "profile", "minimum_train": "train"}
 JOB_RESERVATIONS = {"f1_smoke": 2700, "minimum_profile": 1800,
@@ -34,9 +36,11 @@ def _validate_limits(approval_reference, total_seconds, command_budget_seconds):
 
 
 def initialize_scope(path, *, approval_reference, total_seconds, command_budget_seconds,
-                     started_unix_seconds=None):
+                     scope_kind="development", started_unix_seconds=None):
     """Persist one non-resettable wall-clock scope before data/model/GPU operations."""
     _validate_limits(approval_reference, total_seconds, command_budget_seconds)
+    if scope_kind not in JOB_SEQUENCES:
+        raise ValueError("unknown approved job sequence")
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     lock = path.with_name(path.name + ".lock")
@@ -48,7 +52,7 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
         os.write(descriptor, f"pid={os.getpid()}\n".encode("ascii"))
         os.fsync(descriptor)
         if path.exists():
-            record = _read(path, approval_reference, total_seconds, command_budget_seconds)
+            record = _read(path, approval_reference, total_seconds, command_budget_seconds,scope_kind)
             started = record.get("scope_started_unix_seconds")
             if type(started) is not int or started <= 0:
                 raise ValueError("approval scope start is missing; do not reset the approved clock")
@@ -64,14 +68,16 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
                 "approval_reference_sha256": _reference_sha(approval_reference),
                 "approved_total_runtime_seconds": total_seconds,
                 "approved_command_budget_seconds": command_budget_seconds,
+                "scope_kind":scope_kind,
                 "scope_started_unix_seconds": started,
                 "entries": []}
             _write(path, record)
         now = int(time.time())
         deadline = started + total_seconds - SHUTDOWN_RESERVE_SECONDS
         remaining = deadline - now
+        sequence=JOB_SEQUENCES[record["scope_kind"]]
         remaining_jobs = sum(JOB_RESERVATIONS[stage]
-                             for stage in JOB_SEQUENCE[len(record["entries"]):])
+                             for stage in sequence[len(record["entries"]):])
         available_setup = remaining - remaining_jobs
         if available_setup < 0:
             raise ValueError("approved scope no longer has time for remaining jobs and shutdown reserve")
@@ -86,19 +92,22 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
         lock.unlink(missing_ok=True)
 
 
-def _read(path, reference, total_seconds, command_budget_seconds):
+def _read(path, reference, total_seconds, command_budget_seconds, scope_kind):
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {"schema": SCHEMA, "approval_reference_sha256": _reference_sha(reference),
                 "approved_total_runtime_seconds": total_seconds,
                 "approved_command_budget_seconds": command_budget_seconds,
+                "scope_kind":scope_kind,
                 "scope_started_unix_seconds": None,
                 "entries": []}
     if (not isinstance(record, dict) or record.get("schema") != SCHEMA
             or record.get("approval_reference_sha256") != _reference_sha(reference)
             or record.get("approved_total_runtime_seconds") != total_seconds
             or record.get("approved_command_budget_seconds") != command_budget_seconds
+            or record.get("scope_kind")!=scope_kind
+            or scope_kind not in JOB_SEQUENCES
             or (record.get("scope_started_unix_seconds") is not None
                 and (type(record["scope_started_unix_seconds"]) is not int
                      or record["scope_started_unix_seconds"] <= 0))
@@ -114,7 +123,8 @@ def _read(path, reference, total_seconds, command_budget_seconds):
         if entry["status"] == "failed":
             raise ValueError("previous approved job failed; preserve its artifacts and stop this approval scope")
     stages=[entry.get("approval_job") for entry in record["entries"]]
-    if tuple(stages)!=JOB_SEQUENCE[:len(stages)]:
+    sequence=JOB_SEQUENCES[scope_kind]
+    if tuple(stages)!=sequence[:len(stages)]:
         raise ValueError("approval ledger jobs do not match the fixed one-attempt sequence")
     return record
 
@@ -134,7 +144,8 @@ def _write(path, record):
 
 
 def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
-            reservation_seconds, scope_started_unix_seconds, command, approval_job, run_path):
+            reservation_seconds, scope_started_unix_seconds, command, approval_job, run_path,
+            scope_kind="development"):
     """Reserve one cooperative job deadline; stale reservations intentionally block."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -157,17 +168,20 @@ def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
     try:
         os.write(descriptor, f"pid={os.getpid()}\n".encode("ascii"))
         os.fsync(descriptor)
-        record = _read(path, approval_reference, total_seconds, command_budget_seconds)
+        if scope_kind not in JOB_SEQUENCES:
+            raise ValueError("unknown approved job sequence")
+        record = _read(path, approval_reference, total_seconds, command_budget_seconds,scope_kind)
         scope_started = record.get("scope_started_unix_seconds")
         if (type(scope_started) is not int or scope_started <= 0
                 or scope_started != scope_started_unix_seconds):
             raise ValueError("approval scope clock must be initialized and persisted before reserving a job")
         scope_deadline = scope_started + total_seconds - SHUTDOWN_RESERVE_SECONDS
         next_index=len(record["entries"])
-        if next_index>=len(JOB_SEQUENCE) or approval_job!=JOB_SEQUENCE[next_index]:
+        sequence=JOB_SEQUENCES[scope_kind]
+        if next_index>=len(sequence) or approval_job!=sequence[next_index]:
             raise ValueError("job is out of order or retries are not included in this approval")
         remaining_job_reservations=sum(JOB_RESERVATIONS[stage]
-                                       for stage in JOB_SEQUENCE[next_index:])
+                                       for stage in sequence[next_index:])
         if int(time.time()) + remaining_job_reservations > scope_deadline:
             raise ValueError("not enough approved wall-clock time remains for this and all later jobs plus shutdown reserve")
         charged = sum(entry["charged_seconds"] for entry in record["entries"])
@@ -178,6 +192,7 @@ def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
             raise ValueError("this output path already consumed an approved job reservation")
         record["entries"].append({"id": entry_id, "command": str(command),
             "approval_job": approval_job,
+            "scope_kind":scope_kind,
             "run_path": str(Path(run_path).resolve()), "reserved_seconds": reservation_seconds,
             "charged_seconds": reservation_seconds, "actual_seconds": None,
             "status": "running", "started_unix_seconds": int(time.time())})
@@ -206,12 +221,16 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
     scope_started=record.get("scope_started_unix_seconds")
     if type(scope_started) is not int or scope_started<=0:
         raise ValueError("approval budget ledger has no persisted scope start")
+    scope_kind=record.get("scope_kind")
+    if scope_kind not in JOB_SEQUENCES:
+        raise ValueError("approval budget ledger has an unknown job sequence")
+    sequence=JOB_SEQUENCES[scope_kind]
     entries=record["entries"]
-    if not entries or len(entries)>len(JOB_SEQUENCE):
+    if not entries or len(entries)>len(sequence):
         raise ValueError("approval budget ledger has no jobs or too many jobs")
     if any(not isinstance(entry,dict) for entry in entries):
         raise ValueError("approval budget ledger contains a malformed job")
-    if [entry.get("approval_job") for entry in entries]!=list(JOB_SEQUENCE[:len(entries)]):
+    if [entry.get("approval_job") for entry in entries]!=list(sequence[:len(entries)]):
         raise ValueError("approval budget ledger job sequence is invalid")
     if any(entry.get("status")=="running" for entry in entries):
         raise ValueError("approval budget ledger contains an unresolved job")
@@ -222,6 +241,7 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
     for entry in entries:
         stage=entry["approval_job"]
         if (entry.get("command")!=JOB_COMMANDS[stage]
+                or entry.get("scope_kind")!=scope_kind
                 or entry.get("reserved_seconds")!=JOB_RESERVATIONS[stage]
                 or entry.get("status") not in {"complete","failed"}
                 or type(entry.get("charged_seconds")) is not int
@@ -249,6 +269,7 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
                 or approval.get("ledger_path")!=str(path.resolve())
                 or approval.get("approved_total_runtime_seconds")!=total_seconds
                 or approval.get("approved_command_budget_seconds")!=command_budget_seconds
+                or approval.get("scope_kind")!=scope_kind
                 or approval.get("scope_started_unix_seconds")!=scope_started
                 or approval.get("approval_job")!=stage
                 or _reference_sha(approval.get("reference"))!=record["approval_reference_sha256"]):
@@ -267,6 +288,7 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
             "command_budget_overrun_seconds":command_overrun,
             "command_budget_exceeded":command_overrun>0,
             "scope_started_unix_seconds":scope_started,
+            "scope_kind":scope_kind,
             "scope_elapsed_seconds":max(0,now-scope_started),
             "scope_remaining_seconds":scope_deadline-now,
             "work_deadline_unix_seconds":work_deadline,
@@ -276,7 +298,7 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
             "total_scope_exceeded":total_overrun>0,
             "shutdown_reserve_seconds":SHUTDOWN_RESERVE_SECONDS,
             "remaining_job_reservations_seconds":sum(
-                JOB_RESERVATIONS[stage] for stage in JOB_SEQUENCE[len(entries):]),
+                JOB_RESERVATIONS[stage] for stage in sequence[len(entries):]),
             "jobs":[{key:entry[key] for key in ("approval_job","command","status",
                 "reserved_seconds","actual_seconds","charged_seconds","run_path")} for entry in entries],
             "failed_jobs":failed}
@@ -303,6 +325,83 @@ def finish(path, *, entry_id, elapsed_seconds, succeeded):
         entry["status"] = "complete" if succeeded else "failed"
         entry["finished_unix_seconds"] = int(time.time())
         _write(path, record)
+    finally:
+        os.close(descriptor)
+        lock.unlink(missing_ok=True)
+
+
+def recover_interrupted_approval_job(run_dir, *, confirmed_stopped):
+    """Finalize a stale GPU reservation only after explicit source-runtime termination confirmation."""
+    if confirmed_stopped is not True:
+        raise ValueError("confirm that the source runtime has stopped before recovering its approval ledger")
+    from .data import read_json, write_json
+    run_dir=Path(run_dir).resolve()
+    run=read_json(run_dir/"run.json")
+    approval=run.get("execution_approval")
+    if not isinstance(approval,dict):
+        raise ValueError("interrupted training run lacks approval provenance")
+    ledger_value=approval.get("ledger_path")
+    if not isinstance(ledger_value,str) or not ledger_value:
+        raise ValueError("interrupted run ledger path is missing")
+    ledger=Path(ledger_value).resolve()
+    reference=approval.get("reference")
+    total=approval.get("approved_total_runtime_seconds")
+    command_budget=approval.get("approved_command_budget_seconds")
+    scope_kind=approval.get("scope_kind")
+    started=approval.get("scope_started_unix_seconds")
+    entry_id=approval.get("ledger_entry_id")
+    if (run.get("command")!="train" or not isinstance(reference,str)
+            or type(total) is not int or type(command_budget) is not int
+            or scope_kind not in JOB_SEQUENCES or type(started) is not int
+            or not isinstance(entry_id,str)):
+        raise ValueError("interrupted run approval provenance is malformed")
+    lock=ledger.with_name(ledger.name+".lock")
+    try:
+        descriptor=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+    except FileExistsError as exc:
+        raise ValueError("approval budget ledger is locked; do not recover while a writer may be active") from exc
+    try:
+        os.write(descriptor,f"pid={os.getpid()}\n".encode("ascii"))
+        os.fsync(descriptor)
+        try:
+            record=json.loads(ledger.read_text(encoding="utf-8"))
+        except (OSError,UnicodeError,json.JSONDecodeError) as exc:
+            raise ValueError("interrupted run approval ledger is missing or unreadable") from exc
+        if (record.get("schema")!=SCHEMA
+                or record.get("approval_reference_sha256")!=_reference_sha(reference)
+                or record.get("approved_total_runtime_seconds")!=total
+                or record.get("approved_command_budget_seconds")!=command_budget
+                or record.get("scope_kind")!=scope_kind
+                or record.get("scope_started_unix_seconds")!=started
+                or not isinstance(record.get("entries"),list)):
+            raise ValueError("interrupted run approval ledger provenance mismatch")
+        entry=next((item for item in record["entries"] if item.get("id")==entry_id),None)
+        if (entry is None or entry.get("approval_job")!="minimum_train"
+                or entry.get("scope_kind")!=scope_kind
+                or entry.get("run_path")!=str(run_dir)
+                or entry.get("command")!="train"):
+            raise ValueError("interrupted run does not match a training reservation in its ledger")
+        status_path=run_dir/"status.json"
+        status=read_json(status_path)
+        if entry.get("status")=="failed" and status.get("state")=="failed":
+            return {"state":"already_recovered","run_path":str(run_dir),"ledger_path":str(ledger)}
+        if entry.get("status")!="running" or status.get("state") not in {"running","failed"}:
+            raise ValueError("only an unresolved interrupted training reservation can be recovered")
+        started_job=entry.get("started_unix_seconds")
+        if type(started_job) is not int or started_job<=0:
+            raise ValueError("interrupted reservation start time is malformed")
+        now=int(time.time())
+        if status.get("state")=="running":
+            write_json(status_path,{"state":"failed","error":"RuntimeTerminated",
+                "message":"Source Colab runtime was confirmed stopped before CLI finalization",
+                "recovered_unix_seconds":now})
+        actual=max(0,now-started_job)
+        entry.update(actual_seconds=actual,
+            charged_seconds=max(entry["reserved_seconds"],actual),status="failed",
+            finished_unix_seconds=now,recovery="source_runtime_termination_confirmed")
+        _write(ledger,record)
+        return {"state":"recovered","run_path":str(run_dir),"ledger_path":str(ledger),
+                "actual_seconds":actual,"charged_seconds":entry["charged_seconds"]}
     finally:
         os.close(descriptor)
         lock.unlink(missing_ok=True)

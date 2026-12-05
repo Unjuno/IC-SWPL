@@ -259,6 +259,7 @@ def test_training_run_copies_and_binds_optimization_evidence(tmp_path,monkeypatc
     assert record["resume_from"]==str(tmp_path/"source_run")
     assert record["execution_approval"]=={"reference":"approval-fixture",
         "approved_total_runtime_seconds":14400,"approved_command_budget_seconds":9000,
+        "scope_kind":"development",
         "scope_started_unix_seconds":APPROVAL_BUDGET["approval_scope_started_unix_seconds"],
         "approval_job":"minimum_train",
         "ledger_path":str(Path("runs/approval.json").resolve()),

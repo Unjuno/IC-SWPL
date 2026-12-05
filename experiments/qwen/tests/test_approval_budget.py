@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from src.approval_budget import audit, finish, initialize_scope, reserve
+from src.approval_budget import (audit, finish, initialize_scope,
+                                recover_interrupted_approval_job, reserve)
+from src.data import write_json
 
 
 def _reserve(path, output, approval_job, *, reference="approved-scope"):
@@ -55,6 +57,103 @@ def test_scope_budget_must_leave_shutdown_reserve(tmp_path):
     with pytest.raises(ValueError,match="leave the fixed shutdown reserve"):
         initialize_scope(tmp_path/"approval.json",approval_reference="approved-scope",
             total_seconds=14_400,command_budget_seconds=13_501)
+
+
+def test_separate_resume_scope_authorizes_only_one_minimum_train(tmp_path):
+    ledger=tmp_path/"resume-approval.json"
+    reference="separate-resume-approval"
+    scope=initialize_scope(ledger,approval_reference=reference,total_seconds=14_400,
+        command_budget_seconds=2_700,scope_kind="minimum_train_resume")
+    assert scope["remaining_job_reservations_seconds"]==2_700
+    assert scope["available_setup_seconds"]==10_800
+    with pytest.raises(ValueError,match="out of order"):
+        reserve(ledger,approval_reference=reference,total_seconds=14_400,
+            command_budget_seconds=2_700,reservation_seconds=2_700,
+            scope_started_unix_seconds=scope["scope_started_unix_seconds"],
+            command="smoke",approval_job="f1_smoke",run_path=tmp_path/"smoke",
+            scope_kind="minimum_train_resume")
+    run_path=tmp_path/"continued-run"
+    entry_id=reserve(ledger,approval_reference=reference,total_seconds=14_400,
+        command_budget_seconds=2_700,reservation_seconds=2_700,
+        scope_started_unix_seconds=scope["scope_started_unix_seconds"],
+        command="train",approval_job="minimum_train",run_path=run_path,
+        scope_kind="minimum_train_resume")
+    record=json.loads(ledger.read_text(encoding="utf-8"))
+    assert record["scope_kind"]=="minimum_train_resume"
+    assert record["entries"][0]["scope_kind"]=="minimum_train_resume"
+    run_path.mkdir()
+    write_json(run_path/"run.json",{"command":"train","execution_approval":{
+        "ledger_entry_id":entry_id,"ledger_path":str(ledger.resolve()),
+        "approved_total_runtime_seconds":14_400,"approved_command_budget_seconds":2_700,
+        "scope_started_unix_seconds":scope["scope_started_unix_seconds"],
+        "scope_kind":"minimum_train_resume","approval_job":"minimum_train",
+        "reference":reference}})
+    write_json(run_path/"status.json",{"state":"complete"})
+    finish(ledger,entry_id=entry_id,elapsed_seconds=100,succeeded=True)
+    report=audit(ledger,approval_reference=reference,total_seconds=14_400,
+                 command_budget_seconds=2_700)
+    assert report["scope_kind"]=="minimum_train_resume"
+    assert report["jobs"][0]["approval_job"]=="minimum_train"
+
+
+def test_interrupted_train_recovery_requires_stopped_runtime_and_audits(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    now=[2_000_000_000]
+    monkeypatch.setattr(budget.time,"time",lambda:now[0])
+    ledger=tmp_path/"resume.json"
+    reference="recovery-approval"
+    scope=initialize_scope(ledger,approval_reference=reference,total_seconds=14400,
+        command_budget_seconds=2700,scope_kind="minimum_train_resume",started_unix_seconds=now[0])
+    run_dir=tmp_path/"run"
+    entry=reserve(ledger,approval_reference=reference,total_seconds=14400,
+        command_budget_seconds=2700,reservation_seconds=2700,
+        scope_started_unix_seconds=scope["scope_started_unix_seconds"],command="train",
+        approval_job="minimum_train",run_path=run_dir,scope_kind="minimum_train_resume")
+    run_dir.mkdir()
+    write_json(run_dir/"run.json",{"command":"train","execution_approval":{
+        "reference":reference,"approved_total_runtime_seconds":14400,
+        "approved_command_budget_seconds":2700,"scope_kind":"minimum_train_resume",
+        "scope_started_unix_seconds":scope["scope_started_unix_seconds"],
+        "approval_job":"minimum_train","ledger_path":str(ledger.resolve()),
+        "ledger_entry_id":entry}})
+    write_json(run_dir/"status.json",{"state":"running"})
+    with pytest.raises(ValueError,match="confirm that the source runtime has stopped"):
+        recover_interrupted_approval_job(run_dir,confirmed_stopped=False)
+    with pytest.raises(ValueError,match="locked"):
+        (ledger.with_name(ledger.name+".lock")).write_text("active",encoding="ascii")
+        recover_interrupted_approval_job(run_dir,confirmed_stopped=True)
+    (ledger.with_name(ledger.name+".lock")).unlink()
+    now[0]+=120
+    result=recover_interrupted_approval_job(run_dir,confirmed_stopped=True)
+    assert result["state"]=="recovered" and result["charged_seconds"]==2700
+    assert json.loads((run_dir/"status.json").read_text())["state"]=="failed"
+    assert recover_interrupted_approval_job(run_dir,confirmed_stopped=True)["state"]=="already_recovered"
+    report=audit(ledger,approval_reference=reference,total_seconds=14400,command_budget_seconds=2700)
+    assert report["failed_jobs"]==["minimum_train"]
+
+
+def test_interrupted_recovery_charges_elapsed_over_reservation(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    now=[2_000_000_000]
+    monkeypatch.setattr(budget.time,"time",lambda:now[0])
+    ledger=tmp_path/"resume.json"; reference="long-recovery"
+    scope=initialize_scope(ledger,approval_reference=reference,total_seconds=14400,
+        command_budget_seconds=2700,scope_kind="minimum_train_resume",started_unix_seconds=now[0])
+    run_dir=tmp_path/"run"
+    entry=reserve(ledger,approval_reference=reference,total_seconds=14400,
+        command_budget_seconds=2700,reservation_seconds=2700,
+        scope_started_unix_seconds=scope["scope_started_unix_seconds"],command="train",
+        approval_job="minimum_train",run_path=run_dir,scope_kind="minimum_train_resume")
+    run_dir.mkdir()
+    write_json(run_dir/"run.json",{"command":"train","execution_approval":{
+        "reference":reference,"approved_total_runtime_seconds":14400,
+        "approved_command_budget_seconds":2700,"scope_kind":"minimum_train_resume",
+        "scope_started_unix_seconds":scope["scope_started_unix_seconds"],
+        "approval_job":"minimum_train","ledger_path":str(ledger.resolve()),"ledger_entry_id":entry}})
+    write_json(run_dir/"status.json",{"state":"running"})
+    now[0]+=3000
+    result=recover_interrupted_approval_job(run_dir,confirmed_stopped=True)
+    assert result["actual_seconds"]==3000 and result["charged_seconds"]==3000
 
 
 def test_reservations_accumulate_conservatively_and_overrun_is_charged(tmp_path):
