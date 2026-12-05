@@ -43,9 +43,66 @@ def timing_source(tmp_path,c):
     return {"path":str(path),"report_sha256":report["report_sha256"]}
 
 
+def write_matrix_profile_evidence(tmp_path,config,manifest):
+    from src.run import training_code_sha, training_data_sha
+    from src.profiling import (PROFILE_VARIANTS, PROFILE_SELECTION_RULE,
+        profile_config_record, profile_order, profile_selection_evidence,
+        summarize_profile_variants)
+    profile_config={**config,"chunk":65536,"recompute":True,
+                    "optimizer_backend":"default","attention_backend":"sdpa"}
+    measured=[]
+    for chunk,recompute,backend,attention in PROFILE_VARIANTS:
+        for repeat in (0,1):
+            elapsed=.5 if (chunk,recompute,backend,attention)==(32768,True,"default","sdpa") else 1.
+            item={"chunk":chunk,"recompute":recompute,"optimizer_backend":backend,
+                "attention_backend":attention,"repeat":repeat,"ok":True,
+                "phase":"measured_update","initial_controller_sha":"1"*64,
+                "updated_controller_sha":"2"*64,"elapsed_seconds":elapsed,
+                "peak_cuda_allocated_bytes":100,"peak_cuda_reserved_bytes":120,
+                "gradient_norm":.1,"loss_mean_diagnostic_only":1.,
+                "train_micro_forwards":config["grad_accum"],
+                "update_difference_from_reference":{"max_abs":0.,"rms":0.}}
+            if repeat==1:
+                item["repeat_update_difference"]={"max_abs":1e-7,"rms":1e-8}
+            measured.append(item)
+    profile={"schema":6,"status":"complete","variants":measured,
+        "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
+            "training_code_sha":training_code_sha(),"config_sha":digest(profile_config),"seed":101},
+        "profile_config":profile_config_record(profile_config),
+        "profile_inputs":{"sampling_method":"length_stratified_full_sequence_v1",
+            "total_vram_bytes":8_000_000_000,
+            "training_data_sha":training_data_sha(manifest),
+            "data_manifest_sha":digest(manifest),
+            "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
+            "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
+            "device_staged_token_examples":32,"device_staged_token_bytes":196608,
+            "device_token_buffer_count":3,"device_token_stage_seconds":.02,
+            "measured_candidate_order":{str(repeat):[list(item) for item in profile_order(repeat)]
+                                         for repeat in (0,1)}}}
+    profile["summary"]=summarize_profile_variants(measured)
+    decision={"selected_chunk":32768,"selected_recompute":True,
+        "selected_optimizer_backend":"default","selected_attention_backend":"sdpa",
+        "rationale":"synthetic test fixture only","reviewed_commit":"a"*40,
+        "profile_results_sha256":digest(profile),"selection_rule":PROFILE_SELECTION_RULE,
+        "numerical_review":{"status":"acceptable","rationale":"fixture"}}
+    decision["selection_evidence"]=profile_selection_evidence(profile,decision)
+    profile_path=tmp_path/"profile"/"profile_results.json"
+    profile_path.parent.mkdir(parents=True)
+    write_json(profile_path,profile)
+    write_json(profile_path.parent/"environment.json",{"vram_bytes":8_000_000_000})
+    decision_path=tmp_path/"optimization_decision.json"
+    write_json(decision_path,decision)
+    return profile_path,decision_path
+
+
 def test_config_and_matrix(tmp_path):
     c=read_config(CONFIG/"f3.minimum.json")
-    cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="p",optimization_decision="d",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
+    c["chunk"]=32768
+    data_dir=tmp_path/"data";data_dir.mkdir()
+    manifest={"source":{"fixture":"matrix-profile"},"files":{"train":"f"*64}}
+    write_json(data_dir/"manifest.json",manifest)
+    profile_path,decision_path=write_matrix_profile_evidence(tmp_path,c,manifest)
+    cmd=list(commands(c,"configs/f3.json",str(data_dir),"runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results=str(profile_path),optimization_decision=str(decision_path),approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
     assert len(cmd)==1
     assert "src.checkpoint_watch" in cmd[0]
     assert "src.run" in cmd[0] and "train" in cmd[0]
@@ -57,12 +114,12 @@ def test_config_and_matrix(tmp_path):
     assert cmd[0][cmd[0].index("--approval-job")+1]=="minimum_train"
     assert cmd[0][cmd[0].index("--approval-scope-started-unix-seconds")+1]==str(APPROVAL_BUDGET["approval_scope_started_unix_seconds"])
     with pytest.raises(ValueError,match="approved runtime ceiling"):
-        list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr"],seeds=[101],phase="train",
-            profile_results="p",optimization_decision="d",approval_reference="approval-fixture",
+        list(commands(c,"cfg",str(data_dir),"out","cuda",arms=["swpl_corr"],seeds=[101],phase="train",
+            profile_results=str(profile_path),optimization_decision=str(decision_path),approval_reference="approval-fixture",
             approved_total_runtime_seconds=2699,**APPROVAL_BUDGET))
     with pytest.raises(ValueError):
         list(commands(c,"c","d","o","cuda",seeds=[999]))
-    train_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="profile.json",optimization_decision="decision.json",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
+    train_only=list(commands(c,"cfg",str(data_dir),"out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results=str(profile_path),optimization_decision=str(decision_path),approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
     with pytest.raises(ValueError,match="exact seed-101 minimum"):
         list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="eval"))
     checkpoint=tmp_path/"handoff"/"checkpoint"
@@ -76,8 +133,13 @@ def test_config_and_matrix(tmp_path):
         controller_checkpoint=str(checkpoint)))
     assert len(train_only)==1 and "src.checkpoint_watch" in train_only[0]
     assert "minimum_train" in train_only[0]
-    assert "--profile-results" in train_only[0] and "profile.json" in train_only[0]
+    assert "--profile-results" in train_only[0] and str(profile_path) in train_only[0]
     assert "--approval-reference" in train_only[0]
+    with pytest.raises(ValueError,match="existing profile results and optimization decision"):
+        list(commands(c,"cfg",str(data_dir),"out","cuda",arms=["swpl_corr"],seeds=[101],
+            phase="train",profile_results=tmp_path/"missing-profile.json",
+            optimization_decision=decision_path,approval_reference="approval-fixture",
+            approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
     assert [x[3] for x in eval_only]==["eval"]*4
     assert [x[x.index("--approval-job")+1] for x in eval_only]==[
         "dev_eval_frozen","dev_eval_swpl_corr","dev_eval_swpl_corr_ind_eval","dev_eval_swpl_corr_mean_eval"]

@@ -3,8 +3,47 @@ import argparse
 import shlex
 import sys
 from pathlib import Path
-from .run import read_config, TRAIN_ARMS
+from .run import (read_config, read_json, TRAIN_ARMS, git_head,
+                  training_code_sha, training_data_sha)
 from .guardrails import positive
+
+
+def validate_training_evidence(config,data,profile_path,decision_path):
+    """Fail before printing training commands unless reviewed profile evidence is present and current."""
+    profile_path=Path(profile_path).expanduser()
+    decision_path=Path(decision_path).expanduser()
+    if not profile_path.is_file() or not decision_path.is_file():
+        raise ValueError("training command generation requires existing profile results and optimization decision files")
+    profile=read_json(profile_path)
+    decision=read_json(decision_path)
+    from .profiling import validate_profile_decision
+    validate_profile_decision(profile,decision)
+    provenance=profile["provenance"]
+    if provenance.get("training_code_sha")!=training_code_sha():
+        raise ValueError("profiled training implementation or dependency lock changed")
+    if git_head()==provenance.get("git_commit"):
+        raise ValueError("optimization config/decision must be committed after the profile run")
+    manifest_path=Path(data).expanduser()/"manifest.json"
+    if not manifest_path.is_file():
+        raise ValueError("training command generation requires a verified train/dev data manifest")
+    manifest=read_json(manifest_path)
+    if profile.get("profile_inputs",{}).get("training_data_sha")!=training_data_sha(manifest):
+        raise ValueError("profiled training data differs from current train split")
+    profile_environment=profile_path.parent/"environment.json"
+    if not profile_environment.is_file():
+        raise ValueError("profile training environment record is missing")
+    for key in ("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
+                "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum",
+                "max_tokens"):
+        if profile.get("profile_config",{}).get(key)!=config.get(key):
+            raise ValueError(f"profiled training-relevant setting differs: {key}")
+    if provenance.get("seed") not in config.get("seeds",[]):
+        raise ValueError("profile seed is outside training configuration")
+    if (config.get("chunk"),config.get("recompute"),config.get("optimizer_backend"),
+            config.get("attention_backend"))!=(decision["selected_chunk"],
+            decision["selected_recompute"],decision["selected_optimizer_backend"],
+            decision["selected_attention_backend"]):
+        raise ValueError("training config does not use the reviewed profile selection")
 
 
 def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=None,phase="all",
@@ -63,6 +102,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                 or type(approval_scope_started_unix_seconds) is not int
                 or approval_scope_started_unix_seconds<=0):
             raise ValueError("training commands require a cumulative command budget, persistent approval ledger, stage and scope start")
+        validate_training_evidence(c,data,profile_results,optimization_decision)
         planned_seconds=training_jobs*positive(c.get("max_job_seconds"),"max_job_seconds")
         if approved_total_runtime_seconds<planned_seconds:
             raise ValueError("approved runtime ceiling is below the selected training jobs' cooperative limits")
