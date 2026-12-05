@@ -41,6 +41,12 @@ def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_
     assert 'exec --help' in runbook
     assert "既定idle timeoutは30秒" in runbook
     assert "GPU時間の上限でもremote処理の停止保証でもない" in runbook
+    setup = runbook.split('```bash', 1)[1].split('```', 1)[0]
+    assert setup.index('"$COLAB" whoami') < setup.index('"$COLAB" new')
+    assert '"$COLAB" sessions' not in setup
+    assert "If it differs or cannot be verified, stop here" in setup
+    assert "別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない" in runbook
+    assert "可用性が変わるまで再試行しない" in runbook
 
 
 def test_development_notebook_uses_the_training_data_profile_fingerprint():

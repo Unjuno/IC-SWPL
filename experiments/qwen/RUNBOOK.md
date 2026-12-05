@@ -32,6 +32,12 @@ python3 -m venv "$HOME/.venvs/ic-swpl-colab-cli"
 COLAB="$HOME/.venvs/ic-swpl-colab-cli/bin/colab"
 "$COLAB" version
 "$COLAB" exec --help
+# Researcher: verify this identity matches the previously approved account before proceeding.
+# If it differs or cannot be verified, stop here. Never paste an OAuth code into chat.
+"$COLAB" whoami
+# Do not run `colab sessions`: it enumerates other sessions. Verify only this new target below.
+# If creation was previously refused, do not retry until availability changes and the researcher authorizes it.
+# Only after identity and target resource availability are confirmed:
 "$COLAB" new -s ic-swpl-qwen-20261205 --gpu L4
 "$COLAB" status -s ic-swpl-qwen-20261205
 "$COLAB" drivemount -s ic-swpl-qwen-20261205
@@ -40,9 +46,9 @@ COLAB="$HOME/.venvs/ic-swpl-colab-cli/bin/colab"
 
 `01_setup.ipynb`はDrive mountをOAuthで起動せず、`/content/drive/MyDrive`が既に存在することを確認する。setup完了後、必要ならCLI経由でNotebookを再実行し、statusとDrive lock archiveを確認する。lock三ファイルをローカルcloneでcommit/pushした後、runtimeを再起動する場合も同じ専用sessionだけを対象にし、Notebookをclean checkoutからsetupし直す。学習終了時は03_developmentのcheckpoint auditを通し、成果物確認前に専用sessionをstopしない。
 
-認証にはColab CLI既定のOAuth2、または事前設定済みADCを使う。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。認証コードやtokenをチャット・Gitへ貼らない。研究者本人の同意後、`colab whoami`でaccountを確認する。認証はGPU session作成や計算予算承認とは別条件。
+認証にはColab CLI既定のOAuth2、または事前設定済みADCを使う。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。認証コードやtokenをチャット・Gitへ貼らない。研究者本人の同意後、`colab whoami`でaccountを確認する。確認済みの承認アカウントと一致しない場合やidentityを取得できない場合はsessionを作成しない。別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない。新規sessionの作成がallocation refusalになった場合、可用性が変わるまで再試行しない。認証はGPU session作成や計算予算承認とは別条件。
 
-`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。これはGPU時間の上限でもremote処理の停止保証でもない。Notebook/CLIを閉じても処理が続く可能性があるため、実行中は専用sessionの状態を確認し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
+`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。これはGPU時間の上限でもremote処理の停止保証でもない。Notebook/CLIを閉じても処理が続く可能性があるため、実行中に確認する場合も自分が作成した専用sessionの状態だけを照会し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 
 2026-12-05に承認された4時間の専用runtime範囲は総14,400秒。F1 smoke 2,700秒、minimum/F3の2 profile各1,800秒、minimum `swpl_corr` 10-update train 2,700秒（GPU jobの協調deadline合計9,000秒）までとし、残る5,400秒をsetup/data/model取得・deadline超過・停止前checkpoint監査・停止に確保する。Notebookは総上限を14,400秒に固定し、`RUNS/approval_ledgers/<approval-reference-sha256>.json`へ順序固定の4 job（`f1_smoke`, `minimum_profile`, `f3_profile`, `minimum_train`）を起動前予約する。予約と実測時間の大きい方を累積計上し、retry・job順序違反・未承認stage・累積9,000秒超過を拒否する。各stageはconfig条件とdeadlineに照合する。異常終了で`running`予約または`.lock`が残った場合も次jobは拒否する。停止前監査はledger entryをrun.json/status.jsonへ照合し、未解決状態を拒否する。通常F3 training、評価（ローカルで実施）、confirmation、retryは含まない。台帳はGPU jobだけの予約/実測で、Colabのprovider請求hard capではない。CUDA/model-loadのblockingやsetup/data時間は協調deadline外であり、停止前に合計14,400秒へ達する前の監視と停止が別途必要。Drive FUSEのatomic replace/耐久性も実機確認が必要。
 
