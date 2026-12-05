@@ -580,3 +580,4 @@
 - 修正後の現HEADでWSL専用venvの全Qwen CPU/fixture suite 164 tests PASS (58.80s)。Windows既定PythonはTransformers未導入のため全suite collection不可だが、checkpoint関連25 testsはWindowsでPASS。
 - 上記別プロセス復元をpytest回帰テスト化。WSL全suite 165 passed in 71.45s、Windowsで別プロセス復元/停止監査2 tests PASS。
 - 回帰テストを強化し、別プロセスでAdamW全parameter stateがstep 1に戻ることも検査。Windows当該テストPASS、WSL全suite 165 passed in 80.31s。GOALの初期判定に残っていたCLI未認証・上限未承認の記述は、後続のADC認証・4時間承認・専用L4割当拒否の状態に更新。
+- 強制終了後のNotebook checkpoint scanで非ASCII破損sidecarがfallbackを止める欠陥を修正。SHA形式と記録filenameも検証し、不正generationをskipする。破損sidecar/basename不一致fixture 2 tests PASS、WSL全suite 165 passed in 85.58s。Drive実機挙動は未検証。

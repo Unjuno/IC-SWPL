@@ -137,3 +137,8 @@
 - `test_checkpoint_restores_in_independent_process`を追加。親プロセスが人工run/checkpointを保存し、子Pythonプロセスが終端run監査・optimizer/controller復元・重みSHA-256一致を確認する。
 - WSL専用venvの全suite 165 passed in 71.45s。Windowsで別プロセス復元/停止監査2 testsもPASS。Colab/Drive durabilityとQwen/CUDA実機は未検証。
 - 追試で子プロセス内のAdamW各parameter stateがstep 1まで復元したこともassertするよう強化。Windowsの別プロセス回帰1件PASS、WSL全suite 165 passed in 80.31s。
+
+## 2026-12-05 再開候補checkpoint sidecar破損fallback
+
+- Notebookの再開previewがchecksum sidecarの非ASCII破損を読み飛ばせず、前世代へfallbackしない不具合を修正。sidecarに記録されたfilenameとSHA-256の形式も確認し、不正候補を個別にskipする。
+- fixtureで最新sidecar非ASCII破損、およびbasename不一致の双方から直前の有効stepへfallbackすることを確認。関連2 tests PASS、WSL全CPU/fixture suite 165 passed in 85.58s。Colab/Drive実機検証は未実施。

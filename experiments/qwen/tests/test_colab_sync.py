@@ -206,9 +206,14 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
             state.write_bytes(payload)
             checksum = hashlib.sha256(payload).hexdigest()
             if step == 3:
-                checksum = "0" * 64
-            (source / f"{state.name}.sha256").write_text(
-                f"{checksum}  {state.name}\n", encoding="ascii")
+                sidecar = source / f"{state.name}.sha256"
+                if label == "minimum":
+                    sidecar.write_bytes(bytes([0xff, 0xfe]))
+                else:
+                    sidecar.write_text("0" * 64 + f"  {state.name}\n", encoding="ascii")
+            else:
+                (source / f"{state.name}.sha256").write_text(
+                    f"{checksum}  {state.name}\n", encoding="ascii")
         (source / "train_metrics.jsonl").write_text("fixture\n", encoding="utf-8")
         write_json(source / "status.json", {"state": "running"})
         write_json(source / "run.json", {
@@ -270,6 +275,7 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     exec("".join(code_cell["source"]), namespace)
     output = capsys.readouterr().out
     assert "latest checksum-valid step=2; preview only" in output
+    assert output.count("latest checksum-valid step=2; preview only") == 2
     assert "--resume-from" in output and "--execute" in output
     assert "subprocess" not in output
     assert not (run_root / "resume_minimum_fixture_attempt01").exists()
