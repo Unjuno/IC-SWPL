@@ -40,6 +40,8 @@ def test_development_notebook_profile_workload_matches_current_profile():
     assert "16 train-only candidates, one warmup update and two measured updates per candidate: at most 48 optimizer updates per profile" in markdown
     assert "192 + 768 = 960 micro-forwards across both profiles" in markdown
     assert "3,600 seconds (60 minutes) combined" in markdown
+    assert "2,700-second cooperative deadline" in markdown
+    assert "6,300 seconds (105 minutes)" in markdown
 
 
 def test_development_notebook_resume_is_gated_and_preview_only():

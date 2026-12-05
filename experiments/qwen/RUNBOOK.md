@@ -78,7 +78,7 @@ mkdir -p "$RUNS/local-eval"
 "$PY" -m src.preflight --backend local-cuda
 ~~~
 
-以上は受取・commit確認・checksum検証・展開・環境preflightだけで、Qwenをロードせず評価もしない。実際の評価は、学習artifactの確認とローカルGPU時間の承認後、次の別コマンドで実行する。この開発評価は`dev`のみを対象にする。confirmation plan/code/config/seed/compute ceilingの固定と承認まではtest dataを含むdata rootを作らず、ローカルにも取得しない。
+以上は受取・commit確認・checksum検証・展開・環境preflightだけで、Qwenをロードせず評価もしない。実際の評価は、学習artifactの確認とローカルGPU時間の承認後、次の別コマンドで実行する。この開発評価は`dev`のみを対象にする。最低条件のdev評価は64例/arm・計384 generation requestsで、実際のQwen生成経路を使う最初のローカル生成・資源pilotでもある。`eval_items.jsonl`の`controller_seconds`, `generation_seconds`, `evaluation_request_seconds`、`summary.json`のrequest timing/setup、`resource_metrics.json`のpeak CUDA memoryを確認する。これは小標本の動作/性能診断であり、確定的な速度推定や確認試験の予算値ではない。結果をレビューし、必要なコード最適化をdev splitで再検証してから、大規模生成/評価や公式testへ進む。confirmation plan/code/config/seed/compute ceilingの固定と承認まではtest dataを含むdata rootを作らず、ローカルにも取得しない。
 
 ~~~bash
 cd "$HOME/IC-SWPL-local-eval/experiments/qwen"
@@ -120,6 +120,8 @@ WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はve
 2026-12-05のWSL native-filesystem venv `/home/user/.venvs/ic-swpl-local-cuda` は、lock SHA-256 `739eaaf7026bcdfaa79b6b68c41d52856b91d707374b3e7d2be21932484d41f9`、PyTorch `2.6.0+cu124`、Transformers `4.52.4`、CUDA 12.4、RTX 4060 (8,188 MiB)、BF16対応を`pip check`と`src.preflight --backend local-cuda`で確認した。これは環境とdevice属性の確認であり、Qwen model load・Qwen CUDA kernel・F1・生成・学習を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。GPU Control経路はOAuth未設定・未接続だが、WSLのColab CLI ADC認証は読み取り確認済み。Notebookを研究者が直接使う経路・Colab CLI経路のどちらでも、GPU上限承認後にF1から開始し、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
 
 ## 2. 初回GPU動作検査 F1（承認後のみ）
+
+`configs/f0.json`はCLI deadline 2,700秒。F1と二本のprofileはdeadline設定だけで最大6,300秒（105分）を見込む。これはhard capや費用見積ではない。Colab起動・data preparation・取得/読込・deadline overrunを含む総runtimeと費用上限を別途決める。
 
 ~~~bash
 python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --out ${RUNS}/f0/smoke --execute

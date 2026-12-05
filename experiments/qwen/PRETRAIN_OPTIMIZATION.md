@@ -18,6 +18,7 @@
 - GSM8K/ARCの反復draw採点で変化しないreference parseを1要求ごとに繰り返さないよう、評価例につき一度scorerを準備し、GSM8K reference Decimal解析とARC labels集合化をdraw間で再利用する。answerの正規化と成功判定は従来と同じで、scorerは生成後にのみ呼ばれ、controller APIには渡らない。reference/labelの前処理を関数化したCPU等価テストPASS。Windows Python 3.11 CPUで同じGSM8K成功answerを300,000回採点した単発microbenchmarkは旧score 0.335秒、prepared scorer 0.181秒（約1.85倍）。一環境・一回答の関数microbenchmarkでありQwen評価全体、GPU/Drive時間、異なる回答分布の速度を示さない。
 - 学習時は全データ例のtoken列をCPU上に一度だけ準備し、eligible例のmean prompt embeddingをGPUに保持して抽出ごとに再利用する。`PROMPT_CONDITION_BATCH_SIZE=8`で最大8 promptずつのembedding batchへまとめ、従来の例ごとのlookup launch数を最大約8分の1に減らす（最終batchを除く概算比。GPU所要時間は未測定）。batch sizeと実lookup batch数をtrain/profile両方のcache metadataに記録する。padding tokenは長さmaskで平均から除外し、answer tokenはconditioningに渡さない。F3の1,536例・hidden size 1,024ではcondition cacheは最大約6 MiB（FP32）。profileも全eligible例のcondition cacheを作るため、常駐cacheのVRAM量を学習本体と合わせ、条件準備時間は別記録する。これは静的見積もりでGPU学習速度/VRAMの実測結果ではない。CPU単体テストでbatch cacheとsingle例の条件ベクトルが許容誤差内で一致すること、入力順とbounded batch lookup数を確認する。
 - `f3.minimum.json`: 1 seed、相関生成器10 optimizer updates、grad accumulation 4、controller chunk 65,536、controller分布生成のactivation recompute有効、BF16。最小構成の学習は40 micro-forwards。評価384 requestsはこの予備最適化では実行しない。
+- 生成経路の実機性能確認はtrain-only profileと別に必要。学習済み最小条件のWSL dev評価は384 requests（64 dev例/arm）を実際のQwen生成経路で処理し、各requestのcontroller/generation/end-to-end時間、評価全体時間、peak CUDA memoryを保存する。少数dev評価を最初のローカル生成pilotとしてレビューし、速度/VRAM制約に応じたコード変更があれば同じdev条件で再計測してから大規模生成へ進む。公式testを使わず、専用合成ベンチマークを追加しない。request/sample数が小さいため確認予算の速度保証には使わない。
 - 人工CPU tensor（12×16 base、hidden 8、固定条件/target/seed）で4つのchunk/recompute候補を同じcontroller初期状態・AdamW設定から1 update比較する回帰を追加。loss、全controller勾配、更新後stateの差がテスト許容幅以内か確認し、Windows CPU backendでPASS。この診断はQwen decoder/実データ/BF16/CUDA kernel、実時間、VRAMを代表せず、GPU profileの数値整合ゲートを置き換えない。
 - checkpointingが保持するcontroller座標indexはint32を使う。PyTorch 2.6.0 CPUでint64対照と分位点/依存出力および全controller勾配の完全一致を検査した。3,145,728座標でindex一式の理論サイズは24 MiB→12 MiB（12 MiB減）。これは割当VRAMや速度の実測値ではなく、GPU実機F1でCUDA kernel compatibilityとpeak VRAMを確認する。
 - SWPL trainerはQwen基盤を`eval()`かつ凍結している。`recompute`はcontrollerの分布生成chunkに適用され、Qwen decoder本体のactivation checkpointingではない。
@@ -43,7 +44,7 @@ F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU�
 
 ### profile計算枠とdeadline
 
-現在の候補集合は4つのcompute設定×2つのAdamW backend×2つのattention backendで16条件。各条件にwarmup 1 updateと計測2 updateを行うため、最大48 optimizer updates/profileとなる。最小設定の`grad_accum=4`では最大192 micro-forwards、通常F3の`grad_accum=16`では最大768 micro-forwards。Notebookは両profileを別々に実行し、CLI協調deadlineは各1,800秒、合計上限は3,600秒（60 GPU分）である。これは実測時間・課金額の予測ではなく、F1、データ/モデル取得・読込、環境起動、deadline超過余裕を含まない。
+現在の候補集合は4つのcompute設定×2つのAdamW backend×2つのattention backendで16条件。各条件にwarmup 1 updateと計測2 updateを行うため、最大48 optimizer updates/profileとなる。最小設定の`grad_accum=4`では最大192 micro-forwards、通常F3の`grad_accum=16`では最大768 micro-forwards。Notebookは両profileを別々に実行し、CLI協調deadlineは各1,800秒、合計上限は3,600秒（60 GPU分）である。F1の`f0` smoke CLIはconfigの2,700秒deadlineを持つため、F1+両profileで設定上のdeadline合計は6,300秒（105分）。これは実測時間・課金額の予測でもprovider側のhard capでもなく、データ準備、モデル取得/読込、環境起動、deadline超過余裕を含まない。
 
 DeadlineはCUDA処理やモデル読込を強制中断するハードtimeoutではない。単一処理が続いている間は設定秒数を超過し得るため、実行承認時はColab runtimeの実時間上限と必要な余裕を含め、profile合計だけでなくF1/準備/終了処理込みの総上限を明示する。NotebookのprofileコマンドはこのCLI値と同期させる。実機計測前に所要時間や費用を断定しない。
 
