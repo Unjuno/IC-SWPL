@@ -190,3 +190,9 @@
 - 研究者が承認した4時間scopeの開始Unix時刻を、GPU/data操作前にDrive台帳へ固定する仕組みを追加。再接続時の時計リセットを拒否し、残り全jobの固定予約と停止前監査用15分を確保できない場合は次jobを拒否する。data準備は残余時間のみ利用。
 - 協調作業deadlineを過ぎても、終了済みrunのterminal status確認とcheckpoint監査を実施できるよう超過を台帳へ記録。Notebook停止前監査セルがtraining checkpointとscope超過を表示する。
 - Qwen CPU/fixture suite: 193 passed。Colab Notebook実行・認証・GPU・Drive durability・実checkpointは未確認。学習は未開始で、ユーザーの別sessionにはアクセスしていない。
+
+## 2026-12-05 Colab CLI認証状態の再確認
+
+- 専用WSL CLI venvから`colab --auth=adc whoami`を読み取り実行し、研究者が以前確認したGoogle accountでADC tokenが有効であることを確認。メールアドレスはリポジトリへ記録しない。
+- 他session一覧・状態確認、runtime作成、モデル/データ取得、GPU計算は行っていない。実験用Qwen checkpointは未作成。既存L4割当拒否後の再試行条件は未確認のため、Colab実機ゲートは未通過。
+- 現HEADでWSL CPU/fixture suite 193 passed。停止前Notebook監査・checkpointのColab/Drive実証は未実施。
