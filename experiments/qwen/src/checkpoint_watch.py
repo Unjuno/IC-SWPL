@@ -47,9 +47,12 @@ def verify_shutdown_audit(run_dir):
         raise ValueError("training CLI checkpoint audit is absent or did not pass")
     independent = audit_training_checkpoint(folder)
     cli_result = cli_record["result"]
-    for key in ("status", "step", "path", "sha256", "metrics_sha256"):
-        expected = str(independent[key]) if key == "path" else independent[key]
-        actual = str(cli_result.get(key)) if key == "path" else cli_result.get(key)
+    keys = ("run_dir", "status", "arm", "seed", "configured_steps", "step", "timestamp",
+            "path", "sha256", "metrics_offset", "metrics_sha256", "uncheckpointed_log_bytes",
+            "base_sha", "fallback_generation", "inference_artifact_sha256")
+    for key in keys:
+        expected = os.fspath(independent[key]) if key in {"run_dir", "path"} else independent.get(key)
+        actual = os.fspath(cli_result[key]) if key in {"run_dir", "path"} and cli_result.get(key) else cli_result.get(key)
         if actual != expected:
             raise ValueError(f"CLI and independent checkpoint audits disagree on {key}")
     return independent

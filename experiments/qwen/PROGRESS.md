@@ -246,3 +246,4 @@
 - 対象CPU/fixture 18 tests PASS（monitor、matrix guard、SIGTERM回帰）。1回目はfixtureの短時間終了をwatcherが最終世代としてしか記録しない不具合を検出し、終了直後のgeneration観測を追加して再通過。SIGTERM回帰の時間上限はWSL `/mnt/c`の遅延に合わせ15秒から60秒へ拡張。
 - 実Colab/Drive、Qwen CUDA、runtime stop/reconnect耐久性、watcher実GPU負荷は未検証。本Qwen学習・実モデル評価も未実施。
 - `checkpoint_watch.py`の終了直前generation取得・CLI/独立audit一致、matrix生成command、Notebook working directory/同期検査を反映後、全suite 206 passed in 90.00s。monitor/matrix/Notebookに絞った最終関連suiteは35 passed。compileall、Notebook JSON parse、`git diff --check`もPASS。
+- shutdown監査parityを全provenance/recovery fieldへ拡大。`test_checkpoint_monitor.py tests/test_resume.py`: 35 passed in 69.21s。fallback marker不一致の拒否もfixture assertionへ追加。実Colab実行なし。

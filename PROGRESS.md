@@ -612,3 +612,4 @@
 - watcher JSONL、stdout/stderr log、監査JSONをDrive上のrun出力へ保存する。監視コードは実験コード全体のcommit provenanceには含めつつ、学習profileのsource SHAから除外し、監視だけの変更でprofileを無効化しない。
 - `test_checkpoint_monitor.py`とmatrix guardを含む対象18 tests PASS。SIGTERM回帰を含むWSL検査もPASS（timeoutの待ち上限を15→60秒へ延長）。Colab/Drive/Qwen CUDAでの監視実動作・checkpoint永続性は未検証。仮説検証・Qwen学習は未開始。
 - 最終コードでQwen全CPU/fixture suite 206 passed in 90.00s。後続のNotebook作業dir・watcher heartbeat調整後に関連monitor/matrix/Notebook suite 35 passed、`compileall`とNotebook JSON parseもPASS。GPU/Colab/Driveでの実動作やremote durabilityは未確認。
+- 監査parity項目をrun/arm/seed/configured step/metrics offset+hash/base hash/fallback/inference artifactまで拡大。checkpoint/resume suite 35 passed after this change; GPU・Colab実証は引き続き未実施。

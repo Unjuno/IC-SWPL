@@ -28,9 +28,12 @@ def test_observe_latest_checkpoint_ignores_temporary_or_malformed_generations(tm
 
 
 def test_shutdown_gate_requires_cli_and_independent_audits_to_match(tmp_path, monkeypatch):
-    result = {"status": "failed", "step": 1,
+    result = {"run_dir": str(tmp_path), "status": "failed", "arm": "swpl_corr",
+              "seed": 101, "configured_steps": 10, "step": 1, "timestamp": 1,
               "path": tmp_path / "training_state.step00000001.00000000000000000001.pt",
-              "sha256": "a" * 64, "metrics_sha256": "b" * 64}
+              "sha256": "a" * 64, "metrics_offset": 1, "metrics_sha256": "b" * 64,
+              "uncheckpointed_log_bytes": 0, "base_sha": "c" * 64,
+              "fallback_generation": False}
     (tmp_path / "checkpoint_audit.json").write_text(json.dumps({
         "state": "passed", "result": {**result, "path": str(result["path"])}}), encoding="utf-8")
     monkeypatch.setattr(watch, "audit_training_checkpoint", lambda _: result)
@@ -39,6 +42,10 @@ def test_shutdown_gate_requires_cli_and_independent_audits_to_match(tmp_path, mo
 
     result["step"] = 0
     with pytest.raises(ValueError, match="disagree on step"):
+        watch.verify_shutdown_audit(tmp_path)
+    result["step"] = 1
+    result["fallback_generation"] = True
+    with pytest.raises(ValueError, match="disagree on fallback_generation"):
         watch.verify_shutdown_audit(tmp_path)
 
 
@@ -67,8 +74,11 @@ def test_monitored_command_records_checkpoint_and_requires_terminal_audit(tmp_pa
     generation = "training_state.step00000001.00000000000000000001.pt"
     payload = run_dir / generation
     sha = hashlib.sha256(b"fixture state").hexdigest()
-    independent = {"status": "failed", "step": 1, "path": payload,
-                   "sha256": sha, "metrics_sha256": "b" * 64}
+    independent = {"run_dir": str(run_dir), "status": "failed", "arm": "swpl_corr",
+                   "seed": 101, "configured_steps": 10, "step": 1, "timestamp": 1,
+                   "path": payload, "sha256": sha, "metrics_offset": 1,
+                   "metrics_sha256": "b" * 64, "uncheckpointed_log_bytes": 0,
+                   "base_sha": "c" * 64, "fallback_generation": False}
     monkeypatch.setattr(watch, "audit_training_checkpoint", lambda _: independent)
     child = """
 import hashlib, json, pathlib, sys, time
@@ -79,7 +89,7 @@ sha=hashlib.sha256(payload.read_bytes()).hexdigest()
 time.sleep(2)
 (folder/(name+'.sha256')).write_text(sha+'  '+name+'\\n',encoding='ascii')
 (folder/'training_state.pt.latest').write_text(name+'\\n',encoding='ascii')
-result={'status':'failed','step':1,'path':str(payload),'sha256':sha,'metrics_sha256':'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}
+result={'run_dir':str(folder),'status':'failed','arm':'swpl_corr','seed':101,'configured_steps':10,'step':1,'timestamp':1,'path':str(payload),'sha256':sha,'metrics_offset':1,'metrics_sha256':'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb','uncheckpointed_log_bytes':0,'base_sha':'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc','fallback_generation':False}
 (folder/'checkpoint_audit.json').write_text(json.dumps({'state':'passed','result':result}),encoding='utf-8')
 print('fixture worker done',flush=True)
 time.sleep(2)
