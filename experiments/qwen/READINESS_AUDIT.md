@@ -44,7 +44,7 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 ## 4. 残件
 
-1. 認証経路は分けて扱う。GPU Control Siteのread-only capability/statusは `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`（未接続、eligible GPUなし、admissionなし）を返した。一方、2026-12-05にWSLのGoogle Colab CLI ADC `sessions`/`status`/`usage`は読み取り成功。一覧唯一のsessionはCPU-only `drive-capacity-final`の`automation(drivemount)`で、Qwen実験ではないためCLI `stop`で終了した。停止後はColab CLI `sessions` 0件、利用率0.00 CU/時、active assignments 0、対応するlocal `drivemount` processも0件を確認。GPU Control OAuth未設定はCLI未認証を意味しない。Qwen/CUDA実験、Colab GPU runtimeは未実施。
+1. 実行経路はGoogle Colab CLI ADCを使用する。2026-12-05の専用L4 session作成要求は`Allocation refused (precondition failed)`で拒否され、要求名のstatusは`Session not found`。研究者が別学習に使うL4 sessionには触れない。したがってIC-SWPL runtimeは確保されておらず、Qwen/CUDA実験は未実施。前段階のCPU-only Drive mount sessionの監査・停止は過去の履歴であり、今回のL4割当拒否を覆すものではない。
 2. 対象環境のhash lock生成と実際のTransformers/Qwen統合、F1数値/VRAM/時間検査。外部boxはディスク不足、ローカルCPUコンテナは外部パッケージ取得不可。
 3. F3実測後のF4予算確定。20 seedsは候補であり統計的検出力の保証ではない。configは少なくとも2 seedを要求するが、個数は実測予算・追加校正・検出力評価から開発終了後、test閲覧前に固定する。確認例数・効果異質性を模した2/5/10/20 seed感度校正では2 seedの被覆が大きく不足し、5 seedも名目95%未満、10/20 seed間は300反復では判別不能だった。詳細値とMonte Carlo誤差はPROTOCOL/seed_count_power_sensitivity*.json参照。旧percentile CIにnull undercoverage傾向があり、主要CIをvariance-components Satterthwaite-tへ変更。共有example効果をseed間変動と混同していた項を修正し、確認候補例数・異質性の合成校正を再計算した。null 500反復で95%/97.5% CI coverageが94.6%/96.6%、null exclusionが3.2%/1.6%。効果5%/7.5%各300反復のcoverage・PASS率をPROTOCOLとresults JSONへ保存。限定Bernoulli条件で、MC誤差・分散境界・欠損・他の効果構造を含む保証ではない。追加条件の校正と統計レビューは確認計画承認前に残る。
 4. F-C共同学習、多層、H-F4機能容量、Qwen/CUDA/Driveでの長時間resume stress testは別段階。
@@ -58,7 +58,7 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 ## 2026-12-05 追加準備監査
 
 - 現在の準備コードでは、Qwen実機検査・学習・生成・task評価を実行していない。local CUDA preflightは通るが、それはローカル評価用RTX 4060の属性と依存関係の確認であり、Colab Qwen/CUDA統合の証拠ではない。
-- WSL Colab CLI ADCはread-only `sessions/status/usage`で現在も認証済みと確認できた。唯一表示された実行sessionはCPU-only `automation(drivemount)`で、所有者・用途が不明なため停止・変更していない。GPU Control Site OAuthは別経路で未設定。CLI認証とGPU runtimeの利用可能性・計算承認は別条件である。
+- 上記は専用L4割当拒否より前のread-only snapshotであり、現在のsession inventoryを示さない。その時点ではWSL Colab CLI ADC認証が有効で、CPU-only `automation(drivemount)` sessionは所有者・用途が不明のため操作しなかった。CLI認証、GPU runtimeの利用可能性、計算承認は別条件である。研究者の別学習sessionは照会しない。
 - profileの測定入力は、従来のeligible train例からの単純無作為抽出ではなく、prompt+target全系列長のequal-rank strataから1例ずつseed固定で抽出するよう変更した。特にminimumの4 micro-forwardが似た系列長に偶然偏るリスクを下げ、候補間の同一入力ペアリングは維持する。test専用15件、全Qwen CPU/fixture suite 153件、compileallがPASS。これはprofile sample設計の改善で、Qwen実機速度・VRAM測定ではない。
 - profile result schemaを4へ移行し、`length_stratified_full_sequence_v1`をprofile artifactに必須化した。schema 3以前または未知sampling methodのartifactはprofile decision validatorで拒否する。関連43 testsと全153 CPU/fixture testsがPASS。
 - Official-test-free offline planning with only the planned count argument (2,491) reconfirmed the f5 template workload: 1,693,880 eval requests, at most 54,204,160 generation forward calls, 2,560 eval processes at group size 1, 20,000 optimizer updates, and 320,000 training micro-forwards. The template's confirmation budget is null, so time and cost remain unestimated and the run remains non-runnable. No test file or provider was accessed.
