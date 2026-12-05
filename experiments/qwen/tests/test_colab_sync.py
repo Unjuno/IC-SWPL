@@ -135,6 +135,19 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
     cells = notebook["cells"]
+    training_cell_index = next(index for index, cell in enumerate(cells)
+                               if cell["cell_type"] == "code" and
+                               "profiles=[('minimum'" in "".join(cell.get("source", [])))
+    package_cell_index = next(index for index, cell in enumerate(cells)
+                              if cell["cell_type"] == "code" and
+                              "pack_handoff" in "".join(cell.get("source", [])))
+    audit_markdown_index = next(index for index, cell in enumerate(cells)
+                                if cell["cell_type"] == "markdown" and
+                                "Verify training checkpoints before stopping the runtime" in
+                                "".join(cell.get("source", [])))
+    audit_code_index = next(index for index, cell in enumerate(cells)
+                            if cell["cell_type"] == "code" and
+                            "audit_training_checkpoint" in "".join(cell.get("source", [])))
     audit_markdown = next("".join(cell.get("source", [])) for cell in cells
                           if cell["cell_type"] == "markdown" and
                           "Verify training checkpoints before stopping the runtime" in
@@ -150,6 +163,7 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
     assert "for run_dir in sorted(audit_root.iterdir())" in audit_code
     assert 'audit["arm"]+"_"+str(audit["seed"])==audit_path.name' in audit_code
     assert "every run directory" in audit_markdown
+    assert training_cell_index < audit_markdown_index < audit_code_index < package_cell_index
 
 
 def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_path, monkeypatch):
