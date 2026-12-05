@@ -32,21 +32,41 @@ QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" "$HOME/.venvs/ic-swpl-local-cuda
 
 最新の研究者指示では、本生成/本学習に入る前に実行速度・VRAMを最適化し、モデルの評価はローカルで行う。まず [PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md) のF1受け入れとtrain-only profileを実施し、その結果で固定した設定を別commitにする。予備profileは公式testもtask scoreも参照しない。本学習と評価はprofile結果の確認後に進める。
 
-Colabでcontrollerを学習した後、03_development Notebook末尾のhandoff cellでcompleted training runと対応するtrain/dev data artifactをchecksum付きZIPへまとめる。学習runは使用したprofile結果と最適化decisionのJSONを保存し、canonical SHA、profile commit、採用chunk/recompute/AdamW/attention backendをrun/checkpoint metadataで照合する。handoff ZIPには2つの証拠JSONに加え、config/environment/resource_metricsも含めてlocal timing auditへ渡す。改変や欠落があればhandoff packing/preflightで拒否する。通常SFT checkpointでは`controller.safetensors`の代わりに`model_manifest.json`とmanifest記載の`model/`ファイルを含める。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。DriveのWeb UIから`.zip`と`.manifest.json`をローカルへダウンロードする（Colab CLI認証が利用できる場合はCLI転送も可）。WSLで`notebooks/_qwen_handoff.py`の`verify_handoff`を呼び、archive全体と各memberのSHA-256を検査してから展開する。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
+Colabでcontrollerを学習した後、03_development Notebook末尾のhandoff cellでcompleted training runと対応するtrain/dev data artifactをchecksum付きZIPへまとめる。学習runは使用したprofile結果と最適化decisionのJSONを保存し、canonical SHA、profile commit、採用chunk/recompute/AdamW/attention backendをrun/checkpoint metadataで照合する。handoff ZIPには2つの証拠JSONに加え、config/environment/resource_metricsも含めてlocal timing auditへ渡す。改変や欠落があればhandoff packing/preflightで拒否する。通常SFT checkpointでは`controller.safetensors`の代わりに`model_manifest.json`とmanifest記載の`model/`ファイルを含める。`load_checkpoint`はtrain/dev split hashも照合するため、data rootは同一artifactをそのまま転送する。DriveのWeb UIから`.zip`と`.manifest.json`をローカルへダウンロードする（Colab CLI認証が利用できる場合はCLI転送も可）。WSL checkoutが`/mnt/c`にある場合、Windows側Downloadsを経由するとC:の空きを使い切る可能性がある。handoff先をWSL Linux filesystemに作り、Windows browserの保存先には`wslpath -w "$HANDOFF"`が返すWSL UNC pathを指定するか、研究者が承認した転送経路でLinux側へ直接配置する。モデルcacheもLinux側の`$HOME/.cache/huggingface`に置く。
+
+評価では学習時のGit commitへ戻し、そのcommitに含まれる`verify_handoff`でarchiveと各memberのSHA-256を検査する。manifestのcommitは未検証入力なので40桁hexとして検査してcheckoutにのみ使い、handoff verifierでarchive/manifestを検証した後にmanifest記録commitと実際のHEADが同じことを確認する。検証前にarchiveを展開しない。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
 
 `eval`はQwenをロードする前にcontroller/SFT artifact checksum、完了状態、train-run/config/code/seed provenance、profile結果とdecisionのhash・完全性・training-code SHA・選択設定とeval configの一致、およびローカルtrain/devファイル本体のmanifest hashを検査する。基準Qwen全重みhashはモデルロード後に照合する。summaryではevaluation setup、split/checkpoint検査、model load、base hash、checkpoint load、評価全体の秒数を分けて記録する。`eval-shards`ではsplit検査と読み込みをbatchで一度だけ行い、batch manifestにその時間、model/base hash準備時間、全shard処理を含むbatch wall timeを残す。
 
-開発評価はWSL/Linux上で次のように実行する。`DATA`はColabのtrain/dev artifact、`CHECKPOINT`は`train/swpl_corr_101`の展開先に置き換える。実験コード・config・lockのcommitはcheckpointのcommitと一致させ、`--execute`に必要なclean checkoutを保つ。
+開発評価はWSL/Linux上で次のように準備する。handoffの`.zip`と`.manifest.json`を`$HANDOFF`に配置した後、manifestが指すGit commitをcheckoutし、そのrevisionのverifierで完全性を確認する。repository clone、venv、handoff、model cache、評価成果物をWSL Linux filesystemに置く。以下の検証・展開だけではQwenをロードせず、評価CLIを実行しない。
 
 ~~~bash
-cd IC-SWPL/experiments/qwen
 PY="$HOME/.venvs/ic-swpl-local-cuda/bin/python"
 HANDOFF="$HOME/IC-SWPL-handoff"
+REPO="$HOME/IC-SWPL-local-eval"
+mkdir -p "$HANDOFF" "$HOME/.cache/huggingface"
+export HF_HOME="$HOME/.cache/huggingface"
+df -h "$HOME" "$HANDOFF"
+# Windows browserを使う場合は、このUNC pathをDriveのSave As先に指定する。
+wslpath -w "$HANDOFF"
 ARCHIVE="$HANDOFF/minimum_bf16_swpl_corr_101.zip" # Driveから取得した実際の名前へ置換
 HANDOFF_MANIFEST="$HANDOFF/minimum_bf16_swpl_corr_101.manifest.json"
-PYTHONPATH="../../notebooks${PYTHONPATH:+:$PYTHONPATH}" "$PY" -c \
-  'from _qwen_handoff import verify_handoff; import sys; print(verify_handoff(sys.argv[1],sys.argv[2]))' \
-  "$ARCHIVE" "$HANDOFF_MANIFEST"
+# Manifestはuntrusted input。commit値をhex検査してcheckoutに使うだけで、展開はしない。
+TRAIN_COMMIT=$(python3 -c 'import json,re,sys; value=json.load(open(sys.argv[1],encoding="utf-8"))["run"]["git_commit"]; assert re.fullmatch(r"[0-9a-f]{40}",value); print(value)' "$HANDOFF_MANIFEST")
+git clone https://github.com/Unjuno/IC-SWPL.git "$REPO"
+git -C "$REPO" fetch origin main
+git -C "$REPO" cat-file -e "$TRAIN_COMMIT^{commit}"
+git -C "$REPO" checkout --detach "$TRAIN_COMMIT"
+cd "$REPO/experiments/qwen"
+PYTHONPATH="$REPO/notebooks${PYTHONPATH:+:$PYTHONPATH}" "$PY" - "$ARCHIVE" "$HANDOFF_MANIFEST" <<'PY'
+from _qwen_handoff import verify_handoff
+import subprocess, sys
+record = verify_handoff(sys.argv[1], sys.argv[2])
+head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+if record["run"].get("git_commit") != head:
+    raise SystemExit("handoff manifest commit differs from this verifier checkout")
+print(record)
+PY
 mkdir -p "$HANDOFF/unpacked"
 unzip -q "$ARCHIVE" -d "$HANDOFF/unpacked"
 DATA="$HANDOFF/unpacked/data"
@@ -56,12 +76,22 @@ RUNS="$HOME/IC-SWPL-runs"
 CONFIG=configs/f3.minimum.optimized.json
 mkdir -p "$RUNS/local-eval"
 "$PY" -m src.preflight --backend local-cuda
+~~~
+
+以上は受取・commit確認・checksum検証・展開・環境preflightだけで、Qwenをロードせず評価もしない。実際の評価は、学習artifactの確認とローカルGPU時間の承認後、次の別コマンドで実行する。この開発評価は`dev`のみを対象にする。confirmation plan/code/config/seed/compute ceilingの固定と承認まではtest dataを含むdata rootを作らず、ローカルにも取得しない。
+
+~~~bash
+cd "$HOME/IC-SWPL-local-eval/experiments/qwen"
+PY="$HOME/.venvs/ic-swpl-local-cuda/bin/python"
+HANDOFF="$HOME/IC-SWPL-handoff"
+DATA="$HANDOFF/unpacked/data"
+CHECKPOINT="$HANDOFF/unpacked/checkpoint"
+RUNS="$HOME/IC-SWPL-runs"
+CONFIG=configs/f3.minimum.optimized.json
 "$PY" -m src.run eval --execute --config "$CONFIG" \
   --data "$DATA" --split dev --out "$RUNS/local-eval/swpl_corr_101" \
   --seed 101 --arm swpl_corr --device cuda --checkpoint "$CHECKPOINT"
 ~~~
-
-この開発評価は`dev`のみを対象にする。confirmation plan/code/config/seed/compute ceilingの固定と承認まではtest dataを含むdata rootを作らず、ローカルにも取得しない。
 
 ~~~bash
 cd IC-SWPL/experiments/qwen
