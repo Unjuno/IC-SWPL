@@ -724,3 +724,4 @@
 - `notebooks/01_setup.ipynb`〜`05_analysis.ipynb`の5件が存在し、各JSON parseがPASS。
 - `02_validation`には`--execute`がなく、モデル取得/GPU操作は別承認後と記載。`04_confirmation`はtrain/dev artifactで候補計画を作成・reviewするだけで、公式test例をmaterializeしない。`05_analysis`はtest解析時に承認済みplan fileとSHA-256を要求する。
 - これは静的Notebook本文の確認であり、セル実行、Colab認証、Drive、モデル/data、GPUまたはconfirmation実験の検証ではない。公式testにはアクセスしていない。
+- local evaluation venvを再照合: WSL `pip check` PASS、`src.preflight --backend local-cuda` PASS（Python 3.12.3、Torch 2.6.0+cu124、Transformers 4.52.4、lock SHA `739eaaf7026bcdfaa79b6b68c41d52856b91d707374b3e7d2be21932484d41f9`、RTX 4060、8,585,216,000 VRAM bytes、BF16 supported）。`bash -n setup_env.sh`もPASS。Qwen weights/load/forward、学習、評価は未実施。この確認はColab runtime互換性を証明しない。
