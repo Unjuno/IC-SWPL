@@ -1,5 +1,6 @@
 """Exercise actual analyze orchestration with toy logs; statistical kernel is stubbed."""
 import sys
+import json
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
@@ -42,7 +43,7 @@ def setup_logs(tmp_path, monkeypatch):
             n=c["draws"] if arm in {"swpl_corr","swpl_corr_ind_eval"} else 1
             items=[{"task":row["task"],"id":row["id"],"draw":k,"success":True}
                    for row in select_shard(rows,2,index) for k in range(n)]
-            write_jsonl(d/"eval_items.jsonl",items)
+            (d/"eval_items.jsonl").write_text("".join(json.dumps(x)+"\n" for x in items),encoding="utf-8")
             write_json(d/"status.json",{"state":"complete"})
             write_json(d/"run.json",{"command":"eval","split":"dev","config_sha":digest(c),
                       "git_commit":"a"*40,"code_tree_sha":"b"*64,"arm":arm,"seed":101,
@@ -70,7 +71,49 @@ def test_complete_shard_orchestration(tmp_path,monkeypatch):
     assert s["prespecified"]["swpl_corr_ind_eval"]["confidence"]==.975
     assert s["prespecified"]["swpl_corr_ind_eval"]["comparison_family"]=="secondary_H-F2_H-F3_Bonferroni_FWER_95pct"
     assert s["prespecified"]["swpl_corr_mean_eval"]["stochasticity_attribution"]=="UNCERTAIN"
+    assert s["prespecified"]["swpl_corr_mean_eval"]["statistical_decision"]=="DEVELOPMENT_ONLY"
     assert all(x["decision"]=="DEVELOPMENT_ONLY" for x in s["prespecified"].values())
+
+
+def test_bf16_confirmation_keeps_statistical_result_but_withholds_f3_attribution(tmp_path,monkeypatch):
+    c,args,out,root=setup_logs(tmp_path,monkeypatch)
+    c["seeds"]=[101]
+    c["stage"]="confirm"
+    c["confirmation_budget"]={"test_examples_by_task":{"gsm8k":2,"arc":2},"test_examples":4}
+    args.split="test"
+    args.confirm_plan_sha="unused-fixture"
+    monkeypatch.setattr(run,"guard",lambda *a,**kw:None)
+    rows=[]
+    for task in ("gsm8k", "arc"):
+        for i in range(2):
+            raw=({"question":f"example {task} {i}","answer":"#### 1"} if task=="gsm8k" else
+                 {"question":f"example {task} {i}","choices":{"label":["A","B"],"text":["x","y"]},"answerKey":"A"})
+            rows.append(make_row(task,"test",i,raw))
+    write_jsonl(args.data/"test.jsonl",rows)
+    manifest=read_json(args.data/"manifest.json")
+    manifest["files"]["test"]=digest_bytes((args.data/"test.jsonl").read_bytes())
+    write_json(args.data/"manifest.json",manifest)
+    for arm in c["arms"]:
+        for index in range(2):
+            d=root/f"{arm}_{index}"
+            items=[{"task":row["task"],"id":row["id"],"draw":k,"success":True}
+                   for row in select_shard(rows,2,index)
+                   for k in (range(c["draws"]) if arm in {"swpl_corr","swpl_corr_ind_eval"} else range(1))]
+            (d/"eval_items.jsonl").write_text("".join(json.dumps(x)+"\n" for x in items),encoding="utf-8")
+            summary=read_json(d/"summary.json")
+            summary["eval_items_sha256"]=run.file_sha(d/"eval_items.jsonl")
+            write_json(d/"summary.json",summary)
+            write_json(d/"data_manifest.json",manifest)
+            run_json=read_json(d/"run.json")
+            run_json["config_sha"]=digest(c)
+            run_json["split"]="test"
+            run_json["confirmation_sha"]=args.confirm_plan_sha
+            write_json(d/"run.json",run_json)
+    run.analyze(args,c,out)
+    report=read_json(out/"summary.json")["prespecified"]["swpl_corr_mean_eval"]
+    assert report["statistical_decision"]=="TEST_FIXTURE"
+    assert report["decision"]=="UNCERTAIN"
+    assert "BF16 rounding confound" in report["decision_reason"]
 
 
 def test_missing_shard_is_uncertain(tmp_path,monkeypatch):

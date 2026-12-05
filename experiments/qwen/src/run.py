@@ -2410,11 +2410,19 @@ def analyze(args,c,out):
         report["comparison_family"] = ("primary_H-F1_95pct" if baseline=="frozen"
                                        else "secondary_H-F2_H-F3_Bonferroni_FWER_95pct")
         report["decision_confidence"] = confidence
-        report["decision"]=decision(report,c["threshold"],len(c["seeds"])) if args.split=="test" else "DEVELOPMENT_ONLY"
+        statistical_decision=decision(report,c["threshold"],len(c["seeds"])) if args.split=="test" else "DEVELOPMENT_ONLY"
+        report["statistical_decision"]=statistical_decision
+        report["decision"]=statistical_decision
         if baseline=="swpl_corr_mean_eval":
             report["estimand"]="sampled effective weight versus rounded pre-cast mean weight"
             report["stochasticity_attribution"]="UNCERTAIN" if c["dtype"]=="bfloat16" else "requires numerical and experimental review"
             report["note"]="rounded marginal expectation need not equal rounded pre-cast mean; do not infer pure variance benefit from this comparison alone"
+            if args.split=="test" and c["dtype"]=="bfloat16":
+                # Preserve the CI-based contrast while preventing it from being
+                # mistaken for evidence specific to stochasticity under a
+                # known BF16 rounding mismatch.
+                report["decision"]="UNCERTAIN"
+                report["decision_reason"]="BF16 rounding confound prevents stochasticity-specific attribution"
         comparisons[baseline]=report
     exploratory={}
     if "swpl_corr" in groups:
