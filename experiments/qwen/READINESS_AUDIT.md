@@ -140,5 +140,12 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 - Drive archiveからColabで生成された`requirements.lock`、Python minor、Torch/CUDA runtime recordと`colab_environment.json`を回収。ファイルサイズとDrive artifact suffixをSHA-256 full digestで独立照合。依存入力`requirements-colab.in`は記録commit `e3b88ab`からHEAD `d8341bc`まで同一。固定lockと実環境記録をGitに格納予定。
 - 実Colab出力でoverlay install後にTorch 2.14.1+cu130が読め、`cuda_available=true`、Transformers 4.52.4の`Qwen3ForCausalLM` importが成功。preflightはCUDA可用性とrecorded Torch/CUDA一致を検査した後、広域`pip check`でColab base内の無関係な依存衝突（google-colab/pandas/requests、base extras等）を検知し停止。重みload、CUDA演算、forward/backward、generateは行っていない。
-- setup checkとCUDA preflightをlocked overlay検査へ統一するコードを更新。`uv pip check --python`でColab base metadataを一時除外し、確認後/異常終了時にbase Torch可視性を復元する。ローカル回帰21 passedとbash構文検査PASSは得たが、この新経路のColab実機動作は未検証。
+- setup checkとCUDA preflightをlocked overlay検査へ統一するコードを更新。固定uv 0.10.0の`uv pip list/check --python`がvenv内のpackage metadataだけを見ることをWSLで実測（base pip 64 packages、system-site venvへのuv list/checkは継承package 0件）。pyvenv configを変更せずbase Torch可視性を維持する。ローカル回帰21 passedとbash構文検査PASSは得たが、この新経路のColab実機動作は未検証。
 - runtime statusを取得できるColab CLI ADCは未設定。Driveコネクタでのartifact readだけではruntime状態の根拠にならない。停止前CLI checkpoint auditと独立shutdown auditが未実施のため、停止していない。実験・checkpoint・結果は未取得。
+
+
+## 2026-12-05 固定uvの継承package検査
+
+- WSLの一時 `--system-site-packages` venvに固定uv 0.10.0を指定。system pipはbase 64 packagesを表示したが、`uv pip list --python <venv>`は継承packageを列挙せず、`uv pip check --python <venv>`は0 packagesでPASS。既存local-CUDA venvのuv checkは59 installed packagesで全件適合を報告。
+- この証拠からColab baseを隠すpyvenv.cfg一時書換を撤去。locked overlayの仮想環境package metadataだけをcheckし、Torchを継承した状態を維持する。関連21 tests、bash構文、5 Notebook JSON、diff check PASS。
+- WSLのこのcheck証拠はColab runtimeでのlock install/package metadataとQwen/CUDA動作を証明しない。Colab修正版checkとpreflightは引き続き未検証。

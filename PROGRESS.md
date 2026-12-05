@@ -653,3 +653,9 @@
 - Colabで作られたlock三ファイルと環境JSONをDriveから読み出してSHA照合し、repoに保存。入力依存候補はlock生成時点から不変。
 - 出力を再監査し、CUDA preflightがQwen class/CUDA属性確認後にColab base全体のpip checkで停止していたことを特定。preflightをoverlay-only check modeへ接続、関連21 testsとbash構文検査PASS。実Colabで修正checkを通すまではsetup未完了。
 - runtime status、checkpoint監査、Qwen実機計算は未確認。CLI ADCは引き続き不足のため、runtimeを停止せず、別sessionにも触れていない。
+
+
+## 2026-12-05 uv system-site checkの実測
+
+- uv 0.10.0はsystem-site-packages venvで継承base packagesをpip check対象にしないことをWSLで確認。64個のbase packageに対しuvのvenv listは0、project local-CUDA envの59 package checkは全て適合。
+- 不要なpyvenv config変更を撤去し、Colabのbase Torchを常時可視にする形へ簡素化。Colab実環境での最終check/preflightは未確認。

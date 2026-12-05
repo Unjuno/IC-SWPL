@@ -273,7 +273,7 @@
 
 - 修正版 `e3b88ab`を専用L4 runtimeへ同期し、実環境記録とhash付きoverlay lockを生成。Lockとprovenance三ファイルはGoogle Driveへ保存されたが、repoへ回収・commitは未完了。実測環境はPython 3.13.16、PyTorch 2.14.1+cu130、L4 23,034 MiB、driver 580.82.07/CUDA 13.0、BF16対応。CPU RAM 56.9 GB、空きdisk 252.3 GB。モデル/データのrevisionはconfigから記録しただけで、重み・dataset downloadはない。
 - install後の `pip check` がsystem-site-packages経由でColab base全体を検査し、google-colab/pandas、requests、python-dateutil、fsspec等の既存base依存不整合で失敗。offline testsとpreflightは未到達。Qwen load/generation、F1/profile/train、checkpointなし。Notebook出力 `notebooks/01_setup_output.ipynb` に失敗記録を保持。
-- 対策としてCUDA overlayだけを検査する `setup_env.sh check cuda` を追加。`pyvenv.cfg`でチェック中のみsystem site packagesを隠し、終了時はbase Torch可視性を復帰する。Drive三ファイルは不変のまま保持。WSL `bash -n`、Notebook JSON 5件、対象 `test_colab_sync.py` 19 passed。Colab上での修正版check/install/preflightは未検証。
+- 対策としてCUDA overlayだけを検査する `setup_env.sh check cuda` を追加。固定uv 0.10.0の`pip list/check`はvenv内の配布物だけを見る。WSLのsystem-site-packages fixtureではbase pipが64 packageを見た一方、uvは継承packageを0件として扱った。pyvenv設定を書き換えずbase Torchを常時可視にする。Drive三ファイルは不変のまま保持。WSL `bash -n`、Notebook JSON 5件、対象 `test_colab_sync.py` 19 passed。Colab上での修正版check/install/preflightは未検証。
 - Colab CLIのDrive認証完了表示は確認。一方、専用session status/execに必要なCLI ADC credentialはこのWSL環境に存在せず、別のGoogle公式CLI認証が `cloud-platform`/Colab/`drive.file` scopeを要求。現在の認証試行はコード入力前で、追加scopeの判断待ち。runtime停止済みかは未確認のため停止操作はしていない。
 
 
@@ -283,3 +283,10 @@
 - Notebook実出力でQwen3 architecture import、CUDA可用性、Torch/CUDA revision比較まで通過後、`src.preflight`内の広域 `pip check` がColab baseの任意パッケージ競合で失敗すると確認。このためCUDA preflightも `setup_env.sh check cuda` に接続し、locked overlayだけを検査する。CPU/local-CUDAのpip checkは引き続きisolated venv内で実行する。モデル重みloadやCUDA forwardは未実施。
 - `test_colab_sync.py` + `test_preflight_environment.py`: 21 passed。`bash -n setup_env.sh`と`git diff --check` PASS。修正済みpreflightのColab実機再実行はCLI認証を確認後。
 - Drive artifact回収後もColab CLI ADCの認証状態照会はできておらず、専用runtime statusは不明。停止・実験開始なし。
+
+
+## 2026-12-05 pinned uv check経路の簡素化
+
+- uv 0.10.0を使い、system-site-packages付きの一時venvで実際の挙動を検証。base Pythonのpip listは64 distributions、同venvを指定した`uv pip list`は継承package 0件、`uv pip check`は`Checked 0 packages`でPASS。別途local-CUDA venvでは59 locked packagesのcheckがPASS。
+- uvがvenv内の配布物を独立に検査し、Colab base全体の任意package競合を取り込まないことを確認。pyvenv.cfgを書き換える処理を削除し、base Torchを最初から最後まで可視にする。CUDA preflightも同じ固定uv check modeを使用。Colab上の修正版checkは未実施。
+- 関連tests 21 passed、`bash -n setup_env.sh`、local-CUDA `uv pip check` 59 packages、全Notebook JSON 5件、`git diff --check` PASS。

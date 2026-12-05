@@ -24,28 +24,7 @@ write_runtime_record() {
 }
 uv_tool_dir=""
 uv_bin=""
-system_site_cfg=""
-restore_system_site_cfg=0
-restore_system_site_packages() {
-  if [[ "$restore_system_site_cfg" == "1" && -s "$system_site_cfg" ]]; then
-    python3 - "$system_site_cfg" <<'PY'
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-lines = path.read_text().splitlines()
-key = "include-system-site-packages = "
-matches = [i for i, line in enumerate(lines) if line.startswith(key)]
-if len(matches) != 1:
-    raise SystemExit("Expected one include-system-site-packages setting")
-lines[matches[0]] = key + "true"
-path.write_text("\n".join(lines) + "\n")
-PY
-    restore_system_site_cfg=0
-  fi
-}
 cleanup_uv_tool() {
-  restore_system_site_packages
   if [[ -n "$uv_tool_dir" && -d "$uv_tool_dir" ]]; then
     rm -rf -- "$uv_tool_dir"
   fi
@@ -59,27 +38,10 @@ bootstrap_pinned_uv() {
   "$uv_bin" --version | grep -Fq 'uv 0.10.0' || { echo "Pinned uv bootstrap version mismatch" >&2; exit 2; }
 }
 check_cuda_overlay() {
-  system_site_cfg="$venv_dir/pyvenv.cfg"
-  [[ -s "$system_site_cfg" ]] || { echo "Missing CUDA virtual-environment configuration" >&2; exit 2; }
-  # Colab's base image contains unrelated, conflicting package metadata. Check the
-  # hash-locked project overlay without those inherited distributions, then restore
-  # the base Torch visibility required for CUDA execution.
-  restore_system_site_cfg=1
-  python3 - "$system_site_cfg" false <<'PY'
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-lines = path.read_text().splitlines()
-key = "include-system-site-packages = "
-matches = [i for i, line in enumerate(lines) if line.startswith(key)]
-if len(matches) != 1:
-    raise SystemExit("Expected one include-system-site-packages setting")
-lines[matches[0]] = key + sys.argv[2]
-path.write_text("\n".join(lines) + "\n")
-PY
+  [[ -s "$venv_dir/pyvenv.cfg" ]] || { echo "Missing CUDA virtual-environment configuration" >&2; exit 2; }
+  # uv checks distributions installed in the venv and ignores Colab's inherited
+  # system-site packages, while the runtime Python continues to see base Torch.
   "$uv_bin" pip check --python "$venv_dir/bin/python"
-  restore_system_site_packages
 }
 current_python=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
 if [[ "$backend" == "cpu" && "$current_python" != "3.12" ]]; then

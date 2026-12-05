@@ -40,7 +40,7 @@ def test_colab_setup_avoids_ensurepip_and_pins_uv_in_an_isolated_target():
     assert 'python3 -m pip install --disable-pip-version-check --no-deps --target "$uv_tool_dir" \'uv==0.10.0\'' in setup
     assert '"$uv_bin" pip install --python "$venv_dir/bin/python" --require-hashes -r "$lock"' in setup
     assert '"$uv_bin" pip check --python "$venv_dir/bin/python"' in setup
-    assert 'include-system-site-packages = ' in setup
+    assert 'include-system-site-packages = ' not in setup
     notebook = json.loads((repo / "notebooks/01_setup.ipynb").read_text(encoding="utf-8"))
     check_cell = "".join(notebook["cells"][5].get("source", []))
     assert "bash setup_env.sh check cuda" in check_cell
