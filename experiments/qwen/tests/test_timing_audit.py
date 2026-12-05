@@ -34,6 +34,32 @@ def create_run(folder,command,split=None,eval_shards=1):
     return cfg
 
 
+def write_eval_measurements(folder,request_seconds,loop_seconds,generated=None):
+    import numpy as np
+    generated=[True]*len(request_seconds) if generated is None else generated
+    rows=[]
+    for index,(elapsed,was_generated) in enumerate(zip(request_seconds,generated)):
+        rows.append({"id":str(index),"draw":0,"evaluation_request_seconds":elapsed,
+            "length_failure":not was_generated,"request_fits":was_generated,"prompt_tokens":32,
+            "generation_forward_calls":5 if was_generated else 0,
+            "generation_seconds":elapsed/2 if was_generated else None})
+    (folder/"eval_items.jsonl").write_text("".join(json.dumps(row)+"\n" for row in rows),encoding="utf-8")
+    values=np.asarray(request_seconds,dtype=float)
+    selected=values[np.asarray(generated,dtype=bool)]
+    def timing(values):
+        return {"count":int(values.size),"mean_seconds":float(values.mean()),
+            "median_seconds":float(np.median(values)),"p95_seconds":float(np.quantile(values,.95)),
+            "max_seconds":float(values.max())}
+    summary={"draws":len(request_seconds),"length_failures":int(len(request_seconds)-len(selected)),
+        "generation_request_count":int(selected.size),"evaluation_setup_seconds":10,
+        "evaluation_request_timing":timing(values),"generation_request_timing":timing(selected),
+        "evaluation_loop_seconds":loop_seconds,
+        "evaluation_loop_mean_seconds_per_request":loop_seconds/len(request_seconds),
+        "evaluation_loop_mean_seconds_per_generation_request":loop_seconds/len(selected)}
+    write_json(folder/"summary.json",summary)
+    return summary
+
+
 def test_audit_uses_development_measurements_and_hashes_sources(tmp_path):
     train=tmp_path/"train";create_run(train,"train")
     samples=[1.0+i/100 for i in range(100)]
@@ -47,17 +73,10 @@ def test_audit_uses_development_measurements_and_hashes_sources(tmp_path):
     eval_run.update(eval_batch_id="batch-1",shard_index=0,eval_shards=1)
     eval_run["config_sha"]=digest(cfg)
     (evaluation/"run.json").write_text(json.dumps(eval_run),encoding="utf-8")
-    request_seconds=[1.,2.,3.,4.]
-    items=evaluation/"eval_items.jsonl"
-    items.write_text("".join(json.dumps({"evaluation_request_seconds":value})+"\n"
-                                    for value in request_seconds),encoding="utf-8")
-    loop_seconds=14.0
-    write_json(evaluation/"summary.json",{"draws":4,"evaluation_setup_seconds":10,
-        "evaluation_request_timing":{"count":4,"mean_seconds":2.5,"median_seconds":2.5,
-            "p95_seconds":3.85,"max_seconds":4.},
-        "evaluation_loop_seconds":loop_seconds,
-        "evaluation_loop_mean_seconds_per_request":loop_seconds/4})
-    write_json(evaluation/"resource_metrics.json",{"elapsed_seconds":14.1})
+    request_seconds=[1.0+3.0*index/99 for index in range(100)]
+    loop_seconds=250.0
+    write_eval_measurements(evaluation,request_seconds,loop_seconds)
+    write_json(evaluation/"resource_metrics.json",{"elapsed_seconds":250.1})
     write_json(evaluation/"status.json",{"state":"complete"})
     # Training is measured on Colab; evaluation is measured on the local CUDA system.
     local_environment=environment("Local RTX", "2.6.0+cu124", "560.10")
@@ -67,22 +86,22 @@ def test_audit_uses_development_measurements_and_hashes_sources(tmp_path):
         "arm":"swpl_corr","seed":101,"split":"dev","shard_indices":[0],
         "completed_shards":[0],"config_sha":digest(cfg),"git_commit":"a"*40,
         "code_tree_sha":"b"*64,"environment":local_environment,
-        "preparation_seconds":13,"elapsed_seconds":17,"process_elapsed_seconds":30})
-    report=audit_timing_sources([train],[evaluation])
+        "preparation_seconds":13,"elapsed_seconds":253,"process_elapsed_seconds":300})
+    report=audit_timing_sources([train],[evaluation],min_generation_requests=100)
 
     candidates=report["budget_candidates_without_safety_margin"]
     assert candidates["train_step_seconds"]==pytest.approx(1.99)
     assert candidates["eval_draw_seconds"]==pytest.approx(3.85)
     assert candidates["training_job_overhead_seconds"]==6
-    assert candidates["evaluation_job_overhead_seconds"]==pytest.approx(15.9)
-    assert candidates["job_overhead_seconds"]==pytest.approx(15.9)
+    assert candidates["evaluation_job_overhead_seconds"]==pytest.approx(49.9)
+    assert candidates["job_overhead_seconds"]==pytest.approx(49.9)
     assert report["measurements"]["training_update_samples"]==100
     assert report["environments"]["training"]["gpu"]=="Fixture GPU"
     assert report["environments"]["evaluation"]["gpu"]=="Local RTX"
     assert "may use different environments" in report["environment_note"]
     assert report["measurements"]["evaluation_batch_preparation_max_seconds"]==13
-    assert report["measurements"]["evaluation_batch_elapsed_max_seconds"]==17
-    assert report["measurements"]["evaluation_process_overhead_max_seconds"]==pytest.approx(15.9)
+    assert report["measurements"]["evaluation_batch_elapsed_max_seconds"]==253
+    assert report["measurements"]["evaluation_process_overhead_max_seconds"]==pytest.approx(49.9)
     assert report["review"]["required"] is True
     assert len(report["sources"]["evaluation"][0]["artifacts"]["eval_items.jsonl"]["sha256"])==64
     assert len(report["sources"]["evaluation"][0]["batch_manifest"]["sha256"])==64
@@ -116,17 +135,49 @@ def test_audit_rejects_mixed_environments_within_evaluation_sources(tmp_path):
     eval_runs=[]
     for index in range(2):
         evaluation=tmp_path/f"evaluation_{index}";create_run(evaluation,"eval","dev")
-        write_json(evaluation/"status.json",{"state":"complete","process_elapsed_seconds":15.})
-        samples=[1.,2.,3.,4.]
-        (evaluation/"eval_items.jsonl").write_text("".join(
-            json.dumps({"evaluation_request_seconds":value})+"\n" for value in samples),encoding="utf-8")
-        write_json(evaluation/"summary.json",{"draws":4,"evaluation_setup_seconds":10,
-            "evaluation_request_timing":{"count":4,"mean_seconds":2.5,"median_seconds":2.5,
-                "p95_seconds":3.85,"max_seconds":4.},"evaluation_loop_seconds":14.,
-            "evaluation_loop_mean_seconds_per_request":3.5})
-        write_json(evaluation/"resource_metrics.json",{"elapsed_seconds":14.1})
+        write_json(evaluation/"status.json",{"state":"complete","process_elapsed_seconds":360.})
+        samples=[1.0+3.0*index/99 for index in range(100)]
+        write_eval_measurements(evaluation,samples,350.)
+        write_json(evaluation/"resource_metrics.json",{"elapsed_seconds":350.1})
         if index:
             write_json(evaluation/"environment.json",environment("Other local GPU"))
         eval_runs.append(evaluation)
     with pytest.raises(ValueError,match="evaluation timing sources use different"):
-        audit_timing_sources([train],eval_runs)
+        audit_timing_sources([train],eval_runs,min_generation_requests=100)
+
+
+def test_budget_uses_generated_requests_and_does_not_average_in_length_failures(tmp_path):
+    train=tmp_path/"train";create_run(train,"train")
+    write_json(train/"resource_metrics.json",{"timing_components":{
+        "optimizer_update_checkpoint_seconds_samples":[1.]*100,"optimizer_updates":100,
+        "setup_seconds_before_training_loop":1,"final_artifact_save_seconds":1}})
+    evaluation=tmp_path/"evaluation";create_run(evaluation,"eval","dev")
+    request_seconds=[10.]*100+[.01]*2000
+    loop_seconds=1020.
+    write_eval_measurements(evaluation,request_seconds,loop_seconds,
+                            generated=[True]*100+[False]*2000)
+    write_json(evaluation/"resource_metrics.json",{"elapsed_seconds":1020.1})
+    write_json(evaluation/"status.json",{"state":"complete","process_elapsed_seconds":1100.2})
+
+    report=audit_timing_sources([train],[evaluation])
+
+    assert report["measurements"]["evaluation_draws"]==2100
+    assert report["measurements"]["evaluation_generation_requests"]==100
+    assert report["measurements"]["evaluation_length_failures"]==2000
+    assert report["measurements"]["evaluation_request_p95_max_seconds"]==10.
+    assert report["measurements"]["evaluation_loop_mean_max_seconds"]==10.2
+    assert report["budget_candidates_without_safety_margin"]["eval_draw_seconds"]==10.2
+
+
+def test_timing_audit_requires_minimum_generated_request_sample(tmp_path):
+    train=tmp_path/"train";create_run(train,"train")
+    write_json(train/"resource_metrics.json",{"timing_components":{
+        "optimizer_update_checkpoint_seconds_samples":[1.]*100,"optimizer_updates":100,
+        "setup_seconds_before_training_loop":1,"final_artifact_save_seconds":1}})
+    evaluation=tmp_path/"evaluation";create_run(evaluation,"eval","dev")
+    write_eval_measurements(evaluation,[1.]*99,100.)
+    write_json(evaluation/"resource_metrics.json",{"elapsed_seconds":100.1})
+    write_json(evaluation/"status.json",{"state":"complete","process_elapsed_seconds":110.2})
+
+    with pytest.raises(ValueError,match="fewer than 100 generated requests"):
+        audit_timing_sources([train],[evaluation])

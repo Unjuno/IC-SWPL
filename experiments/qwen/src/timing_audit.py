@@ -8,6 +8,8 @@ import numpy as np
 
 from .data import digest, read_json, write_json
 
+MIN_GENERATION_REQUESTS = 100
+
 
 def file_sha(path):
     value=hashlib.sha256()
@@ -130,7 +132,7 @@ def _require_one_environment(items,label):
     return first
 
 
-def _eval_sample(run_dir):
+def _eval_sample(run_dir,min_generation_requests):
     folder,run,cfg,env=_base_run(run_dir,"eval")
     if run.get("split")!="dev":
         raise ValueError(f"evaluation timing source must use the dev split: {folder}")
@@ -217,34 +219,77 @@ def _eval_sample(run_dir):
     if type(draws)is not int or draws<1 or timing.get("count")!=draws:
         raise ValueError(f"evaluation timing summary has inconsistent draw count: {folder}")
     samples=[]
+    generated_samples=[]
+    length_failures=0
     with items_path.open("r",encoding="utf-8") as stream:
         for line_number,line in enumerate(stream,1):
             try:
                 row=json.loads(line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"invalid evaluation record at {items_path}:{line_number}") from exc
-            samples.append(finite_nonnegative(row.get("evaluation_request_seconds"),
-                                               "evaluation request time"))
+            elapsed=finite_nonnegative(row.get("evaluation_request_seconds"),
+                                       "evaluation request time")
+            failed=row.get("length_failure")
+            fits=row.get("request_fits")
+            prompt_tokens=row.get("prompt_tokens")
+            forward_calls=row.get("generation_forward_calls")
+            if (type(failed)is not bool or type(fits)is not bool or failed==fits
+                    or type(prompt_tokens)is not int or prompt_tokens<1
+                    or type(forward_calls)is not int or forward_calls<0
+                    or (failed and forward_calls!=0) or (not failed and forward_calls<1)):
+                raise ValueError(f"evaluation record lacks valid generation-eligibility evidence: {items_path}:{line_number}")
+            samples.append(elapsed)
+            if failed:
+                length_failures+=1
+            else:
+                finite_nonnegative(row.get("generation_seconds"),"generation time")
+                generated_samples.append(elapsed)
     if len(samples)!=draws:
         raise ValueError(f"evaluation request records do not match summary draw count: {folder}")
-    p95=finite_nonnegative(timing.get("p95_seconds"),"evaluation p95")
-    loop_mean=finite_nonnegative(summary.get("evaluation_loop_mean_seconds_per_request"),
-                                  "evaluation loop mean")
-    request_max=max(samples)
-    calculated={"mean_seconds":float(np.mean(samples)),
-                "median_seconds":float(np.median(samples)),
-                "p95_seconds":float(np.quantile(samples,.95)),
-                "max_seconds":request_max}
-    for key,value in calculated.items():
+    if not generated_samples:
+        raise ValueError(f"evaluation timing run contains no length-eligible generation requests: {folder}")
+    if len(generated_samples)<min_generation_requests:
+        raise ValueError(f"evaluation timing run has fewer than {min_generation_requests} generated requests: {folder}")
+    reported_failures=summary.get("length_failures")
+    reported_generations=summary.get("generation_request_count")
+    if (type(reported_failures)is not int or reported_failures<0
+            or reported_failures!=length_failures
+            or type(reported_generations)is not int or reported_generations<1
+            or reported_generations!=len(generated_samples)):
+        raise ValueError(f"evaluation generation counts do not match raw request records: {folder}")
+    generation_timing=summary.get("generation_request_timing",{})
+    if not isinstance(generation_timing,dict) or generation_timing.get("count")!=len(generated_samples):
+        raise ValueError(f"generation timing summary has inconsistent request count: {folder}")
+    all_calculated={"mean_seconds":float(np.mean(samples)),
+                    "median_seconds":float(np.median(samples)),
+                    "p95_seconds":float(np.quantile(samples,.95)),
+                    "max_seconds":max(samples)}
+    for key,value in all_calculated.items():
         reported=finite_nonnegative(timing.get(key),f"evaluation {key}")
         if not math.isclose(value,reported,rel_tol=1e-9,abs_tol=1e-12):
             raise ValueError(f"evaluation request timing {key} does not match raw samples: {folder}")
+    generated_calculated={"mean_seconds":float(np.mean(generated_samples)),
+                          "median_seconds":float(np.median(generated_samples)),
+                          "p95_seconds":float(np.quantile(generated_samples,.95)),
+                          "max_seconds":max(generated_samples)}
+    for key,value in generated_calculated.items():
+        reported=finite_nonnegative(generation_timing.get(key),f"generated evaluation {key}")
+        if not math.isclose(value,reported,rel_tol=1e-9,abs_tol=1e-12):
+            raise ValueError(f"generated evaluation timing {key} does not match raw request records: {folder}")
+    p95=generated_calculated["p95_seconds"]
+    request_max=generated_calculated["max_seconds"]
     setup=finite_nonnegative(summary.get("evaluation_setup_seconds"),"evaluation setup time")
     resource_seconds=finite_nonnegative(metrics.get("elapsed_seconds"),"evaluation loop time")
     loop_seconds=finite_nonnegative(summary.get("evaluation_loop_seconds"),"evaluation loop time")
-    expected_loop_mean=loop_seconds/draws
+    loop_mean=finite_nonnegative(summary.get("evaluation_loop_mean_seconds_per_generation_request"),
+                                  "evaluation loop mean per generated request")
+    expected_loop_mean=loop_seconds/len(generated_samples)
     if not math.isclose(loop_mean,expected_loop_mean,rel_tol=1e-9,abs_tol=1e-12):
-        raise ValueError(f"evaluation loop mean does not match loop time: {folder}")
+        raise ValueError(f"evaluation loop mean per generated request does not match loop time: {folder}")
+    all_request_loop_mean=finite_nonnegative(summary.get("evaluation_loop_mean_seconds_per_request"),
+                                              "evaluation loop mean per request")
+    if not math.isclose(all_request_loop_mean,loop_seconds/draws,rel_tol=1e-9,abs_tol=1e-12):
+        raise ValueError(f"evaluation loop mean per request does not match loop time: {folder}")
     if resource_seconds+1e-9<loop_seconds:
         raise ValueError(f"evaluation resource elapsed is shorter than its loop timer: {folder}")
     source=_source_record(folder,["run.json","config.json","status.json",
@@ -256,6 +301,7 @@ def _eval_sample(run_dir):
     return {"p95_seconds":p95,"loop_mean_seconds":loop_mean,
             "max_request_seconds":request_max,"setup_seconds":setup,
             "resource_elapsed_seconds":resource_seconds,"draws":draws,
+            "generation_requests":len(generated_samples),"length_failures":length_failures,
             "process_overhead_seconds":process_overhead,
             "process_elapsed_seconds":(batch_process_elapsed_seconds if batch_path is not None
                                         else process_elapsed_seconds),
@@ -267,13 +313,16 @@ def _eval_sample(run_dir):
             "source":source}
 
 
-def audit_timing_sources(train_runs,eval_runs,min_updates=100):
+def audit_timing_sources(train_runs,eval_runs,min_updates=100,
+                         min_generation_requests=MIN_GENERATION_REQUESTS):
     if not train_runs or not eval_runs:
         raise ValueError("at least one completed development train and eval run are required")
     if type(min_updates)is not int or min_updates<1:
         raise ValueError("min_updates must be positive")
+    if type(min_generation_requests)is not int or min_generation_requests<1:
+        raise ValueError("min_generation_requests must be positive")
     train=[_train_sample(path,min_updates) for path in train_runs]
-    evaluations=[_eval_sample(path) for path in eval_runs]
+    evaluations=[_eval_sample(path,min_generation_requests) for path in eval_runs]
     all_sources=train+evaluations
     train_environment=_require_one_environment(train,"training")
     eval_environment=_require_one_environment(evaluations,"evaluation")
@@ -295,11 +344,13 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100):
     training_overhead=max(item["setup_seconds"]+item["final_artifact_save_seconds"] for item in train)
     evaluation_overhead=max(item["process_overhead_seconds"] for item in evaluations)
     overhead_candidate=max(training_overhead,evaluation_overhead)
-    return {"schema":1,"scope":"development timing only; reads run artifacts, not model/data/test files",
+    return {"schema":2,"scope":"development timing only; reads run artifacts, not model/data/test files",
             "environment_note":"training sources must match one another and evaluation sources must match one another; Colab training and local CUDA evaluation may use different environments",
+            "evaluation_timing_note":"request p95/max use only length-eligible requests that actually generated; loop mean divides the complete measured loop (including length failures and JSONL writes) by generated requests, conservatively retaining overhead",
             "overhead_definition":"evaluation process_elapsed_seconds minus the sum of completed shard resource_metrics.elapsed_seconds; includes startup, preparation, batch/shard orchestration and finalization outside measured shard loops",
             "environments":{"training":train_environment,"evaluation":eval_environment},
             "model_config_identity":model_config0,
+            "minimum_evaluation_generation_requests_per_source":min_generation_requests,
             "timing_config_identities":{"training":train[0]["timing_config_identity"],
                                         "evaluation":evaluations[0]["timing_config_identity"]},
             "code":{"git_commit":commit0,"code_tree_sha":code0},
@@ -311,6 +362,8 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100):
                 "training_final_artifact_save_max_seconds":max(
                     item["final_artifact_save_seconds"] for item in train),
                 "evaluation_draws":sum(item["draws"] for item in evaluations),
+                "evaluation_generation_requests":sum(item["generation_requests"] for item in evaluations),
+                "evaluation_length_failures":sum(item["length_failures"] for item in evaluations),
                 "evaluation_request_p95_max_seconds":max(item["p95_seconds"] for item in evaluations),
                 "evaluation_loop_mean_max_seconds":max(item["loop_mean_seconds"] for item in evaluations),
                 "evaluation_request_max_seconds":max(item["max_request_seconds"] for item in evaluations),
@@ -336,9 +389,11 @@ def main():
     parser.add_argument("--eval-run",action="append",required=True,
                         help="completed development evaluation run directory; repeatable")
     parser.add_argument("--min-updates",type=int,default=100)
+    parser.add_argument("--min-generation-requests",type=int,default=MIN_GENERATION_REQUESTS)
     parser.add_argument("--out")
     args=parser.parse_args()
-    report=audit_timing_sources(args.train_run,args.eval_run,args.min_updates)
+    report=audit_timing_sources(args.train_run,args.eval_run,args.min_updates,
+                                args.min_generation_requests)
     report["report_sha256_scope"]="canonical report JSON before adding report_sha256"
     canonical=json.dumps(report,ensure_ascii=False,sort_keys=True,separators=(",",":"))
     report["report_sha256"]=hashlib.sha256(canonical.encode("utf-8")).hexdigest()

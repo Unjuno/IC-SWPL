@@ -223,7 +223,7 @@ matrixの既定は通常SFTを除外。既に完了したrunは上書き不可�
 | confirmation_budget.test_examples | 版固定済み公式testの予定件数。取得後に件数が違えば停止 |
 | confirmation_budget.test_examples_by_task | `{"gsm8k":1319,"arc":1172}`のように課題別件数も事前固定し、総数と各課題件数を取得・評価双方で照合 |
 | confirmation_budget.train_step_seconds | 勾配累積、metrics fsync、Driveを含む更新境界checkpointの書込みまで含めた1 optimizer updateの保守的秒数。同じGPU/runtime・dtype・保存先で完了した通常開発trainの`resource_metrics.json`に100以上の有効sampleがあるrunを使う。sample数/`optimizer_updates`はそのrun区間だけの値で、resume runでは`training_steps_target`より少ない場合がある。10-update minimum runやtrain-only profileの単発値だけでは決めず、全代表runの`timing_components.optimizer_update_checkpoint_seconds_samples`最大値以上にruntime差の余裕を加える |
-| confirmation_budget.eval_draw_seconds | 一回の重み抽出・回答生成・NLL評価・診断を含む保守的秒数。同じGPU/runtime・dtypeの開発評価summaryから、各arm/seedの`evaluation_request_timing.p95_seconds`とJSONL書込みを含む`evaluation_loop_mean_seconds_per_request`の大きい方を基礎に、runtime変動の余裕を足す。両方のartifact/commitを`timing_source`で指す。startup/setupはジョブoverheadへ分ける |
+| confirmation_budget.eval_draw_seconds | 一回の重み抽出・回答生成・NLL評価・診断を含む保守的秒数。同じGPU/runtime・dtypeの開発評価summaryから、実際に生成した要求だけの`generation_request_timing.p95_seconds`と、長さ失敗・JSONL書込みを含むloop秒を生成要求数で割った`evaluation_loop_mean_seconds_per_generation_request`の大きい方を基礎に、runtime変動の余裕を足す。両方のartifact/commitを`timing_source`で指す。長さ失敗要求は生成速度のp95に混ぜず、失敗件数を別にレビューする。startup/setupはジョブoverheadへ分ける |
 | confirmation_budget.job_overhead_seconds | trainではsetupと最終artifact保存の合計、evalではCLI起動から終了までのprocess wall timeから全shardの同期済み評価loop時間を引いた残差を候補にし、その最大値へruntime/Drive変動の余裕を加える。eval残差はdataset/checkpoint検査、model取得/ロード、fingerprint、batch/shard間処理、最終化を含む。setup/batch preparationは内訳として別途監査し、job overheadへ二重加算しない |
 | confirmation_budget.max_hours | 承認された総GPU時間 |
 | confirmation_budget.hourly_usd, max_usd | 有料経路では見積単価と承認上限を対で設定 |
@@ -242,7 +242,7 @@ python -m src.timing_audit \
   --out ${RUNS}/f3/timing_audit.json
 ~~~
 
-出力の`budget_candidates_without_safety_margin`は全source sampleの保守的候補であり自動採用値ではない。レポートの`report_sha256`、全source SHA、選択理由、GPU runtime/Driveの余裕を人が確認し、`confirmation_budget.timing_source`へreport path+SHAを記録する。候補の最低条件を満たさない、環境/config/codeが混在、またはtest評価runが含まれる場合CLIは停止する。
+出力の`budget_candidates_without_safety_margin`は全source sampleの保守的候補であり自動採用値ではない。各dev eval sourceは実生成要求100件以上を要し、`evaluation_request_p95_max_seconds`は生成要求だけ、`evaluation_loop_mean_max_seconds`はlength failureやJSONL書込を含むloop秒を実生成要求数で割った値である。レポートの`report_sha256`、全source SHA、length failure数、選択理由、GPU runtime/Driveの余裕を人が確認し、`confirmation_budget.timing_source`へreport path+SHAを記録する。候補の最低条件を満たさない、環境/config/codeが混在、またはtest評価runが含まれる場合CLIは停止する。
 
 予算ガードは合計時間・単一ジョブ時間・指定時の料金を照合して超過見積もりを拒否する。成功表示はPASS_ESTIMATE_ONLYであり、GPUプロバイダの実行許可や実測保証ではない。計測出典の真実性と単価・請求条件は研究者のレビューが必要。設定・lock・コードをcommitし、train/devの監査を終了してから確認計画を生成する。計画hashは実行時に照合される。これは操作ミス防止であり、悪意あるローカル書換えに対するセキュリティ境界ではない。
 

@@ -1642,6 +1642,7 @@ def evaluate(args,c,out):
     nll_token_count=0
     nll_missing_draws=0
     request_times=[]
+    generation_request_times=[]
     diagnostics={}
     with torch.inference_mode(),(out/"eval_items.jsonl").open("x",encoding="utf-8") as log:
         for row in rows:
@@ -1697,6 +1698,7 @@ def evaluate(args,c,out):
                 result={"id":row["id"],"task":row["task"],"draw":draw,"answer":answer,
                         "success":success,
                         "length_failure":bool(fail_length),"controller_seconds":controller_s,"generation_seconds":generate_s,
+                        "prompt_tokens":int(prompt.shape[1]),"request_fits":bool(request_fits),
                         "evaluation_request_seconds":request_seconds,
                         "prefill_forward_seconds":prefill_s,"decode_forward_seconds":decode_s,"generation_forward_calls":calls,
                         "answer_token_nll":nll,"answer_tokens":target_tokens,
@@ -1704,6 +1706,8 @@ def evaluate(args,c,out):
                 example_successes+=int(result["success"])
                 draw_count+=1
                 length_failures+=int(result["length_failure"])
+                if not result["length_failure"]:
+                    generation_request_times.append(request_seconds)
                 if nll is None:
                     nll_missing_draws+=1
                 else:
@@ -1733,10 +1737,16 @@ def evaluate(args,c,out):
         "base_hash_seconds":base_hash_seconds,
         "checkpoint_load_seconds":checkpoint_load_seconds}
     summary["evaluation_request_timing"]=summarize_eval_request_times(request_times)
+    if not generation_request_times:
+        raise RuntimeError("evaluation produced no length-eligible generation requests")
+    summary["generation_request_count"]=len(generation_request_times)
+    summary["generation_request_timing"]=summarize_eval_request_times(generation_request_times)
     summary["evaluation_loop_seconds"]=evaluation_loop_seconds
     summary["evaluation_loop_mean_seconds_per_request"]=evaluation_loop_seconds/draw_count
+    summary["evaluation_loop_mean_seconds_per_generation_request"]=(
+        evaluation_loop_seconds/len(generation_request_times))
     summary["evaluation_total_seconds"]=time.perf_counter()-evaluation_started
-    summary["timing_note"]="evaluation_request_seconds is synchronized host wall time through scoring and includes per-example tokenization/scorer preparation on draw 0, but excludes JSONL writes; evaluation_loop_seconds includes the full loop and JSONL close, so use it as a logging-inclusive average cross-check. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
+    summary["timing_note"]="evaluation_request_timing includes all requests, including length failures that skip generation. generation_request_timing includes only requests that actually generated; use it with evaluation_loop_mean_seconds_per_generation_request for conservative timing review. Request timers are synchronized host wall time through scoring and include per-example tokenization/scorer preparation on draw 0, but exclude JSONL writes. evaluation_loop_seconds includes the full loop and JSONL close. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
     write_json(out/"summary.json",summary)
     resource_end(device,start,out)
 
