@@ -52,6 +52,8 @@ def main():
             raise SystemExit("PyTorch/CUDA differs from runtime lock record")
     elif packages["torch"]!="2.6.0+cpu":
         raise SystemExit("CPU reference requires torch 2.6.0+cpu")
+    if a.backend=="cpu" and (torch.version.cuda is not None or torch.cuda.is_available()):
+        raise SystemExit("CPU reference environment must not expose CUDA")
     subprocess.run([sys.executable,"-m","pip","check"],check=True)
     report={"packages":packages,"lock_sha256":file_sha(lock),"python":sys.version,"cuda":torch.version.cuda}
     if a.backend in {"cuda","local-cuda"}:

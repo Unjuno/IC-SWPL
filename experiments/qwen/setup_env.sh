@@ -23,6 +23,10 @@ write_runtime_record() {
   } > "$lock.runtime.txt"
 }
 current_python=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+if [[ "$backend" == "cpu" && "$current_python" != "3.12" ]]; then
+  echo "CPU reference lock pins the official CPython 3.12 Linux x86_64 PyTorch wheel; use Python 3.12" >&2
+  exit 2
+fi
 venv_dir="${QWEN_VENV_DIR:-.venv-$backend}"
 if [[ "$backend" == "local-cuda" && "$mode" == "install" ]]; then
   repo_fs=$(stat -f -c '%T' "$PWD")
@@ -68,10 +72,15 @@ if text.count(entry) != 1:
 lock.write_text(text.replace(entry, hashed_entry))
 PY
     fi
+  elif [[ "$backend" == "cpu" ]]; then
+    ".resolver-$backend/bin/python" -m pip install 'uv==0.10.0'
+    ".resolver-$backend/bin/uv" pip compile --generate-hashes --python-version "$current_python" \
+        --python-platform x86_64-manylinux_2_28 --index-url https://pypi.org/simple \
+        --output-file "$lock" "$input"
   else
     ".resolver-$backend/bin/python" -m pip install 'pip-tools==7.6.1' 'pip==26.2.2'
     ".resolver-$backend/bin/pip-compile" --generate-hashes --allow-unsafe --resolver=backtracking \
-        --index-url https://pypi.org/simple --extra-index-url "$wheel_index" --output-file "$lock" "$input"
+        --index-url https://pypi.org/simple --output-file "$lock" "$input"
   fi
   printf '%s\n' "$current_python" > "$lock.python.txt"
   write_runtime_record
@@ -95,12 +104,17 @@ elif [[ "$mode" == "install" ]]; then
   fi
   if [[ "$backend" == "local-cuda" ]]; then
     "$venv_dir/bin/python" -m pip install --require-hashes --find-links "$wheel_index/torch/" -r "$lock"
+  elif [[ "$backend" == "cpu" ]]; then
+    "$venv_dir/bin/python" -m pip install --require-hashes --index-url https://pypi.org/simple \
+        --find-links "$wheel_index/torch/" -r "$lock"
   else
     "$venv_dir/bin/python" -m pip install --require-hashes -r "$lock"
   fi
   "$venv_dir/bin/python" -m pip check
   if [[ "$backend" == "local-cuda" ]]; then
     "$venv_dir/bin/python" -c 'import torch; assert torch.version.cuda and torch.cuda.is_available(), "local CUDA runtime unavailable"'
+  elif [[ "$backend" == "cpu" ]]; then
+    "$venv_dir/bin/python" -c 'import torch; assert torch.__version__=="2.6.0+cpu" and torch.version.cuda is None, "CPU reference must use the pinned CPU-only PyTorch build"'
   fi
   write_runtime_record "$venv_dir/bin/python"
 else

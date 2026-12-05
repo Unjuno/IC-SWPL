@@ -83,7 +83,7 @@ python -m src.preflight --backend cuda
 python -m pytest -q tests
 ~~~
 
-CPU参照は resolve/install の引数を cpu に置換する。GPU用とCPU用の依存ロックは別。`requirements.in`は直接依存の候補固定であり、生成済み完全hash lockではない。2026-12-05時点でWSLのlocal-CUDA lockは専用venv上の`pip check`と`src.preflight --backend local-cuda`にPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認した。これはパッケージとdevice属性の確認で、Qwen model load・CUDA kernel・F1を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。GPU Control経路はOAuth未設定・未接続だが、WSLのColab CLI ADC認証は読み取り確認済み。今回見つかったCPU-only Drive mount runtimeは停止し、現在active sessionはない。Notebookを研究者が直接使う経路・Colab CLI経路のどちらでも、GPU上限承認後にF1から開始し、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
+CPU参照はresolve/installの引数を`cpu`に置換する。GPU用とCPU用の依存lockは別。CPU lockのPyTorchはCPython 3.12/Linux x86_64の公式`2.6.0+cpu`wheel URLとSHA-256へ固定する。lock生成とinstallをWSL上で実行済みで、`pip check`、`src.preflight --backend cpu`、Qwen CPU suite 137 testsがPASSした（2026-12-05、Python 3.12.3）。このlockはCPU単体回帰用で、CUDAやQwen実機動作を証明しない。`requirements.in`はlocal-CUDA用の直接依存候補であり、生成済み完全hash lockではない。2026-12-05時点でWSLのlocal-CUDA lockは専用venv上の`pip check`と`src.preflight --backend local-cuda`にPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認した。これはパッケージとdevice属性の確認で、Qwen model load・CUDA kernel・F1を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。GPU Control経路はOAuth未設定・未接続だが、WSLのColab CLI ADC認証は読み取り確認済み。今回見つかったCPU-only Drive mount runtimeは停止し、現在active sessionはない。Notebookを研究者が直接使う経路・Colab CLI経路のどちらでも、GPU上限承認後にF1から開始し、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
 
 ## 2. 初回GPU動作検査 F1（承認後のみ）
 
