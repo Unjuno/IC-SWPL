@@ -46,6 +46,46 @@ def test_cli_forwards_generated_training_command_after_separator(tmp_path, monke
     assert captured["deadline_seconds"] == 2700 and captured["poll_seconds"] == 5
 
 
+def test_monitor_wait_is_bounded_by_deadline_and_wakes_on_worker_exit(tmp_path, monkeypatch):
+    run_dir = tmp_path / "train" / "swpl_corr_101"
+    run_dir.mkdir(parents=True)
+    generation = "training_state.step00000001.00000000000000000001.pt"
+    sha = "a" * 64
+    snapshot = {"generation": generation, "step": 1, "sha256": sha, "bytes": 123}
+    independent = {"run_dir": str(run_dir), "status": "complete", "arm": "swpl_corr",
+                   "seed": 101, "configured_steps": 1, "step": 1, "timestamp": 1,
+                   "path": run_dir / generation, "sha256": sha, "metrics_offset": 1,
+                   "metrics_sha256": "b" * 64, "uncheckpointed_log_bytes": 0,
+                   "base_sha": "c" * 64, "fallback_generation": False,
+                   "inference_artifact_sha256": "d" * 64}
+
+    class FinishedProcess:
+        returncode = None
+        waits = []
+
+        def poll(self):
+            return self.returncode
+
+        def wait(self, timeout=None):
+            self.waits.append(timeout)
+            self.returncode = 0
+            return self.returncode
+
+        def send_signal(self, _signal):
+            raise AssertionError("completed fixture worker should not be signaled")
+
+    process = FinishedProcess()
+    monkeypatch.setattr(watch.subprocess, "Popen", lambda *a, **kw: process)
+    monkeypatch.setattr(watch, "observe_latest_checkpoint", lambda _: snapshot)
+    monkeypatch.setattr(watch, "verify_shutdown_audit", lambda _: independent)
+
+    assert watch.run_monitored(["fixture-train"], run_dir, deadline_seconds=5,
+                               poll_seconds=60) == 0
+
+    assert 0 < process.waits[0] <= 5
+    assert process.waits[1] is None
+
+
 def test_shutdown_gate_requires_cli_and_independent_audits_to_match(tmp_path, monkeypatch):
     result = {"run_dir": str(tmp_path), "status": "failed", "arm": "swpl_corr",
               "seed": 101, "configured_steps": 10, "step": 1, "timestamp": 1,

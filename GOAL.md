@@ -72,3 +72,4 @@ development artifactだけから確認予算候補とsource SHAを出す`src.tim
 - CPU fixtureで監視ログ・終了直前checkpoint・両監査一致/不一致を検査。Qwen/GPU/Colab/Drive実機、性能、学習は未実施。2026-12-05に記録したGPU未実施状態と仮説別UNCERTAINは継続中。
 - 追加レビューで監視器の監査照合を厳密化。run/arm/seed/設定step/metrics境界/base hash/fallbackと完了時inference artifact hashまでCLI監査との一致を要求する。
 - Colab runtime依存lock 3ファイルは未生成。Notebook setupが対象runtime内で解決し、環境記録とともにcommitするまで再現環境ゲートは未達。runtime割当拒否後にsessionを照会していないため、availability changeも未確認。
+- watcherは固定sleepを子process waitへ置き換え、poll待ちを協調deadline残量で上限化。worker終了後にpoll周期を丸ごと待つ遅延を避け、deadline超過時のSIGTERM遅れも減らした。WSL全CPU/fixture suite 208 passed、compileall PASS。Drive/GPU実動作は未検証。

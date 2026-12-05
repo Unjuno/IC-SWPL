@@ -99,3 +99,10 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - `src.checkpoint_watch`はmatrix出力train commandへ組み込まれ、CLI checkpoint auditと独立restore auditの全provenance/recovery fields一致を必須化した。WSL CPU/fixtureの全suiteは直近 full runで206 passed、以降checkpoint/resume suite 35 passed、monitor専用suite 7 passed。これは実Colab/Drive耐久性、Qwen/CUDA実機統合、学習動作の証拠ではない。
 - F1、profile、最小学習、Qwen実生成、local real-model evaluation、独立確認はいずれも未実施。Qwen実験checkpoint・Colab lock・仮説を判定する経験的データは存在せず、H-F1〜H-F3は`UNCERTAIN — 未実施`のまま。公式testは未取得・未閲覧。
 - 判定: **実験開始ゲート未達（専用runtime未取得・Colab lock未生成）**。前回allocation refusal後のavailability changeは未確認のため、拒否状態のまま再要求しない。可用性が変化した証拠が得られた後、別sessionを照会せずに専用runtimeを取得し、Notebook 01でlock/provenanceを生成・review・commitする。そのclean revisionからF1→profile→最小学習へ進み、watcherとNotebook停止前監査を実機確認する。
+
+
+## 監視器wait最適化後のCPU再検査（2026-12-06）
+
+- `src.checkpoint_watch`のpoll loopを固定`sleep`から子process `wait(timeout=...)`へ変更。worker終了時は直ちにjoinし、継続中はtimeoutをpoll周期と協調deadline残量の最小値に抑える。deadline直後にSIGTERMし、SIGTERM後は最大1秒周期でterminal化を監視。
+- WSL全Qwen CPU/fixture suite 208 passed in 102.28s、monitor専用suite 8 passed、`compileall` PASS。synthetic fixtureがwait timeoutと終了wakeを確認する。
+- Colab GPU/Driveでの実時間・SIGTERM挙動、remote checkpoint durabilityは未検証。Colab lock 3ファイル、専用runtime、Qwen実験checkpointは依然存在しないため、実験ゲート判定は変更なし。

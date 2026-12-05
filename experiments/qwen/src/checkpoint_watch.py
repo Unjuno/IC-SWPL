@@ -137,7 +137,14 @@ def run_monitored(command, run_dir, *, deadline_seconds, poll_seconds=30,
                     graceful_deadline = time.monotonic() + graceful_seconds
                 if termination_sent and process.poll() is None and time.monotonic() >= graceful_deadline:
                     raise RuntimeError("training process did not finalize after SIGTERM; keep the runtime available")
-                time.sleep(min(poll_seconds, 1 if termination_sent else poll_seconds))
+                if termination_sent:
+                    wait_seconds = min(poll_seconds, 1)
+                else:
+                    wait_seconds = min(poll_seconds, max(0.01, deadline_seconds - elapsed))
+                try:
+                    process.wait(timeout=wait_seconds)
+                except subprocess.TimeoutExpired:
+                    pass
         except KeyboardInterrupt:
             if process.poll() is None:
                 print("Checkpoint monitor interrupted; sending SIGTERM for orderly checkpoint finalization.", flush=True)

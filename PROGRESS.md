@@ -616,3 +616,4 @@
 - Matrix生成コマンドに含まれる`--`区切り以降の学習CLI argvが、watcherのargparseから無損失で渡る境界testを追加。`test_checkpoint_monitor.py`: 7 passed。
 - 2026-12-06 readiness snapshotをHEAD `d24c405`へ同期。隔離Colab CLI 0.8.1のADC identity/tokenをread-only確認し、通常PATH 0.8.0と区別。Colab lock3ファイルが未生成であることを直接確認。session listing/status/runtime requestは未実施。`test_readiness.py tests/test_colab_sync.py`: 32 passed。
 - `experiments/qwen/README.md`の古い177-test/current実施状況記述を、最新full-suite/後続対象suiteと未実施Qwen/Colabゲートへ修正。READINESSの監査commitと後続doc-only syncを区別して記録。
+- watcher loopの固定sleepをinterruptibleな`Popen.wait(timeout=...)`に変更。待ち上限をpoll周期とjob deadline残量の最小値にし、worker終了直後のruntime idleとSIGTERM遅延を削減。全suite 208 passed in 102.28s、monitor suite 8 passed、compileall PASS。これはColab実時間の測定ではない。

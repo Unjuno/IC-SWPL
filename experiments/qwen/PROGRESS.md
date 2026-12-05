@@ -250,3 +250,4 @@
 - Generated monitor CLIの`--` delimiter越しにtrain argvが変わらず転送されることも確認。`test_checkpoint_monitor.py`: 7 passed。
 - READINESS_AUDITをHEAD `d24c405`時点へ更新。隔離Colab CLI 0.8.1 ADC token確認と通常PATH 0.8.0との差、runtime lock3ファイル未生成、前回L4 refusal後にavailability照会/再要求していない点を記録。`test_readiness.py tests/test_colab_sync.py`: 32 passed。
 - READMEの古い「current 177 tests」記録を、最新full-suite206件と後続の重複する対象suiteへ訂正。Colab/Qwen実機未実施も明記。
+- watcherがtraining CLI終了後に最大30秒sleepする挙動を修正。子process終了で即座にwakeし、wait timeoutをpoll間隔/残りjob deadlineで上限化する。monitor専用8 testsと全suite208 tests PASS; `compileall` PASS。GPU/Drive上の計時とhard-stop能力は未検証。
