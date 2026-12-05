@@ -27,6 +27,25 @@ def test_observe_latest_checkpoint_ignores_temporary_or_malformed_generations(tm
     assert watch.observe_latest_checkpoint(tmp_path) is None
 
 
+def test_cli_forwards_generated_training_command_after_separator(tmp_path, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(watch, "run_monitored",
+                        lambda command, run_dir, **kwargs: captured.update(
+                            command=command, run_dir=run_dir, **kwargs) or 0)
+    monkeypatch.setattr(sys, "argv", ["checkpoint_watch", "--run-dir", str(tmp_path / "run"),
+        "--deadline-seconds", "2700", "--poll-seconds", "5", "--",
+        sys.executable, "-m", "src.run", "train", "--config", "f3.minimum.json", "--execute"])
+
+    with pytest.raises(SystemExit) as exited:
+        watch.main()
+
+    assert exited.value.code == 0
+    assert captured["command"] == [sys.executable, "-m", "src.run", "train",
+                                    "--config", "f3.minimum.json", "--execute"]
+    assert captured["run_dir"] == str(tmp_path / "run")
+    assert captured["deadline_seconds"] == 2700 and captured["poll_seconds"] == 5
+
+
 def test_shutdown_gate_requires_cli_and_independent_audits_to_match(tmp_path, monkeypatch):
     result = {"run_dir": str(tmp_path), "status": "failed", "arm": "swpl_corr",
               "seed": 101, "configured_steps": 10, "step": 1, "timestamp": 1,

@@ -247,3 +247,4 @@
 - 実Colab/Drive、Qwen CUDA、runtime stop/reconnect耐久性、watcher実GPU負荷は未検証。本Qwen学習・実モデル評価も未実施。
 - `checkpoint_watch.py`の終了直前generation取得・CLI/独立audit一致、matrix生成command、Notebook working directory/同期検査を反映後、全suite 206 passed in 90.00s。monitor/matrix/Notebookに絞った最終関連suiteは35 passed。compileall、Notebook JSON parse、`git diff --check`もPASS。
 - shutdown監査parityを全provenance/recovery fieldへ拡大。`test_checkpoint_monitor.py tests/test_resume.py`: 35 passed in 69.21s。fallback marker不一致の拒否もfixture assertionへ追加。実Colab実行なし。
+- Generated monitor CLIの`--` delimiter越しにtrain argvが変わらず転送されることも確認。`test_checkpoint_monitor.py`: 7 passed。
