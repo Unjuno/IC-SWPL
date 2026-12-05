@@ -210,3 +210,8 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - F1と2つのtrain-only profileにDrive mountログと15秒heartbeat付き子プロセスwatcherを組み込み、timeout時に対象process groupだけを終了するfixtureを追加した。これはローカル合成試験のみで、Colab上のsignal動作、Drive FUSE遠隔耐久性、モデルloadの停止動作を証明しない。通常学習は従来のcheckpoint監視器を使う。
 - 現行Colab CLI identity/session状態は今回も照会していない。最新履歴`f5fad80`のADC不在/OAuth中断記録以降は認証未確認。別学習sessionは触れていない。前の4時間scopeは期限切れで、GPU実行は未承認。
 - Qwen重み取得/load、CUDA forward/backward、F1/profile、学習、Qwen生成、ローカル実モデル評価、確認試験は未実施。実機最適化結果・学習checkpointはない。公式testデータも未取得・未閲覧。
+
+## 2026-12-06 現在状態追記（HEAD `b24a52d`）
+
+- `main` / `origin/main`一致。WSL CPU/fixture suiteはHEAD `b24a52dd3830bf3502147bbe140bc3525922438b`で235 passed / 28.79秒。watcherは通常終了・非ゼロ終了・timeout・SIGTERM無視時のSIGKILL fallbackを合成子プロセスで検査した。
+- Colab runtime、Drive mount、Qwen、CUDAでのwatcher動作は未検証。別sessionに触れておらず、現行CLI identity/session状態は未照会。GPU実行は期限切れscopeのため未承認。
