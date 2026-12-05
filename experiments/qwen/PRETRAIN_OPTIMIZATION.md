@@ -50,7 +50,7 @@ DeadlineはCUDA処理やモデル読込を強制中断するハードtimeoutで�
 
 この監査で確認できたのはコード上のデータ経路と制御フローである。Qwen重み上でのkernel dispatch、候補間の数値差、時間、VRAM、Colab/Drive挙動は未検証のまま。profile実行結果を得てレビューするまでは、最適化済みとも実験準備完了とも扱わない。
 
-Profile result schemaはattention backend軸の追加に伴って3へ更新し、旧schemaはtrain gateで拒否する。コード変更によりtraining-code SHAが変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。
+Profile result schemaはattention backend軸とsequence-length stratified sampling provenanceを含む4へ更新し、旧schemaおよび不明なsampling methodはtrain gateで拒否する。コード変更によりtraining-code SHAも変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。
 
 profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。
 

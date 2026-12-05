@@ -46,8 +46,9 @@ def make_bundle(tmp_path, monkeypatch):
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":0.0,"rms":0.0,"numel":100}}
                    if repeat else {})})
-    profile={"schema":3,"status":"complete","variants":variants,
-        "profile_inputs":{"measured_candidate_order":{
+    profile={"schema":4,"status":"complete","variants":variants,
+        "profile_inputs":{"sampling_method":"length_stratified_full_sequence_v1",
+            "measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
             "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,

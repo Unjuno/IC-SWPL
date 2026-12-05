@@ -28,6 +28,8 @@ PROFILE_VARIANTS = tuple(
 PROFILE_CONFIG_KEYS=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
     "initial_support_fraction","chunk","recompute","lr","weight_decay","grad_clip",
     "grad_accum","max_tokens","optimizer_backend","attention_backend")
+PROFILE_SCHEMA=4
+PROFILE_SAMPLING_METHOD="length_stratified_full_sequence_v1"
 
 
 def sample_length_stratified_indices(lengths, count, seed):
@@ -114,7 +116,7 @@ def summarize_profile_variants(variants):
 
 def validate_profile_decision(results, decision):
     """Require complete, manually reviewed profile evidence before model training."""
-    if results.get("schema") != 3:
+    if results.get("schema") != PROFILE_SCHEMA:
         raise ValueError("unsupported profile result schema")
     if results.get("status") not in {"complete","complete_with_failures"}:
         raise ValueError("profile is not complete")
@@ -143,6 +145,8 @@ def validate_profile_decision(results, decision):
                      for repeat in (0,1)}
     if not isinstance(profile_inputs,dict) or profile_inputs.get("measured_candidate_order")!=expected_orders:
         raise ValueError("profile is missing its predeclared candidate-order record")
+    if profile_inputs.get("sampling_method")!=PROFILE_SAMPLING_METHOD:
+        raise ValueError("profile input sampling method is missing or unsupported")
     cache_examples=profile_inputs.get("prompt_condition_cache_examples")
     if type(cache_examples) is not int or cache_examples < 1:
         raise ValueError("profile lacks an eligible input cache count")

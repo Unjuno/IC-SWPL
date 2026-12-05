@@ -990,7 +990,8 @@ def profile_training(args,c,out):
     """Profile controller chunk/recompute, AdamW, and Qwen attention candidates."""
     import copy
     import torch
-    from .profiling import (PROFILE_VARIANTS, controller_difference, controller_sha,
+    from .profiling import (PROFILE_SAMPLING_METHOD, PROFILE_SCHEMA, PROFILE_VARIANTS,
+                            controller_difference, controller_sha,
                             profile_config_record,
                             profile_order, same_profile_hardware, summarize_profile_variants,
                             sample_length_stratified_indices, validate_f1_artifacts)
@@ -1052,6 +1053,7 @@ def profile_training(args,c,out):
     write_json(out/"profile_inputs.json",{
         "split":"train","data_manifest_sha":digest(read_json(Path(args.data)/"manifest.json")),
         "training_data_sha":training_data_sha(read_json(Path(args.data)/"manifest.json")),
+        "sampling_method":PROFILE_SAMPLING_METHOD,
         "sampling":"one train row sampled uniformly within each equal-rank full-sequence-length stratum using profile seed; no replacement",
         "f1_run":str(Path(args.f1_run).resolve()),"f1_run_sha256":f1["run_sha256"],
         "f1_summary_sha256":f1["summary_sha256"],"f1_base_sha":f1["base_sha"],
@@ -1126,7 +1128,7 @@ def profile_training(args,c,out):
             "phase":phase,"oom":is_oom,
             "error_type":error_type,"error":error_message})
         write_json(out/"profile_results.json",{
-            "schema":3,"status":"partial","variants":results,
+            "schema":PROFILE_SCHEMA,"status":"partial","variants":results,
             "selection":"manual review required; no automatic winner"})
 
     failed_variants={}
@@ -1228,7 +1230,7 @@ def profile_training(args,c,out):
                     results.append(result)
                     # Preserve the completed measurement before CPU-side analysis.
                     write_json(out/"profile_results.json",{
-                        "schema":3,"status":"partial","variants":results,
+                        "schema":PROFILE_SCHEMA,"status":"partial","variants":results,
                         "selection":"manual review required; no automatic winner"})
                     updated={k:v.detach().cpu().clone() for k,v in h.controller.state_dict().items()}
                     result["updated_controller_sha"]=controller_sha(updated)
@@ -1240,7 +1242,7 @@ def profile_training(args,c,out):
                         result["repeat_update_difference"]=(
                             controller_difference(variant_states[key],updated))
                     write_json(out/"profile_results.json",{
-                        "schema":3,"status":"partial","variants":results,
+                        "schema":PROFILE_SCHEMA,"status":"partial","variants":results,
                         "selection":"manual review required; no automatic winner"})
                 except Exception as exc:
                     record_failure(chunk,recompute,optimizer_backend,attention_backend,repeat,
@@ -1281,7 +1283,7 @@ def profile_training(args,c,out):
              item["attention_backend"])==key)==2
         for key in expected)
     write_json(out/"profile_results.json",{
-        "schema":3,"status":"complete" if all_succeeded else "complete_with_failures","variants":results,
+        "schema":PROFILE_SCHEMA,"status":"complete" if all_succeeded else "complete_with_failures","variants":results,
         "model_base_sha":base_sha,"controller_initial_sha":initial_hash,
         "provenance":{"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
                       "training_code_sha":training_code_sha(),

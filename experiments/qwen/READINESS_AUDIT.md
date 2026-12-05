@@ -57,7 +57,8 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 ## 2026-12-05 追加準備監査
 
-- Current HEAD `0555638fc42d44ce3939d335f135388045345959`では、Qwen実機検査・学習・生成・task評価を実行していない。local CUDA preflightは通るが、それはローカル評価用RTX 4060の属性と依存関係の確認であり、Colab Qwen/CUDA統合の証拠ではない。
+- 現在の準備コードでは、Qwen実機検査・学習・生成・task評価を実行していない。local CUDA preflightは通るが、それはローカル評価用RTX 4060の属性と依存関係の確認であり、Colab Qwen/CUDA統合の証拠ではない。
 - WSL Colab CLI ADCはread-only `sessions/status/usage`で現在も認証済みと確認できた。唯一表示された実行sessionはCPU-only `automation(drivemount)`で、所有者・用途が不明なため停止・変更していない。GPU Control Site OAuthは別経路で未設定。CLI認証とGPU runtimeの利用可能性・計算承認は別条件である。
 - profileの測定入力は、従来のeligible train例からの単純無作為抽出ではなく、prompt+target全系列長のequal-rank strataから1例ずつseed固定で抽出するよう変更した。特にminimumの4 micro-forwardが似た系列長に偶然偏るリスクを下げ、候補間の同一入力ペアリングは維持する。test専用15件、全Qwen CPU/fixture suite 153件、compileallがPASS。これはprofile sample設計の改善で、Qwen実機速度・VRAM測定ではない。
+- profile result schemaを4へ移行し、`length_stratified_full_sequence_v1`をprofile artifactに必須化した。schema 3以前または未知sampling methodのartifactはprofile decision validatorで拒否する。関連43 testsと全153 CPU/fixture testsがPASS。
 - 最適化結果は未確定。次の実機ゲートは承認されたColab GPU上のF1、続いて同一runtimeのminimum/F3 train-only profileである。Notebook記載の6,300秒は協調deadlineの合計にすぎず、model/data setup、load、deadline overrunを含む実行時間・費用上限ではない。これらを含む明示的計算上限が承認されるまでGPU実行を開始しない。

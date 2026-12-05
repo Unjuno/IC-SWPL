@@ -87,8 +87,9 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     profiled_keys=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
                    "initial_support_fraction","chunk","recompute","lr","weight_decay","grad_clip","grad_accum","max_tokens",
                    "optimizer_backend","attention_backend")
-    profile={"schema":3,"status":"complete","variants":measured,
-             "profile_inputs":{"data_manifest_sha":digest(data_manifest),
+    profile={"schema":4,"status":"complete","variants":measured,
+             "profile_inputs":{"sampling_method":"length_stratified_full_sequence_v1",
+                 "data_manifest_sha":digest(data_manifest),
                  "training_data_sha":run.training_data_sha(data_manifest),
                  "measured_candidate_order":{
                  str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},

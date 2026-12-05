@@ -3,7 +3,7 @@ import json
 import pytest
 import torch
 
-from src.profiling import (ATTENTION_BACKENDS, COMPUTE_VARIANTS, PROFILE_VARIANTS, controller_difference, controller_sha,
+from src.profiling import (ATTENTION_BACKENDS, COMPUTE_VARIANTS, PROFILE_SAMPLING_METHOD, PROFILE_VARIANTS, controller_difference, controller_sha,
                            profile_config_record, profile_order, sample_length_stratified_indices,
                            same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
                            validate_profile_decision)
@@ -149,8 +149,9 @@ def test_profile_decision_requires_complete_bound_evidence():
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
-    result={"schema":3,"status":"complete","variants":measured,
-            "profile_inputs":{"measured_candidate_order":{
+    result={"schema":4,"status":"complete","variants":measured,
+            "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,
+                "measured_candidate_order":{
                 str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
                 "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
                 "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
@@ -193,6 +194,10 @@ def test_profile_decision_requires_complete_bound_evidence():
     missing_decision={**decision,"profile_results_sha256":digest(missing_order)}
     with pytest.raises(ValueError,match="candidate-order"):
         validate_profile_decision(missing_order,missing_decision)
+    missing_sampling={**result,"profile_inputs":{**result["profile_inputs"],"sampling_method":"uniform_v0"}}
+    missing_sampling_decision={**decision,"profile_results_sha256":digest(missing_sampling)}
+    with pytest.raises(ValueError,match="sampling method"):
+        validate_profile_decision(missing_sampling,missing_sampling_decision)
     partial_cache={**result,"profile_inputs":{**result["profile_inputs"],
         "device_staged_token_examples":31}}
     partial_cache_decision={**decision,"profile_results_sha256":digest(partial_cache)}
@@ -241,8 +246,9 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
-    result={"schema":3,"status":"complete_with_failures","variants":measured,
-        "profile_inputs":{"measured_candidate_order":{
+    result={"schema":4,"status":"complete_with_failures","variants":measured,
+        "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,
+            "measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
             "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
@@ -284,8 +290,9 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 and not ((chunk,recompute,backend,attention)==(131072,True,"fused","eager")
                                          and failed_repeat==0) else {})})
-    result={"schema":3,"status":"complete_with_failures","variants":measured,
-        "profile_inputs":{"measured_candidate_order":{
+    result={"schema":4,"status":"complete_with_failures","variants":measured,
+        "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,
+            "measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
             "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
