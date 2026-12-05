@@ -83,7 +83,11 @@ python -m src.preflight --backend cuda
 python -m pytest -q tests
 ~~~
 
-CPU参照はresolve/installの引数を`cpu`に置換する。GPU用とCPU用の依存lockは別。CPU lockのPyTorchはCPython 3.12/Linux x86_64の公式`2.6.0+cpu`wheel URLとSHA-256へ固定する。lock生成とinstallをWSL上で実行済みで、`pip check`、`src.preflight --backend cpu`、Qwen CPU suite 137 testsがPASSした（2026-12-05、Python 3.12.3）。このlockはCPU単体回帰用で、CUDAやQwen実機動作を証明しない。`requirements.in`はlocal-CUDA用の直接依存候補であり、生成済み完全hash lockではない。2026-12-05時点でWSLのlocal-CUDA lockは専用venv上の`pip check`と`src.preflight --backend local-cuda`にPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認した。これはパッケージとdevice属性の確認で、Qwen model load・CUDA kernel・F1を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。GPU Control経路はOAuth未設定・未接続だが、WSLのColab CLI ADC認証は読み取り確認済み。今回見つかったCPU-only Drive mount runtimeは停止し、現在active sessionはない。Notebookを研究者が直接使う経路・Colab CLI経路のどちらでも、GPU上限承認後にF1から開始し、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
+CPU参照はresolve/installの引数を`cpu`に置換する。GPU用とCPU用の依存lockは別。CPU lockのPyTorchはCPython 3.12/Linux x86_64の公式`2.6.0+cpu`wheel URLとSHA-256へ固定する。lock生成とinstallをWSL上で実行済みで、`pip check`、`src.preflight --backend cpu`、Qwen CPU suite 137 testsがPASSした（2026-12-05、Python 3.12.3）。このlockはCPU単体回帰用で、CUDAやQwen実機動作を証明しない。`requirements.in`はlocal-CUDA用の直接依存候補であり、生成済み完全hash lockではない。
+
+WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はvenvをLinux filesystemへ置く。setup scriptは`/mnt/c`上のlocal-CUDA venv installを拒否するため、`QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" bash setup_env.sh install local-cuda`のように指定する。activate/preflightもそのLinux側venvから実行する。checkout内の`.venv-local-cuda`は使わない。2026-12-05の再検査では同ディレクトリのPyTorchが`2.6.0+cpu`だった一方、lockは`2.6.0+cu124`を要求していたため、lockの証拠と実際のvenvを別々に照合すること。
+
+2026-12-05のWSL native-filesystem venv `/home/user/.venvs/ic-swpl-local-cuda` は、lock SHA-256 `739eaaf7026bcdfaa79b6b68c41d52856b91d707374b3e7d2be21932484d41f9`、PyTorch `2.6.0+cu124`、Transformers `4.52.4`、CUDA 12.4、RTX 4060 (8,188 MiB)、BF16対応を`pip check`と`src.preflight --backend local-cuda`で確認した。これは環境とdevice属性の確認であり、Qwen model load・Qwen CUDA kernel・F1・生成・学習を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。GPU Control経路はOAuth未設定・未接続だが、WSLのColab CLI ADC認証は読み取り確認済み。Notebookを研究者が直接使う経路・Colab CLI経路のどちらでも、GPU上限承認後にF1から開始し、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
 
 ## 2. 初回GPU動作検査 F1（承認後のみ）
 
