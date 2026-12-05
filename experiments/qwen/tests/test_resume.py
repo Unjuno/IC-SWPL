@@ -373,6 +373,7 @@ def test_pre_shutdown_audit_falls_back_from_corrupt_latest_generation(tmp_path):
     latest=(failed/"training_state.pt.latest").read_text(encoding="ascii").strip()
     newest=failed/latest
     newest.write_bytes(newest.read_bytes()+b"corrupt")
+    (failed/"training_state.pt.latest").write_bytes(b"\xff\xfe")
     audit=audit_training_checkpoint(failed)
     assert audit["status"]=="failed" and audit["step"]==1
     assert audit["fallback_generation"] is True

@@ -859,7 +859,10 @@ def audit_training_checkpoint(run_dir):
                 raise ValueError("controller inference artifact checksum mismatch")
         selected["inference_artifact_sha256"]=checkpoint["artifact_sha"]
     latest_path=base.with_suffix(base.suffix+".latest")
-    latest_name=latest_path.read_text(encoding="ascii").strip() if latest_path.is_file() else None
+    try:
+        latest_name=latest_path.read_text(encoding="ascii").strip() if latest_path.is_file() else None
+    except (OSError,UnicodeError):
+        latest_name=None
     return {"run_dir":str(folder),"status":state_name,"arm":run.get("arm"),
             "seed":run.get("seed"),"configured_steps":target,**selected,
             "fallback_generation":selected["path"].name!=latest_name}

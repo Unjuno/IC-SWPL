@@ -6,6 +6,7 @@
 - trainerは初回optimizer update前にstep-0 snapshotを保存する設計へ変更し、初回update中断時にも復旧開始点を残す。初回snapshot I/Oをsetup timingとresource metricsへ計上する。
 - CPU synthetic fixtureでfailed runの未checkpoint log tailを報告、complete artifactを検証、`running` status拒否、log tampering拒否、破損した最新世代から有効な前世代へのfallbackを確認。
 - `notebooks/03_development.ipynb`にColab runtime shutdown前の監査セルを追加。WSL CPU/fixture suite 158 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。これはCPU/filesystem fixtureであり、Google Drive remote durabilityやQwen/CUDA復元の証明ではない。
+- 破損最新世代に加え、`.latest` pointerが不正UTF-8の場合も前世代を選べることをfixtureで検査。更新後もWSL CPU/fixture suite 158 passed、`compileall`、`git diff --check` PASS。
 
 ## checkpoint書込時SHAによる再読込I/O削減（2026-12-04 JST）
 
