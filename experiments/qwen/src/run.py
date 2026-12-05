@@ -488,7 +488,7 @@ def move_training_tensors(prompt,full,labels,device):
 
 
 def pack_training_examples(examples,device):
-    """Pack prompt/full/label/attention tensors into four device buffers."""
+    """Pack prompt/full/label tensors into three device buffers."""
     import torch
     if not examples:
         return [],0,0
@@ -505,18 +505,13 @@ def pack_training_examples(examples,device):
         if len({part.dtype for part in parts})!=1:
             raise ValueError("training token tensor dtypes differ")
         buffers.append(torch.cat(parts).to(device))
-    mask_size=sum(example[1].numel() for example in examples)
-    buffers.append(torch.ones(mask_size,dtype=examples[0][1].dtype).to(device))
     staged=[]
-    positions=[0,0,0,0]
+    positions=[0,0,0]
     for example,lengths in zip(examples,offsets):
         views=[]
         for column,length in enumerate(lengths):
             views.append(buffers[column][positions[column]:positions[column]+length].view_as(example[column]))
             positions[column]+=length
-        mask_length=example[1].numel()
-        views.append(buffers[3][positions[3]:positions[3]+mask_length].view_as(example[1]))
-        positions[3]+=mask_length
         staged.append(tuple(views))
     payload_bytes=sum(buffer.numel()*buffer.element_size() for buffer in buffers)
     return staged,payload_bytes,len(buffers)
@@ -1275,9 +1270,7 @@ def train(args,c,out):
     for index,(prompt_cpu,full_cpu,labels_cpu) in enumerate(token_rows):
         if index in eligible_index_set:
             prompt_cpu,full_cpu,labels_cpu=staged_by_index[index]
-        attention_mask=staged_by_index[index][3] if index in eligible_index_set else None
-        input_cache.append((prompt_cpu,full_cpu,labels_cpu,attention_mask,
-                            condition_by_index.get(index)))
+        input_cache.append((prompt_cpu,full_cpu,labels_cpu,condition_by_index.get(index)))
     del token_rows,staged_token_rows,staged_by_index,condition_by_index,cached_conditions
     del eligible_indices,eligible_index_set
     sync(device)
@@ -1384,7 +1377,7 @@ def train(args,c,out):
                     row_index=order[cursor]
                     row=rows[row_index]
                     cursor+=1
-                    prompt_cpu,full_cpu,labels_cpu,attention_mask,condition_cache=input_cache[row_index]
+                    prompt_cpu,full_cpu,labels_cpu,condition_cache=input_cache[row_index]
                     if full_cpu.shape[1]<=c["max_tokens"]:
                         prompt,full,labels=move_training_tensors(
                             prompt_cpu,full_cpu,labels_cpu,device)
@@ -1395,7 +1388,9 @@ def train(args,c,out):
                 condition=condition_cache
                 eff=h.effective(prompt,rng_for(device,args.seed,step,micro,"train"),condition=condition)
                 with h.bind(eff):
-                    loss=model(input_ids=full,attention_mask=attention_mask,labels=labels,use_cache=False).loss
+                    # Each example is an unpadded sequence. Omitting an all-ones mask
+                    # lets Qwen3 SDPA use is_causal directly without a GPU->CPU mask check.
+                    loss=model(input_ids=full,labels=labels,use_cache=False).loss
                     finite_loss &= torch.isfinite(loss.detach())
                     (loss/c["grad_accum"]).backward()
                 values.append(loss.detach())
@@ -1555,12 +1550,11 @@ def profile_training(args,c,out):
         return harness,state_hash
 
     def one_micro(harness,item,condition,index):
-        _,prompt_cpu,full_cpu,labels_cpu,attention_mask=item
+        _,prompt_cpu,full_cpu,labels_cpu=item
         prompt,full,labels=move_training_tensors(prompt_cpu,full_cpu,labels_cpu,device)
         eff=harness.effective(prompt,rng_for(device,args.seed,"profile",index),condition=condition)
         with harness.bind(eff):
-            loss=model(input_ids=full,attention_mask=attention_mask,labels=labels,
-                       use_cache=False).loss
+            loss=model(input_ids=full,labels=labels,use_cache=False).loss
             (loss/c["grad_accum"]).backward()
         return loss.detach()
 

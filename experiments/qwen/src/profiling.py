@@ -28,7 +28,7 @@ PROFILE_VARIANTS = tuple(
 PROFILE_CONFIG_KEYS=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
     "initial_support_fraction","chunk","recompute","lr","weight_decay","grad_clip",
     "grad_accum","max_tokens","optimizer_backend","attention_backend")
-PROFILE_SCHEMA=5
+PROFILE_SCHEMA=6
 PROFILE_SAMPLING_METHOD="length_stratified_full_sequence_v1"
 PROFILE_SELECTION_RULE="paired_gain_exceeds_reference_spread_v1"
 PROFILE_MAX_RESERVED_FRACTION=0.90
@@ -188,8 +188,8 @@ def validate_profile_decision(results, decision):
     if type(cache_examples) is not int or cache_examples < 1:
         raise ValueError("profile lacks an eligible input cache count")
     if (profile_inputs.get("device_staged_token_examples")!=cache_examples
-            or profile_inputs.get("device_token_buffer_count")!=4):
-        raise ValueError("profile token cache is not fully staged in four buffers")
+            or profile_inputs.get("device_token_buffer_count")!=3):
+        raise ValueError("profile token cache is not fully staged in three buffers")
     for key in ("device_staged_token_bytes","prompt_condition_cache_bytes"):
         if type(profile_inputs.get(key)) is not int or profile_inputs[key] <= 0:
             raise ValueError("profile lacks resident input cache byte counts")

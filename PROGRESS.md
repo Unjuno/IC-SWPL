@@ -10,6 +10,11 @@
 - RUNBOOKへPowerShellの正しいOAuth2コマンドと、認証コードを同じterminalへ入力する手順を追記。セッション一覧・既存sessionのstatus照会・接続・停止、GPU job起動は行っていない。
 - 次回は研究者が対話可能なPowerShellで `colab --auth=oauth2 whoami` を実行して認証を完了し、表示identityを照合する。認証コードをチャットやGitへ貼らない。
 
+## 2026-12-06 学習forwardの不要mask除去
+
+- eligible training/profile例は1 forwardに1本のunpadded sequenceを使う。all-ones attention maskは不要で、固定Transformers 4.52.4のQwen3 SDPAではmaskを渡すと `torch.all(mask == 1)` のCUDA結果をPython条件分岐へ変換する同期点が発生するため、学習cacheからmaskを除去。stagingを4 bufferから3 bufferへ減らしprofile schemaを6へ更新。
+- Qwen3小型fixtureで可変長4/6 token、eager/SDPA両方のlogit/loss/gradient等価性をCPU確認。WSL Torch 2.6.0+cu124 / Transformers 4.52.4で全suite 214 passed / 40.51s。CUDA時間/VRAM効果と実Qwen動作は未測定。
+
 ## 完了
 
 - [x] 目標リポジトリを取得しHEAD・作業差分を確認。HEADは引き継ぎ指定 `0d149df4063adb6cdfffd3af96b493834c73b3f4` と一致、開始時の差分なし。

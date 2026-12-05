@@ -455,17 +455,15 @@ def test_update_finiteness_combines_loss_and_gradient_status(finite_loss,gradien
             require_finite_update(loss_ok,norm)
 
 
-def test_packed_training_examples_preserve_values_order_and_share_four_buffers():
+def test_packed_training_examples_preserve_values_order_and_share_three_buffers():
     examples=[(torch.tensor([[1,2]]),torch.tensor([[1,2,3]]),torch.tensor([[-100,2,3]])),
               (torch.tensor([[4]]),torch.tensor([[4,5,6,7]]),torch.tensor([[-100,5,6,7]]))]
     packed,size,buffers=pack_training_examples(examples,torch.device("cpu"))
-    assert len(packed)==2 and buffers==4
-    assert size==(sum(t.numel()*t.element_size() for example in examples for t in example)
-                  +sum(example[1].numel()*example[1].element_size() for example in examples))
+    assert len(packed)==2 and buffers==3
+    assert size==sum(t.numel()*t.element_size() for example in examples for t in example)
     for source,staged in zip(examples,packed):
         assert all(torch.equal(a,b) for a,b in zip(source,staged))
-        assert torch.equal(staged[3],torch.ones_like(source[1]))
-    for column in range(4):
+    for column in range(3):
         assert packed[0][column].untyped_storage().data_ptr()==packed[1][column].untyped_storage().data_ptr()
     assert pack_training_examples([],torch.device("cpu"))==([],0,0)
 
@@ -480,25 +478,22 @@ def test_packed_training_inputs_preserve_loss_and_gradients_for_variable_lengths
             super().__init__()
             self.embedding=nn.Embedding(12,5)
             self.projection=nn.Linear(5,12)
-        def forward(self,input_ids,attention_mask):
-            return self.projection(self.embedding(input_ids)*attention_mask.unsqueeze(-1))
+        def forward(self,input_ids):
+            return self.projection(self.embedding(input_ids))
     reference=TinyMaskedLM()
     candidate=TinyMaskedLM()
     candidate.load_state_dict(reference.state_dict())
 
     def objective(model,rows):
         losses=[]
-        for _,full,labels,attention_mask in rows:
-            logits=model(full,attention_mask)
+        for _,full,labels in rows:
+            logits=model(full)
             losses.append(torch.nn.functional.cross_entropy(
                 logits[:,:-1].reshape(-1,12),labels[:,1:].reshape(-1),ignore_index=-100))
         return torch.stack(losses).mean()
 
-    reference_rows=[(*example,torch.ones_like(example[1])) for example in examples]
-    reference_loss=objective(reference,reference_rows)
-    candidate_rows=[(source[0],cached[1],cached[2],cached[3])
-                    for source,cached in zip(examples,packed)]
-    candidate_loss=objective(candidate,candidate_rows)
+    reference_loss=objective(reference,examples)
+    candidate_loss=objective(candidate,packed)
     reference_loss.backward()
     candidate_loss.backward()
     assert torch.equal(reference_loss,candidate_loss)

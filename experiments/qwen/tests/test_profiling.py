@@ -21,6 +21,11 @@ def test_profile_variants_cover_compute_and_adamw_backend_candidates():
         for attention in ATTENTION_BACKENDS)
 
 
+def test_profile_schema_rejects_artifacts_with_the_old_mask_buffer_layout():
+    with pytest.raises(ValueError,match="unsupported profile result schema"):
+        validate_profile_decision({"schema":5},{})
+
+
 def test_adamw_backend_factory_is_explicit_and_never_silently_falls_back():
     parameter=torch.nn.Parameter(torch.ones(2))
     default=make_adamw([parameter],lr=1e-3,weight_decay=0,backend="default")
@@ -149,14 +154,14 @@ def test_profile_decision_requires_complete_bound_evidence():
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
-    result={"schema":5,"status":"complete","variants":measured,
+    result={"schema":6,"status":"complete","variants":measured,
             "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,"total_vram_bytes":8_000_000_000,
                 "measured_candidate_order":{
                 str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
                 "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
                 "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
                 "device_staged_token_examples":32,"device_staged_token_bytes":196608,
-                "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
+                "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
             "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
             "profile_config":{"chunk":65536,"recompute":True,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
     result["summary"]=summarize_profile_variants(measured)
@@ -251,14 +256,14 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
-    result={"schema":5,"status":"complete_with_failures","variants":measured,
+    result={"schema":6,"status":"complete_with_failures","variants":measured,
         "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,"total_vram_bytes":8_000_000_000,
             "measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
             "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
             "device_staged_token_examples":32,"device_staged_token_bytes":196608,
-            "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
+            "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,"training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"recompute":True,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}
     result["summary"]=summarize_profile_variants(measured)
@@ -298,14 +303,14 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 and not ((chunk,recompute,backend,attention)==(131072,True,"fused","eager")
                                          and failed_repeat==0) else {})})
-    result={"schema":5,"status":"complete_with_failures","variants":measured,
+    result={"schema":6,"status":"complete_with_failures","variants":measured,
         "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,"total_vram_bytes":8_000_000_000,
             "measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
             "prompt_condition_batch_size":8,"prompt_condition_lookup_batches":4,
             "device_staged_token_examples":32,"device_staged_token_bytes":196608,
-            "device_token_buffer_count":4,"device_token_stage_seconds":0.02},
+            "device_token_buffer_count":3,"device_token_stage_seconds":0.02},
         "provenance":{"git_commit":"a"*40,"code_tree_sha":"b"*64,
             "training_code_sha":"c"*64,"config_sha":"d"*64,"seed":101},
         "profile_config":{"chunk":65536,"recompute":True,"grad_accum":4,"optimizer_backend":"default","attention_backend":"sdpa"}}

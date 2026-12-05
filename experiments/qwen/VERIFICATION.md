@@ -355,3 +355,10 @@
 ## Recovery after checkpoint retention cleanup failure (2026-12-05)
 
 - A failure-injection test makes deletion of an old generation fail after the new checkpoint and latest pointer have been published. Restore still selects step 2; after corrupting step 2, it falls back to step 1. Windows resume: 22 passed, 2 POSIX-only tests skipped; Linux/WSL resume: 24 passed; full WSL suite: 177 passed in 10.75s. Drive FUSE rename/delete behavior remains unverified.
+
+
+## Padding-free Qwen3 training attention (2026-12-06)
+
+- Training token batches contain one unpadded example per forward. Removed the redundant all-ones attention-mask tensor from staged training/profile caches, reducing the resident token cache from four buffers to three. The fixed Transformers 4.52.4 Qwen3 SDPA implementation checks a supplied all-ones mask with `torch.all`; converting the resulting CUDA scalar to a Python condition synchronizes the host. Passing no mask lets Qwen3 produce its causal attention path directly.
+- Tiny Qwen3 CPU regression with variable sequence lengths 4 and 6 compared explicit all-ones masks against omitted masks for eager and SDPA. Logits, loss, and every gradient matched within fixed tolerances. Related tests: 62 passed. Full WSL suite with PyTorch 2.6.0+cu124 / Transformers 4.52.4: 214 passed in 40.51 seconds. No pretrained Qwen weights or CUDA workload was used; latency/VRAM gains remain unmeasured.
+- Profile artifact schema increased from 5 to 6 and the training gate now requires three token buffers, preventing reuse of profile evidence generated under the prior cache/mask path.

@@ -155,3 +155,8 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - Windows側 `colab --auth=adc whoami` は `DefaultCredentialsError`、gcloud CLIも未導入。隔離WSL CLI 0.8.1の `--auth=adc whoami` も「No valid default credentials」で失敗し、過去の「ADC有効」記録はその時点の履歴としてのみ扱う。
 - Windows CLIの `--auth=oauth2 whoami` で同梱OAuth2 browser-code flowが起動したが、コード入力前に中断。認証コード・token・identityは取得していない。RUNBOOKには対話terminalで自分がコードを入力する手順を記載した。
 - 既存Colab sessionの一覧/status/接続/停止は行っていない。runtime状態は不明。2026-12-05に開始した4時間承認窓は有効期限を過ぎており、GPU作成・計算は新しい明示的な予算承認と専用runtime確認より前に開始しない。
+
+## 2026-12-06 padding-free training forward最適化
+
+- 学習/profileは各forwardに1つのunpadded sequenceを渡す。4番目のall-ones attention-mask bufferを削除し、`attention_mask=None`を使う。固定Transformers 4.52.4のQwen3 SDPAでall-ones maskの`torch.all`結果をPython分岐に使う暗黙同期も避ける。profile schema 6は新しい3-buffer配置を要求し、旧schema 5を拒否する。
+- WSL Torch 2.6.0+cu124 / Transformers 4.52.4で関連62 tests PASS、全suite 214 passed / 40.51s。Qwen3 tiny CPU fixtureで系列長4と6、eager/SDPAについてmask有無のlogits/loss/gradientを照合。実Qwen重み、CUDA kernel、Colab VRAM/速度は未検査。
