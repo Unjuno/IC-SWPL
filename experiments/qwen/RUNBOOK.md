@@ -154,7 +154,9 @@ CPU参照はresolve/installの引数を`cpu`に置換する。GPU用とCPU用の
 
 WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はvenvをLinux filesystemへ置く。setup scriptは`/mnt/c`上のlocal-CUDA venv installを拒否するため、`QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" bash setup_env.sh install local-cuda`のように指定する。activate/preflightもそのLinux側venvから実行する。checkout内の`.venv-local-cuda`は使わない。2026-12-05の再検査では同ディレクトリのPyTorchが`2.6.0+cpu`だった一方、lockは`2.6.0+cu124`を要求していたため、lockの証拠と実際のvenvを別々に照合すること。
 
-2026-12-05のWSL native-filesystem venv `/home/user/.venvs/ic-swpl-local-cuda` は、lock SHA-256 `739eaaf7026bcdfaa79b6b68c41d52856b91d707374b3e7d2be21932484d41f9`、PyTorch `2.6.0+cu124`、Transformers `4.52.4`、CUDA 12.4、RTX 4060 (8,188 MiB)、BF16対応を`pip check`と`src.preflight --backend local-cuda`で確認した。これは環境とdevice属性の確認であり、Qwen model load・Qwen CUDA kernel・F1・生成・学習を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。Google Colab CLIを使い、GPU Controlは使わない。NotebookはGPU/dataセルに承認記録ゲートを置き、CLIのsmoke/profile/trainも承認参照と総runtime上限を要求・provenanceへ記録する。最新の専用WSL venv CLI 0.8.1で`--auth=adc whoami`が研究者承認済みidentityを返すことをread-onlyで再確認した（個人アドレスはrepositoryへ保存しない）。過去のtoken欠落/code-flow待ち記録はその時点のsnapshotであり現在状態ではない。他学習sessionを列挙する`sessions`や他sessionの`status`は実行しない。専用L4作成は過去にallocation refusalとなり、可用性変化は未確認のため再試行していない。GPU実行開始前にF1から進み、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
+2026-12-05のWSL native-filesystem venv `/home/user/.venvs/ic-swpl-local-cuda` は、lock SHA-256 `739eaaf7026bcdfaa79b6b68c41d52856b91d707374b3e7d2be21932484d41f9`、PyTorch `2.6.0+cu124`、Transformers `4.52.4`、CUDA 12.4、RTX 4060 (8,188 MiB)、BF16対応を`pip check`と`src.preflight --backend local-cuda`で確認した。これは環境とdevice属性の確認であり、Qwen model load・Qwen CUDA kernel・F1・生成・学習を検査していない。Google Colab CLIを使い、GPU Controlは使わない。NotebookはGPU/dataセルに承認記録ゲートを置き、CLIのsmoke/profile/trainも承認参照と総runtime上限を要求・provenanceへ記録する。他学習sessionを列挙する`sessions`や他sessionの`status`は実行しない。GPU実行開始前にF1から進み、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
+
+**2026-12-05 20:55 UTC status:** 専用L4 runtimeでColab Python/Torch/CUDA provenanceとhash lockを生成し、Driveへ保存した。lock三ファイルと環境JSONはcommit `643899b`に回収済み。実環境でoverlay installとTorch/Transformers class import、CUDA available checkまでは確認したが、preflightがColab baseの任意パッケージ競合を理由に停止した。`setup_env.sh check cuda`とCUDA preflightのoverlay-only修正はcommit `643899b`に含むが、実Colabでの再確認は未実施。モデル重みload/forward・学習・checkpointはない。最新の`colab --auth=adc whoami`はNo valid default credentialsを返し、runtime statusは未確認。完了済みColab Drive authorizationとは別にADC authorizationが必要で、そのscope承認は保留中。承認済み14,400秒窓は2026-12-05 18:29:19 UTC開始で、20:55 UTC時点の残余は約94分、2.5時間のGPU sequenceを収容できない。窓の起点・計算予算をreset/extendしない。専用runtimeの状態を確認できない間は停止しない。
 
 ## 2. 初回GPU動作検査 F1（承認後のみ）
 
@@ -304,7 +306,7 @@ python -m src.run analyze --config configs/f5.json --data ${RUNS}/data --input $
 - 学習・推論で同一の実効行列を使用し、生成終了まで再抽出なし。評価drawは別々に採点。gold answerを使うNLL forwardは生成後、同じ実効重みを用い、制御器を再呼出ししない。
 - prefill/decodeの同期付きforward時間、制御器時間、CUDA peak memory、回答token NLL、摂動の最初の例/課題の診断を保存。計測フックにはオーバーヘッドがある。FLOPsは対象linearと制御器のdense積和だけの解析推定であり、モデル全体の計算量ではない。
 - ベンチマーク性能、実用性、速度、VRAM、学習の収束、確率性固有の効果は未確認。CPU単体検査は実際のQwenの動作保証ではない。
-- 本実装の確認ガードは手動承認とローカルhash照合。Colab CLIに専用L4 runtimeを要求したが割当拒否となり、runtime依存lockや実機検証は未完了。GPU実験を再試行する前に、ユーザー別sessionと隔離した専用runtimeが確保できることを確認する。
+- 本実装の確認ガードは手動承認とローカルhash照合。専用L4実機のPython/Torch/CUDA provenanceとhash lock生成、Drive退避は確認済み。依存overlayは導入されたが、旧preflightのColab base全体`pip check`で停止。overlay-only検査とpreflight接続はコードへ反映済み、同runtimeでの修正版再実行が未完了。model weightsのload、CUDA forward/backward、F1、学習、checkpoint、実験結果は未取得。最新WSL CLI ADC認証はcredential欠落で、専用runtime statusも不明。GPU job開始前にADC認証を承認済みGoogle accountで回復し、専用sessionの状態・予算・修正済みsetup/preflightを確認する。
 
 ## 7. ファイル
 
