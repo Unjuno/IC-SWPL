@@ -885,6 +885,9 @@ def train(args,c,out):
     data_manifest=read_json(Path(args.data)/"manifest.json")
     data_sha=digest(data_manifest)
     checkpoint_path=out/"training_state.pt"
+    run_code_sha=code_tree_sha()
+    if read_json(out/"run.json").get("code_tree_sha")!=run_code_sha:
+        raise RuntimeError("training source tree changed after run initialization")
     if args.resume_from:
         source=Path(args.resume_from)
         if read_json(source/"status.json").get("state")=="complete":
@@ -892,7 +895,7 @@ def train(args,c,out):
         source_state=source/"training_state.pt"
         state=load_training_state(source_state,controller=h.model if args.arm=="sft" else h.controller,
             optimizer=opt,config_sha=digest(c),base_sha=base_sha,data_sha=data_sha,
-            code_sha=code_tree_sha(),device=device)
+            code_sha=run_code_sha,device=device)
         step_start=state["step"]
         order=state["order"]
         cursor,skipped,tokens=state["cursor"],state["skipped"],state["tokens"]
@@ -971,7 +974,7 @@ def train(args,c,out):
                 optimizer=opt,step=step+1,order=order,cursor=cursor,skipped=skipped,tokens=tokens,
                 order_rng=order_rng,metrics_offset=log.tell(),
                 metrics_sha=metrics_sha,config_sha=digest(c),base_sha=base_sha,
-                data_sha=data_sha,code_sha=code_tree_sha())
+                data_sha=data_sha,code_sha=run_code_sha)
             timing_components["update_checkpoint_bytes_total"]+=checkpoint_bytes
             timing_components["update_checkpoint_hash_read_bytes_avoided_total"]+=checkpoint_bytes
             timing_components["update_checkpoint_bytes_max"] = max(
