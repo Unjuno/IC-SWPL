@@ -18,6 +18,12 @@ Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` をDrive mount上のrun r
 
 これは安全手順であり、Drive FUSEのremote durabilityやQwen/CUDA上の復元を現時点で実証したという意味ではない。CPU人工モデルでは連続実行と更新境界resumeを比較済みだが、Colab/Drive実機確認は未実施。現行CLIのGPU割当拒否を受け、現時点でIC-SWPL用runtime・checkpointは存在しない。研究者の別学習に使われているL4 sessionには接続・照会・停止を行わない。
 
+### F1/profileの子プロセス監視
+
+Notebook 03のF1とminimum/F3 profileは`src.job_watch.run_watched`を通して起動する。監視器は15秒ごとに状態を表示し、stdout/stderrを結合したログと、開始・終端状態・終了コード・経過時間・ログSHA-256をDrive mount上の`runs/job_watch/<commit>/`へ保存する。JSON状態更新はatomic replaceを要求するが、Google Drive FUSEのremote durability・rename永続性は未検証である。監視記録またはログが既に存在するattemptは上書きせず、同じ試行の再実行を拒否する。協調deadline到達時は対象jobの子process groupだけへSIGTERMを送り、猶予後も残る場合に限りSIGKILLする。Colab VM/sessionは停止しない。
+
+通常終了・非ゼロ終了・期限終了を区別する。timeout後もrun directory、partial `profile_results.json`、job log、watch record、approval ledgerを保存する。CLIがSIGTERMを処理してterminal statusとledger finishを記録できたか確認する。強制終了でledger entryが`running`のままなら、watch recordをledger完了の代わりに扱わず、同じscopeでretryしない。終了・予算監査・再開には独立の確認と新しい承認scopeが必要。これはColab内の協調監視であり、VM消失、kernel停止、provider hard timeoutや課金上限を保証しない。GPU/Colab実機では未検証。
+
 Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Driveの`IC-SWPL/locks/<commit>-<lock-sha>-<runtime-sha>/`へ保存する。研究者は表示されたフォルダから`requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`をローカルcloneの`experiments/qwen/`へコピーし、内容を確認して通常のGit操作でcommit/pushする。認証tokenをNotebookやrepositoryへ保存しない。Colabへ戻りsetup cellを再実行すると、同期helperがlock三ファイルの内容とDrive archiveを照合してcommit済み`origin/main`へfast-forwardする。その後runtimeを再起動し、clean checkout・依存lock・preflightを確認してから03へ進む。ローカルとremoteのlockが一致しない、またはarchiveが欠ける場合はhelperがファイルを残したまま停止する。`03_development.ipynb`の開始cellはclean checkoutを要求するため、lock未commitのままF1/profileへ進めない。
 
 2026-12-05の初回専用L4作成要求は`Allocation refused (precondition failed)`、指定名のstatusは`Session not found`だった。その後、別の専用runtimeでColab lock/provenanceを生成しDrive経由で回収した記録があるが、モデル/データ取得、Qwen load/forward、GPU F1/profile/trainingは実施していない。現時点のruntime状態は確認していない。研究者の別学習sessionにはアクセス・一覧照会・status照会・接続・停止を行わない。Colab CLI認証はGPU実行承認や利用可能性を意味しない。

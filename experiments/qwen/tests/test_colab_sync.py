@@ -160,8 +160,12 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
         if index in (3, 8, 10):
             stage={3:"f1_smoke",8:"minimum_profile",10:"f3_profile"}[index]
             assert f'*gpu_approval_cli_args("{stage}")' in source
-        operation = source.find("subprocess.run(")
-        assert operation >= 0 and source.find(expected) < operation
+            assert "run_approval_job(" in source
+            assert "'-u','-m','src.run'" in source
+            assert "subprocess.run(" not in source
+        else:
+            operation = source.find("subprocess.run(")
+            assert operation >= 0 and source.find(expected) < operation
     setup_paths="".join(cells[1]["source"])
     data_cell="".join(cells[6]["source"])
     assert "DATA_ATTEMPT='01'" in setup_paths

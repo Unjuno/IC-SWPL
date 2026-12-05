@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 non-training GPU job watcher
+
+- Added `src.job_watch` for F1 and both train-only profiles. It streams unbuffered child output, emits 15-second heartbeat status, saves an atomic status record and combined log hash on the Drive mount, rejects reuse of a watch attempt, and terminates only the child process group at the cooperative deadline. It does not stop the Colab VM. Notebook 03 routes F1/minimum/F3 profile through it; training remains under the checkpoint-specific watcher. `training_code_sha` excludes both watcher modules while the full code-tree SHA includes them.
+- Timeout/forced termination leaves CLI status or approval-ledger entries untrusted until audited; RUNBOOK instructs preserving artifacts and disallows retry under the same scope. Google Drive FUSE remote durability and Colab runtime behavior remain unverified.
+- Added success/failure/timeout/retry and Notebook-routing fixtures; related tests 37 passed. Full WSL CPU/fixture suite: 234 passed / 23.78s. No model/data download, Colab/Drive access, or GPU execution.
+
 ## 2026-12-06 H-F3 BF16 decision attribution
 
 - Confirmation analysis now keeps the CI-based `statistical_decision` separate from the hypothesis-level `decision`. For the BF16 sampled-weight versus rounded pre-cast mean contrast, the statistical contrast remains visible while H-F3 attribution is classified `UNCERTAIN` because rounding is a known confound. Added synthetic confirmation-log coverage; Qwen suite: 229 passed / 26.01s at commit `9888403`. No test dataset, model, Colab runtime, or GPU was accessed.

@@ -1,0 +1,176 @@
+"""Supervise a non-training CLI job without stopping its Colab runtime."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import time
+from datetime import datetime, timezone
+
+
+def _utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _sha256(path):
+    digest=hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for block in iter(lambda:handle.read(1024*1024),b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _write_record(path, record):
+    path=Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    temporary=path.with_name(path.name+f".{os.getpid()}.tmp")
+    try:
+        with temporary.open("x",encoding="utf-8") as handle:
+            json.dump(record,handle,sort_keys=True,indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary,path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _signal_process(process, sig):
+    if os.name=="nt":
+        process.terminate() if sig==signal.SIGTERM else process.kill()
+    else:
+        try:
+            os.killpg(process.pid,sig)
+        except ProcessLookupError:
+            pass
+
+
+def _tail(path, lines=24):
+    try:
+        with Path(path).open("rb") as handle:
+            size=handle.seek(0,os.SEEK_END)
+            handle.seek(max(0,size-96*1024))
+            return "".join(handle.read().decode("utf-8",errors="replace").splitlines(keepends=True)[-lines:])
+    except OSError:
+        return ""
+
+
+def run_watched(command, *, record_path, log_path, deadline_seconds,
+                poll_seconds=15, graceful_seconds=30, cwd=None):
+    """Run one child process with heartbeat, persistent logs and a cooperative deadline.
+
+    A timeout terminates only the child process group. It never stops a VM or
+    Colab session. Existing records/logs are preserved and reject retries.
+    """
+    if not isinstance(command,(list,tuple)) or not command or any(not isinstance(x,str) for x in command):
+        raise ValueError("command must be a nonempty sequence of strings")
+    for value,name in ((deadline_seconds,"deadline_seconds"),(poll_seconds,"poll_seconds"),
+                       (graceful_seconds,"graceful_seconds")):
+        if type(value) is not int or value<1:
+            raise ValueError(f"{name} must be a positive integer")
+    record_path=Path(record_path)
+    log_path=Path(log_path)
+    if record_path.resolve()==log_path.resolve():
+        raise ValueError("watch record and command log must be different files")
+    record_path.parent.mkdir(parents=True,exist_ok=True)
+    log_path.parent.mkdir(parents=True,exist_ok=True)
+    if record_path.exists() or log_path.exists():
+        raise FileExistsError("watch record or log already exists; preserve it and choose a fresh attempt")
+
+    started_wall=time.time()
+    started=time.monotonic()
+    record={"schema":1,"state":"starting","command_sha256":hashlib.sha256(
+        json.dumps(list(command),separators=(",",":"),ensure_ascii=False).encode("utf-8")).hexdigest(),
+        "started_at_utc":_utc_now(),"deadline_seconds":deadline_seconds,
+        "log_path":str(log_path.resolve()),"pid":None}
+    _write_record(record_path,record)
+    timed_out=False
+    interrupted=False
+    forced_kill=False
+    process=None
+    try:
+        with log_path.open("xb") as output:
+            process=subprocess.Popen(command,stdout=output,stderr=subprocess.STDOUT,cwd=cwd,
+                                     start_new_session=(os.name!="nt"))
+            record.update(state="running",pid=process.pid)
+            _write_record(record_path,record)
+            next_log_position=0
+            termination_deadline=None
+            while process.poll() is None:
+                elapsed=time.monotonic()-started
+                if elapsed>=deadline_seconds and not timed_out:
+                    timed_out=True
+                    record.update(state="terminating",deadline_reached_at_utc=_utc_now())
+                    _write_record(record_path,record)
+                    print("Job watcher: cooperative deadline reached; terminating this job process only.",flush=True)
+                    _signal_process(process,signal.SIGTERM)
+                    termination_deadline=time.monotonic()+graceful_seconds
+                elif timed_out and termination_deadline is not None and time.monotonic()>=termination_deadline:
+                    _signal_process(process,signal.SIGKILL)
+                    forced_kill=True
+                    termination_deadline=None
+                wait_for=min(poll_seconds,1 if timed_out else max(.05,deadline_seconds-elapsed))
+                try:
+                    process.wait(timeout=wait_for)
+                except subprocess.TimeoutExpired:
+                    pass
+                try:
+                    with log_path.open("rb") as current:
+                        current.seek(next_log_position)
+                        chunk=current.read()
+                        next_log_position=current.tell()
+                    if chunk:
+                        print(chunk.decode("utf-8",errors="replace"),end="",flush=True)
+                except OSError:
+                    pass
+                if process.poll() is None:
+                    state="deadline_terminating" if timed_out else "running"
+                    record.update(state=state,elapsed_seconds=time.monotonic()-started,
+                                  heartbeat_at_utc=_utc_now())
+                    _write_record(record_path,record)
+                    print(f"Job watcher: state={state}, elapsed={time.monotonic()-started:.0f}s / {deadline_seconds}s.",flush=True)
+            return_code=process.wait()
+    except KeyboardInterrupt:
+        interrupted=True
+        if process is not None and process.poll() is None:
+            _signal_process(process,signal.SIGTERM)
+            try:
+                process.wait(timeout=graceful_seconds)
+            except subprocess.TimeoutExpired:
+                _signal_process(process,signal.SIGKILL)
+                forced_kill=True
+                process.wait()
+        return_code=process.returncode if process is not None else 130
+    except BaseException as exc:
+        if process is not None and process.poll() is None:
+            _signal_process(process,signal.SIGTERM)
+            try:
+                process.wait(timeout=graceful_seconds)
+            except subprocess.TimeoutExpired:
+                _signal_process(process,signal.SIGKILL)
+                forced_kill=True
+                process.wait()
+        record.update(state="watcher_error",watcher_error=f"{type(exc).__name__}: {exc}")
+        record.update(ended_at_utc=_utc_now(),elapsed_seconds=time.monotonic()-started)
+        if log_path.is_file():
+            record["log_sha256"]=_sha256(log_path)
+        _write_record(record_path,record)
+        raise
+
+    if timed_out:
+        state="timed_out"
+    elif interrupted:
+        state="interrupted"
+    else:
+        state="complete" if return_code==0 else "failed"
+    record.update(state=state,command_exit_code=return_code,
+                  ended_at_utc=_utc_now(),elapsed_seconds=time.monotonic()-started,
+                  elapsed_wall_seconds=max(0,time.time()-started_wall),
+                  forced_kill=forced_kill,log_sha256=_sha256(log_path))
+    _write_record(record_path,record)
+    print("Job output tail:\n"+_tail(log_path),flush=True)
+    print(f"Job watcher: {state}; command exit={return_code}; runtime/session left untouched.",flush=True)
+    if state!="complete":
+        return 124 if timed_out else (130 if interrupted else (return_code or 1))
+    return 0

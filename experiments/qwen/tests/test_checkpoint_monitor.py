@@ -126,6 +126,8 @@ def test_monitoring_code_is_provenanced_without_invalidating_training_profile(mo
     monkeypatch.setattr(run, "file_sha", lambda path: full_tree_files.append(Path(path).name) or "b" * 64)
     run.code_tree_sha()
     assert "checkpoint_watch.py" in full_tree_files
+    assert "job_watch.py" not in training_files
+    assert "job_watch.py" in full_tree_files
 
 
 def test_monitored_command_records_checkpoint_and_requires_terminal_audit(tmp_path, monkeypatch):
