@@ -1,5 +1,10 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 H-F3 BF16 decision attribution
+
+- Confirmation analysis now keeps the CI-based `statistical_decision` separate from the hypothesis-level `decision`. For the BF16 sampled-weight versus rounded pre-cast mean contrast, the statistical contrast remains visible while H-F3 attribution is classified `UNCERTAIN` because rounding is a known confound. Added synthetic confirmation-log coverage; Qwen suite: 229 passed / 26.01s at commit `9888403`. No test dataset, model, Colab runtime, or GPU was accessed.
+- Current profile design measures 16 chunk/recompute/optimizer/attention combinations twice, with one discarded warmup update per combination (48 optimizer updates total; 192 micro-forwards at grad accumulation 4, 768 at 16). This is a planned CUDA workload, not a measured optimization result. The winning settings remain unselected until the dedicated runtime profile is actually run and reviewed; the prior GPU approval scope has expired.
+
 ## 2026-12-06 independent handoff provenance checks
 
 - `verify_handoff` now checks config digest against run/checkpoint metadata; profile and optimization-decision canonical hashes and selected chunk/recompute/optimizer/attention against the config; pinned 40-hex model/tokenizer revisions; data source revisions/counts against config; archived run/data manifest equality; and controller or SFT file bytes against artifact hashes. RUNBOOK documents this pre-extraction verification.
