@@ -19,7 +19,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在地
 
-引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。Qwen CPU/fixture suiteは現HEADで216 tests PASS。checkpoint checksumのWindows `fsync`互換性、checksum-validだがpayload/状態/logが破損した最新世代からのfallback、再開runの停止前に元checkpointを再読照合する監査を追加し、小型人工モデルの別プロセス復元を回帰テストへ加えた。cleanupはsidecar可視性が遅れた際に直近世代を誤削除しないよう、新世代と旧latestを保持する。学習CLIのSIGTERMを捕捉してfailed状態を書き、最後の完了済み更新checkpointを監査可能にする回帰も追加した。Linux実プロセスへSIGTERMを送達した後、実checkpointを停止前監査で復元可能と判定するところまでfixtureで検査済み（VM強制終了には適用されない）。評価configにNLL追加forwardの明示的な任意フラグを加え、既定では主要生成採点に不要なforwardを省き、offline planningのforward数も同設定に整合させた。profile artifactにはF1照合用のbaseline chunk/recomputeを保存する。train-only eligible例は全系列長のrank strataからseed固定で抽出する。profile schemaは6。これらはCPU/fixture・環境プレフライトの証拠で、Colab/Drive/Qwen/CUDA実機の証明ではない。
+引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。Qwen CPU/fixture suiteは現HEADで218 tests PASS。checkpoint checksumのWindows `fsync`互換性、checksum-validだがpayload/状態/logが破損した最新世代からのfallback、再開runの停止前に元checkpointを再読照合する監査を追加し、小型人工モデルの別プロセス復元を回帰テストへ加えた。cleanupはsidecar可視性が遅れた際に直近世代を誤削除しないよう、新世代と旧latestを保持する。学習CLIのSIGTERMを捕捉してfailed状態を書き、最後の完了済み更新checkpointを監査可能にする回帰も追加した。Linux実プロセスへSIGTERMを送達した後、実checkpointを停止前監査で復元可能と判定するところまでfixtureで検査済み（VM強制終了には適用されない）。評価configにNLL追加forwardの明示的な任意フラグを加え、既定では主要生成採点に不要なforwardを省き、offline planningのforward数も同設定に整合させた。profile artifactにはF1照合用のbaseline chunk/recomputeを保存する。train-only eligible例は全系列長のrank strataからseed固定で抽出する。profile schemaは6。これらはCPU/fixture・環境プレフライトの証拠で、Colab/Drive/Qwen/CUDA実機の証明ではない。
 
 当時のsnapshot（2026-12-05、lock回収前）: Colab用完全lock（`requirements.lock`とPython/runtime provenance）は対象runtime上で未生成/未commit。WSL Google Colab CLI ADCの認証成功記録はあるが、その後のread-only再照会ではOS keyringのOAuth token取得がtimeoutし、その時点では認証状態は未確認。2026-12-05の専用L4 session作成要求は`Allocation refused (precondition failed)`で拒否され、要求した新規session名は`Session not found`だった。研究者は別のL4 sessionで学習中と明示しており、そのsessionには接続・照会・停止を行わない。IC-SWPLのruntimeはなく、Qwen・GSM8K/ARCデータ取得、F1実機受け入れ、CUDA kernel統合、train-only GPU profile、学習、local real-run評価、独立確認はすべて未実施。承認された4時間上限はGoogle側の割当やhard-stopを保証しない。別GPUへの切替や追加割当試行はせず、専用runtimeが確保できるまでCPU単体準備を続ける。モデル評価は学習後artifactをhandoffしてローカルで行う。
 
@@ -56,13 +56,19 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 development artifactだけから確認予算候補とsource SHAを出す`src.timing_audit`を追加。train sources同士・local eval sources同士はGPU/runtimeと用途別timing configの一致を要求し、Colab trainとlocal evalの環境差は分けて記録する。100以上のtrain updates、eval raw sampleとsummary統計、code/model provenanceを検証する。local auditを可能にするためchecksum handoffへconfig/environment/resource_metricsも含める。全137 CPU tests PASS、compileall・Notebook JSON parse PASS。Qwen/GPU実測値は未取得。
 
-## 現在の実行ゲート（2026-12-06）
+## 現在の実行ゲート（監査対象HEAD `8c8a106`、2026-12-06）
 
 - Colab lock三点は専用L4 runtimeで生成され、Driveから回収してcommit `643899b`に保存済み。lock SHA-256は`9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`、Python 3.13.16、PyTorch 2.14.1+cu130。以前の「未生成」は生成前のsnapshotであり、現在状態ではない。
 - その実runtimeではoverlay install後の全体`pip check`がColab base package競合で停止した。overlay-only check/preflight修正は実装済みだが、Colabでの再実行は未確認。新runtimeとのPython/Torch/CUDA provenance一致も未確認なので、lockだけで環境再現済みとは扱わない。
-- HEAD `8c8a106`でWSL PyTorch 2.6.0+cu124 / Transformers 4.52.4 の全Qwen CPU/fixture suiteを再実行し、216 passed / 26.17秒。これは実Qwen重み・CUDA・Colabの検証ではない。
+- HEAD `8c8a106`でWSL PyTorch 2.6.0+cu124 / Transformers 4.52.4 の全Qwen CPU/fixture suiteを再実行し、216 passed / 26.17秒。これは実Qwen重み・CUDA・Colabの検証ではない。後続のColab lock同期変更と再検証はPROGRESSの最新記録を参照。
 - Colab認証済みidentityは未確認。2026-12-05 18:29:19 UTC開始の4時間予算scopeは期限切れ。新しい明示的予算承認前にGPU runtime作成・モデル/データ取得・GPU計算を開始しない。別学習sessionは照会・接続・停止しない。
 - Qwen実機load/F1/profile/学習、local real-model評価、独立確認は未実施。仮説はデータ不足のためUNCERTAIN。
+
+## Colab lock再同期修正後の状態（コードHEAD `fffbf46`）
+
+- 再lockをruntime変化後にcommitした場合、Colab cloneの三点lockが追跡済みworktree変更となり、既存helperが拒否する不具合を修正。fetched origin blobとDriveの三点archiveに全ファイル一致した未staged lockのみ旧worktree内容を復元してfast-forwardする。staged/無関係/欠損/不一致は拒否し、Drive backupなしでローカルlockを置換しない。
+- Colab sync suite 21 passed、全Qwen CPU/fixture suite 218 passed / 29.48秒、`setup_env.sh` bash構文PASS、`git diff --check` PASS。全てfixture/静的検査で、Colab Drive実機同期・durabilityは未確認。
+- Colab認証未確認、旧4時間scope期限切れ、Qwen/CUDA実機ゲート未達は継続。GPU実験は未起動。
 
 
 ## 現在地更新（2026-12-05、実装HEAD `8bd09e2`のread-only再監査）

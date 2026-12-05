@@ -314,3 +314,10 @@
 - 現checkoutにColab lock三点が存在し、Git管理されていることを確認。commit `643899b`でDriveから回収済み。runtime provenanceはPython 3.13.16 / PyTorch 2.14.1+cu130 / CUDA build 13.0。SHA-256: lock `9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`、Python `02e735b3dfe1c32833eb550b7ff8ffa17f5f2bc3fa1e7bae61a8f5a3883ce398`、runtime `36847ab0462012931fb95e9b944cd3219fde4f548755db5c322708982b05bbc0`。過去の「未生成」は回収前snapshotである。
 - 実Colabでの最初のlock install/checkはColab base package依存競合で失敗。その後overlay-only check/preflightに修正したが、Colab上での再実行と現在runtimeとの互換性確認は未実施。従ってColab setupは未完了。
 - HEAD `8c8a106`のWSL full CPU/fixture suiteは216 passed / 26.17秒、`tests/test_checkpoint_monitor.py`は8 passed。実Qwen/CUDA/Drive検証ではない。OAuth identityは未確認、4時間scopeは期限切れ。GPU学習・評価は未開始。
+
+
+## 2026-12-06 runtime lockのtracked refresh同期
+
+- Colab setupの既存lock三点がGit追跡済みになった後、runtime mismatchで再resolveしてcommitしたlockがColab clone同期時に拒否される欠陥を再現。
+- 同期helperは、三点lockのみがworktree変更で、fetched originの各blobと完全なDrive archiveが一致する場合だけ、tracked worktreeを旧版へ戻してfast-forwardする。staged、無関係、欠損、ハッシュ不一致は拒否。Notebook 01の運用説明を更新。
+- 追跡済み再生成の同期・staged変更保持を追加fixture化。同期suite 21 passed、全suite 218 passed / 29.48s、bash構文・diff check PASS。Colab/Drive実機は未検査。commit `fffbf46`。

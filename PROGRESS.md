@@ -680,3 +680,10 @@
 - 現checkoutで`experiments/qwen/requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`の3点がGit管理されていることを再確認。Python 3.13.16 / PyTorch 2.14.1+cu130 / CUDA build 13.0。lock SHA-256 `9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`、Python provenance `02e735b3dfe1c32833eb550b7ff8ffa17f5f2bc3fa1e7bae61a8f5a3883ce398`、runtime provenance `36847ab0462012931fb95e9b944cd3219fde4f548755db5c322708982b05bbc0`。lockはcommit `643899b`でDriveから回収済み。以前の「未生成」記録はそれ以前のsnapshotとしてのみ有効。
 - lock生成runtimeでの初回setupはColab base package競合による全体`pip check`失敗。overlay-only check/preflightの修正後にColab再実行はしておらず、lockと現在割当て可能なruntimeの互換性は未確認。
 - 現HEAD `8c8a106`のWSL full CPU/fixture suiteは216 passed / 26.17秒。Qwen/CUDA/Colab実機試験、F1、profile、学習、評価、確認試験は未実施。Colab OAuth identity未確認、4時間scope期限切れ。別学習sessionへ操作なし。
+
+
+## 2026-12-06 Colab runtime lock再同期修正
+
+- 同期helperは初回のuntracked lock成果物のみを扱い、Git commit後に新runtime向けに再生成した追跡済みlockを安全条件付きで同期できないと判明。
+- helperを変更し、lock三点だけの未staged worktree変更で、各fileがfetched `origin/main` blobに一致し、完全なDrive archiveにも一致する場合のみ、旧worktree版を復元してfast-forward。staged lock・無関係変更・partial/mismatched archiveは拒否し、既存成果を保持する。Notebook 01とRUNBOOKに再生成手順・制限を記載。
+- 追加回帰: 追跡済み再lockの正常同期、staged再lock保持。同期suite 21 passed、全WSL Qwen suite 218 passed / 29.48秒、`bash -n setup_env.sh`、`git diff --check` PASS。実Colab/Drive FUSE同期は未検査。commit `fffbf46`。

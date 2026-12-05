@@ -368,3 +368,10 @@
 
 - Transformers 4.52.4 `generate()` constructs an all-ones mask when none is supplied. For known unpadded evaluation prompts, `generate_timed(..., assume_unpadded=True)` now temporarily routes Qwen3's causal-mask builder a `None` mask. This bypasses the per-forward all-ones reduction while retaining GenerationMixin's mask/position bookkeeping; other callers keep the default path. The original Qwen3 method is restored in `finally`.
 - Tiny Qwen3 greedy generation produced identical token sequences with and without the fast path for eager and SDPA. An instrumented causal-mask builder observed all-ones tensors on the baseline path and only `None` during the optimized path. A failure-injection fixture confirmed the original bound method is restored after a generation exception. Attention suite: 4 passed; full WSL suite: 216 passed in 32.82 seconds. CPU fixture only; pretrained Qwen and GPU latency/VRAM were not tested.
+
+
+## Runtime-specific Colab lock refresh sync (2026-12-06)
+
+- Found that the notebook sync helper accepted the initial three untracked lock files but refused tracked worktree-only lock regeneration after a runtime-specific lock had already been committed. That prevented the documented resolve/commit/return-to-Colab path from synchronizing the new lock.
+- The helper now resets only lock worktree changes that match all three fetched remote blobs and a complete matching Drive archive, then fast-forwards. Staged lock changes, unrelated modifications, missing files, or partial/mismatched archives are rejected without discarding artifacts. Notebook 01 and RUNBOOK document the workflow.
+- WSL `tests/test_colab_sync.py`: 21 passed. Full CPU/fixture suite: 218 passed in 29.48 seconds. `bash -n setup_env.sh` and `git diff --check` passed. This does not test Colab runtime refresh, Drive FUSE durability, or Qwen/CUDA execution.

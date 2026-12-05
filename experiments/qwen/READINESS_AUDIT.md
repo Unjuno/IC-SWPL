@@ -117,6 +117,12 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - OAuth identityは未確認。2026-12-05 18:29:19 UTC開始の承認4時間scopeは期限切れ。専用GPU runtime作成・モデル/データ取得・GPU計算は新しい明示的予算承認まで行わない。他学習sessionの一覧・状態照会・接続・停止も行わない。
 - Qwen load/F1/profile/minimum training/local real-model evaluation/独立確認は未実施。仮説は経験的証拠不足のためUNCERTAIN。
 
+## 2026-12-06 runtime lock再同期の改修（code HEAD `fffbf46`）
+
+- 追跡済みlockのruntime-specific再生成後、colab cloneが更新を拒否する経路を修正。新lock三点がfetched `origin/main`と完全一致し、Drive archiveにも全三点一致で保存済みの場合のみ、未stagedのlock worktree変更を旧index版に戻してfast-forwardできる。staged/unrelated/partial/mismatched filesは拒否する。
+- `tests/test_colab_sync.py`: 21 passed。全Qwen CPU/fixture suite: 218 passed / 29.48秒。`bash -n setup_env.sh`、`git diff --check` PASS。Colab/Drive FUSE実機検証は未実施。
+- これにより既存lockからの初回installとruntime変更後lockの同期経路をfixtureで検査したが、Colab runtimeの再lock・修正版preflight、Qwen実機F1は未完了。承認された旧scopeは期限切れのままで、GPU操作をしていない。
+
 
 ## 監視器wait最適化後のCPU再検査（2026-12-06）
 
