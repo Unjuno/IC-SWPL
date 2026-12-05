@@ -119,3 +119,9 @@
 - Researcher selected Colab CLI/ADC, not GPU Control. Read-only WSL `colab --auth=adc whoami` succeeded; `sessions` reported none. No runtime command was called. GPU Control connection status remained unconfigured, and its connection-start returned blocked without initiating OAuth; that path is not used.
 - Added approval reference and total runtime ceiling requirements/provenance for smoke, profile and train CLI actions. Matrix requires the selected set's aggregate train job deadlines to fit within the approved seconds. Notebook passes those values through F1/profile and generated train/resume commands; RUNBOOK examples were updated.
 - Targeted tests 29 passed; full locked Linux CPU suite 154 passed; compileall, CLI `--help`, and diff checks passed. No GPU work occurred.
+
+# 2026-12-05 Windows checkpoint fsync回帰修正
+
+- 停止前監査/resumeの対象テストをWindows Pythonで再実行したところ、checksum一時ファイルをread-onlyで開いたまま`fsync`するため9件が失敗した。書込可能モードで開くよう修正（内容は変更しない）。
+- `python -m pytest tests/test_resume.py tests/test_colab_sync.py -q`: 25 passed。これはWindows CPU fixtureでの保存・復元・停止監査検査であり、Colab/Drive durabilityやQwen/CUDA実機検査ではない。
+- Qwen実験checkpointはまだ存在せず、学習は未開始。修正commit: `65288559d4ae370de98ad50d27efd8ce37344f0a`。

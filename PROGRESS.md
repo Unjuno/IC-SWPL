@@ -571,3 +571,8 @@
 - `src.timing_audit`を追加。完了済みprimary `swpl_corr` development training runから100以上のupdate/checkpoint timing samplesとsetup/final save、local development eval runからraw request times/p95/loop mean/setupを集約する。source artifact SHAを付け、summary統計をraw samplesから再計算して照合する。GPU/driver/Transformers/runtimeはtrain sources内とeval sources内で一致必須、Colab trainingとlocal CUDA evaluation間は異なる環境として別記録し、model/tokenizer revision・dtype・attention・code commit/treeは共通条件にする。train/eval各source群内の計算に関わるconfig差も検出する。時間候補はhuman review専用で、計算予算へ自動採用しない。
 - 監査で既存handoff ZIPにはlocal timing auditに必要なtraining `config.json`・`environment.json`・`resource_metrics.json`が入らないことを発見。packingに3 artifactを加え、run config checksumとarm/seed整合を検証するよう変更した。追加payloadはlightweight provenance/timing only。Notebook 03の形式変更なし。
 - 新規timing audit/handoff fixtureを追加。WSL CPU suite 137 passed、`compileall`、Notebook JSON parse、`src.timing_audit --help` PASS。実Qwen/データ/GPU/Colab実行なし。
+
+# 2026-12-05 Windows checkpoint fsync検査
+
+- 停止前監査/resumeテストをWindowsで再実行し、checksum一時ファイルのread-only `fsync`が9件の失敗原因と確認。書込可能モードへ修正。
+- `experiments/qwen`で対象25 tests PASS。Qwen/CUDA/Colab/Driveでの保存耐久性は未検証、学習checkpointはまだない。commit `65288559d4ae370de98ad50d27efd8ce37344f0a`。
