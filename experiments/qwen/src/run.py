@@ -712,29 +712,131 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
          if generation_re.fullmatch(p.name)),
         key=lambda p:(int(generation_re.fullmatch(p.name).group(1)),
                       int(generation_re.fullmatch(p.name).group(2))), reverse=True)
-    candidates=generations+[path]
     def checksum_valid(candidate):
         checksum=Path(str(candidate)+".sha256")
         try:
             fields=checksum.read_text(encoding="ascii").split()
-            if (len(fields)!=2 or fields[1]!=candidate.name or len(fields[0])!=64):
+            if (len(fields)!=2 or fields[1]!=candidate.name
+                    or not re.fullmatch(r"[0-9a-f]{64}",fields[0])):
                 return False
-            int(fields[0],16)
             return fields[0]==file_sha(candidate)
         except (OSError, UnicodeError, ValueError):
             return False
-    valid=[]
-    for candidate in candidates:
-        if candidate.is_file() and checksum_valid(candidate):
-            valid.append(candidate)
-            break
-    if not valid:
-        raise ValueError("resume checkpoint checksum mismatch")
-    path=valid[0]
-    state=torch.load(path,map_location="cpu",weights_only=False)
     expected={"config_sha":config_sha,"base_sha":base_sha,"data_sha":data_sha,"code_sha":code_sha}
-    if state.get("schema")!=1 or any(state.get(k)!=v for k,v in expected.items()):
-        raise ValueError("resume checkpoint provenance mismatch")
+    errors=[]
+    state=None
+    for candidate in generations+[path]:
+        if not candidate.is_file():
+            continue
+        if not checksum_valid(candidate):
+            errors.append(f"{candidate.name}: checksum mismatch")
+            continue
+        try:
+            payload=torch.load(candidate,map_location="cpu",weights_only=False)
+            if not isinstance(payload,dict) or payload.get("schema")!=1:
+                raise ValueError("resume checkpoint schema is invalid")
+            if any(payload.get(key)!=value for key,value in expected.items()):
+                raise ValueError("resume checkpoint provenance mismatch")
+            controller_state=payload.get("controller")
+            current_controller=controller.state_dict()
+            if (not isinstance(controller_state,dict)
+                    or set(controller_state)!=set(current_controller)
+                    or any(not isinstance(value,torch.Tensor)
+                           or value.shape!=current_controller[key].shape
+                           for key,value in controller_state.items())):
+                raise ValueError("resume controller state is incompatible")
+            order=payload.get("order")
+            cursor=payload.get("cursor")
+            step=payload.get("step")
+            if (type(step) is not int or step<0
+                    or not isinstance(order,list) or any(type(index) is not int for index in order)
+                    or sorted(order)!=list(range(len(order))) or type(cursor) is not int
+                    or not 0<=cursor<=len(order)
+                    or type(payload.get("skipped")) is not int or payload["skipped"]<0
+                    or type(payload.get("tokens")) is not int or payload["tokens"]<0):
+                raise ValueError("resume progress state is invalid")
+            optimizer_state=payload.get("optimizer")
+            current_optimizer=optimizer.state_dict()
+            groups=optimizer_state.get("param_groups") if isinstance(optimizer_state,dict) else None
+            saved_states=optimizer_state.get("state") if isinstance(optimizer_state,dict) else None
+            current_groups=current_optimizer["param_groups"]
+            if (not isinstance(groups,list) or len(groups)!=len(current_groups)
+                    or not isinstance(saved_states,dict)):
+                raise ValueError("resume optimizer state is malformed")
+            for saved_group,current_group,live_group in zip(groups,current_groups,optimizer.param_groups):
+                if (not isinstance(saved_group,dict)
+                        or not isinstance(saved_group.get("params"),list)
+                        or len(saved_group["params"])!=len(current_group["params"])
+                        or len(saved_group["params"])!=len(live_group["params"])):
+                    raise ValueError("resume optimizer parameter groups are incompatible")
+                for parameter_id,parameter in zip(saved_group["params"],live_group["params"]):
+                    parameter_state=saved_states.get(parameter_id,{})
+                    if not isinstance(parameter_state,dict):
+                        raise ValueError("resume optimizer parameter state is malformed")
+                    for key,value in parameter_state.items():
+                        if not isinstance(value,(torch.Tensor,int,float)):
+                            raise ValueError("resume optimizer state value is malformed")
+                        if (isinstance(value,torch.Tensor) and key in
+                                {"exp_avg","exp_avg_sq","max_exp_avg_sq"}
+                                and value.shape!=parameter.shape):
+                            raise ValueError("resume optimizer tensor shape is incompatible")
+            saved_parameter_ids={parameter_id for group in groups for parameter_id in group["params"]}
+            if not set(saved_states).issubset(saved_parameter_ids):
+                raise ValueError("resume optimizer state references an unknown parameter")
+            rng=payload.get("rng")
+            if not isinstance(rng,dict) or set(rng)!={"python","numpy","torch_cpu","torch_cuda"}:
+                raise ValueError("resume RNG state is malformed")
+            random.Random().setstate(rng["python"])
+            import numpy as np
+            np.random.RandomState().set_state(rng["numpy"])
+            if not isinstance(rng["torch_cpu"],torch.Tensor) or rng["torch_cpu"].dtype!=torch.uint8:
+                raise ValueError("resume CPU RNG state is malformed")
+            torch.Generator(device="cpu").set_state(rng["torch_cpu"])
+            cuda_rng=rng["torch_cuda"]
+            if cuda_rng is not None:
+                if (not isinstance(cuda_rng,list) or not torch.cuda.is_available()
+                        or len(cuda_rng)!=torch.cuda.device_count()):
+                    raise ValueError("resume CUDA RNG topology differs")
+                for device_index,rng_state in enumerate(cuda_rng):
+                    if not isinstance(rng_state,torch.Tensor) or rng_state.dtype!=torch.uint8:
+                        raise ValueError("resume CUDA RNG state is malformed")
+                    torch.Generator(device=f"cuda:{device_index}").set_state(rng_state)
+            order_rng_state=payload.get("order_rng")
+            random.Random().setstate(order_rng_state)
+            metrics_offset=payload.get("metrics_offset")
+            metrics_sha=payload.get("metrics_sha")
+            if (type(metrics_offset) is not int or metrics_offset<0
+                    or not isinstance(metrics_sha,str)
+                    or not re.fullmatch(r"[0-9a-f]{64}",metrics_sha)):
+                raise ValueError("resume metrics boundary is invalid")
+            log_path=path.parent/"train_metrics.jsonl"
+            if log_path.exists() or (path.parent/"run.json").is_file():
+                if not log_path.is_file():
+                    raise ValueError("resume training log is missing")
+                with log_path.open("rb") as handle:
+                    prefix=handle.read(metrics_offset)
+                if (len(prefix)!=metrics_offset or (prefix and not prefix.endswith(b"\n"))
+                        or metrics_chain_digest(prefix)!=metrics_sha):
+                    raise ValueError("resume training log checkpoint prefix mismatch")
+                records=prefix.splitlines()
+                if len(records)!=step:
+                    raise ValueError("resume training log step count mismatch")
+                for expected_step,record in enumerate(records,start=1):
+                    try:
+                        logged_step=json.loads(record.decode("utf-8")).get("step")
+                    except (UnicodeError,json.JSONDecodeError,AttributeError) as exc:
+                        raise ValueError("resume training log prefix is malformed") from exc
+                    if logged_step!=expected_step:
+                        raise ValueError("resume training log step sequence mismatch")
+        except Exception as exc:
+            errors.append(f"{candidate.name}: {exc}")
+            continue
+        state=payload
+        break
+    if state is None:
+        if not errors:
+            raise ValueError("resume checkpoint checksum mismatch")
+        raise ValueError("no restorable resume checkpoint generation: "+"; ".join(errors))
     controller.load_state_dict(state["controller"],strict=True)
     optimizer.load_state_dict(state["optimizer"])
     for group in optimizer.param_groups:

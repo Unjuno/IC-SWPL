@@ -224,6 +224,67 @@ def test_resume_rejects_corruption_and_provenance_mismatch(tmp_path):
     assert restored["step"] == 1
 
 
+@pytest.mark.parametrize("corruption", ["unreadable", "controller", "optimizer", "rng", "provenance"])
+def test_resume_falls_back_from_checksum_valid_but_unrestorable_latest(tmp_path, corruption):
+    model=nn.Linear(2,1)
+    optimizer=torch.optim.AdamW(model.parameters())
+    order_rng=random.Random(13)
+    path=tmp_path/"training_state.pt"
+    kwargs=dict(controller=model,optimizer=optimizer,order=[0,1],cursor=0,skipped=0,tokens=2,
+        order_rng=order_rng,metrics_offset=0,metrics_sha=hashlib.sha256(b"").hexdigest(),
+        config_sha="c"*64,base_sha="b"*64,data_sha="d"*64,code_sha="e"*64)
+    save_training_state(path,step=1,**kwargs)
+    save_training_state(path,step=2,**kwargs)
+    latest=(tmp_path/"training_state.pt.latest").read_text(encoding="ascii").strip()
+    generation=tmp_path/latest
+    if corruption=="unreadable":
+        generation.write_bytes(b"not a torch checkpoint")
+    else:
+        payload=torch.load(generation,map_location="cpu",weights_only=False)
+        if corruption=="controller":
+            payload["controller"]={}
+        elif corruption=="optimizer":
+            payload["optimizer"]["param_groups"]=[]
+        elif corruption=="rng":
+            payload["rng"]["python"]="invalid RNG state"
+        elif corruption=="provenance":
+            payload["config_sha"]="f"*64
+        torch.save(payload,generation)
+    Path(str(generation)+".sha256").write_text(
+        f"{file_sha(generation)}  {generation.name}\n",encoding="ascii")
+
+    state=load_training_state(path,controller=model,optimizer=optimizer,
+        config_sha="c"*64,base_sha="b"*64,data_sha="d"*64,code_sha="e"*64,
+        device=torch.device("cpu"))
+    assert state["step"]==1
+
+
+def test_resume_falls_back_when_latest_checkpoint_log_prefix_is_invalid(tmp_path):
+    run_dir=tmp_path/"run"
+    run_dir.mkdir()
+    model=nn.Linear(2,1)
+    optimizer=torch.optim.AdamW(model.parameters())
+    order_rng=random.Random(14)
+    path=run_dir/"training_state.pt"
+    first=(json.dumps({"step":1})+"\n").encode()
+    second=(json.dumps({"step":2})+"\n").encode()
+    (run_dir/"train_metrics.jsonl").write_bytes(first+second)
+    (run_dir/"run.json").write_text("{}",encoding="utf-8")
+    kwargs=dict(controller=model,optimizer=optimizer,order=[0,1],skipped=0,tokens=2,
+        order_rng=order_rng,config_sha="c"*64,base_sha="b"*64,
+        data_sha="d"*64,code_sha="e"*64)
+    save_training_state(path,step=1,cursor=1,metrics_offset=len(first),
+        metrics_sha=metrics_chain_digest(first),**kwargs)
+    save_training_state(path,step=2,cursor=2,metrics_offset=len(first+second),
+        metrics_sha=metrics_chain_digest(first+second),**kwargs)
+    (run_dir/"train_metrics.jsonl").write_bytes(first+b'{"step":2,"tampered":true}\n')
+
+    state=load_training_state(path,controller=model,optimizer=optimizer,
+        config_sha="c"*64,base_sha="b"*64,data_sha="d"*64,code_sha="e"*64,
+        device=torch.device("cpu"))
+    assert state["step"]==1
+
+
 def test_resume_recovers_when_latest_pointer_is_missing_corrupt_or_stale(tmp_path):
     model = nn.Linear(2, 1)
     opt = torch.optim.AdamW(model.parameters())

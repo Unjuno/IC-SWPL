@@ -274,8 +274,8 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
     write_json(minimum_run / "run.json", run_record)
     exec("".join(code_cell["source"]), namespace)
     output = capsys.readouterr().out
-    assert "latest checksum-valid step=2; preview only" in output
-    assert output.count("latest checksum-valid step=2; preview only") == 2
+    assert "latest checksum-valid candidate step=2; preview only" in output
+    assert output.count("latest checksum-valid candidate step=2; preview only") == 2
     assert "--resume-from" in output and "--execute" in output
     assert "subprocess" not in output
     assert not (run_root / "resume_minimum_fixture_attempt01").exists()

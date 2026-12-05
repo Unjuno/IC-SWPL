@@ -327,3 +327,9 @@
 - Added `test_checkpoint_restores_in_independent_process`: one process creates a failed terminal synthetic run and checkpoint, another audits and restores optimizer/controller state and checks the tensor SHA-256. Current WSL full CPU/fixture suite: 165 passed in 71.45s; Windows separate-process restore and shutdown-audit tests: 2 passed. Commits `677c7d7e1972337de9a50aea541114ee142b1e1e` and subsequent progress-only updates.
 - Strengthened the child-process check to require both AdamW parameter states to restore at optimizer step 1. Windows regression: 1 passed; WSL full CPU/fixture suite: 165 passed in 80.31s.
 - This is a CPU synthetic checkpoint test. Colab/Drive disconnection durability, Qwen/CUDA state restoration, and an actual Qwen training checkpoint remain unverified/unavailable. The default Windows Python 3.11 lacks Transformers, so full-suite collection there fails; focused checkpoint tests run successfully.
+
+## Resume fallback from checksum-valid but unrestorable generations (2026-12-05)
+
+- `load_training_state` now iterates newest-to-oldest and validates torch deserialization, provenance, controller/optimizer compatibility, progress/RNG state, and (for actual run directories) the checkpointed metrics prefix before mutating live state. Invalid candidates fall through to the next retained generation.
+- Added checksum-valid corruption fixtures for unreadable serialization, malformed controller/optimizer/RNG state, provenance mismatch, and a tampered training-log prefix. Notebook preview labels the newest checksum-valid file as a candidate because CLI payload/log validation may choose an older generation.
+- Related tests: 20 passed; Windows `tests/test_resume.py`: 18 passed; full WSL CPU/fixture suite: 171 passed in 55.30s. Colab/Drive/Qwen/CUDA resume remains unverified.

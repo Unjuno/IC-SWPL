@@ -142,3 +142,8 @@
 
 - Notebookの再開previewがchecksum sidecarの非ASCII破損を読み飛ばせず、前世代へfallbackしない不具合を修正。sidecarに記録されたfilenameとSHA-256の形式も確認し、不正候補を個別にskipする。
 - fixtureで最新sidecar非ASCII破損、およびbasename不一致の双方から直前の有効stepへfallbackすることを確認。関連2 tests PASS、WSL全CPU/fixture suite 165 passed in 85.58s。Colab/Drive実機検証は未実施。
+
+## 2026-12-05 resume loaderのrestorable世代fallback
+
+- latest generationがchecksum-validでも、`torch.load`不能・controller/optimizer state不整合・provenance/RNG不正・学習ログprefix破損なら、前世代を検証して再開できない不具合を修正。候補ごとにpayload/state/RNG/log境界を検証し、初めて復元状態を適用する。
+- 5種のchecksum-valid payload破損と、checksum-validだがログprefix不一致のfixtureを追加。関連20 tests PASS、Windows `test_resume.py` 18 passed、WSL全suite 171 passed in 55.30s。Colab/Drive/Qwen/CUDA実機は未検証。
