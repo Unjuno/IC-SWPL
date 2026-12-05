@@ -123,6 +123,12 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - `tests/test_colab_sync.py`: 21 passed。全Qwen CPU/fixture suite: 218 passed / 29.48秒。`bash -n setup_env.sh`、`git diff --check` PASS。Colab/Drive FUSE実機検証は未実施。
 - これにより既存lockからの初回installとruntime変更後lockの同期経路をfixtureで検査したが、Colab runtimeの再lock・修正版preflight、Qwen実機F1は未完了。承認された旧scopeは期限切れのままで、GPU操作をしていない。
 
+## 2026-12-06 lock re-resolution操作の追加（code HEAD `9a6f5df`）
+
+- Notebook 01に既定OFFの明示opt-in cellを追加し、runtime mismatchを確認した場合のみ旧lock三点をDriveへ退避・SHA再照合した後Colab cloneから除く。元のGit checkout/commitには変更を加えない。partial lock、archive不一致、途中書込み`.uploading`は失敗として保持する。
+- 同期/退避suite 23 passed、全suite 220 passed / 30.32秒、shell構文/diff check PASS。実runtime mismatchの再resolve・Colab preflight・Drive再読は未実施。既存lockの完全性をfixtureで検査したがDrive remote durabilityは未確認。
+- Colab認証と新しい予算承認がないため、GPU実験開始ゲートは引き続き未達。
+
 
 ## 監視器wait最適化後のCPU再検査（2026-12-06）
 

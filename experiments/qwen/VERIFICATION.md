@@ -375,3 +375,10 @@
 - Found that the notebook sync helper accepted the initial three untracked lock files but refused tracked worktree-only lock regeneration after a runtime-specific lock had already been committed. That prevented the documented resolve/commit/return-to-Colab path from synchronizing the new lock.
 - The helper now resets only lock worktree changes that match all three fetched remote blobs and a complete matching Drive archive, then fast-forwards. Staged lock changes, unrelated modifications, missing files, or partial/mismatched archives are rejected without discarding artifacts. Notebook 01 and RUNBOOK document the workflow.
 - WSL `tests/test_colab_sync.py`: 21 passed. Full CPU/fixture suite: 218 passed in 29.48 seconds. `bash -n setup_env.sh` and `git diff --check` passed. This does not test Colab runtime refresh, Drive FUSE durability, or Qwen/CUDA execution.
+
+
+## Explicit opt-in lock refresh after runtime mismatch (2026-12-06)
+
+- Notebook 01 now provides a default-off refresh cell for a confirmed Python/base Torch/CUDA provenance mismatch. It archives the three existing lock files to a unique Drive folder, verifies the copied SHA-256 values, then removes only the Colab clone copies so the regular setup cell can resolve/install for the selected runtime.
+- Shared helper tests verify success and fail-closed behavior for a mismatched existing archive and a partial source set. Colab sync/refresh suite: 23 passed; full WSL CPU/fixture suite: 220 passed in 30.32 seconds. Shell syntax and diff checks passed.
+- This is local fixture evidence only. Drive copy/rename/readback durability, actual Colab runtime lock refresh, preflight, and Qwen/CUDA tests remain unverified.

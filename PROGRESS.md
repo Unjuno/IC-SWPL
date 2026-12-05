@@ -687,3 +687,10 @@
 - 同期helperは初回のuntracked lock成果物のみを扱い、Git commit後に新runtime向けに再生成した追跡済みlockを安全条件付きで同期できないと判明。
 - helperを変更し、lock三点だけの未staged worktree変更で、各fileがfetched `origin/main` blobに一致し、完全なDrive archiveにも一致する場合のみ、旧worktree版を復元してfast-forward。staged lock・無関係変更・partial/mismatched archiveは拒否し、既存成果を保持する。Notebook 01とRUNBOOKに再生成手順・制限を記載。
 - 追加回帰: 追跡済み再lockの正常同期、staged再lock保持。同期suite 21 passed、全WSL Qwen suite 218 passed / 29.48秒、`bash -n setup_env.sh`、`git diff --check` PASS。実Colab/Drive FUSE同期は未検査。commit `fffbf46`。
+
+
+## 2026-12-06 runtime mismatch後のlock退避セル
+
+- lock三点をcommit済みのColab cloneで、runtime provenance mismatch後に安全な再resolveを行うUI手順が不明瞭だった。Notebook 01へ既定OFFのopt-inセルを追加。
+- helperは三点すべてのregular fileを要求し、commit/runtime hashから一意のDrive archiveを作成、既存/新規archiveをSHA照合した後に限りColab cloneから旧三点を削除する。既存不一致archive、partial set、partial `.uploading`は拒否して元データを保全。通常のdependency failureでlock refreshを実行しない条件も記載。
+- 同期/退避関連tests 23 passed、WSL全CPU/fixture suite 220 passed / 30.32秒、`bash -n setup_env.sh`と`git diff --check` PASS。実Drive FUSEでのmkdir/copy/rename/readback durabilityは未検証。commit `9a6f5df`。

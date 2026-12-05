@@ -70,6 +70,12 @@ development artifactだけから確認予算候補とsource SHAを出す`src.tim
 - Colab sync suite 21 passed、全Qwen CPU/fixture suite 218 passed / 29.48秒、`setup_env.sh` bash構文PASS、`git diff --check` PASS。全てfixture/静的検査で、Colab Drive実機同期・durabilityは未確認。
 - Colab認証未確認、旧4時間scope期限切れ、Qwen/CUDA実機ゲート未達は継続。GPU実験は未起動。
 
+## lock refreshの退避セル（コードHEAD `9a6f5df`）
+
+- runtime provenance mismatch後の再lock準備に、Notebook 01の明示opt-inセルを追加。通常のdependency-check失敗では動かず、既存三点をDriveへコピーしてSHA再読照合してからColab cloneの三点のみ除去する。不一致・部分lock・既存`.uploading`では停止し、元lockは削除しない。
+- 同期/退避テスト23 passed、全Qwen CPU/fixture suite 220 passed / 30.32秒、`bash -n setup_env.sh`・`git diff --check` PASS。WSL fixture検査であり、Colab/Drive実機 durabilityやQwen実機動作は未確認。
+- 認証と新しい計算予算承認は未完了。GPU作成・モデル取得・研究計算は開始していない。
+
 
 ## 現在地更新（2026-12-05、実装HEAD `8bd09e2`のread-only再監査）
 

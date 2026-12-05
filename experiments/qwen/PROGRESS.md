@@ -321,3 +321,9 @@
 - Colab setupの既存lock三点がGit追跡済みになった後、runtime mismatchで再resolveしてcommitしたlockがColab clone同期時に拒否される欠陥を再現。
 - 同期helperは、三点lockのみがworktree変更で、fetched originの各blobと完全なDrive archiveが一致する場合だけ、tracked worktreeを旧版へ戻してfast-forwardする。staged、無関係、欠損、ハッシュ不一致は拒否。Notebook 01の運用説明を更新。
 - 追跡済み再生成の同期・staged変更保持を追加fixture化。同期suite 21 passed、全suite 218 passed / 29.48s、bash構文・diff check PASS。Colab/Drive実機は未検査。commit `fffbf46`。
+
+
+## 2026-12-06 mismatch後の旧lock保全と再resolve
+
+- Notebook 01に既定OFFのopt-in lock refresh cellを追加。provenance mismatch時のみ使用し、三点lockを一意のDrive archiveへcopy・SHA照合後にColab clone内の三点のみ削除して再resolveを可能にする。通常のdependency-check失敗では使わない。
+- helper/Notebook回帰はpartial source setと改変archiveを拒否し、元lockを維持する。同期/退避suite 23 passed、全suite 220 passed / 30.32s、`bash -n`/diff check PASS。Drive FUSE durability・Colab runtime実行は未確認。commit `9a6f5df`。
