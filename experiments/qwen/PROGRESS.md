@@ -202,3 +202,9 @@
 - 学習CLI終了時に、終端run status・予算台帳の確定後、optimizer/controller/RNG/data progress/log boundary/provenanceを含む最新有効checkpointを監査し、`checkpoint_audit.json`をatomic writeする経路を追加。正常完了runでauditが失敗すればCLIは非ゼロ終了し、中断/失敗runではaudit失敗記録と元の失敗状態を残す。
 - Notebookには自動監査記録の説明を追加し、ランタイム停止前の独立再監査セルは維持。人工run fixtureでpass/fail記録、破損検出、CLIの終端status→予算確定→shutdown audit順を確認。
 - WSL Qwen CPU/fixture全suite: 195 passed。`compileall`、Notebook JSON parse、`git diff --check` PASS。GPU/Colab/Drive上での実checkpointは未作成・未検証。
+
+## 2026-12-05 handoffに停止前checkpoint監査を必須化
+
+- audit失敗後も`status.json`が`complete`であればlocal evaluation packageを作れていたため、handoffに未監査runが流れる穴を修正。`pack_handoff`はPASS audit、completed step、optimizer generation payload/sidecar SHA、metrics log prefix chain、inference artifact SHAを梱包直前に再照合する。
+- `checkpoint_audit.json`をchecksum manifest付きhandoff archiveに含め、archive verifierもaudit statusとrun/checkpoint metadataの一致を確認。Notebookのpackage案内にもゲートを記載。
+- fixtureでaudit欠落/失敗、optimizer checkpoint破損を拒否し、通常/SFT packageとarchive検証を確認。WSL Qwen CPU/fixture全suite: 196 passed。Colab/Drive/Qwen実機は未実施。

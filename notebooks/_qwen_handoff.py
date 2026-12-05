@@ -51,6 +51,16 @@ def _canonical_sha(value):
                                      separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
+def _metrics_chain_digest(contents):
+    previous=hashlib.sha256(b"").hexdigest()
+    if contents and not contents.endswith(b"\n"):
+        raise ValueError("training metrics prefix is not a complete line")
+    for record in contents.splitlines(keepends=True):
+        previous=hashlib.sha256(b"IC-SWPL-metrics-v1\0"+
+                                bytes.fromhex(previous)+record).hexdigest()
+    return previous
+
+
 def pack_handoff(run_dir, data_dir, out_dir, tag):
     """Pack evaluation and timing-audit artifacts; verify upstream hashes before writing."""
     run = Path(run_dir).resolve()
@@ -64,9 +74,51 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
     resource_metrics = _json(run / "resource_metrics.json")
     checkpoint = _json(run / "checkpoint.json")
     status = _json(run / "status.json")
+    checkpoint_audit = _json(run / "checkpoint_audit.json")
     run_data = _json(run / "data_manifest.json")
     if run_record.get("command") != "train" or status.get("state") != "complete":
         raise ValueError("handoff requires a completed training run")
+    audit=checkpoint_audit.get("result") if isinstance(checkpoint_audit,dict) else None
+    if (not isinstance(checkpoint_audit,dict) or checkpoint_audit.get("state")!="passed"
+            or not isinstance(audit,dict)
+            or audit.get("run_dir")!=str(run) or audit.get("status")!="complete"
+            or audit.get("arm")!=run_record.get("arm") or audit.get("seed")!=run_record.get("seed")
+            or audit.get("configured_steps")!=config.get("steps")
+            or audit.get("step")!=config.get("steps")
+            or audit.get("uncheckpointed_log_bytes")!=0):
+        raise ValueError("handoff requires a passed checkpoint audit for this completed run")
+    generation=audit.get("path")
+    generation_sha=audit.get("sha256")
+    if not isinstance(generation,str):
+        raise ValueError("checkpoint audit generation identity is malformed")
+    generation_path=Path(generation)
+    if not generation_path.is_absolute():
+        generation_path=run/generation_path
+    generation_path=generation_path.resolve()
+    generation=generation_path.name
+    generation_match=re.fullmatch(r"training_state\.step(\d{8})\.\d{20}\.pt",generation)
+    if (generation_path.parent!=run or generation_match is None
+            or int(generation_match.group(1))!=audit.get("step")
+            or not isinstance(generation_sha,str) or not re.fullmatch(r"[0-9a-f]{64}",generation_sha)):
+        raise ValueError("checkpoint audit generation identity is malformed")
+    generation_path=_regular_file(run,generation)
+    sidecar_path=_regular_file(run,generation+".sha256")
+    sidecar_fields=sidecar_path.read_text(encoding="ascii").split()
+    if (sha256_file(generation_path)!=generation_sha or len(sidecar_fields)!=2
+            or sidecar_fields!=[generation_sha,generation]):
+        raise ValueError("checkpoint audit optimizer generation checksum mismatch")
+    metrics_path=_regular_file(run,"train_metrics.jsonl")
+    metrics_offset=audit.get("metrics_offset")
+    metrics_sha=audit.get("metrics_sha256")
+    if (type(metrics_offset) is not int or metrics_offset<0
+            or not isinstance(metrics_sha,str) or not re.fullmatch(r"[0-9a-f]{64}",metrics_sha)):
+        raise ValueError("checkpoint audit metrics boundary is malformed")
+    with metrics_path.open("rb") as stream:
+        metrics_prefix=stream.read(metrics_offset)
+    if (len(metrics_prefix)!=metrics_offset or _metrics_chain_digest(metrics_prefix)!=metrics_sha
+            or audit.get("inference_artifact_sha256")!=checkpoint.get("artifact_sha")
+            or audit.get("base_sha")!=run_record.get("base_sha")):
+        raise ValueError("checkpoint audit log boundary or inference artifact mismatch")
     if _canonical_sha(config) != run_record.get("config_sha"):
         raise ValueError("run/config checksum mismatch")
     if (run_record.get("arm") not in config.get("arms", [])
@@ -80,7 +132,7 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
         if run_record.get(key) != checkpoint.get(key):
             raise ValueError(f"run/checkpoint {key} mismatch")
     required = {"run.json", "config.json", "environment.json", "resource_metrics.json",
-                "checkpoint.json", "status.json", "data_manifest.json"}
+                "checkpoint.json", "checkpoint_audit.json", "status.json", "data_manifest.json"}
     optimization = run_record.get("optimization")
     if not isinstance(optimization, dict) or checkpoint.get("optimization") != optimization:
         raise ValueError("handoff lacks matching optimization evidence metadata")
@@ -146,7 +198,7 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
                 raise ValueError(f"zip integrity failure: {bad}")
         record = {"schema": 1, "archive": archive.name, "archive_sha256": sha256_file(archive_tmp_name),
               "run": {key: run_record.get(key) for key in
-                      ("arm", "seed", "git_commit", "code_tree_sha", "config_sha")},
+                      ("arm", "seed", "git_commit", "code_tree_sha", "config_sha","base_sha")},
               "entries": entries}
         Path(manifest_tmp_name).write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         with Path(manifest_tmp_name).open("rb") as handle:
@@ -220,13 +272,25 @@ def verify_handoff(archive_path, manifest_path):
             run_record=json.loads(bundle.read("checkpoint/run.json").decode("utf-8"))
             checkpoint=json.loads(bundle.read("checkpoint/checkpoint.json").decode("utf-8"))
             status=json.loads(bundle.read("checkpoint/status.json").decode("utf-8"))
+            checkpoint_audit=json.loads(bundle.read("checkpoint/checkpoint_audit.json").decode("utf-8"))
+            config=json.loads(bundle.read("checkpoint/config.json").decode("utf-8"))
         except (KeyError,UnicodeDecodeError,json.JSONDecodeError) as exc:
             raise ValueError("handoff lacks valid run/checkpoint/status metadata") from exc
-        if not all(isinstance(item,dict) for item in (run_record,checkpoint,status)):
-            raise ValueError("handoff run/checkpoint/status metadata must be objects")
+        if not all(isinstance(item,dict) for item in (run_record,checkpoint,status,
+                                                        checkpoint_audit,config)):
+            raise ValueError("handoff run/checkpoint/status/audit/config metadata must be objects")
         if run_record.get("command")!="train" or status.get("state")!="complete":
             raise ValueError("handoff does not contain a completed training run")
-        provenance_keys=("arm","seed","git_commit","code_tree_sha","config_sha")
+        audit=checkpoint_audit.get("result")
+        if (checkpoint_audit.get("state")!="passed" or not isinstance(audit,dict)
+                or audit.get("status")!="complete" or audit.get("arm")!=run_record.get("arm")
+                or audit.get("seed")!=run_record.get("seed")
+                or audit.get("step")!=config.get("steps")
+                or audit.get("configured_steps")!=config.get("steps")
+                or audit.get("uncheckpointed_log_bytes")!=0
+                or audit.get("inference_artifact_sha256")!=checkpoint.get("artifact_sha")):
+            raise ValueError("handoff checkpoint audit does not match completed model artifacts")
+        provenance_keys=("arm","seed","git_commit","code_tree_sha","config_sha","base_sha")
         embedded_run={key:run_record.get(key) for key in provenance_keys}
         if record.get("run")!=embedded_run:
             raise ValueError("handoff manifest provenance differs from archived run")

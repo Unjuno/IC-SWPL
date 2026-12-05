@@ -41,20 +41,36 @@ def make_handoff_inputs(root):
     (run / "optimization_profile.json").write_text(json.dumps(profile), encoding="utf-8")
     (run / "optimization_decision.json").write_text(json.dumps(decision), encoding="utf-8")
     config = {"stage":"dev","arms":["swpl_corr"],"seeds":[101],
-              "model":{"id":"Qwen/Qwen3-0.6B","revision":"model-rev"}}
+              "steps":1,"model":{"id":"Qwen/Qwen3-0.6B","revision":"model-rev"}}
     (run / "config.json").write_text(json.dumps(config), encoding="utf-8")
     (run / "environment.json").write_text(json.dumps({"device":"cuda:0"}), encoding="utf-8")
     (run / "resource_metrics.json").write_text(json.dumps({"timing_components":{}}), encoding="utf-8")
     record = {"command": "train", "arm": "swpl_corr", "seed": 101,
               "git_commit": "a" * 40, "code_tree_sha": "b" * 64,
-              "config_sha": handoff_module._canonical_sha(config),
+              "config_sha": handoff_module._canonical_sha(config),"base_sha":"c"*64,
               "optimization": optimization}
     checkpoint = {"arm": "swpl_corr", "seed": 101, "config_sha": record["config_sha"],
-                  "git_commit": "a" * 40, "code_tree_sha": "b" * 64,
+                  "git_commit": "a" * 40, "code_tree_sha": "b" * 64,"base_sha":"c"*64,
                   "artifact_sha": sha(controller), "optimization": optimization}
     (run / "run.json").write_text(json.dumps(record), encoding="utf-8")
     (run / "checkpoint.json").write_text(json.dumps(checkpoint), encoding="utf-8")
     (run / "status.json").write_text('{"state":"complete"}', encoding="utf-8")
+    generation_name="training_state.step00000001.00000000000000000001.pt"
+    generation=run/generation_name
+    generation.write_bytes(b"optimizer-state")
+    generation_sha=sha(generation)
+    Path(str(generation)+".sha256").write_text(f"{generation_sha}  {generation_name}\n",encoding="ascii")
+    metrics=b'{"step":1}\n'
+    (run/"train_metrics.jsonl").write_bytes(metrics)
+    metrics_sha=hashlib.sha256(b"").hexdigest()
+    metrics_sha=hashlib.sha256(b"IC-SWPL-metrics-v1\0"+bytes.fromhex(metrics_sha)+metrics).hexdigest()
+    audit={"state":"passed","result":{"run_dir":str(run.resolve()),"status":"complete",
+        "arm":"swpl_corr","seed":101,"configured_steps":1,"step":1,
+        "path":str(generation.resolve()),"sha256":generation_sha,
+        "base_sha":"c"*64,
+        "metrics_offset":len(metrics),"metrics_sha256":metrics_sha,
+        "uncheckpointed_log_bytes":0,"inference_artifact_sha256":sha(controller)}}
+    (run/"checkpoint_audit.json").write_text(json.dumps(audit),encoding="utf-8")
     return run, data
 
 
@@ -66,14 +82,14 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
     packed = pack_handoff(run, data, tmp_path / "out", "swpl_corr_101")
     verified = verify_handoff(packed["archive"], packed["manifest"])
     assert verified["verified"] is True
-    assert verified["files"] == 13
+    assert verified["files"] == 14
     assert verified["run"]["git_commit"] == "a" * 40
     with zipfile.ZipFile(packed["archive"]) as bundle:
         names = set(bundle.namelist())
     assert names == {
         "checkpoint/run.json", "checkpoint/config.json", "checkpoint/environment.json",
         "checkpoint/resource_metrics.json", "checkpoint/checkpoint.json",
-        "checkpoint/status.json", "checkpoint/data_manifest.json",
+        "checkpoint/checkpoint_audit.json", "checkpoint/status.json", "checkpoint/data_manifest.json",
         "checkpoint/optimization_profile.json", "checkpoint/optimization_decision.json",
         "checkpoint/controller.safetensors", "data/manifest.json", "data/train.jsonl",
         "data/dev.jsonl",
@@ -116,6 +132,24 @@ def test_handoff_rejects_tampered_optimization_evidence(tmp_path):
     decision_path.write_text(json.dumps(decision), encoding="utf-8")
     with pytest.raises(ValueError, match="optimization evidence checksum"):
         pack_handoff(run, data, tmp_path / "out", "tampered_profile")
+
+
+def test_handoff_requires_current_passed_checkpoint_audit(tmp_path):
+    run,data=make_handoff_inputs(tmp_path)
+    audit_path=run/"checkpoint_audit.json"
+    record=json.loads(audit_path.read_text(encoding="utf-8"))
+    record["state"]="failed"
+    audit_path.write_text(json.dumps(record),encoding="utf-8")
+    with pytest.raises(ValueError,match="passed checkpoint audit"):
+        pack_handoff(run,data,tmp_path/"out","failed_audit")
+
+    record=json.loads(audit_path.read_text(encoding="utf-8"))
+    record["state"]="passed"
+    audit_path.write_text(json.dumps(record),encoding="utf-8")
+    generation=Path(record["result"]["path"])
+    generation.write_bytes(b"changed")
+    with pytest.raises(ValueError,match="optimizer generation checksum"):
+        pack_handoff(run,data,tmp_path/"out","changed_checkpoint")
 
 
 def test_handoff_rejects_path_traversal_in_manifest(tmp_path):
@@ -270,6 +304,10 @@ def test_sft_handoff_validates_manifest_and_model_file_hashes(tmp_path):
     ).hexdigest())
     (run / "run.json").write_text(json.dumps(record), encoding="utf-8")
     (run / "checkpoint.json").write_text(json.dumps(checkpoint), encoding="utf-8")
+    audit=json.loads((run/"checkpoint_audit.json").read_text(encoding="utf-8"))
+    audit["result"]["arm"]="sft"
+    audit["result"]["inference_artifact_sha256"]=checkpoint["artifact_sha"]
+    (run/"checkpoint_audit.json").write_text(json.dumps(audit),encoding="utf-8")
     packed = pack_handoff(run, data, tmp_path / "out", "sft_101")
     assert verify_handoff(packed["archive"], packed["manifest"])["verified"] is True
     weights.write_bytes(b"corrupt")

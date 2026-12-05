@@ -174,6 +174,11 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
                       "audit_training_checkpoint" in "".join(cell.get("source", [])))
     assert "while the Colab runtime is still available" in audit_markdown
     assert "CLI automatically writes `checkpoint_audit.json`" in audit_markdown
+    handoff_markdown=next("".join(cell.get("source",[])) for cell in cells
+                          if cell["cell_type"]=="markdown" and
+                          "Package completed runs for local evaluation" in
+                          "".join(cell.get("source",[])))
+    assert "requires a passed `checkpoint_audit.json`" in handoff_markdown
     assert "If verification raises an error, keep the runtime" in audit_markdown
     assert "audit_training_checkpoint(audit_path)" in audit_code
     assert "audit_approval_budget(APPROVAL_LEDGER" in audit_code
