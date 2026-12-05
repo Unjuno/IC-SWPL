@@ -136,3 +136,4 @@
 
 - `test_checkpoint_restores_in_independent_process`を追加。親プロセスが人工run/checkpointを保存し、子Pythonプロセスが終端run監査・optimizer/controller復元・重みSHA-256一致を確認する。
 - WSL専用venvの全suite 165 passed in 71.45s。Windowsで別プロセス復元/停止監査2 testsもPASS。Colab/Drive durabilityとQwen/CUDA実機は未検証。
+- 追試で子プロセス内のAdamW各parameter stateがstep 1まで復元したこともassertするよう強化。Windowsの別プロセス回帰1件PASS、WSL全suite 165 passed in 80.31s。

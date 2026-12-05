@@ -28,7 +28,7 @@ Colab用完全lockは対象runtime上で未生成/未commit。WSL Google Colab C
 
 ## 実行準備の判定（2026-12-05）
 
-解析CLIの事前指定比較・信頼水準・development-only判定は `experiments/qwen/tests/test_provenance.py` で検査済み。統計kernel/プロファイル検証を含む対象CPU tests 52件がPASS。ただしこれは合成fixture/CPU検査である。最適化手順とゲートは実装済みだが、ColabでのF1実機受け入れ、train-only GPU profile、chunk/recompute選択は未実施のため、Qwen学習・生成に対して「最適化済み」または「実験を回すだけ」とは判定しない。Colab OAuth未接続、Colab lock未生成、GPU時間上限未承認も未達ゲート。
+解析CLIの事前指定比較・信頼水準・development-only判定は `experiments/qwen/tests/test_provenance.py` で検査済み。統計kernel/プロファイル検証を含む対象CPU tests 52件がPASS。ただしこれは合成fixture/CPU検査である。最適化手順とゲートは実装済みだが、ColabでのF1実機受け入れ、train-only GPU profile、chunk/recompute選択は未実施のため、Qwen学習・生成に対して「最適化済み」または「実験を回すだけ」とは判定しない。この記述は初期記録時点の状態。後続確認ではColab CLI ADC認証済み、4時間上限承認済みだが、専用L4 runtime作成が拒否され、Colab lockとGPU実行は未達。
 
 ## 学習前profile候補の追加（2026-12-05）
 
