@@ -215,3 +215,9 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 - `main` / `origin/main`一致。WSL CPU/fixture suiteはHEAD `b24a52dd3830bf3502147bbe140bc3525922438b`で235 passed / 28.79秒。watcherは通常終了・非ゼロ終了・timeout・SIGTERM無視時のSIGKILL fallbackを合成子プロセスで検査した。
 - Colab runtime、Drive mount、Qwen、CUDAでのwatcher動作は未検証。別sessionに触れておらず、現行CLI identity/session状態は未照会。GPU実行は期限切れscopeのため未承認。
+
+## 2026-12-06 現在状態追記（HEAD `103d911`）
+
+- `main` / `origin/main`一致。WSL CPU/fixture suiteは実装HEAD `103d911ee4336dbb7edc78b61ae5064517ca8385`で235 passed / 26.21秒。Notebook 03全22セルのJSON/Python構文検査もPASS。
+- F1/Profile後段ゲートはwatcher terminal record・deadline・ログSHAを再照合する。期限超過、watch記録欠損、保存ログ改変はfixture上で拒否。Colab実機やDrive FUSE remote durabilityの証拠ではない。
+- GPU scopeは期限切れで新しい実行承認なし。現行Colab identity/session状態は未照会。Qwen/GPU実機検査、profile、学習、生成、ローカル実モデル評価、確認試験は未実施。
