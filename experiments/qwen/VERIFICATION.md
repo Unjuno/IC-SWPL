@@ -8,6 +8,7 @@
 - `notebooks/03_development.ipynb`にColab runtime shutdown前の監査セルを追加。WSL CPU/fixture suite 158 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。これはCPU/filesystem fixtureであり、Google Drive remote durabilityやQwen/CUDA復元の証明ではない。
 - 破損最新世代に加え、`.latest` pointerが不正UTF-8の場合も前世代を選べることをfixtureで検査。更新後もWSL CPU/fixture suite 158 passed、`compileall`、`git diff --check` PASS。
 - Checkpoint stepとmetrics JSONLの行数・連続`step`を照合し、正しくhashされたがstep不一致のログを拒否する合成fixtureを追加。全WSL CPU/fixture suite 158 passed、`compileall`、`git diff --check` PASS。
+- Step-0の監査済みcheckpointを`load_training_state`でCPU人工モデルへ復元し、step・controller weightの一致を検査。全suite 158 passed。
 
 ## checkpoint書込時SHAによる再読込I/O削減（2026-12-04 JST）
 

@@ -11,7 +11,7 @@ from src.distribution import Controller
 from src.run import (atomic_torch_save, file_sha, load_training_state,
                      make_adamw, metrics_chain_digest, metrics_chain_next, rng_for,
                      save_training_state, audit_training_checkpoint, code_tree_sha,
-                     git_head, training_data_sha)
+                     git_head, training_data_sha, rng_state, restore_rng_state)
 from src.data import digest, write_json
 import src.run as run_module
 
@@ -322,13 +322,26 @@ def _make_auditable_run(folder, *, status="failed", complete_artifact=False, log
         write_json(folder/"checkpoint.json",{"arm":"swpl_corr","seed":7,
             "config_sha":config_sha,"git_commit":git_head(),"code_tree_sha":code_sha,
             "base_sha":base_sha,"artifact_sha":file_sha(artifact)})
+    return model,optimizer,manifest,config
 
 
 def test_pre_shutdown_audit_verifies_checkpoint_log_and_completed_artifact(tmp_path):
     initial=tmp_path/"initial"
-    _make_auditable_run(initial,checkpoint_step=0)
+    model,optimizer,manifest,config=_make_auditable_run(initial,checkpoint_step=0)
     audit=audit_training_checkpoint(initial)
     assert audit["status"]=="failed" and audit["step"]==0
+    restored=nn.Linear(3,2)
+    restored_optimizer=make_adamw(restored.parameters(),lr=0.003,weight_decay=0.01,backend="default")
+    rng_before=rng_state()
+    try:
+        state=load_training_state(initial/"training_state.pt",controller=restored,
+            optimizer=restored_optimizer,config_sha=digest(config),base_sha="c"*64,
+            data_sha=training_data_sha(manifest),code_sha=code_tree_sha(),device=torch.device("cpu"))
+        assert state["step"]==audit["step"]==0
+        for expected,actual in zip(model.parameters(),restored.parameters()):
+            assert torch.equal(expected,actual)
+    finally:
+        restore_rng_state(rng_before)
 
     failed=tmp_path/"failed"
     _make_auditable_run(failed,log_tail=b'{"step":2,"uncommitted":true}\n')

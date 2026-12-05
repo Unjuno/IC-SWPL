@@ -15,6 +15,7 @@
 - 合成run fixtureでfailed/complete状態、未checkpoint log tail、running拒否、log改変、破損した最新世代から前世代へのfallbackを検査するテストを追加。WSL CPU/fixture suite 158 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。Drive remote durabilityおよびQwen/CUDA実復元は未検証。
 - `.latest` pointerが不正UTF-8で読めない場合も、世代ファイルをchecksum scanして前世代へfallbackし、pointer読み取り例外だけで監査を止めないよう修正。最新のQwen CPU/fixture suite 158 passed、`compileall`、`git diff --check` PASS。
 - 監査対象metrics prefixについてSHAだけでなく、JSONLの各`step`が1からcheckpoint stepまで連続することも照合。不一致内容を正しいSHAで包み直した合成ログも拒否するfixtureを追加。全suite 158 passed。
+- step-0 checkpointを監査関数で検証した直後に既存`load_training_state`でCPUモデルへ実際に復元し、監査結果のstepと復元step・重みが一致することもfixtureで確認。全suite 158 passed。
 
 ## Current state (2026-12-05)
 
