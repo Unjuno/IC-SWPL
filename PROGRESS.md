@@ -596,3 +596,4 @@
 - 保存経路はstep 0と各optimizer update後に世代別checkpointを作成し、payload/checksumを先に発行してからlatest pointerをatomic replaceする。監査成功はmount上でのread/checksum/provenance照合を示すだけで、Google Drive remote durabilityや切断後復元を証明しない。
 - 本日時点でQwen実機checkpoint/runtimeは存在せず、Colab sessionの認証状態や実験は今回確認・起動していない。研究者の別学習sessionには触れない。実機F1、profile、minimum train、Drive再読込/別runtime復元は未達。
 - 上記記録後の現HEAD `3e73732e45760cf709b669037dbcd1fefd91aa2b`でQwen全CPU/fixture suiteを再実行し、182 passed (13.39s)。これはモデルロードなしのローカル回帰検査であり、Qwen/CUDA/Colab実機検査ではない。
+- 追加のColab CLI状態確認では、WSL隔離CLI・Windows CLIのどちらにも保存済みOAuth tokenが見つからず、両方の `whoami` が認証コード入力を要求して終了した。セッション一覧/使用量APIは呼び出せず、GPU sessionの作成・停止・照会、実験実行は行っていない。認証コードをチャットへ出さず、手元のColab CLI OAuthフローで再認証後に専用session状態を確認する必要がある。
