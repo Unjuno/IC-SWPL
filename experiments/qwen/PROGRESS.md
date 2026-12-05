@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 local-evaluation handoff gate
+
+- `src.matrix` local minimum dev-evaluation planning now requires the selected handoff checkpoint directory to exist and contain `checkpoint.json` and `controller.safetensors`; a typo or missing unpack step fails before emitting four GPU commands. The CLI still performs full provenance/checksum validation before model loading.
+- Added an offline fixture that packages and verifies a synthetic completed-run handoff, unpacks it, then confirms the four local-evaluation commands point to its checkpoint directory; added missing-artifact rejection coverage. Related handoff/guard suite: 37 passed; full WSL CPU/fixture suite: 247 passed / 26.09s. Notebook/Colab/GPU/Qwen/test data were not accessed.
+- Committed and pushed as `1502f2ad8fd1bb156cfa672d2f73e70963f50fe4`. This verifies command wiring and filesystem preconditions only; it does not prove that a real Qwen artifact can be loaded or evaluated.
+
 ## 2026-12-06 confirmation approval gate and local plan notebooks
 
 - Audit found that the confirmation plan SHA was checked, but test data preparation, test evaluation, and test analysis did not require a separate recorded researcher approval. Added a timestamped approval sidecar schema bound to the exact canonical plan SHA; confirmation commands now fail closed without it. Run artifacts retain the approval reference, plan SHA, and UTC timestamp for traceability. This is an accidental-access guard and attestation record, not a security boundary against manual data access or file forgery.
