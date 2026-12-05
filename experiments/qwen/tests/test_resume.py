@@ -53,7 +53,8 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path, backend):
     full_rng = random.Random(23)
     full_order = list(range(8))
     full_rng.shuffle(full_order)
-    _advance(full, full_opt, 8, full_rng, full_order, 0)
+    full_rng, full_order, full_cursor = _advance(full, full_opt, 19, full_rng, full_order, 0)
+    full_global_rng_state=run_module.rng_state()
 
     torch.manual_seed(17)
     random.seed(17)
@@ -63,17 +64,17 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path, backend):
     order_rng = random.Random(23)
     order = list(range(8))
     order_rng.shuffle(order)
-    order_rng, order, cursor = _advance(partial, partial_opt, 3, order_rng, order, 0)
+    order_rng, order, cursor = _advance(partial, partial_opt, 7, order_rng, order, 0)
     log = tmp_path / "train_metrics.jsonl"
     log.write_text('{"step":1}\n{"step":2}\n{"step":3}\n', encoding="utf-8")
     base = tmp_path / "training_state.pt"
-    checkpoint_sha,checkpoint_bytes = save_training_state(base, controller=partial, optimizer=partial_opt, step=3,
+    checkpoint_sha,checkpoint_bytes = save_training_state(base, controller=partial, optimizer=partial_opt, step=7,
                         order=order, cursor=cursor, skipped=0, tokens=9,
                         order_rng=order_rng, metrics_offset=log.stat().st_size,
                         metrics_sha=metrics_chain_digest(log.read_bytes()),
                         config_sha="c"*64, base_sha="b"*64,
                         data_sha="d"*64, code_sha="e"*64)
-    generation = next(tmp_path.glob("training_state.step00000003.*.pt"))
+    generation = next(tmp_path.glob("training_state.step00000007.*.pt"))
     assert checkpoint_bytes == generation.stat().st_size
     assert checkpoint_sha == file_sha(generation)
 
@@ -86,9 +87,32 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path, backend):
                                 device=torch.device("cpu"))
     resumed_order_rng = random.Random()
     resumed_order_rng.setstate(state["order_rng"])
-    _advance(resumed, resumed_opt, 5, resumed_order_rng, state["order"], state["cursor"])
+    resumed_order_rng, resumed_order, resumed_cursor = _advance(
+        resumed, resumed_opt, 12, resumed_order_rng, state["order"], state["cursor"])
     for a, b in zip(full.parameters(), resumed.parameters()):
         assert torch.equal(a, b)
+    assert full_cursor == resumed_cursor
+    assert full_order == resumed_order
+    assert full_rng.getstate() == resumed_order_rng.getstate()
+    for full_parameter,resumed_parameter in zip(full.parameters(),resumed.parameters()):
+        for key,value in full_opt.state[full_parameter].items():
+            restored=resumed_opt.state[resumed_parameter][key]
+            if isinstance(value,torch.Tensor):
+                assert torch.equal(value,restored)
+            else:
+                assert value==restored
+    resumed_global_rng_state=run_module.rng_state()
+    assert random.getstate()==full_global_rng_state["python"]==resumed_global_rng_state["python"]
+    numpy_state=np.random.get_state()
+    for actual,expected in ((numpy_state,full_global_rng_state["numpy"]),
+                            (numpy_state,resumed_global_rng_state["numpy"])):
+        assert actual[0]==expected[0] and np.array_equal(actual[1],expected[1])
+        assert actual[2:]==expected[2:]
+    assert torch.equal(torch.get_rng_state(),full_global_rng_state["torch_cpu"])
+    assert torch.equal(torch.get_rng_state(),resumed_global_rng_state["torch_cpu"])
+    if full_global_rng_state["torch_cuda"] is not None:
+        assert all(torch.equal(actual,expected) for actual,expected in zip(
+            full_global_rng_state["torch_cuda"],resumed_global_rng_state["torch_cuda"]))
 
 
 def test_metrics_chain_is_incremental_and_rejects_partial_or_tampered_lines():
