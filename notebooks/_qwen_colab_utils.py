@@ -47,8 +47,9 @@ def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
 
     A first setup resolves three untracked lock/provenance files. After those files
     are archived to Drive and committed from another checkout, the existing Colab
-    clone must be refreshed. Only those exact files may be removed, and only when
-    they match both the remote commit and a complete Drive archive.
+    clone must be refreshed. A later runtime-specific re-resolution may modify the
+    tracked lock files; those worktree-only edits are reset only when they exactly
+    match both the fetched remote commit and a complete Drive archive.
     """
     repo = Path(repo).resolve()
     run(["git", "fetch", "origin", branch], cwd=repo)
@@ -70,17 +71,21 @@ def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
         "experiments/qwen/requirements.lock.runtime.txt",
     ]
     if changed:
-        if any(code != "??" for code, _ in entries):
-            raise RuntimeError("Lock files are tracked or staged locally; synchronize from a fresh clone")
         if not set(changed) <= set(rel_lock_files):
             raise RuntimeError("Colab clone has unrelated changes; archive/review them before updating")
+        if any(code not in {"??", " M", " D"} for code, _ in entries):
+            raise RuntimeError("Staged lock changes are not synchronized; preserve/review them first")
         remote_blob_ids = {}
         for rel in rel_lock_files:
             remote_blob_ids[rel] = subprocess.check_output(
                 ["git", "rev-parse", f"{remote_ref}:{rel}"], cwd=repo, text=True
             ).strip()
-        for rel in changed:
+        for code, rel in entries:
             local_path = repo / rel
+            if code == " D":
+                if local_path.exists():
+                    raise RuntimeError(f"Unexpected lock path state while synchronizing: {rel}")
+                continue
             if not local_path.is_file():
                 raise RuntimeError(f"Local lock differs from fetched commit: {rel}")
             local_blob_id = subprocess.check_output(
@@ -110,8 +115,11 @@ def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
                     break
         if not backed_up:
             raise RuntimeError("No complete matching lock archive found on Drive; local files kept")
-        for rel in changed:
-            (repo / rel).unlink()
+        for code, rel in entries:
+            if code == "??":
+                (repo / rel).unlink()
+            else:
+                run(["git", "restore", "--worktree", "--", rel], cwd=repo)
 
     run(["git", "pull", "--ff-only", "origin", branch], cwd=repo)
     return assert_clean_checkout(repo)

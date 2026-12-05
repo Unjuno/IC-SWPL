@@ -616,6 +616,54 @@ def test_sync_checkout_replaces_only_archived_locks_and_fast_forwards(tmp_path):
         assert (work / rel).read_text(encoding="utf-8").startswith("lock-")
 
 
+def test_sync_checkout_accepts_regenerated_tracked_locks_only_when_remote_and_drive_match(tmp_path):
+    work, archive = prepare_repos(tmp_path)
+    colab_utils.sync_checkout(work, archive)
+    seed = tmp_path / "seed"
+    payloads = {rel: f"runtime-refreshed-{index}\n" for index, rel in enumerate(LOCK_PATHS)}
+    for rel, payload in payloads.items():
+        (seed / rel).write_text(payload, encoding="utf-8")
+        (archive / "archived" / Path(rel).name).write_text(payload, encoding="utf-8")
+    git("add", *LOCK_PATHS, cwd=seed)
+    git("commit", "-m", "resolve locks for updated runtime", cwd=seed)
+    git("push", "origin", "main", cwd=seed)
+    for rel, payload in payloads.items():
+        (work / rel).write_text(payload, encoding="utf-8")
+
+    expected = git("rev-parse", "HEAD", cwd=seed)
+    updated = colab_utils.sync_checkout(work, archive)
+
+    assert updated == expected == git("rev-parse", "HEAD", cwd=work)
+    assert git("status", "--porcelain", cwd=work) == ""
+    for rel, payload in payloads.items():
+        assert (work / rel).read_text(encoding="utf-8") == payload
+
+
+def test_sync_checkout_preserves_staged_regenerated_locks(tmp_path):
+    work, archive = prepare_repos(tmp_path)
+    colab_utils.sync_checkout(work, archive)
+    seed = tmp_path / "seed"
+    payloads = {rel: f"staged-runtime-lock-{index}\n" for index, rel in enumerate(LOCK_PATHS)}
+    for rel, payload in payloads.items():
+        (seed / rel).write_text(payload, encoding="utf-8")
+        (archive / "archived" / Path(rel).name).write_text(payload, encoding="utf-8")
+    git("add", *LOCK_PATHS, cwd=seed)
+    git("commit", "-m", "resolve locks for updated runtime", cwd=seed)
+    git("push", "origin", "main", cwd=seed)
+    for rel, payload in payloads.items():
+        (work / rel).write_text(payload, encoding="utf-8")
+        git("add", rel, cwd=work)
+    before = git("rev-parse", "HEAD", cwd=work)
+
+    with pytest.raises(RuntimeError, match="Staged lock changes"):
+        colab_utils.sync_checkout(work, archive)
+
+    assert git("rev-parse", "HEAD", cwd=work) == before
+    assert all((work / rel).read_text(encoding="utf-8") == payload
+               for rel, payload in payloads.items())
+    assert set(git("diff", "--cached", "--name-only", cwd=work).splitlines()) == set(LOCK_PATHS)
+
+
 def test_sync_checkout_keeps_lock_files_when_drive_backup_is_missing(tmp_path):
     work, archive = prepare_repos(tmp_path)
     for path in archive.rglob("requirements.lock.runtime.txt"):
@@ -642,7 +690,7 @@ def test_sync_checkout_keeps_staged_lock_edits(tmp_path):
     work, archive = prepare_repos(tmp_path)
     git("add", LOCK_PATHS[0], cwd=work)
     before = git("rev-parse", "HEAD", cwd=work)
-    with pytest.raises(RuntimeError, match="tracked or staged locally"):
+    with pytest.raises(RuntimeError, match="Staged lock changes"):
         colab_utils.sync_checkout(work, archive)
     assert (work / LOCK_PATHS[0]).read_text(encoding="utf-8") == "lock-0\n"
     assert git("rev-parse", "HEAD", cwd=work) == before
