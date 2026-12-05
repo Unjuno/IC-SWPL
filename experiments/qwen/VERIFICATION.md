@@ -7,6 +7,7 @@
 - CPU synthetic fixtureでfailed runの未checkpoint log tailを報告、complete artifactを検証、`running` status拒否、log tampering拒否、破損した最新世代から有効な前世代へのfallbackを確認。
 - `notebooks/03_development.ipynb`にColab runtime shutdown前の監査セルを追加。WSL CPU/fixture suite 158 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。これはCPU/filesystem fixtureであり、Google Drive remote durabilityやQwen/CUDA復元の証明ではない。
 - 破損最新世代に加え、`.latest` pointerが不正UTF-8の場合も前世代を選べることをfixtureで検査。更新後もWSL CPU/fixture suite 158 passed、`compileall`、`git diff --check` PASS。
+- Checkpoint stepとmetrics JSONLの行数・連続`step`を照合し、正しくhashされたがstep不一致のログを拒否する合成fixtureを追加。全WSL CPU/fixture suite 158 passed、`compileall`、`git diff --check` PASS。
 
 ## checkpoint書込時SHAによる再読込I/O削減（2026-12-04 JST）
 

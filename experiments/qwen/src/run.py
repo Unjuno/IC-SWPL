@@ -823,6 +823,16 @@ def audit_training_checkpoint(run_dir):
                 raise ValueError("training log is shorter than checkpoint boundary or boundary is torn")
             if metrics_chain_digest(prefix)!=expected_metrics_sha:
                 raise ValueError("training log checkpoint prefix checksum mismatch")
+            records=prefix.splitlines()
+            if len(records)!=step:
+                raise ValueError("training log record count does not match checkpoint step")
+            for expected_step,record in enumerate(records,start=1):
+                try:
+                    logged_step=json.loads(record.decode("utf-8")).get("step")
+                except (UnicodeError,json.JSONDecodeError,AttributeError) as exc:
+                    raise ValueError("training metrics prefix contains an invalid record") from exc
+                if logged_step!=expected_step:
+                    raise ValueError("training metrics step sequence does not match checkpoint")
             selected={"step":step,"timestamp":timestamp,"path":artifact,"sha256":sha,
                       "metrics_offset":offset,"metrics_sha256":expected_metrics_sha,
                       "uncheckpointed_log_bytes":log_path.stat().st_size-offset,

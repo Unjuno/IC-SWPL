@@ -14,6 +14,7 @@
 - `03_development.ipynb`にColab runtimeを止める前に実行する監査セルを追加。training processが`running`、runが無い、または監査失敗の場合は停止しない。破損/不整合世代を検出した場合は有効な直前世代を検査候補にする。
 - 合成run fixtureでfailed/complete状態、未checkpoint log tail、running拒否、log改変、破損した最新世代から前世代へのfallbackを検査するテストを追加。WSL CPU/fixture suite 158 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。Drive remote durabilityおよびQwen/CUDA実復元は未検証。
 - `.latest` pointerが不正UTF-8で読めない場合も、世代ファイルをchecksum scanして前世代へfallbackし、pointer読み取り例外だけで監査を止めないよう修正。最新のQwen CPU/fixture suite 158 passed、`compileall`、`git diff --check` PASS。
+- 監査対象metrics prefixについてSHAだけでなく、JSONLの各`step`が1からcheckpoint stepまで連続することも照合。不一致内容を正しいSHAで包み直した合成ログも拒否するfixtureを追加。全suite 158 passed。
 
 ## Current state (2026-12-05)
 

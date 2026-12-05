@@ -291,7 +291,7 @@ def test_failed_new_generation_publication_preserves_previous_resume(tmp_path, m
 
 
 def _make_auditable_run(folder, *, status="failed", complete_artifact=False, log_tail=b"",
-                       checkpoint_step=1):
+                       checkpoint_step=1, record_step=None):
     folder.mkdir()
     config={"steps":1}
     manifest={"source":{"dataset":"synthetic"},"files":{"train":"a"*64,"dev":"b"*64}}
@@ -301,7 +301,7 @@ def _make_auditable_run(folder, *, status="failed", complete_artifact=False, log
         optimizer.zero_grad(set_to_none=True)
         model(torch.ones(1,3)).square().mean().backward()
         optimizer.step()
-    record=b'{"step":1}\n' if checkpoint_step else b""
+    record=(json.dumps({"step":checkpoint_step if record_step is None else record_step})+"\n").encode() if checkpoint_step else b""
     (folder/"train_metrics.jsonl").write_bytes(record+log_tail)
     config_sha=digest(config)
     data_sha=training_data_sha(manifest)
@@ -355,6 +355,11 @@ def test_pre_shutdown_audit_refuses_live_run_and_log_tampering(tmp_path):
     (failed/"train_metrics.jsonl").write_bytes(b'{"step":1,"tampered":true}\n')
     with pytest.raises(ValueError,match="no restorable checkpoint generation"):
         audit_training_checkpoint(failed)
+
+    mismatched=tmp_path/"mismatched"
+    _make_auditable_run(mismatched,record_step=2)
+    with pytest.raises(ValueError,match="no restorable checkpoint generation"):
+        audit_training_checkpoint(mismatched)
 
 
 def test_pre_shutdown_audit_falls_back_from_corrupt_latest_generation(tmp_path):
