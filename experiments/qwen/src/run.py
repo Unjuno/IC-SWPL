@@ -873,6 +873,34 @@ def audit_training_checkpoint(run_dir):
         raise ValueError("training config checksum mismatch")
     if run.get("code_tree_sha")!=code_tree_sha():
         raise ValueError("training code tree differs from this checkout")
+    resume_from=run.get("resume_from")
+    resume_checkpoint=run.get("resume_checkpoint")
+    if resume_from is None:
+        if resume_checkpoint is not None:
+            raise ValueError("run records a resume checkpoint without a resume source")
+    else:
+        if (not isinstance(resume_from,str) or not resume_from
+                or not isinstance(resume_checkpoint,dict)
+                or set(resume_checkpoint)!={"generation","sha256"}):
+            raise ValueError("resumed run is missing selected checkpoint provenance")
+        generation=resume_checkpoint["generation"]
+        expected_sha=resume_checkpoint["sha256"]
+        if (not isinstance(generation,str)
+                or not re.fullmatch(r"training_state\.step\d{8}\.\d{20}\.pt",generation)
+                or not isinstance(expected_sha,str)
+                or not re.fullmatch(r"[0-9a-f]{64}",expected_sha)):
+            raise ValueError("resumed checkpoint provenance is malformed")
+        source=Path(resume_from)
+        artifact=source/generation
+        sidecar=Path(str(artifact)+".sha256")
+        try:
+            sidecar_fields=sidecar.read_text(encoding="ascii").split()
+        except (OSError,UnicodeError) as exc:
+            raise ValueError("selected resume checkpoint sidecar is unavailable") from exc
+        if (len(sidecar_fields)!=2 or sidecar_fields[0]!=expected_sha
+                or sidecar_fields[1]!=generation or not artifact.is_file()
+                or file_sha(artifact)!=expected_sha):
+            raise ValueError("selected resume checkpoint artifact is unavailable or changed")
 
     base=folder/"training_state.pt"
     pattern=re.compile(r"^training_state\.step(\d{8})\.(\d{20})\.pt$")

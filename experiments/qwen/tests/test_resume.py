@@ -15,7 +15,7 @@ from src.run import (atomic_torch_save, file_sha, load_training_state,
                      make_adamw, metrics_chain_digest, metrics_chain_next, rng_for,
                      save_training_state, audit_training_checkpoint, code_tree_sha,
                      git_head, training_data_sha, rng_state, restore_rng_state)
-from src.data import digest, write_json
+from src.data import digest, read_json, write_json
 import src.run as run_module
 
 
@@ -423,6 +423,26 @@ def test_pre_shutdown_audit_verifies_checkpoint_log_and_completed_artifact(tmp_p
     audit=audit_training_checkpoint(complete)
     assert audit["status"]=="complete" and audit["step"]==1
     assert audit["inference_artifact_sha256"]==file_sha(complete/"controller.safetensors")
+
+
+def test_pre_shutdown_audit_verifies_selected_resume_source_checkpoint(tmp_path):
+    source=tmp_path/"source"
+    _make_auditable_run(source,status="running")
+    resumed=tmp_path/"resumed"
+    _make_auditable_run(resumed,status="failed")
+    generation=(source/"training_state.pt.latest").read_text(encoding="ascii").strip()
+    source_artifact=source/generation
+    run=read_json(resumed/"run.json")
+    run["resume_from"]=str(source)
+    run["resume_checkpoint"]={"generation":generation,"sha256":file_sha(source_artifact)}
+    write_json(resumed/"run.json",run)
+
+    audit=audit_training_checkpoint(resumed)
+    assert audit["status"]=="failed" and audit["step"]==1
+
+    source_artifact.write_bytes(source_artifact.read_bytes()+b"changed after resume")
+    with pytest.raises(ValueError,match="selected resume checkpoint artifact"):
+        audit_training_checkpoint(resumed)
 
 
 def test_checkpoint_restores_in_independent_process(tmp_path):

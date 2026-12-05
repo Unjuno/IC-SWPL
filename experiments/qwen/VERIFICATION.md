@@ -334,3 +334,8 @@
 - Added checksum-valid corruption fixtures for unreadable serialization, malformed controller/optimizer/RNG state, provenance mismatch, and a tampered training-log prefix. Notebook preview labels the newest checksum-valid file as a candidate because CLI payload/log validation may choose an older generation.
 - Related tests: 20 passed; Windows `tests/test_resume.py`: 18 passed; full WSL CPU/fixture suite: 171 passed in 55.30s. Colab/Drive/Qwen/CUDA resume remains unverified.
 - The loader now returns the selected generation filename and SHA-256, and resumed training records both in the new `run.json`. Revalidation after this provenance addition: Windows resume suite 18 passed; full WSL suite 171 passed in 78.24s.
+
+## Shutdown audit re-reads the selected resume source (2026-12-05)
+
+- For resumed runs, `audit_training_checkpoint` now verifies that `run.json` has a well-formed selected generation name/SHA, that the source checksum sidecar matches, and that the source file remains readable with that exact SHA. A fixture mutates the source after resume and confirms that the shutdown audit refuses it.
+- Windows `tests/test_resume.py`: 19 passed. Full WSL CPU/fixture suite: 172 passed in 71.49s. Drive remote durability and Qwen/CUDA restore remain unverified.
