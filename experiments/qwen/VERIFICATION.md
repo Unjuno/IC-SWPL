@@ -47,11 +47,21 @@
 
 ## 副次比較ファミリーの探索的合成校正（2026-12-05 JST）
 
+> 2026-12-05再監査: 初期CLI field `familywise_null_exclusion_rate`は「全比較が同時にnullを除外」の割合で、FWERではなかった。旧数値は履歴として残すがFWERの根拠に使わない。修正版の実装・校正は下記「task効果異質性とFWER集計の再検査」を参照。
+
 - `src.calibrate` に比較ファミリーサイズを指定できるようにし、複数のnull比較が同時に0を除外する割合とWilson Monte Carlo区間を記録する指標を追加。対応テストを含む `tests/test_core.py`: 24 passed。
 - Windows 10 / Python 3.11.9 / NumPy 2.4.6 CPUで、seed=10、task例数120/100、8 draws、80 simulation反復、各区間100 bootstrap反復、異質効果DGP、独立null比較ファミリー2件を実行。elapsed 2.55秒。全条件とsource SHA-256は [`results/secondary_family_synthetic_calibration.json`](results/secondary_family_synthetic_calibration.json)。
 - 真の効果0では、95%個別区間の被覆78/80、単一区間のnull排除2/80、二比較同時排除0/80（95% Wilson上限4.58%）。97.5%区間は被覆80/80、単一区間と同時排除はいずれも0/80（同上限4.58%）。真の効果5%では現行PASS率37/80（95% CI条件）、41/80（97.5%条件）。反復数が小さく信頼区間が広いため参考値に限る。
 - これは独立比較・縮小例数の合成DGPである。実際のH-F2/H-F3の依存性・候補test例数・Qwen由来の効果分散を校正せず、FWER保証、確認試験の検出力、統計的妥当性を証明しない。20 seed・実候補例数・多数反復での校正と統計レビューは確認計画固定前に残る。
 - 以前試みた候補例数×200 bootstrapの実行はCPU競合により中断し、数値として採用していない。モデル、ベンチマーク実データ、GPU、学習、評価は未使用。
+
+## task効果異質性とFWER集計の再検査（2026-12-05 JST）
+
+- `src.calibrate`のtask効果offsetを追加し、2固定課題に+8/-8ポイントの反対向き効果差を与える合成DGPを実装。平均効果0/.05/.075、対応確認候補の例数1,319/1,172、20 seeds、16 draws。効果異質性（shared seed/example probability shifts）も有効。
+- 監査で旧family集計が「全比較同時棄却」であり、FWERの「一つ以上の棄却」ではないと判明。修正後は全nullシナリオでfamily内の2比較の両側CIのいずれかが0を除外する率をFWERとして保存し、同時全棄却を別fieldへ分離。修正前のDGP生結果は`results/task_effect_heterogeneity_joint_exclusion_preliminary.json`へ退避し、修正版の生JSONを`results/task_effect_heterogeneity_confirmation_shape.json`へ保存した。
+- 修正版実行: 300 simulation × 300 interval-bootstrap反復、seed 20261205、base MC mode、elapsed 419.54秒。null平均効果で95% CI被覆283/300=94.3%（Wilson .911–.964）、97.5% CI被覆289/300=96.3%（.936–.979）。2つの97.5%両側null CIのFWER 17/300=5.7%（Wilson .036–.089）。点推定は名目5%と整合するがMonte Carlo不確かさが広く、FWER妥当性はUNCERTAIN。
+- 平均効果5%の現行PASS率は95% CIで53.3%、97.5%で48.7%、7.5%は双方100%。このDGPのみの限定校正で、任意のtask効果異質性・実Qwen性能を保証しない。CPU人工計算のみで、モデル、ベンチマークデータ、GPUは使用していない。
+- Deterministic regression fixture verifies that a family with one rejected and one retained null counts as one FWER error but zero joint rejections. Full WSL CPU/fixture suite: 161 passed; `compileall` and `git diff --check` passed. Calibration JSON `calibrate.py` source SHA was cross-checked against the exact run file.
 
 2026-12-04 JST / **本実験未実施**。
 

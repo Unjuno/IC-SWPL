@@ -20,6 +20,8 @@
 - CUDA RNGについて各device generatorにstateを設定して復元可能性も確認するよう強化。CPU suite 158 passed。CUDA実stateの実機fixtureはGPU runtime不在のため未実施。
 - 停止前Notebook監査がIC-SWPL runだけを確認し、F3の他arm/seedを見落とし得た。minimum/F3両train rootの全run directoryを列挙し、run.json欠落を停止条件にし、全checkpointを監査してarm/seedとdirectory名を照合する。Colab同期・checkpoint関連fixture 24 passed。Drive実行は未実施。
 - 停止前Notebook監査セルをsynthetic minimum/F3の複数runディレクトリで実行し、全run監査とrun.json欠落の拒否をfixtureで検査。Qwen CPU/fixture suite 159 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。
+- 統計校正CLIのFWER fieldが「全null比較同時棄却」を計算していた不整合を修正。FWER（いずれかの両側CI棄却）と同時全棄却を分離し、確認候補例数・20 seed・16 drawで課題効果+8/-8ptの合成校正を実行。97.5% CI family FWER 17/300=5.7%（Wilson .036–.089）でUNCERTAIN。詳細と旧fieldの扱いはPROTOCOL/VERIFICATIONに記録。モデル・実データ・GPU未使用。
+- current FWER-any vs all-null-joint semanticsの回帰fixtureを追加。Qwen CPU/fixture suiteは161 passed。確認候補shapeのtask-heterogeneity校正出力とpre-fix joint-exclusion結果を別々に保存し、後者はFWER証拠に使わないと記録。
 
 ## Current state (2026-12-05)
 

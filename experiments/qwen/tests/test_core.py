@@ -719,7 +719,42 @@ def test_calibrator_estimates_two_comparison_family_false_exclusion():
                            effects=(0,),confidences=(.95,),mc_modes=(False,),family_size=2)
     scenario=result["scenarios"][0]
     assert scenario["family_size"] == 2
-    assert 0 <= scenario["familywise_null_exclusion_rate"] <= scenario["ci_excludes_zero_rate"]
+    assert scenario["familywise_null_exclusion_rate"] >= scenario["ci_excludes_zero_rate"]
+    assert scenario["familywise_null_exclusion_rate"] >= scenario["all_null_comparisons_exclude_zero_rate"]
+    assert scenario["familywise_null_exclusion_mc_wilson95"] is not None
+
+
+def test_calibrator_fwer_counts_any_null_rejection_not_only_joint_rejection(monkeypatch):
+    import src.calibrate as calibrate_module
+
+    reports = iter((
+        {"ci": [.1, .2], "bootstrap_ci": [.1, .2], "effect": .15,
+         "variance_components_by_task": {}},
+        {"ci": [-.1, .2], "bootstrap_ci": [-.1, .2], "effect": .05,
+         "variance_components_by_task": {}},
+    ))
+    monkeypatch.setattr(calibrate_module, "paired_bootstrap_arrays", lambda *a, **k: next(reports))
+    result = calibrate_module.calibrate(seeds=3, examples=[4, 3], draws=3,
+                                        simulation_reps=1, bootstrap_reps=100,
+                                        effects=(0,), confidences=(.95,), mc_modes=(False,),
+                                        family_size=2)
+    scenario = result["scenarios"][0]
+    assert scenario["familywise_null_exclusion_rate"] == 1.0
+    assert scenario["all_null_comparisons_exclude_zero_rate"] == 0.0
+
+
+def test_calibration_dgp_supports_opposite_task_effects():
+    treated, control = simulate_pair(40, [250, 250], 64, .05, np.random.default_rng(101),
+                                     effect_heterogeneity=True, task_effect_offset=.08)
+    observed = [float((a.mean() - b.mean())) for a, b in zip(treated, control)]
+    assert observed[0] == pytest.approx(.13, abs=.012)
+    assert observed[1] == pytest.approx(-.03, abs=.012)
+    result = run_calibration(seeds=3, examples=[4, 3], draws=3, simulation_reps=1,
+                             bootstrap_reps=100, effects=(0,), confidences=(.95,),
+                             mc_modes=(False,), task_effect_offset=.08)
+    assert result["design"]["task_effect_offset"] == .08
+    with pytest.raises(ValueError, match="task effect offset"):
+        simulate_pair(2, [2, 2], 2, .05, np.random.default_rng(1), task_effect_offset=.6)
 
 
 def test_student_t_quantile_reference_values():

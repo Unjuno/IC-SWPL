@@ -27,12 +27,15 @@ def _wilson(successes, trials, z=1.959963984540054):
     return [float(lower), float(upper)]
 
 
-def simulate_pair(seeds, examples, draws, effect, rng, effect_heterogeneity=False):
+def simulate_pair(seeds, examples, draws, effect, rng, effect_heterogeneity=False,
+                  task_effect_offset=0.0):
     """Balanced two-task Bernoulli data with shared seed/example heterogeneity.
 
     The probability-scale treatment effect is exactly ``effect``; arm outcomes
     are otherwise independent.
     """
+    if not 0 <= task_effect_offset <= .5:
+        raise ValueError("task effect offset must be in [0, 0.5]")
     example_counts = [examples, examples] if isinstance(examples, int) else list(examples)
     if len(example_counts) != 2 or min(example_counts) < 1:
         raise ValueError("provide positive example counts for both tasks")
@@ -43,13 +46,16 @@ def simulate_pair(seeds, examples, draws, effect, rng, effect_heterogeneity=Fals
     for seed in range(seeds):
         seed_shift = rng.uniform(-.04, .04)
         for task, count in enumerate(example_counts):
+            task_effect = effect + (task_effect_offset if task == 0 else -task_effect_offset)
             base = .5 + seed_shift + example_shifts[task]
             if effect_heterogeneity:
                 p0 = np.full(count, .5)
-                p1 = base + effect
+                p1 = base + task_effect
             else:
-                p0 = base - effect / 2
-                p1 = base + effect / 2
+                p0 = base - task_effect / 2
+                p1 = base + task_effect / 2
+            if np.any((p0 < 0) | (p0 > 1) | (p1 < 0) | (p1 > 1)):
+                raise ValueError("selected task effect and probability shifts produce invalid Bernoulli probabilities")
             y0 = rng.binomial(1, p0[:, None], size=(count, draws))
             y1 = rng.binomial(1, p1[:, None], size=(count, draws))
             control[task][seed], treated[task][seed] = y0, y1
@@ -58,13 +64,14 @@ def simulate_pair(seeds, examples, draws, effect, rng, effect_heterogeneity=Fals
 
 def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
               bootstrap_reps=1000, simulation_seed=20261204, effect_heterogeneity=False,
+              task_effect_offset=0.0,
               effects=(0.0, .05, .075, .10), confidences=(.95, .975),
               mc_modes=(False, True), family_size=1):
     example_counts = [examples, examples] if isinstance(examples, int) else list(examples)
     if (len(example_counts) != 2 or min([seeds, *example_counts, draws, simulation_reps, bootstrap_reps]) < 1
             or not effects or any(not 0 <= e <= 1 for e in effects)
             or not confidences or any(not 0 < c < 1 for c in confidences)
-            or not mc_modes or family_size < 1):
+            or not mc_modes or family_size < 1 or not 0 <= task_effect_offset <= .5):
         raise ValueError("all simulation sizes must be positive")
     rng = np.random.default_rng(simulation_seed)
     scenarios = []
@@ -74,7 +81,8 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                 covered = 0
                 excludes_zero = 0
                 passes_protocol = 0
-                family_excludes_zero = 0
+                familywise_any_exclusion = 0
+                familywise_all_exclusion = 0
                 bootstrap_covered = 0
                 bootstrap_excludes_zero = 0
                 bootstrap_passes = 0
@@ -83,7 +91,8 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                 component_samples = {}
                 for _ in range(simulation_reps):
                     treated, control = simulate_pair(seeds, examples, draws, effect, rng,
-                                                     effect_heterogeneity=effect_heterogeneity)
+                                                     effect_heterogeneity=effect_heterogeneity,
+                                                     task_effect_offset=task_effect_offset)
                     report = paired_bootstrap_arrays(treated, control, repeats=bootstrap_reps,
                                                      seed=int(rng.integers(2**31)), confidence=confidence,
                                                      mc_normal_approx=mc_normal_approx)
@@ -91,16 +100,22 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                     blo, bhi = report["bootstrap_ci"]
                     covered += lo <= effect <= hi
                     excludes_zero += lo > 0
-                    family_null = lo > 0 or hi < 0
-                    for _ in range(family_size - 1):
-                        ft, fc = simulate_pair(seeds, examples, draws, 0.0,
-                                               np.random.default_rng(int(rng.integers(2**31))),
-                                               effect_heterogeneity=effect_heterogeneity)
-                        fr = paired_bootstrap_arrays(ft, fc, repeats=bootstrap_reps,
-                                                     seed=int(rng.integers(2**31)), confidence=confidence,
-                                                     mc_normal_approx=mc_normal_approx)
-                        family_null = family_null and (fr["ci"][0] > 0 or fr["ci"][1] < 0)
-                    family_excludes_zero += family_null
+                    if effect == 0:
+                        family_any = lo > 0 or hi < 0
+                        family_all = family_any
+                        for _ in range(family_size - 1):
+                            ft, fc = simulate_pair(seeds, examples, draws, 0.0,
+                                                   np.random.default_rng(int(rng.integers(2**31))),
+                                                   effect_heterogeneity=effect_heterogeneity,
+                                                   task_effect_offset=task_effect_offset)
+                            fr = paired_bootstrap_arrays(ft, fc, repeats=bootstrap_reps,
+                                                         seed=int(rng.integers(2**31)), confidence=confidence,
+                                                         mc_normal_approx=mc_normal_approx)
+                            rejected = fr["ci"][0] > 0 or fr["ci"][1] < 0
+                            family_any = family_any or rejected
+                            family_all = family_all and rejected
+                        familywise_any_exclusion += family_any
+                        familywise_all_exclusion += family_all
                     passes_protocol += effect >= .05 and report["effect"] >= .05 and lo > 0
                     bootstrap_covered += blo <= effect <= bhi
                     bootstrap_excludes_zero += blo > 0
@@ -143,8 +158,14 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                     "ci_excludes_zero_rate": excludes_zero / simulation_reps,
                     "ci_excludes_zero_mc_wilson95": _wilson(excludes_zero, simulation_reps),
                     "family_size": family_size,
-                    "familywise_null_exclusion_rate": family_excludes_zero / simulation_reps,
-                    "familywise_null_exclusion_mc_wilson95": _wilson(family_excludes_zero, simulation_reps),
+                    "familywise_null_exclusion_rate": (familywise_any_exclusion / simulation_reps
+                                                        if effect == 0 else None),
+                    "familywise_null_exclusion_mc_wilson95": (_wilson(familywise_any_exclusion, simulation_reps)
+                                                                if effect == 0 else None),
+                    "all_null_comparisons_exclude_zero_rate": (familywise_all_exclusion / simulation_reps
+                                                               if effect == 0 else None),
+                    "all_null_comparisons_exclude_zero_mc_wilson95": (_wilson(familywise_all_exclusion, simulation_reps)
+                                                                       if effect == 0 else None),
                     "bootstrap_ci_excludes_zero_rate": bootstrap_excludes_zero / simulation_reps,
                     "bootstrap_ci_excludes_zero_mc_wilson95": _wilson(bootstrap_excludes_zero, simulation_reps),
                     "protocol_pass_rate": passes_protocol / simulation_reps,
@@ -158,10 +179,11 @@ def calibrate(seeds=20, examples=(128, 128), draws=16, simulation_reps=500,
                 })
     return {
         "method": "primary crossed variance-components Satterthwaite-t interval; crossed percentile bootstrap retained as sensitivity comparison",
-        "data_generating_process": "2 fixed tasks; shared Uniform(-0.04,0.04) seed and Uniform(-0.06,0.06) example probability shifts; independent Bernoulli arm draws; symmetric probability-scale treatment effect",
+        "data_generating_process": "2 fixed tasks; shared Uniform(-0.04,0.04) seed and Uniform(-0.06,0.06) example probability shifts; independent Bernoulli arm draws; symmetric probability-scale treatment effect, with opposite task offsets when configured",
         "design": {"seeds": seeds, "examples_per_task_seed": examples, "draws_per_example": draws,
                    "simulation_replicates": simulation_reps, "bootstrap_replicates": bootstrap_reps,
                    "simulation_seed": simulation_seed, "effect_heterogeneity": effect_heterogeneity,
+                   "task_effect_offset": task_effect_offset,
                    "tested_effects": list(effects), "confidence_levels": list(confidences),
                    "mc_normal_modes": list(mc_modes)},
         "scenarios": scenarios,
@@ -181,6 +203,8 @@ def main():
     p.add_argument("--seed", type=int, default=20261204)
     p.add_argument("--effect-heterogeneity", action="store_true",
                    help="let the treatment effect vary by shared training seed and task input")
+    p.add_argument("--task-effect-offset", type=float, default=0.0,
+                   help="apply opposite probability-scale treatment-effect offsets to the two fixed tasks")
     p.add_argument("--effects", type=float, nargs="+", default=[0.0, .05, .075, .10])
     p.add_argument("--confidence-levels", type=float, nargs="+", default=[.95, .975])
     p.add_argument("--family-size", type=int, default=1,
@@ -192,7 +216,7 @@ def main():
     started = time.perf_counter()
     result = calibrate(a.seeds, a.examples_per_task, a.draws, a.simulation_reps,
                        a.bootstrap_reps, a.seed, a.effect_heterogeneity,
-                       a.effects, a.confidence_levels, mc_modes, a.family_size)
+                       a.task_effect_offset, a.effects, a.confidence_levels, mc_modes, a.family_size)
     root = Path(__file__).resolve().parents[1]
     try:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True,

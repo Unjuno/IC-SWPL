@@ -93,6 +93,14 @@ A[c,s] = mean_t(mean_i(mean_r(Y[c,s,t,i,r])))。
 
 2026-12-05の探索的family校正は[`VERIFICATION.md`](VERIFICATION.md#副次比較ファミリーの探索的合成校正2026-12-05-jst)と [`results/secondary_family_synthetic_calibration.json`](results/secondary_family_synthetic_calibration.json) に保存した。80 simulation反復の独立null比較条件で、97.5% CIを各2比較に使ったとき同時null排除は0/80だったが、95% Wilson上限は4.58%。例数・seed数・効果DGPは確認候補と一致しないため、確認計画に使う校正としては不足である。
 
+再監査の結果、上記JSONの`familywise_null_exclusion_rate`は各比較のCIが**すべて**nullを除外した割合（同時棄却）で、FWER（少なくとも1比較が誤棄却される率）ではないと判明した。過去のJSON・記述は履歴として保存するが、多重比較誤差率の校正根拠には使わない。修正版CLIではnull比較のいずれかが両側CIで0を除外する割合をFWERとして集計し、全比較同時棄却率は別fieldへ分ける。
+
+## 課題間の効果異質性を含む探索的校正
+
+確認候補の2課題例数（1,319/1,172）、20 seed、各例16 drawのCPU合成DGPに、課題効果を+8 / -8ポイントずらす条件を追加する。平均効果0の場合にも片課題では正、他方では負の効果がある。300 simulation × 300 interval-bootstrap反復では、主Satterthwaite CI被覆は名目95%区間で283/300=94.3%（Wilson MC 95%区間 .911–.964）、97.5%区間で289/300=96.3%（.936–.979）。独立した2 null比較に対する97.5% CIのFWERは17/300=5.7%（.036–.089）で、Monte Carlo区間が5%をまたぐため妥当性はUNCERTAIN。反復数300の点推定からFWER保証を主張しない。
+
+真の平均効果5%のPASS率は95% CI条件で53.3%、97.5%で48.7%、7.5%では双方100%だった。5%で約半数となるのは点推定にも+5ポイントを要求する判定規則に沿う。この限定DGPは任意の課題効果分布、Qwen由来の効果、実データ検出力を保証せず、確認計画前の追加校正・統計レビューは残る。生記録: [`results/task_effect_heterogeneity_confirmation_shape.json`](results/task_effect_heterogeneity_confirmation_shape.json)。同じDGPで修正前に実行したJSONは旧集計（同時全棄却）として [`results/task_effect_heterogeneity_joint_exclusion_preliminary.json`](results/task_effect_heterogeneity_joint_exclusion_preliminary.json) に保持する。
+
 判定候補: PASS = 点推定が+5pt以上かつ対応差の95%CI下限が0より大きい。これは5pt以上の真の効果を証明する条件ではない（その主張には下限5pt以上が必要）。FAIL = CI上限が+5pt未満（実用閾値未達の根拠）。それ以外はUNCERTAIN。実装テスト未達・費用制限・不十分なseed数も理由を付してUNCERTAIN、または実装FAILとして別記。H-F1失敗でもH-F2/F3の結果を隠さない。
 
 uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方を保存する。MC分散をpaired per-draw差から推定しinteraction mean squareから除く。grand-mean分散はtask平均化と各成分の標本数を反映する。seed間分散から控除するwithin-seed sampling noiseはinteraction/MC成分のみ。同じtask例を全training seedに共有するため、example主効果はseed平均間の変動には含まれず、grand-mean example成分として別に加算する。Satterthwaite自由度は近似であり、成分境界・異質性・小seed数での被覆は十分確立していない。percentile bootstrap区間も感度分析用に保存する。数値丸めの影響は引き続き`precision.py`で別途扱う。成分を単純加算しない。確認試験停止は実装失敗、NaN、上限違反、OOMまたは承認予算上限に限り、有利な中間成績では停止しない。
