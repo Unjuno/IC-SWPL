@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -46,7 +47,22 @@ def test_watched_deadline_terminates_only_child_and_records_timeout(tmp_path):
     assert result==124
     assert saved["state"]=="timed_out"
     assert saved["command_exit_code"]!=0
+    assert saved["forced_kill"] is False
     assert saved["elapsed_seconds"]<5
+
+
+@pytest.mark.skipif(os.name=="nt",reason="POSIX process-group signal behavior")
+def test_watched_deadline_force_kills_child_that_ignores_sigterm(tmp_path):
+    record=tmp_path/"watch.json"
+    log=tmp_path/"job.log"
+    script="import signal,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); time.sleep(20)"
+    result=run_watched([sys.executable,"-c",script],record_path=record,log_path=log,
+                       deadline_seconds=1,poll_seconds=1,graceful_seconds=1)
+    saved=json.loads(record.read_text())
+    assert result==124
+    assert saved["state"]=="timed_out"
+    assert saved["forced_kill"] is True
+    assert saved["command_exit_code"]!=0
 
 
 def test_watched_command_requires_positive_integer_deadline(tmp_path):

@@ -1,5 +1,10 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 watcher SIGKILL fallback check
+
+- Added a POSIX child-process fixture that ignores SIGTERM. After the configured grace period, the watcher sends SIGKILL and records `state=timed_out`, `forced_kill=true`, and a nonzero exit code. Normal cooperative timeout records `forced_kill=false`. Targeted watcher suite: 6 passed / 3.21s; full WSL CPU/fixture suite: 235 passed / 28.79s.
+- Synthetic process tests only. No Colab, Drive, model/data, or GPU operation; real CUDA calls can still outlive the grace and require runtime/operator handling.
+
 ## 2026-12-06 non-training GPU job watcher
 
 - Added `src.job_watch` for F1 and both train-only profiles. It streams unbuffered child output, emits 15-second heartbeat status, saves an atomic status record and combined log hash on the Drive mount, rejects reuse of a watch attempt, and terminates only the child process group at the cooperative deadline. It does not stop the Colab VM. Notebook 03 routes F1/minimum/F3 profile through it; training remains under the checkpoint-specific watcher. `training_code_sha` excludes both watcher modules while the full code-tree SHA includes them.
