@@ -726,6 +726,42 @@ def test_sync_checkout_accepts_regenerated_tracked_locks_only_when_remote_and_dr
         assert (work / rel).read_text(encoding="utf-8") == payload
 
 
+def test_runtime_lock_refresh_archive_resolve_commit_and_sync_end_to_end(tmp_path):
+    work, archive_root = prepare_repos(tmp_path)
+    colab_utils.sync_checkout(work, archive_root)
+    previous = {rel: (work / rel).read_bytes() for rel in LOCK_PATHS}
+
+    archived_old = colab_utils.archive_and_remove_lock_set(work, archive_root)
+
+    old_archive = Path(archived_old["archive"])
+    assert all(not (work / rel).exists() for rel in LOCK_PATHS)
+    assert all((old_archive / Path(rel).name).read_bytes() == previous[rel] for rel in LOCK_PATHS)
+
+    seed = tmp_path / "seed"
+    refreshed = {rel: f"runtime-resolved-{index}\n" for index, rel in enumerate(LOCK_PATHS)}
+    for rel, payload in refreshed.items():
+        for checkout in (work, seed):
+            path = checkout / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(payload, encoding="utf-8")
+    git("add", *LOCK_PATHS, cwd=seed)
+    git("commit", "-m", "commit refreshed runtime lock", cwd=seed)
+    git("push", "origin", "main", cwd=seed)
+    new_archive = archive_root / "new-runtime-locks"
+    new_archive.mkdir()
+    for rel, payload in refreshed.items():
+        (new_archive / Path(rel).name).write_text(payload, encoding="utf-8")
+
+    updated = colab_utils.sync_checkout(work, archive_root)
+
+    assert updated == git("rev-parse", "HEAD", cwd=seed)
+    assert git("status", "--porcelain", cwd=work) == ""
+    assert all((work / rel).read_text(encoding="utf-8") == payload
+               for rel, payload in refreshed.items())
+    assert all((old_archive / Path(rel).name).read_bytes() == previous[rel]
+               for rel in LOCK_PATHS)
+
+
 def test_sync_checkout_preserves_staged_regenerated_locks(tmp_path):
     work, archive = prepare_repos(tmp_path)
     colab_utils.sync_checkout(work, archive)
