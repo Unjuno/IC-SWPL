@@ -401,3 +401,22 @@ def test_dev_eval_shards_fail_closed():
     args=SimpleNamespace(execute=True,command="eval-shards",split="dev")
     with pytest.raises(ValueError,match="not covered by an approved local scope"):
         run.guard(c,args)
+
+
+def test_minimum_dev_eval_guard_accepts_only_the_four_approved_arm_stages():
+    c=read_config(CONFIG/"f3.minimum.json")
+    stage_arms=(("dev_eval_frozen","frozen"),
+                ("dev_eval_swpl_corr","swpl_corr"),
+                ("dev_eval_swpl_corr_ind_eval","swpl_corr_ind_eval"),
+                ("dev_eval_swpl_corr_mean_eval","swpl_corr_mean_eval"))
+    for stage,arm in stage_arms:
+        args=SimpleNamespace(execute=True,command="eval",split="dev",seed=101,arm=arm,
+            device="cuda",approval_reference="local-eval-approval",
+            approved_total_runtime_seconds=13_500,approved_command_budget_seconds=10_800,
+            approval_ledger="approval.json",approval_scope_started_unix_seconds=int(time.time()),
+            approval_scope_kind="local_minimum_dev_eval",approval_job=stage,shard_index=0)
+        guard(c,args)
+    invalid=SimpleNamespace(**vars(args))
+    invalid.device="cpu"
+    with pytest.raises(ValueError,match="does not match this approved job stage"):
+        guard(c,invalid)
