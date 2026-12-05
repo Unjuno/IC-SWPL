@@ -148,7 +148,31 @@ mkdir -p "$RUNS/local-eval"
   --approval-job dev_eval_frozen
 ~~~
 
-ローカルdev評価CLIはseed 101の最低条件に限り、固定順序の4ジョブ（frozen、相関摂動、同一周辺分布の独立化、期待重み）を専用の永続approval ledgerへ予約する。各jobは最大2,700秒、累積job budgetは最低10,800秒。固定shutdown audit reserve 900秒と最低30分の準備余裕を含むscopeを新たに研究者が承認する。上の13500/10800秒は最小時間例の計算値であって承認ではなく、承認referenceと開始時刻の実値に置き換えるまでCLIを起動しない。各コマンドのapproval stageはmatrixがarmに対応させて表示する。途中失敗時はledgerが停止し、同scopeのretryを許可しない。devのsharded evalは未対応でfail closed。公式test評価は別の事前登録plan/hashゲートを使う。
+ローカルdev評価CLIはseed 101の最低条件に限り、固定順序の4ジョブ（frozen、相関摂動、同一周辺分布の独立化、期待重み）を専用の永続approval ledgerへ予約する。各jobは最大2,700秒、累積job budgetは最低10,800秒。固定shutdown audit reserve 900秒と最低30分の準備余裕を含むscopeを新たに研究者が承認する。上の13500/10800秒は最小時間例の計算値であって承認ではなく、承認referenceと開始時刻の実値に置き換えるまでCLIを起動しない。各コマンドのapproval stageはmatrixがarmに対応させて表示する。途中失敗時はledgerが停止し、同scopeのretryを許可しない。devのsharded evalは未対応でfail closed。公式test評価は別の事前登録plan/hashゲートを使う。4つの出力がそろった後、結果解析に進む前に同じledgerを監査し、4 jobのterminal provenanceが全てcompleteであることを確認する。
+
+
+~~~bash
+cd "$HOME/IC-SWPL-local-eval/experiments/qwen"
+APPROVAL_REFERENCE="$APPROVAL_REFERENCE" APPROVED_TOTAL_RUNTIME_SECONDS="$APPROVED_TOTAL_RUNTIME_SECONDS" \
+APPROVED_COMMAND_BUDGET_SECONDS="$APPROVED_COMMAND_BUDGET_SECONDS" APPROVAL_LEDGER="$APPROVAL_LEDGER" \
+"$PY" - <<'PY'
+import os
+from src.approval_budget import audit
+report=audit(os.environ["APPROVAL_LEDGER"],
+    approval_reference=os.environ["APPROVAL_REFERENCE"],
+    total_seconds=int(os.environ["APPROVED_TOTAL_RUNTIME_SECONDS"]),
+    command_budget_seconds=int(os.environ["APPROVED_COMMAND_BUDGET_SECONDS"]))
+expected=["dev_eval_frozen","dev_eval_swpl_corr",
+          "dev_eval_swpl_corr_ind_eval","dev_eval_swpl_corr_mean_eval"]
+assert report["scope_kind"]=="local_minimum_dev_eval"
+assert [job["approval_job"] for job in report["jobs"]]==expected
+assert [job["status"] for job in report["jobs"]]==["complete"]*4
+assert report["remaining_job_reservations_seconds"]==0
+print({"state":"PASS","jobs":report["jobs"],
+       "charged_seconds":report["charged_seconds"],
+       "scope_remaining_seconds":report["scope_remaining_seconds"]})
+PY
+~~~
 
 ~~~bash
 cd IC-SWPL/experiments/qwen

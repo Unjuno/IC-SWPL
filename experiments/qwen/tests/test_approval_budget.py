@@ -123,16 +123,30 @@ def test_local_minimum_eval_scope_enforces_four_ordered_eval_reservations(tmp_pa
     stages=("dev_eval_frozen","dev_eval_swpl_corr",
             "dev_eval_swpl_corr_ind_eval","dev_eval_swpl_corr_mean_eval")
     for index,stage in enumerate(stages):
+        run_path=tmp_path/f"eval-{index}"
         entry=reserve(ledger,approval_reference=reference,total_seconds=total,
             command_budget_seconds=command_budget,reservation_seconds=2_700,
             scope_started_unix_seconds=scope["scope_started_unix_seconds"],
-            command="eval",approval_job=stage,run_path=tmp_path/f"eval-{index}",
+            command="eval",approval_job=stage,run_path=run_path,
             scope_kind="local_minimum_dev_eval")
+        run_path.mkdir()
+        write_json(run_path/"run.json",{"command":"eval","execution_approval":{
+            "reference":reference,"approved_total_runtime_seconds":total,
+            "approved_command_budget_seconds":command_budget,
+            "scope_kind":"local_minimum_dev_eval",
+            "scope_started_unix_seconds":scope["scope_started_unix_seconds"],
+            "approval_job":stage,"ledger_path":str(ledger.resolve()),
+            "ledger_entry_id":entry}})
+        write_json(run_path/"status.json",{"state":"complete"})
         finish(ledger,entry_id=entry,elapsed_seconds=1,succeeded=True)
     record=json.loads(ledger.read_text(encoding="utf-8"))
     assert record["scope_kind"]=="local_minimum_dev_eval"
     assert [item["approval_job"] for item in record["entries"]]==list(stages)
     assert [item["reserved_seconds"] for item in record["entries"]]==[2_700]*4
+    report=audit(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget)
+    assert [item["status"] for item in report["jobs"]]==["complete"]*4
+    assert report["remaining_job_reservations_seconds"]==0
     with pytest.raises(ValueError,match="out of order or retries"):
         reserve(ledger,approval_reference=reference,total_seconds=total,
             command_budget_seconds=command_budget,reservation_seconds=2_700,

@@ -6,6 +6,7 @@
 - RUNBOOKの直接eval例を承認付きmatrix例へ置換。4×2700秒のjob budgetに900秒shutdown reserveと最低1800秒のsetup余裕を要求する。記載数値は例であり承認ではない。過去の失効承認を再利用せず、実モデル評価は未実行。
 - WSL全suite `pytest tests -q`: 225 passed / 26.62s。4-stage local eval ledgerの順序・予約秒数・wrong command拒否、4 armごとのguard受入、CPU device条件拒否もfixture検査した。CPU/fixture試験のみ。Qwen load/forward、GPU generation、Colab/Driveは未実施。
 - Base minimum configでmatrix dry-runを行い、4つの順序付きCLI行とhandoff checkpoint引数を確認した（実行なし）。現HEADにはprofile後に作られる`f3.minimum.optimized.json`、decision/profile結果、学習済みhandoffがまだ無いため、このdry-runは実artifactでの実行可能性を証明しない。
+- ローカル評価後のledger audit手順をRUNBOOKへ追加。temp run.json/status.json付き4-job fixtureでauditが順序・approval provenance・全terminal-completeを受理し、`tests/test_approval_budget.py`: 16 passed / 0.90s。
 
 ## 2026-12-06 学習attention mask除去
 
