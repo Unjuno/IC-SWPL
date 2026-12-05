@@ -10,6 +10,7 @@
 - Checkpoint stepとmetrics JSONLの行数・連続`step`を照合し、正しくhashされたがstep不一致のログを拒否する合成fixtureを追加。全WSL CPU/fixture suite 158 passed、`compileall`、`git diff --check` PASS。
 - Step-0の監査済みcheckpointを`load_training_state`でCPU人工モデルへ復元し、step・controller weightの一致を検査。全suite 158 passed。
 - 停止前checkpoint監査でPython/NumPy/CPU RNG状態の復元可能性、CUDA RNG topology、optimizer state形状、data orderの完全なpermutationを検査。不正Python RNGをchecksum付きで作ったfixtureを拒否。全WSL CPU/fixture suite 158 passed。
+- CUDA RNG stateをdeviceごとのlocal `torch.Generator`へ設定して復元可能性も検査する。全WSL CPU/fixture suite 158 passed。CUDA checkpoint stateを使う実GPU実証は未実施。
 
 ## checkpoint書込時SHAによる再読込I/O削減（2026-12-04 JST）
 

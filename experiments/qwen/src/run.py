@@ -841,6 +841,8 @@ def audit_training_checkpoint(run_dir):
                         or any(not isinstance(value,torch.Tensor) or value.dtype!=torch.uint8
                                for value in cuda_rng)):
                     raise ValueError("checkpoint CUDA RNG topology/state differs from this runtime")
+                for device, state in enumerate(cuda_rng):
+                    torch.Generator(device=f"cuda:{device}").set_state(state)
             if not isinstance(payload.get("order_rng"),tuple):
                 raise ValueError("checkpoint data-order RNG state is malformed")
             random.Random().setstate(payload["order_rng"])

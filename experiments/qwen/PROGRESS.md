@@ -17,6 +17,7 @@
 - 監査対象metrics prefixについてSHAだけでなく、JSONLの各`step`が1からcheckpoint stepまで連続することも照合。不一致内容を正しいSHAで包み直した合成ログも拒否するfixtureを追加。全suite 158 passed。
 - step-0 checkpointを監査関数で検証した直後に既存`load_training_state`でCPUモデルへ実際に復元し、監査結果のstepと復元step・重みが一致することもfixtureで確認。全suite 158 passed。
 - 監査はPython/NumPy/CPU RNG状態を局所generatorで復元可能性検査し、CUDA RNG stateのdevice数、optimizer state構造、data orderの完全なindex permutationも確認する。不正Python RNGをchecksumごと再生成したfixtureでも拒否を確認。WSL全suite 158 passed。
+- CUDA RNGについて各device generatorにstateを設定して復元可能性も確認するよう強化。CPU suite 158 passed。CUDA実stateの実機fixtureはGPU runtime不在のため未実施。
 
 ## Current state (2026-12-05)
 
