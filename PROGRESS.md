@@ -584,3 +584,4 @@
 - Resume loaderも、checksum-validだが読めない・state/provenance/RNG/log prefixが不整合な最新generationをskipし、前世代へ戻るよう修正。対応fixtureでpayload系6条件を検査し、関連20 tests、Windows resume 18 tests、WSL全suite 171 tests PASS。Notebook previewはpayload/log validation後にCLIが選ぶ可能性を説明。
 - 採用されたcheckpoint generation名とSHA-256を再開runの`run.json`へ記録するprovenanceを追加。Windows `test_resume.py` 18 passed、WSL全suite 171 passed in 78.24s。
 - 停止前auditは再開runのprovenanceに記録された元generation・sidecar・file SHAも再読して照合する。元artifactが改変されるとshutdown auditを拒むfixtureを追加。Windows `test_resume.py` 19 passed、WSL全suite 172 passed in 71.49s。
+- 停止前手順をコードとNotebookで再監査：各optimizer updateで世代別checkpointとmetrics境界を保存し、直近2世代を保持。shutdown auditはrunがterminalであること、復元可能な最新世代/ログprefix、完了artifact、再開runなら元checkpoint hashまで照合する。Colab/Driveのremote durabilityは未検証。read-only Colab CLI再照会はkeyring OAuth token取得が30秒timeoutし、現在の認証/session状態を取得できなかった。認証・session操作、実験起動はしていない。
