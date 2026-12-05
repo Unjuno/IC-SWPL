@@ -109,3 +109,5 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - 追加のWindows CPU検査では `tests/test_checkpoint_monitor.py` が8 passed / 14.50s / exit 0。専用pytest basetempを使ったローカルfixture検査であり、Colab実行・Drive永続性・GPU処理の証拠ではない。
 - Notebookのbest-effort resume previewが監視器を迂回する直接train argvを出していた点を修正。現在は承認済みcommand budget以下のconfig deadlineを検査し、`src.checkpoint_watch`を外側に置く。関連preview gate/fixture testは個別PASS。全同期suiteはWindows temp/I/O遅延で未完了のためPASS扱いにしない。修正はローカルのコマンド生成検査のみで、Colabでのcheckpoint/Drive実機検証ではない。
 - 停止前Notebook監査も強化し、CLI `checkpoint_audit.json`とwatcher `checkpoint_watch.json`のPASSを必須化。Notebookで新規再計算したaudit結果が両記録のterminal state、checkpoint/log hash、step、provenance/recovery fieldと一致しなければ停止条件を満たさない。異常fixture（CLI失敗、watcher欠損、hash不一致）を含む停止監査test 1件PASS。これはfixture上のfail-closed動作で、Colab/Drive耐久性の証明ではない。
+
+- 停止監査に強制終了後のbest-effort source recovery分岐を追加。通常runのCLI+watcher監査必須は維持し、両記録が無い場合だけ、failed sourceかつ `source_runtime_termination_confirmed=true` を持つpassed recovery auditとのfresh parityを要求する。再開先は通常監査を要求。fixture test 1件PASS、Colab/Drive実復旧は未検証。

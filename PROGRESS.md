@@ -623,3 +623,5 @@
 - Best-effort resume previews now wrap train CLI commands with `src.checkpoint_watch` and bound the monitor deadline by the separately approved continuation reservation.
 - The pre-stop Notebook audit now requires passed CLI `checkpoint_audit.json` and watcher `checkpoint_watch.json`, then recomputes the checkpoint audit and compares terminal status, checkpoint/log hashes, step, and provenance/recovery fields across all three records. Missing, failed, or mismatched records fail closed and require keeping the runtime available.
 - The shutdown gate fixture passes while rejecting failed CLI audit, missing watcher audit, and hash mismatch. Notebook JSON/code cells compile and `git diff --check` passes. Colab/Drive durability and Qwen/CUDA behavior remain unverified; GPU runtime was not started.
+
+- 停止ゲートは強制切断後の元runを特例として安全に扱う。明示終了確認後のpassed recovery auditとfresh parityがない限り通過せず、再開先runには通常のCLI+watcher監査を要求する。CPU fixture検査PASS、実Drive復旧は未検証。

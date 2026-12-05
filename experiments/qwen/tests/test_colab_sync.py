@@ -244,6 +244,13 @@ def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_
         "ledger_path":str(resume_ledger),"reference":"resume-fixture",
         "approved_total_runtime_seconds":14400,"approved_command_budget_seconds":2700,
         "scope_kind":"minimum_train_resume"}}),encoding="utf-8")
+    recovery_source=minimum_root/"swpl_corr_100"
+    recovery_source.mkdir(parents=True)
+    (recovery_source/"status.json").write_text(json.dumps({"state":"failed"}),encoding="utf-8")
+    (recovery_source/"run.json").write_text(json.dumps({"execution_approval":{
+        "ledger_path":str(ledger),"reference":"fixture-approval",
+        "approved_total_runtime_seconds":14400,"approved_command_budget_seconds":9000,
+        "scope_kind":"development"}}),encoding="utf-8")
     observed=[]
     def fake_audit(path):
         path=Path(path).resolve(); observed.append(path)
@@ -259,10 +266,14 @@ def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_
         write_json(run_dir/"checkpoint_audit.json",{"state":"passed","result":result})
         write_json(run_dir/"checkpoint_watch.json",{"state":"passed","command_exit_code":0,
             "final_audit":result})
+    recovery_result=fake_audit(recovery_source)
+    write_json(recovery_source/"recovery_audit.json",{"state":"passed","result":recovery_result,
+        "source_runtime_termination_confirmed":True})
     observed.clear()
     monkeypatch.setattr(run_module,"audit_training_checkpoint",fake_audit)
     monkeypatch.setattr(approval_budget_module,"audit",lambda *args,**kwargs:{
         "jobs":[{"command":"train","run_path":str(path.resolve())} for path,_,_ in expected]+
+               [{"command":"train","run_path":str(recovery_source.resolve())}]+
                [{"command":"train","run_path":str(resume_run.resolve())}],
         "scope_overrun_seconds":0,"work_budget_exceeded":False})
     namespace={"F3_MIN_OUT":minimum_root.parent,"F3_OUT":full_root.parent,
@@ -274,8 +285,24 @@ def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_
         "audit_approval_budget":lambda *args,**kwargs:None,
         "audit_training_checkpoint":fake_audit}
     exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
-    assert set(observed)=={path.resolve() for path,_,_ in expected}|{resume_run.resolve()}
-    assert len(namespace["checkpoint_audit_results"])==3
+    assert set(observed)=={path.resolve() for path,_,_ in expected}|{resume_run.resolve(),recovery_source.resolve()}
+    assert len(namespace["checkpoint_audit_results"])==4
+    assert not (recovery_source/"checkpoint_audit.json").exists()
+    assert not (recovery_source/"checkpoint_watch.json").exists()
+
+    recovery_path=recovery_source/"recovery_audit.json"
+    recovery_record=json.loads(recovery_path.read_text(encoding="utf-8"))
+    recovery_record["result"]["sha256"]="d"*64
+    recovery_path.write_text(json.dumps(recovery_record),encoding="utf-8")
+    with pytest.raises(AssertionError,match="recovery checkpoint audit differs from fresh Notebook audit on sha256"):
+        exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
+    recovery_record["result"]["sha256"]="a"*64
+    recovery_record["source_runtime_termination_confirmed"]=False
+    recovery_path.write_text(json.dumps(recovery_record),encoding="utf-8")
+    with pytest.raises(AssertionError,match="approved terminal recovery audit"):
+        exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
+    recovery_record["source_runtime_termination_confirmed"]=True
+    recovery_path.write_text(json.dumps(recovery_record),encoding="utf-8")
 
     cli_audit=expected[0][0]/"checkpoint_audit.json"
     cli_record=json.loads(cli_audit.read_text(encoding="utf-8"))
@@ -295,12 +322,12 @@ def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_
     watch_record=json.loads(watch_audit.read_text(encoding="utf-8"))
     watch_record["final_audit"]["sha256"]="d"*64
     watch_audit.write_text(json.dumps(watch_record),encoding="utf-8")
-    with pytest.raises(AssertionError,match="Checkpoint watcher audit differs from fresh Notebook audit on sha256"):
+    with pytest.raises(AssertionError,match="watcher checkpoint audit differs from fresh Notebook audit on sha256"):
         exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
     watch_record["final_audit"]["sha256"]="a"*64
     watch_audit.write_text(json.dumps(watch_record),encoding="utf-8")
     watch_audit.unlink()
-    with pytest.raises(FileNotFoundError,match="checkpoint_watch.json"):
+    with pytest.raises(AssertionError,match="Required CLI/watcher audit is missing"):
         exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
     write_json(watch_audit,watch_record)
 
