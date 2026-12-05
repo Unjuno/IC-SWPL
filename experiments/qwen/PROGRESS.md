@@ -275,3 +275,11 @@
 - install後の `pip check` がsystem-site-packages経由でColab base全体を検査し、google-colab/pandas、requests、python-dateutil、fsspec等の既存base依存不整合で失敗。offline testsとpreflightは未到達。Qwen load/generation、F1/profile/train、checkpointなし。Notebook出力 `notebooks/01_setup_output.ipynb` に失敗記録を保持。
 - 対策としてCUDA overlayだけを検査する `setup_env.sh check cuda` を追加。`pyvenv.cfg`でチェック中のみsystem site packagesを隠し、終了時はbase Torch可視性を復帰する。Drive三ファイルは不変のまま保持。WSL `bash -n`、Notebook JSON 5件、対象 `test_colab_sync.py` 19 passed。Colab上での修正版check/install/preflightは未検証。
 - Colab CLIのDrive認証完了表示は確認。一方、専用session status/execに必要なCLI ADC credentialはこのWSL環境に存在せず、別のGoogle公式CLI認証が `cloud-platform`/Colab/`drive.file` scopeを要求。現在の認証試行はコード入力前で、追加scopeの判断待ち。runtime停止済みかは未確認のため停止操作はしていない。
+
+
+## 2026-12-05 Drive lock回収とCUDA preflight修正
+
+- Google Driveの該当lock archiveから三ファイルとColab environment JSONを読み取り、内容をworktreeへ回収。`requirements.lock` SHA-256 `9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`、runtime record SHA-256 `36847ab0462012931fb95e9b944cd3219fde4f548755db5c322708982b05bbc0`をarchive名と照合。Python 3.13、Torch 2.14.1+cu130、L4/BF16、Qwen・GSM8K・ARC revisionsも環境記録と照合。`requirements-colab.in`はlock生成commit `e3b88ab`から不変。lockのhash付き依存入力と軽量環境記録をGit対象にする。
+- Notebook実出力でQwen3 architecture import、CUDA可用性、Torch/CUDA revision比較まで通過後、`src.preflight`内の広域 `pip check` がColab baseの任意パッケージ競合で失敗すると確認。このためCUDA preflightも `setup_env.sh check cuda` に接続し、locked overlayだけを検査する。CPU/local-CUDAのpip checkは引き続きisolated venv内で実行する。モデル重みloadやCUDA forwardは未実施。
+- `test_colab_sync.py` + `test_preflight_environment.py`: 21 passed。`bash -n setup_env.sh`と`git diff --check` PASS。修正済みpreflightのColab実機再実行はCLI認証を確認後。
+- Drive artifact回収後もColab CLI ADCの認証状態照会はできておらず、専用runtime statusは不明。停止・実験開始なし。

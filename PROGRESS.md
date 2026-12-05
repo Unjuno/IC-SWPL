@@ -646,3 +646,10 @@
 - 専用L4 runtimeで修正setupを再実行。runtime provenanceとhash lockを生成してDriveへ保存したが、依存checkはColab base全体の既存依存競合により失敗。Qwen/data取得、Qwen forward、F1/profile/train、checkpointなし。
 - 対策としてlocked overlayのみを検査しbase Torchを復元するCLI check modeを追加。WSL `bash -n`、notebook JSON parse、Qwen Colab同期関連19 tests PASS。修正後のColab install/preflightは未確認。
 - Google Colab Drive認証完了は確認したが、WSL Colab CLIのADCは別途 `cloud-platform`/Colab/`drive.file` scopeを要求し、承認待ち。追加認証の判断があるまでは専用runtime状態の照会・停止をしない。
+
+
+## 2026-12-05 Colab lock provenance回収
+
+- Colabで作られたlock三ファイルと環境JSONをDriveから読み出してSHA照合し、repoに保存。入力依存候補はlock生成時点から不変。
+- 出力を再監査し、CUDA preflightがQwen class/CUDA属性確認後にColab base全体のpip checkで停止していたことを特定。preflightをoverlay-only check modeへ接続、関連21 testsとbash構文検査PASS。実Colabで修正checkを通すまではsetup未完了。
+- runtime status、checkpoint監査、Qwen実機計算は未確認。CLI ADCは引き続き不足のため、runtimeを停止せず、別sessionにも触れていない。

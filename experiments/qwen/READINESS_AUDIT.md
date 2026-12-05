@@ -134,3 +134,11 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - 依存install後の従来 `pip check` は、仮想環境が継承するColab base全体の不整合を報告して失敗。`google-colab`対pandas/requests、複数base package対python-dateutil、gcsfs対fsspec等。プロジェクトoverlay自体の判定と混同するため、check時だけsystem-site-packagesを無効にする方法を実装中。CUDA venvへのbase Torch再表示、Qwen import、test suite、preflightはまだ実機確認していない。
 - `test_colab_sync.py`は正しい作業ディレクトリで19 passed。別作業dirで行った初回testは2件が`src` import path不足で失敗したが、同一testを正しい作業dirで再実行し通過。
 - `notebooks/01_setup_output.ipynb`に当該Colab実行出力を残し、repoには含めない。Google Driveのlock artifactは未回収。追加CLI ADC scope承認前は同専用sessionの状態を読めない。session停止・実験起動・再割当は行っていない。
+
+
+## 2026-12-05 Colab lockとpreflightの証拠更新
+
+- Drive archiveからColabで生成された`requirements.lock`、Python minor、Torch/CUDA runtime recordと`colab_environment.json`を回収。ファイルサイズとDrive artifact suffixをSHA-256 full digestで独立照合。依存入力`requirements-colab.in`は記録commit `e3b88ab`からHEAD `d8341bc`まで同一。固定lockと実環境記録をGitに格納予定。
+- 実Colab出力でoverlay install後にTorch 2.14.1+cu130が読め、`cuda_available=true`、Transformers 4.52.4の`Qwen3ForCausalLM` importが成功。preflightはCUDA可用性とrecorded Torch/CUDA一致を検査した後、広域`pip check`でColab base内の無関係な依存衝突（google-colab/pandas/requests、base extras等）を検知し停止。重みload、CUDA演算、forward/backward、generateは行っていない。
+- setup checkとCUDA preflightをlocked overlay検査へ統一するコードを更新。`uv pip check --python`でColab base metadataを一時除外し、確認後/異常終了時にbase Torch可視性を復元する。ローカル回帰21 passedとbash構文検査PASSは得たが、この新経路のColab実機動作は未検証。
+- runtime statusを取得できるColab CLI ADCは未設定。Driveコネクタでのartifact readだけではruntime状態の根拠にならない。停止前CLI checkpoint auditと独立shutdown auditが未実施のため、停止していない。実験・checkpoint・結果は未取得。

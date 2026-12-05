@@ -9,6 +9,17 @@ import sys
 from .run import file_sha
 
 
+def check_package_environment(backend, root):
+    if backend == "cuda":
+        subprocess.run(
+            ["bash", str(root / "setup_env.sh"), "check", "cuda"],
+            cwd=root,
+            check=True,
+        )
+    else:
+        subprocess.run([sys.executable, "-m", "pip", "check"], check=True)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--backend",choices=["cpu","cuda","local-cuda"],required=True)
@@ -54,7 +65,7 @@ def main():
         raise SystemExit("CPU reference requires torch 2.6.0+cpu")
     if a.backend=="cpu" and (torch.version.cuda is not None or torch.cuda.is_available()):
         raise SystemExit("CPU reference environment must not expose CUDA")
-    subprocess.run([sys.executable,"-m","pip","check"],check=True)
+    check_package_environment(a.backend, root)
     report={"packages":packages,"lock_sha256":file_sha(lock),"python":sys.version,"cuda":torch.version.cuda}
     if a.backend in {"cuda","local-cuda"}:
         props=torch.cuda.get_device_properties(0)

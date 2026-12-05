@@ -10,7 +10,7 @@ elif [[ "$backend" == "local-cuda" ]]; then
 elif [[ "$backend" == "cpu" ]]; then
   input="requirements-cpu.in"; lock="requirements-cpu.lock"; wheel_index="https://download.pytorch.org/whl/cpu"
 else
-  echo "Usage: bash setup_env.sh resolve|install cuda|local-cuda|cpu" >&2; exit 2
+  echo "Usage: bash setup_env.sh resolve|install|check cuda|local-cuda|cpu" >&2; exit 2
 fi
 python3 -c 'import platform; assert platform.system()=="Linux" and platform.machine()=="x86_64"'
 write_runtime_record() {
