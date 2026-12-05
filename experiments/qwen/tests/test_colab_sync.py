@@ -31,6 +31,29 @@ def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
     assert "resolve the overlay lock in that exact runtime" in markdown
 
 
+def test_colab_setup_avoids_ensurepip_and_pins_uv_in_an_isolated_target():
+    repo = Path(__file__).resolve().parents[3]
+    setup = (repo / "experiments/qwen/setup_env.sh").read_text(encoding="utf-8")
+    requirements = (repo / "experiments/qwen/requirements-colab.in").read_text(encoding="utf-8")
+    assert "python3 -m venv --without-pip --system-site-packages \"$venv_dir\"" in setup
+    assert 'mktemp -d "${TMPDIR:-/tmp}/ic-swpl-uv.XXXXXX"' in setup
+    assert 'python3 -m pip install --disable-pip-version-check --no-deps --target "$uv_tool_dir" \'uv==0.10.0\'' in setup
+    assert '"$uv_bin" pip install --python "$venv_dir/bin/python" --require-hashes -r "$lock"' in setup
+    assert "uv_tool_dir=\"\"" in setup and "trap cleanup_uv_tool EXIT" in setup
+    assert "jedi==0.19.2" in requirements
+
+
+def test_colab_notebooks_have_unique_valid_cell_ids():
+    repo = Path(__file__).resolve().parents[3]
+    for notebook_path in sorted((repo / "notebooks").glob("0[1-5]_*.ipynb")):
+        notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
+        ids = [cell.get("id") for cell in notebook["cells"]]
+        assert all(isinstance(cell_id, str) and 1 <= len(cell_id) <= 64 and
+                   all(char.isalnum() or char in "_-" for char in cell_id)
+                   for cell_id in ids), notebook_path
+        assert len(ids) == len(set(ids)), notebook_path
+
+
 def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_cap():
     repo = Path(__file__).resolve().parents[3]
     runbook = (repo / "experiments/qwen/RUNBOOK.md").read_text(encoding="utf-8")

@@ -22,6 +22,21 @@ write_runtime_record() {
     "$runtime_python" -c 'import importlib.util; s=importlib.util.find_spec("torch"); t=__import__("torch") if s else None; print("torch",t.__version__ if t else "unavailable"); print("torch_cuda_build",t.version.cuda if t else "unavailable")'
   } > "$lock.runtime.txt"
 }
+uv_tool_dir=""
+uv_bin=""
+cleanup_uv_tool() {
+  if [[ -n "$uv_tool_dir" && -d "$uv_tool_dir" ]]; then
+    rm -rf -- "$uv_tool_dir"
+  fi
+}
+trap cleanup_uv_tool EXIT
+bootstrap_pinned_uv() {
+  uv_tool_dir=$(mktemp -d "${TMPDIR:-/tmp}/ic-swpl-uv.XXXXXX")
+  python3 -m pip install --disable-pip-version-check --no-deps --target "$uv_tool_dir" 'uv==0.10.0'
+  uv_bin="$uv_tool_dir/bin/uv"
+  [[ -x "$uv_bin" ]] || { echo "Pinned uv bootstrap did not create its executable" >&2; exit 2; }
+  "$uv_bin" --version | grep -Fq 'uv 0.10.0' || { echo "Pinned uv bootstrap version mismatch" >&2; exit 2; }
+}
 current_python=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
 if [[ "$backend" == "cpu" && "$current_python" != "3.12" ]]; then
   echo "CPU reference lock pins the official CPython 3.12 Linux x86_64 PyTorch wheel; use Python 3.12" >&2
@@ -45,17 +60,23 @@ if [[ "$mode" == "resolve" ]]; then
       exit 2
     }
   done
-  python3 -m venv ".resolver-$backend"
-  if [[ "$backend" == "cuda" || "$backend" == "local-cuda" ]]; then
+  if [[ "$backend" == "cuda" ]]; then
+    bootstrap_pinned_uv
+  elif [[ "$backend" == "local-cuda" || "$backend" == "cpu" ]]; then
+    python3 -m venv ".resolver-$backend"
     ".resolver-$backend/bin/python" -m pip install 'uv==0.10.0'
-    if [[ "$backend" == "cuda" ]]; then
-      ".resolver-$backend/bin/uv" pip compile --generate-hashes --python-version "$current_python" \
-          --python-platform x86_64-manylinux_2_28 --index-url https://pypi.org/simple \
-          --output-file "$lock" "$input"
-    else
-      ".resolver-$backend/bin/uv" pip compile --generate-hashes --python-version "$current_python" \
-          --python-platform x86_64-manylinux_2_28 --index-url https://pypi.org/simple \
-          --find-links "$wheel_index/torch/" --output-file "$lock" "$input"
+    uv_bin=".resolver-$backend/bin/uv"
+  else
+    python3 -m venv ".resolver-$backend"
+  fi
+  if [[ "$backend" == "cuda" ]]; then
+    "$uv_bin" pip compile --generate-hashes --python-version "$current_python" \
+        --python-platform x86_64-manylinux_2_28 --index-url https://pypi.org/simple \
+        --output-file "$lock" "$input"
+  elif [[ "$backend" == "local-cuda" ]]; then
+    "$uv_bin" pip compile --generate-hashes --python-version "$current_python" \
+        --python-platform x86_64-manylinux_2_28 --index-url https://pypi.org/simple \
+        --find-links "$wheel_index/torch/" --output-file "$lock" "$input"
       python3 - "$lock" <<'PY'
 from pathlib import Path
 import sys
@@ -71,10 +92,8 @@ if text.count(entry) != 1:
     raise SystemExit("Expected exactly one pinned torch entry in local CUDA lock")
 lock.write_text(text.replace(entry, hashed_entry))
 PY
-    fi
   elif [[ "$backend" == "cpu" ]]; then
-    ".resolver-$backend/bin/python" -m pip install 'uv==0.10.0'
-    ".resolver-$backend/bin/uv" pip compile --generate-hashes --python-version "$current_python" \
+    "$uv_bin" pip compile --generate-hashes --python-version "$current_python" \
         --python-platform x86_64-manylinux_2_28 --index-url https://pypi.org/simple \
         --output-file "$lock" "$input"
   else
@@ -98,11 +117,14 @@ elif [[ "$mode" == "install" ]]; then
     done
   fi
   if [[ "$backend" == "cuda" ]]; then
-    python3 -m venv --system-site-packages "$venv_dir"
+    python3 -m venv --without-pip --system-site-packages "$venv_dir"
   else
     python3 -m venv "$venv_dir"
   fi
-  if [[ "$backend" == "local-cuda" ]]; then
+  if [[ "$backend" == "cuda" ]]; then
+    bootstrap_pinned_uv
+    "$uv_bin" pip install --python "$venv_dir/bin/python" --require-hashes -r "$lock"
+  elif [[ "$backend" == "local-cuda" ]]; then
     "$venv_dir/bin/python" -m pip install --require-hashes --find-links "$wheel_index/torch/" -r "$lock"
   elif [[ "$backend" == "cpu" ]]; then
     "$venv_dir/bin/python" -m pip install --require-hashes --index-url https://pypi.org/simple \

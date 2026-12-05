@@ -262,3 +262,8 @@
 - 2026-12-06に専用Colab CLI L4を新規要求したがprovider HTTP 503で拒否された。scope開始値`1796495359`を保存し、runtime/model/data/GPU計算/checkpointなし。session一覧・別session操作・代替GPU・再要求なし。4時間budgetはこの開始時刻からの経過を反映し、再開時に起点をリセットしない。
 
 - 監視器の停止範囲を再監査し、学習子プロセスのみをdeadline/SIGTERMで制御しColab VM/session自体は停止しない点をRUNBOOKとNotebookへ明記。CLI停止は全checkpoint監査PASS後に研究者が専用sessionだけへ明示実行する。監査失敗時はruntime保持、総14,400秒前の停止、900秒reserveはprovider hard-stopでないことを明示。実機未割当のためruntime stop実動作は未検証。
+- 2026-12-05専用Colab CLI L4の2回目割当が成功し、L4/Standard 23,034 MiB、Driver 580.82.07、CUDA 13.0、Python 3.13.16、PyTorch 2.14.1+cu130を実測。Google Drive authorization後、`/content/drive` mount成功。setup実測は引き継ぎHEAD `0ce3edc`で実行。
+- 最初の01_setupはColab標準Pythonに`ensurepip`がないためresolver venv作成で失敗。`requirements.lock*`未生成、後続はFileNotFound。Qwen/データ取得・GPU学習なし。実runtimeにはsystem pip 26.2.2とuv 0.13.4が存在。Python3.13の`venv --without-pip`は成功すること、system-site-packages venvがbase Torch/pipを引き継ぐことを確認。
+- `pip check`はbase IPython 7.34.0の不足`jedi`を検出し、`jedi==0.19.2`をoverlayへ加えたfixture venvでは`pip check` PASS。固定uv 0.10.0のpip `--target`導入とCLI起動、hash付きlock向け`uv pip`経路をruntime上で確認。
+- `setup_env.sh`をColabのpip-less Pythonに対応させ、resolver toolは一時targetに閉じ、CUDA venvは`--without-pip --system-site-packages`で作成、hash lockのインストールは固定uv経由とした。CLI実行時のMissingIDFieldWarningを受け、01-05 Notebook 48 cellsへ安定したIDを追加。対象CPU検査2件PASS、`bash -n`、5 Notebook JSON parse PASS。Colabでの修正版setup/lock生成はこれから。
+- 承認scope起点`1796495359`（2026-12-05 18:29:19 UTC）は保持。2026-12-05 20:27:18 UTC時点で約2時間経過、残り約2時間。起点をリセットせず、9,000秒の全GPU job sequence（2.5h）は現scopeの残余に収まらないため、F1/profile/trainは未起動。追加予算承認なしに範囲を延長しない。

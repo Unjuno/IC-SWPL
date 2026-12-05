@@ -115,3 +115,13 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - 2026-12-06に[Google Colab runtime version FAQ](https://research.google.com/colaboratory/runtime-version-faq.html)を確認。Colabは標準runtime内のライブラリ/バイナリを頻繁に更新し、既定のlatest runtimeを使ってNotebook内で必要なlibrary versionsを導入するよう案内している。ページのpast-runtime一覧は実際の割当runtimeを示さない。01_setupは実Python/OS/base Torch/CUDA/GPU/VRAM/driver/BF16/RAM/diskを記録後、同一runtimeでoverlay lockを解決する設計で、setup regression test 1件PASS。現時点でColab lock 3ファイルと専用runtimeは不在のため再現環境ゲート未達。
 
 - 2026-12-06: 隔離Colab CLI 0.8.1でread-only `whoami`を行い、以前承認されたGoogle identityと一致・token有効（残り59分）を確認。ユーザーの他sessionは照会せず、専用L4 `colab new`を一度要求。scope start Unix `1796495359`を要求直前に記録したが、provider HTTP 503でallocation拒否、runtime未作成。F1/data/model download/profile/train/checkpointなし。別acceleratorやsession一覧照会、再試行はしていない。4時間承認の経過時間をbudgetから差し引き、start timestampをリセットしない。
+
+## Colab専用L4実runtime setup検査（2026-12-05 UTC）
+
+- CLIで割当済みの専用runtimeはL4/Standard、VRAM 23,034 MiB、NVIDIA Driver 580.82.07、CUDA 13.0、Python 3.13.16、PyTorch 2.14.1+cu130。Colab Drive authorization後、`/content/drive` mount成功。`/`は236 GiB、Driveは236 GiB中12 GiB使用と観測。CPU RAM値は未取得。
+- 引き継ぎcommit `0ce3edc`のNotebook 01を実行。最初のlock resolverは`ensurepip`欠如により`python3 -m venv`で失敗し、lockは一つも生成されず、後続のarchive cellもFileNotFound。Qwen/data/model取得・CUDA model load・F1/profile/trainなし。
+- Runtime内の`python3 -m pip`は26.2.2、標準site-packagesにuv 0.13.4が存在。Python `venv --without-pip`は成功し、system-site-packages環境内でbase Torchとpipをimportできる。`pip --target`で隔離した`uv==0.10.0`のCLI実行と、hash-check install fixtureが可能な経路を検査。
+- overlay fixtureの`pip check`はColab baseのIPython 7.34.0が要求する未導入`jedi`で失敗。`jedi==0.19.2`と依存`parso==0.8.7`をvenvへ入れると`pip check`とTorch importがPASS。これをColab overlayに固定。
+- setup scriptはColab CUDA backendだけpip-less venv + 一時targetの固定uv bootstrapへ変更。resolve/installは既存base torchを保持し、lock installは固定uv `--require-hashes`経由。全5 Colab notebookの全48 cellに安定IDを追加（Colab CLI/nbformatのmissing id warning対策）。Windows pytest `tests/test_colab_sync.py`: 19 passed、`bash -n setup_env.sh`、5 Notebook JSON parse、`git diff --check` PASS。
+- 修正コードは現時点でlocal未commit。push後に同じruntimeで01_setupをやり直してColab lock三ファイル、依存install、offline suite、preflightを検査する。Driveの再接続耐久性やQwen実動作は未確認。
+- 4h承認scopeの起点`1796495359`を維持。2026-12-05 20:27:18 UTC snapshotでは約2h残余で、approved GPU command sequence 9,000秒は収まらない。起点/予算をリセットせず、F1/profile/trainは未実施。追加実行枠は承認なしに作成しない。

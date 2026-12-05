@@ -4,3 +4,5 @@ datasets==3.6.0
 numpy==2.3.5
 safetensors==0.6.2
 pytest==8.3.5
+# The current Colab IPython base package requires Jedi, which is absent from the base image.
+jedi==0.19.2

@@ -631,3 +631,11 @@
 - Colab CLI identity再確認後、承認済みscopeのtimestampを記録して専用L4を要求。providerがHTTP 503を返しruntimeは未作成。GPU実験・取得・checkpointなし。他sessionの照会や別GPUへの変更なし。承認済み4時間窓の開始時刻は保持する。
 
 - 監視器がColab runtimeを自動停止すると誤解しないよう、停止対象を学習子プロセスと専用session停止操作に分けてNotebook/RUNBOOKを更新。監査失敗時は停止禁止、監査成功後にのみ研究者が専用sessionを明示停止する。Colab実機は未割当。
+
+## Colab実runtimeでのsetup初回失敗と修正（2026-12-05）
+
+- 専用CLI L4/Standardを割当て、Driveをmount。実測はL4 23,034 MiB、Driver 580.82.07、CUDA 13.0、Python 3.13.16、Torch 2.14.1+cu130。`01_setup`の初回実行はPython標準環境に`ensurepip`が無く、`python3 -m venv`内のpip作成で失敗。Colab lock三ファイルは未生成、Qwen/データ・GPU研究ジョブなし。
+- baseにsystem pip 26.2.2とuv 0.13.4がある。`venv --without-pip`およびsystem-site-packagesでbase Torch/pipが見えることをruntime内で確認。固定`uv==0.10.0`をpip `--target`で一時導入してCLIを実行できることを実測。baseを変更せずCUDA venvを作るsetupへ更新。
+- overlay venvの`pip check`はbase IPython 7.34.0が要求する未導入`jedi`を検出。`jedi==0.19.2`をColab overlayへ固定したfixtureでは、`pip check`がPASS。
+- Colab CLIのnbformatがcell ID欠損warningを表示したため、01-05 notebookの全48 cellへ安定IDを追加。修正版の実Colab setup・dependency resolution・lock作成は未実施。
+- 4h承認scope起点は最初の割当要求時刻`1796495359`（2026-12-05 18:29:19 UTC）のまま。2026-12-05 20:27:18 UTC時点の残余は約2時間で、承認済み9,000秒の全GPU sequenceは収まらない。F1/profile/trainは未起動。残余枠でsetupが完了しても、承認なしにbudgetを延長しない。
