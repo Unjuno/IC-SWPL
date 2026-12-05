@@ -1,3 +1,4 @@
+import json
 import random
 from pathlib import Path
 
@@ -28,8 +29,8 @@ def test_streaming_checkpoint_hash_matches_bytes_and_failed_write_preserves_old(
     assert not path.with_name(path.name+".tmp").exists()
 
 
-def _advance(model, optimizer, count, order_rng, order, cursor):
-    for _ in range(count):
+def _advance(model, optimizer, count, order_rng, order, cursor,*,step_start=0,metrics=None):
+    for offset in range(count):
         if cursor == len(order):
             order_rng.shuffle(order)
             cursor = 0
@@ -40,6 +41,9 @@ def _advance(model, optimizer, count, order_rng, order, cursor):
         loss = model(x).square().mean()
         loss.backward()
         optimizer.step()
+        if metrics is not None:
+            metrics.append((json.dumps({"step":step_start+offset+1,"row":index,
+                "loss":float(loss.detach())},sort_keys=True,separators=(",",":"))+"\n").encode())
     return order_rng, order, cursor
 
 
@@ -53,7 +57,9 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path, backend):
     full_rng = random.Random(23)
     full_order = list(range(8))
     full_rng.shuffle(full_order)
-    full_rng, full_order, full_cursor = _advance(full, full_opt, 19, full_rng, full_order, 0)
+    full_metrics=[]
+    full_rng, full_order, full_cursor = _advance(
+        full, full_opt, 19, full_rng, full_order, 0,metrics=full_metrics)
     full_global_rng_state=run_module.rng_state()
 
     torch.manual_seed(17)
@@ -64,19 +70,26 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path, backend):
     order_rng = random.Random(23)
     order = list(range(8))
     order_rng.shuffle(order)
-    order_rng, order, cursor = _advance(partial, partial_opt, 7, order_rng, order, 0)
+    partial_metrics=[]
+    order_rng, order, cursor = _advance(
+        partial, partial_opt, 7, order_rng, order, 0,metrics=partial_metrics)
     log = tmp_path / "train_metrics.jsonl"
-    log.write_text('{"step":1}\n{"step":2}\n{"step":3}\n', encoding="utf-8")
+    partial_prefix=b"".join(partial_metrics)
+    assert partial_prefix==b"".join(full_metrics[:7])
+    log.write_bytes(partial_prefix)
     base = tmp_path / "training_state.pt"
     checkpoint_sha,checkpoint_bytes = save_training_state(base, controller=partial, optimizer=partial_opt, step=7,
                         order=order, cursor=cursor, skipped=0, tokens=9,
-                        order_rng=order_rng, metrics_offset=log.stat().st_size,
-                        metrics_sha=metrics_chain_digest(log.read_bytes()),
+                        order_rng=order_rng, metrics_offset=len(partial_prefix),
+                        metrics_sha=metrics_chain_digest(partial_prefix),
                         config_sha="c"*64, base_sha="b"*64,
                         data_sha="d"*64, code_sha="e"*64)
     generation = next(tmp_path.glob("training_state.step00000007.*.pt"))
     assert checkpoint_bytes == generation.stat().st_size
     assert checkpoint_sha == file_sha(generation)
+    # Simulate complete uncheckpointed records followed by a torn write after
+    # the durable checkpoint prefix. Resume must use only the recorded prefix.
+    log.write_bytes(partial_prefix+b"".join(full_metrics[7:9])+b'{"step":10,"partial":')
 
     # Fresh initialization deliberately consumes RNG; restoring the snapshot must undo it.
     resumed = nn.Linear(3, 2)
@@ -87,13 +100,25 @@ def test_interrupted_resume_matches_uninterrupted(tmp_path, backend):
                                 device=torch.device("cpu"))
     resumed_order_rng = random.Random()
     resumed_order_rng.setstate(state["order_rng"])
+    assert state["metrics_offset"]==len(partial_prefix)
+    assert state["metrics_sha"]==metrics_chain_digest(partial_prefix)
+    recovered_prefix=log.read_bytes()[:state["metrics_offset"]]
+    assert recovered_prefix==partial_prefix
+    assert metrics_chain_digest(recovered_prefix)==state["metrics_sha"]
+    resumed_metrics=[]
     resumed_order_rng, resumed_order, resumed_cursor = _advance(
-        resumed, resumed_opt, 12, resumed_order_rng, state["order"], state["cursor"])
+        resumed, resumed_opt, 12, resumed_order_rng, state["order"], state["cursor"],
+        step_start=state["step"],metrics=resumed_metrics)
     for a, b in zip(full.parameters(), resumed.parameters()):
         assert torch.equal(a, b)
     assert full_cursor == resumed_cursor
     assert full_order == resumed_order
     assert full_rng.getstate() == resumed_order_rng.getstate()
+    resumed_log=recovered_prefix+b"".join(resumed_metrics)
+    expected_log=b"".join(full_metrics)
+    assert resumed_log==expected_log
+    assert len(resumed_log)==len(expected_log)
+    assert metrics_chain_digest(resumed_log)==metrics_chain_digest(expected_log)
     for full_parameter,resumed_parameter in zip(full.parameters(),resumed.parameters()):
         for key,value in full_opt.state[full_parameter].items():
             restored=resumed_opt.state[resumed_parameter][key]
