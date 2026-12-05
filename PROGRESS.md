@@ -1,6 +1,13 @@
 # IC-SWPL Qwen移植 進捗
 
-更新日: 2026-12-05 JST
+更新日: 2026-12-06 JST
+
+## 2026-12-06 CLI認証の再確認
+
+- Windows CLIで `colab --auth=adc whoami` を実行したが、ADC credentialsが見つからず失敗。`gcloud` CLIも未導入。
+- 同梱CLI実装を確認し、ADCとは別のOAuth2対話フローが利用可能と判明。`colab --auth=oauth2 whoami` はGoogle認証URLとローカルterminalのコードpromptを表示した。認証コードをチャットへ貼る案内を出したのは誤りと気づき、コードを受け取る前にCLIプロセスを中断。credentialは取得・保存されておらず、承認済みidentityは未確認。
+- RUNBOOKへPowerShellの正しいOAuth2コマンドと、認証コードを同じterminalへ入力する手順を追記。セッション一覧・既存sessionのstatus照会・接続・停止、GPU job起動は行っていない。
+- 次回は研究者が対話可能なPowerShellで `colab --auth=oauth2 whoami` を実行して認証を完了し、表示identityを照合する。認証コードをチャットやGitへ貼らない。
 
 ## 完了
 

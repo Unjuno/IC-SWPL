@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 CLI OAuth2認証の導線
+
+- `colab --auth=adc whoami`はcredentialなしで失敗し、Windows `gcloud`も未導入。
+- CLI同梱の`auth.py`とREADMEから、`--auth=oauth2`はブラウザーURLと同一terminalへのコード入力を用いると確認。PowerShell向けにRUNBOOKへ手順を追加した。
+- 認証フローはコード入力前に中断。コードやtokenを取得しておらず、認証identity、runtime状態、GPU実行のいずれも未確認。別学習中のColab sessionへは触れていない。
+
 ## 2026-12-05 Colab実行枠とcheckpoint停止条件
 
 - 研究者は別のColab L4 sessionで進行中の学習があると明示したため、そのsessionには接続・照会・停止などの操作をしない。別sessionで実行する方針。
