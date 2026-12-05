@@ -113,3 +113,5 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - 停止監査に強制終了後のbest-effort source recovery分岐を追加。通常runのCLI+watcher監査必須は維持し、両記録が無い場合だけ、failed sourceかつ `source_runtime_termination_confirmed=true` を持つpassed recovery auditとのfresh parityを要求する。再開先は通常監査を要求。fixture test 1件PASS、Colab/Drive実復旧は未検証。
 
 - 2026-12-06に[Google Colab runtime version FAQ](https://research.google.com/colaboratory/runtime-version-faq.html)を確認。Colabは標準runtime内のライブラリ/バイナリを頻繁に更新し、既定のlatest runtimeを使ってNotebook内で必要なlibrary versionsを導入するよう案内している。ページのpast-runtime一覧は実際の割当runtimeを示さない。01_setupは実Python/OS/base Torch/CUDA/GPU/VRAM/driver/BF16/RAM/diskを記録後、同一runtimeでoverlay lockを解決する設計で、setup regression test 1件PASS。現時点でColab lock 3ファイルと専用runtimeは不在のため再現環境ゲート未達。
+
+- 2026-12-06: 隔離Colab CLI 0.8.1でread-only `whoami`を行い、以前承認されたGoogle identityと一致・token有効（残り59分）を確認。ユーザーの他sessionは照会せず、専用L4 `colab new`を一度要求。scope start Unix `1796495359`を要求直前に記録したが、provider HTTP 503でallocation拒否、runtime未作成。F1/data/model download/profile/train/checkpointなし。別acceleratorやsession一覧照会、再試行はしていない。4時間承認の経過時間をbudgetから差し引き、start timestampをリセットしない。
