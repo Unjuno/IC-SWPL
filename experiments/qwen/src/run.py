@@ -177,6 +177,8 @@ def guard(c,args):
         import torch
         current_environment=environment(torch.device(getattr(args,"device","cuda")))
         same_profile_hardware(profile_environment,current_environment)
+        if profile.get("profile_inputs",{}).get("total_vram_bytes")!=profile_environment.get("vram_bytes"):
+            raise ValueError("profile total VRAM evidence differs from its environment record")
         for key in ("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
                     "initial_support_fraction","lr","weight_decay","grad_clip","grad_accum",
                     "max_tokens"):
@@ -1054,6 +1056,7 @@ def profile_training(args,c,out):
         "split":"train","data_manifest_sha":digest(read_json(Path(args.data)/"manifest.json")),
         "training_data_sha":training_data_sha(read_json(Path(args.data)/"manifest.json")),
         "sampling_method":PROFILE_SAMPLING_METHOD,
+        "total_vram_bytes":environment_record["vram_bytes"],
         "sampling":"one train row sampled uniformly within each equal-rank full-sequence-length stratum using profile seed; no replacement",
         "f1_run":str(Path(args.f1_run).resolve()),"f1_run_sha256":f1["run_sha256"],
         "f1_summary_sha256":f1["summary_sha256"],"f1_base_sha":f1["base_sha"],

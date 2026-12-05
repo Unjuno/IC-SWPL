@@ -64,7 +64,8 @@ def test_compute_nll_is_an_explicit_boolean_evaluation_option(tmp_path):
 
 def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monkeypatch):
     import src.run as run
-    from src.profiling import PROFILE_VARIANTS, profile_order, summarize_profile_variants
+    from src.profiling import (PROFILE_SELECTION_RULE, PROFILE_VARIANTS, profile_order,
+        profile_selection_evidence, summarize_profile_variants)
     c=read_config(CONFIG/"f3.json")
     data_dir=tmp_path/"training-data";data_dir.mkdir()
     data_manifest={"source":{"fixture":"profile-gate"},"files":{"train":"f"*64}}
@@ -78,7 +79,7 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
                 "phase":"measured_update",
                 "initial_controller_sha":f"{chunk:08x}"*8,
                 "updated_controller_sha":f"{(chunk+1):08x}"*8,
-                "elapsed_seconds":1.0,"peak_cuda_allocated_bytes":100,
+                "elapsed_seconds":(0.8 if chunk==32768 or attention=="eager" else 1.0),"peak_cuda_allocated_bytes":100,
                 "peak_cuda_reserved_bytes":120,"gradient_norm":0.1,
                 "loss_mean_diagnostic_only":1.0,"train_micro_forwards":c["grad_accum"],
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
@@ -87,8 +88,9 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     profiled_keys=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
                    "initial_support_fraction","chunk","recompute","lr","weight_decay","grad_clip","grad_accum","max_tokens",
                    "optimizer_backend","attention_backend")
-    profile={"schema":4,"status":"complete","variants":measured,
+    profile={"schema":5,"status":"complete","variants":measured,
              "profile_inputs":{"sampling_method":"length_stratified_full_sequence_v1",
+                 "total_vram_bytes":8_000_000_000,
                  "data_manifest_sha":digest(data_manifest),
                  "training_data_sha":run.training_data_sha(data_manifest),
                  "measured_candidate_order":{
@@ -104,6 +106,9 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
               "selected_attention_backend":"sdpa",
               "rationale":"measured stable reference",
               "profile_results_sha256":digest(profile),"reviewed_commit":"a"*40}
+    decision.update(selection_rule=PROFILE_SELECTION_RULE,
+        selection_evidence=profile_selection_evidence(profile,decision),
+        numerical_review={"status":"acceptable","rationale":"fixture has finite gradients and stable updates"})
     profile_file=tmp_path/"profile.json"; decision_file=tmp_path/"decision.json"
     write_json(profile_file,profile); write_json(decision_file,decision)
     profile_environment={"python":"3.12.3","platform":"Linux-test","torch":"2.6.0+cu124",
@@ -137,6 +142,7 @@ def test_training_requires_profile_evidence_and_matching_settings(tmp_path,monke
     with pytest.raises(ValueError,match="does not use the reviewed profile selection"):
         run.guard(c,args)
     decision["selected_attention_backend"]="eager"
+    decision["selection_evidence"]=profile_selection_evidence(profile,decision)
     write_json(decision_file,decision)
     run.guard(c,args)
     decision["selected_attention_backend"]="sdpa"

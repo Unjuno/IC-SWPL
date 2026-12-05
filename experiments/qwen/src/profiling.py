@@ -28,8 +28,10 @@ PROFILE_VARIANTS = tuple(
 PROFILE_CONFIG_KEYS=("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
     "initial_support_fraction","chunk","recompute","lr","weight_decay","grad_clip",
     "grad_accum","max_tokens","optimizer_backend","attention_backend")
-PROFILE_SCHEMA=4
+PROFILE_SCHEMA=5
 PROFILE_SAMPLING_METHOD="length_stratified_full_sequence_v1"
+PROFILE_SELECTION_RULE="paired_gain_exceeds_reference_spread_v1"
+PROFILE_MAX_RESERVED_FRACTION=0.90
 
 
 def sample_length_stratified_indices(lengths, count, seed):
@@ -114,6 +116,39 @@ def summarize_profile_variants(variants):
     return summary
 
 
+def profile_selection_evidence(results, selected):
+    """Return the fixed paired timing and VRAM evidence for a reviewed choice."""
+    reference=(65536,True,"default","sdpa")
+    selected=(selected["selected_chunk"],selected["selected_recompute"],
+              selected["selected_optimizer_backend"],selected["selected_attention_backend"])
+    by_variant={(item.get("chunk"),item.get("recompute"),item.get("optimizer_backend"),
+                 item.get("attention_backend")):item for item in results.get("summary",[])}
+    baseline=by_variant.get(reference)
+    candidate=by_variant.get(selected)
+    if baseline is None or candidate is None:
+        raise ValueError("profile selection evidence lacks baseline or selected candidate summary")
+    spread=baseline.get("elapsed_seconds",{}).get("range_over_median")
+    if type(spread) not in (int,float) or not math.isfinite(spread) or spread<0:
+        raise ValueError("profile reference repeat spread is invalid")
+    speedups=[item.get("reference_over_candidate_seconds")
+              for item in candidate.get("paired_reference",[])]
+    peak=candidate.get("peak_cuda_reserved_bytes_max")
+    total=results.get("profile_inputs",{}).get("total_vram_bytes")
+    if len(speedups)!=2 or any(type(value) not in (int,float) or not math.isfinite(value) or value<=0
+                               for value in speedups):
+        raise ValueError("profile selection requires two paired timing ratios")
+    if type(peak) is not int or peak<=0 or type(total) is not int or total<=0:
+        raise ValueError("profile selection lacks valid peak reserved VRAM or total device VRAM")
+    return {"paired_speedups_reference_over_candidate":speedups,
+            "minimum_paired_speedup":min(speedups),
+            "reference_range_over_median":spread,
+            "required_speedup_strictly_greater_than":1.0+spread,
+            "peak_cuda_reserved_bytes_max":peak,
+            "total_vram_bytes":total,
+            "peak_reserved_fraction":peak/total,
+            "maximum_peak_reserved_fraction":PROFILE_MAX_RESERVED_FRACTION}
+
+
 def validate_profile_decision(results, decision):
     """Require complete, manually reviewed profile evidence before model training."""
     if results.get("schema") != PROFILE_SCHEMA:
@@ -147,6 +182,8 @@ def validate_profile_decision(results, decision):
         raise ValueError("profile is missing its predeclared candidate-order record")
     if profile_inputs.get("sampling_method")!=PROFILE_SAMPLING_METHOD:
         raise ValueError("profile input sampling method is missing or unsupported")
+    if type(profile_inputs.get("total_vram_bytes")) is not int or profile_inputs["total_vram_bytes"]<=0:
+        raise ValueError("profile lacks valid total device VRAM")
     cache_examples=profile_inputs.get("prompt_condition_cache_examples")
     if type(cache_examples) is not int or cache_examples < 1:
         raise ValueError("profile lacks an eligible input cache count")
@@ -243,6 +280,23 @@ def validate_profile_decision(results, decision):
         raise ValueError("profile decision must select a candidate with two successful measured updates")
     if not str(decision.get("rationale", "")).strip():
         raise ValueError("profile decision requires a written rationale")
+    if decision.get("selection_rule")!=PROFILE_SELECTION_RULE:
+        raise ValueError("profile decision must use the predeclared selection rule")
+    evidence=profile_selection_evidence(results,decision)
+    if decision.get("selection_evidence")!=evidence:
+        raise ValueError("profile decision selection evidence does not match measured results")
+    if evidence["peak_reserved_fraction"]>PROFILE_MAX_RESERVED_FRACTION:
+        raise ValueError("selected profile candidate exceeds the 90% reserved-VRAM ceiling")
+    review=decision.get("numerical_review")
+    if (not isinstance(review,dict) or review.get("status") not in {"acceptable","uncertain"}
+            or not isinstance(review.get("rationale"),str) or not review["rationale"].strip()):
+        raise ValueError("profile decision requires a written numerical review")
+    reference=(65536,True,"default","sdpa")
+    if selected!=reference:
+        if evidence["minimum_paired_speedup"]<=evidence["required_speedup_strictly_greater_than"]:
+            raise ValueError("non-reference profile must beat reference repeat spread in both paired measurements")
+        if review["status"]!="acceptable":
+            raise ValueError("non-reference profile requires an acceptable numerical review")
     if decision.get("profile_results_sha256") != digest(results):
         raise ValueError("profile decision does not bind to these results")
     if decision.get("reviewed_commit") != provenance.get("git_commit"):

@@ -3,9 +3,9 @@ import json
 import pytest
 import torch
 
-from src.profiling import (ATTENTION_BACKENDS, COMPUTE_VARIANTS, PROFILE_SAMPLING_METHOD, PROFILE_VARIANTS, controller_difference, controller_sha,
+from src.profiling import (ATTENTION_BACKENDS, COMPUTE_VARIANTS, PROFILE_SAMPLING_METHOD, PROFILE_SELECTION_RULE, PROFILE_VARIANTS, controller_difference, controller_sha,
                            profile_config_record, profile_order, sample_length_stratified_indices,
-                           same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
+                           profile_selection_evidence, same_profile_hardware, summarize_profile_variants, validate_f1_artifacts,
                            validate_profile_decision)
 from src.data import digest
 from src.run import make_adamw
@@ -149,8 +149,8 @@ def test_profile_decision_requires_complete_bound_evidence():
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
-    result={"schema":4,"status":"complete","variants":measured,
-            "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,
+    result={"schema":5,"status":"complete","variants":measured,
+            "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,"total_vram_bytes":8_000_000_000,
                 "measured_candidate_order":{
                 str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
                 "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
@@ -164,6 +164,9 @@ def test_profile_decision_requires_complete_bound_evidence():
               "rationale":"reference was stable and left sufficient memory headroom",
               "profile_results_sha256":digest(result),"reviewed_commit":"a"*40,
               }
+    decision.update(selection_rule=PROFILE_SELECTION_RULE,
+        selection_evidence=profile_selection_evidence(result,decision),
+        numerical_review={"status":"acceptable","rationale":"finite gradients and matched update differences"})
     assert validate_profile_decision(result,decision)==decision
     incomplete_config={**result,"profile_config":{
         key:value for key,value in result["profile_config"].items() if key!="recompute"}}
@@ -171,7 +174,9 @@ def test_profile_decision_requires_complete_bound_evidence():
         validate_profile_decision(incomplete_config,decision)
     eager_decision={**decision,"selected_attention_backend":"eager",
         "rationale":"same compute candidate measured with eager attention"}
-    assert validate_profile_decision(result,eager_decision)==eager_decision
+    eager_decision["selection_evidence"]=profile_selection_evidence(result,eager_decision)
+    with pytest.raises(ValueError,match="beat reference repeat spread"):
+        validate_profile_decision(result,eager_decision)
     with pytest.raises(ValueError,match="unsupported profile result schema"):
         validate_profile_decision({**result,"schema":1},decision)
     reference=result["summary"][0]
@@ -246,8 +251,8 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 else {})})
-    result={"schema":4,"status":"complete_with_failures","variants":measured,
-        "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,
+    result={"schema":5,"status":"complete_with_failures","variants":measured,
+        "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,"total_vram_bytes":8_000_000_000,
             "measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
@@ -260,6 +265,9 @@ def test_profile_can_exclude_failed_candidate_but_not_select_it():
     decision={"selected_chunk":65536,"selected_recompute":True,"selected_optimizer_backend":"default","selected_attention_backend":"sdpa",
         "rationale":"two successful paired updates; failed OOM candidate excluded",
         "profile_results_sha256":digest(result),"reviewed_commit":"a"*40,"decision_commit":"d"*40}
+    decision.update(selection_rule=PROFILE_SELECTION_RULE,
+        selection_evidence=profile_selection_evidence(result,decision),
+        numerical_review={"status":"acceptable","rationale":"reference retained; failed candidate excluded"})
     assert validate_profile_decision(result,decision)==decision
     with pytest.raises(ValueError,match="two successful"):
         validate_profile_decision(result,{**decision,"selected_chunk":131072,
@@ -290,8 +298,8 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
                 **({"repeat_update_difference":{"max_abs":1e-7,"rms":1e-8,"numel":100}}
                    if repeat==1 and not ((chunk,recompute,backend,attention)==(131072,True,"fused","eager")
                                          and failed_repeat==0) else {})})
-    result={"schema":4,"status":"complete_with_failures","variants":measured,
-        "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,
+    result={"schema":5,"status":"complete_with_failures","variants":measured,
+        "profile_inputs":{"sampling_method":PROFILE_SAMPLING_METHOD,"total_vram_bytes":8_000_000_000,
             "measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
@@ -305,6 +313,9 @@ def test_profile_can_retain_single_repeat_failure_for_unselected_candidate(faile
     decision={"selected_chunk":65536,"selected_recompute":True,"selected_optimizer_backend":"default","selected_attention_backend":"sdpa",
         "rationale":"reference has two successful paired updates; single-repeat OOM is excluded",
         "profile_results_sha256":digest(result),"reviewed_commit":"a"*40}
+    decision.update(selection_rule=PROFILE_SELECTION_RULE,
+        selection_evidence=profile_selection_evidence(result,decision),
+        numerical_review={"status":"acceptable","rationale":"reference retained; one-repeat failure excluded"})
     assert validate_profile_decision(result,decision)==decision
     with pytest.raises(ValueError,match="two successful"):
         validate_profile_decision(result,{**decision,"selected_chunk":131072,

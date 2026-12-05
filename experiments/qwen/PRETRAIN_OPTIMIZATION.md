@@ -26,6 +26,10 @@
 
 ## 予備profileの候補
 
+選択ルールはprofile測定前に固定する。測定基準はchunk=65,536・recompute有効・default AdamW・SDPA。非基準候補を採用できるのは、両方の対応測定で基準/候補の時間比が基準2反復の`range_over_median`を加えた1を厳密に上回り、候補の最大reserved VRAMが総VRAMの90%以下で、数値レビューが`acceptable`の場合だけとする。いずれかを満たさなければその候補は不採用とし、基準自体も90%上限を超える場合はprofileから学習へ進まない。基準を採用する場合も数値レビューと理由を記録する。2反復は統計的信頼区間ではなく、実行環境内の明らかな差をふるい分ける保守的ゲートである。90%はプロセス外のGPU利用やColabの将来割当を保証しないため、実行時のOOM検査を置き換えない。
+
+decision artifactはprofile schema 5を要求し、選択規則、測定から再計算できる時間/VRAM証拠、数値レビューをprofile結果SHAへ束縛する。旧schema 4以前のprofileは再利用できず、F1とprofileを現行コードで取り直す必要がある。
+
 F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU・同一token列・同一controller初期状態を使い、以下を比較する。`src.run profile`は学習用splitから長さ条件を満たす例だけを使う。勾配累積数が4の最小設定で系列長分布が偶然偏らないよう、eligible例をprompt+target全系列長で順位付けし、同数のrank stratumからseed固定で1例ずつ抽出する。抽出は重複なしで、選択順はseedから再現する。これはtrain-onlyの計算shapeを広く代表させるprofile設計であり、実データ全体の性能保証ではない。split/manifest・example ID・prompt/target token数を記録するが、公式test/devの例やtask scoreは読まない。
 
 1. `(chunk,recompute)`は(32,768,true)、(65,536,true)、(131,072,true)、(65,536,false)の4候補。AdamWはPyTorch既定 (`default`) / 明示`fused=True`、attentionはQwen3がサポートする`sdpa` / `eager`を交差させ、合計16条件とする。`fused`未対応は失敗として記録し、既定実装へfallbackしない。全候補を一度warmupし、2反復測定するため、上限は48 optimizer updates（warmup 16、計測32、各gradient accumulation分を含む）。profileはattention configをvariantごとに切替える。Transformers 4.52.4のQwen3 attention forwardはconfigの実装名からdispatchするが、target revision・CUDAでのkernel可用性と数値はF1/profileで確認する。
@@ -65,9 +69,9 @@ profile CLIは、同一commit/code hash・seed・凍結基準重みの完全hash
 
 最適化後の`train` CLIもprofile時のPython/platform/PyTorch/CUDA/GPU/VRAM/BF16能力/driver/package identityを再照合し、一つでも違えばQwenをロードする前に停止する。Colabランタイム再接続後に異なるGPU・runtimeが割り当てられた場合は、そのruntime上でF1とprofileを取り直し、旧profileのchunk/recompute選択を流用しない。
 
-`profile_results.json`は各候補/反復の実時間、peak VRAM、loss（診断だけ）、gradient norm、初期/更新controller hash、baseline更新との差分、同一variant反復間の更新差、profile commit/code/config/seedと、後続設定commitをまたいで比較する専用training-code SHAを保存する。更新差分に自動合否閾値や自動winner選択を設けず、結果から都合よく許容差を設定しない。最適設定の採用には数値差・勾配・OOM・VRAM余裕の人手レビューを要する。レビュー記録は結果JSONのSHA、選択したchunk/recompute/AdamW backend、理由、profile済commitに結び付ける。決定JSONは結果SHA・選択設定・理由・reviewed profile commitのみを含める（自分自身を含むGit commit SHAは循環参照になるため記録しない）。実行CLIはprofile commitとは異なるclean HEADを要求し、そのHEADをtrain run provenanceへ記録する。以後の`train` CLIはその証拠を検証し、profile結果・選択設定・profile後にcommitされた決定ファイルを照合し、学習実装/依存lockのSHAが同じ場合だけ許可する。さらにprofile入力のsource provenanceとtrain splitのSHA-256を本学習時manifestと照合する。dev/test splitの追加は許すが、train splitまたはdataset source provenanceが変わればprofileを無効化する。configの他条件を変えるときはprofile感度設定（特にgrad accumulation、optimizer、max_tokens）が同じか検証し、異なる場合はそのconfigで再profileする。
+`profile_results.json`は各候補/反復の実時間、peak VRAM、loss（診断だけ）、gradient norm、初期/更新controller hash、baseline更新との差分、同一variant反復間の更新差、profile commit/code/config/seedと、後続設定commitをまたいで比較する専用training-code SHAを保存する。更新差分に自動合否閾値や自動winner選択を設けず、結果から都合よく許容差を設定しない。最適設定の採用には数値差・勾配・OOM・VRAM余裕の人手レビューを要する。レビュー記録は結果JSONのSHA、選択したchunk/recompute/AdamW backend、事前固定選択規則の数値証拠、数値レビュー、理由、profile済commitに結び付ける。決定JSONは結果SHA・選択設定・数値証拠・数値レビュー・理由・reviewed profile commitを含める（自分自身を含むGit commit SHAは循環参照になるため記録しない）。実行CLIはprofile commitとは異なるclean HEADを要求し、そのHEADをtrain run provenanceへ記録する。以後の`train` CLIはその証拠を検証し、profile結果・選択設定・profile後にcommitされた決定ファイルを照合し、学習実装/依存lockのSHAが同じ場合だけ許可する。さらにprofile入力のsource provenanceとtrain splitのSHA-256を本学習時manifestと照合する。dev/test splitの追加は許すが、train splitまたはdataset source provenanceが変わればprofileを無効化する。configの他条件を変えるときはprofile感度設定（特にgrad accumulation、optimizer、max_tokens）が同じか検証し、異なる場合はそのconfigで再profileする。
 
-結果JSONにはraw measurementsに加えて、variantごとの成功update数・失敗記録、反復時間の中央値/範囲、最大peak allocated/reserved VRAM、同一variant反復の更新差、referenceとの対応時間比/更新差を導出したsummaryを保存する。summaryはraw measurementsから再計算して一致を検査し、意思決定の根拠を読みやすくする。候補の順位付けや自動選択はしない。各条件2反復は単発計時のばらつきを見る計算経路診断に限り、信頼区間・有意差・速度の一般化可能な推定には使わない。実測後の手動レビューでこの制約を維持する。
+結果JSONにはraw measurementsに加えて、variantごとの成功update数・失敗記録、反復時間の中央値/範囲、最大peak allocated/reserved VRAM、同一variant反復の更新差、referenceとの対応時間比/更新差を導出したsummaryを保存する。summaryはraw measurementsから再計算して一致を検査し、意思決定の根拠を読みやすくする。候補の自動順位付けはしない。事前固定した対応時間・ばらつき・VRAMゲートを満たさない候補は選択validatorが拒否する。各条件2反復は単発計時のばらつきを見る計算経路診断に限り、信頼区間・有意差・速度の一般化可能な推定には使わない。実測後の手動レビューでこの制約を維持する。
 
 部分profile結果とrun metadataのJSON更新は一時ファイルを書いてfsyncした後に同一ディレクトリ内でatomic replaceする。切断がreplace前に起きた場合は直前の完全なJSONを維持する。これはprofile全体のexact resumeやDrive側の耐久性を証明せず、部分試行は新規attemptへ退避して原因確認する。
 

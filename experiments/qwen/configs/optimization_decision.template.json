@@ -3,6 +3,12 @@
   "selected_recompute": null,
   "selected_optimizer_backend": null,
   "selected_attention_backend": null,
+  "selection_rule": "paired_gain_exceeds_reference_spread_v1",
+  "selection_evidence": null,
+  "numerical_review": {
+    "status": null,
+    "rationale": ""
+  },
   "rationale": "",
   "profile_results_sha256": null,
   "reviewed_commit": null

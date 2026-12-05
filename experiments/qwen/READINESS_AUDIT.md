@@ -63,3 +63,6 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - profile result schemaを4へ移行し、`length_stratified_full_sequence_v1`をprofile artifactに必須化した。schema 3以前または未知sampling methodのartifactはprofile decision validatorで拒否する。関連43 testsと全153 CPU/fixture testsがPASS。
 - Official-test-free offline planning with only the planned count argument (2,491) reconfirmed the f5 template workload: 1,693,880 eval requests, at most 54,204,160 generation forward calls, 2,560 eval processes at group size 1, 20,000 optimizer updates, and 320,000 training micro-forwards. The template's confirmation budget is null, so time and cost remain unestimated and the run remains non-runnable. No test file or provider was accessed.
 - 最適化結果は未確定。次の実機ゲートは承認されたColab GPU上のF1、続いて同一runtimeのminimum/F3 train-only profileである。Notebook記載の6,300秒は協調deadlineの合計にすぎず、model/data setup、load、deadline overrunを含む実行時間・費用上限ではない。これらを含む明示的計算上限が承認されるまでGPU実行を開始しない。
+
+
+2026-12-05: Profile selection gateをschema 5へ更新。2回のpaired timingが基準の観測range/medianを双方で超えること、peak reserved VRAM <= 90% total VRAM、数値レビュー記録をtrain gateで検査する実装を追加。実測profileは未実施で、最適設定は未選定。

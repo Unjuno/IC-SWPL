@@ -31,7 +31,8 @@ def make_bundle(tmp_path, monkeypatch):
     checkpoint.mkdir()
     controller = checkpoint / "controller.safetensors"
     controller.write_bytes(b"controller fixture")
-    from src.profiling import PROFILE_VARIANTS, profile_order, summarize_profile_variants
+    from src.profiling import (PROFILE_SELECTION_RULE, PROFILE_VARIANTS, profile_order,
+        profile_selection_evidence, summarize_profile_variants)
     monkeypatch.setattr(run,"training_code_sha",lambda:"e"*64)
     variants=[]
     for chunk,recompute,backend,attention in PROFILE_VARIANTS:
@@ -46,8 +47,9 @@ def make_bundle(tmp_path, monkeypatch):
                 "update_difference_from_reference":{"max_abs":0.0,"rms":0.0,"numel":100},
                 **({"repeat_update_difference":{"max_abs":0.0,"rms":0.0,"numel":100}}
                    if repeat else {})})
-    profile={"schema":4,"status":"complete","variants":variants,
+    profile={"schema":5,"status":"complete","variants":variants,
         "profile_inputs":{"sampling_method":"length_stratified_full_sequence_v1",
+            "total_vram_bytes":8_000_000_000,
             "measured_candidate_order":{
             str(repeat):[list(item) for item in profile_order(repeat)] for repeat in (0,1)},
             "prompt_condition_cache_examples":32,"prompt_condition_cache_bytes":131072,
@@ -63,6 +65,9 @@ def make_bundle(tmp_path, monkeypatch):
         "selected_optimizer_backend":cfg["optimizer_backend"],
         "selected_attention_backend":cfg["attention_backend"],"rationale":"fixture selection",
         "reviewed_commit":"d"*40}
+    decision.update(selection_rule=PROFILE_SELECTION_RULE,
+        selection_evidence=profile_selection_evidence(profile,decision),
+        numerical_review={"status":"acceptable","rationale":"baseline numerical review fixture"})
     optimization = {"profile_sha256": digest(profile), "decision_sha256": digest(decision),
                      "profile_commit": "d" * 40, "selected_chunk": cfg["chunk"],
                      "selected_recompute": cfg["recompute"],
