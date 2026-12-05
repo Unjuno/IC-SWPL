@@ -1,6 +1,7 @@
 """Supervise a non-training CLI job without stopping its Colab runtime."""
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -54,6 +55,36 @@ def _tail(path, lines=24):
             return "".join(handle.read().decode("utf-8",errors="replace").splitlines(keepends=True)[-lines:])
     except OSError:
         return ""
+
+
+def verify_watched_job(record_path, log_path, *, deadline_seconds):
+    """Independently verify a completed job record and the exact saved log bytes."""
+    record_path=Path(record_path)
+    log_path=Path(log_path)
+    if type(deadline_seconds) is not int or deadline_seconds<1:
+        raise ValueError("expected watcher deadline must be a positive integer")
+    try:
+        record=json.loads(record_path.read_text(encoding="utf-8"))
+    except (OSError,UnicodeError,json.JSONDecodeError) as exc:
+        raise ValueError("job watcher record is missing or unreadable") from exc
+    if (record.get("schema")!=1 or record.get("state")!="complete"
+            or record.get("command_exit_code")!=0 or record.get("forced_kill") is not False
+            or record.get("deadline_seconds")!=deadline_seconds):
+        raise ValueError("job watcher record is not a successful run under the expected deadline")
+    if record.get("log_path")!=str(log_path.resolve()):
+        raise ValueError("job watcher log path differs from the expected artifact")
+    for key in ("command_sha256","log_sha256"):
+        value=record.get(key)
+        if not isinstance(value,str) or len(value)!=64 or any(c not in "0123456789abcdef" for c in value):
+            raise ValueError(f"job watcher {key} is malformed")
+    pid=record.get("pid")
+    elapsed=record.get("elapsed_seconds")
+    if (type(pid) is not int or pid<=0 or type(elapsed) not in (int,float)
+            or not math.isfinite(elapsed) or not 0<=elapsed<=deadline_seconds):
+        raise ValueError("job watcher pid or completion time is invalid")
+    if not log_path.is_file() or _sha256(log_path)!=record["log_sha256"]:
+        raise ValueError("job watcher command log is missing or its SHA-256 differs")
+    return record
 
 
 def run_watched(command, *, record_path, log_path, deadline_seconds,
@@ -131,6 +162,7 @@ def run_watched(command, *, record_path, log_path, deadline_seconds,
                     _write_record(record_path,record)
                     print(f"Job watcher: state={state}, elapsed={time.monotonic()-started:.0f}s / {deadline_seconds}s.",flush=True)
             return_code=process.wait()
+            command_finished=time.monotonic()
     except KeyboardInterrupt:
         interrupted=True
         if process is not None and process.poll() is None:
@@ -142,6 +174,7 @@ def run_watched(command, *, record_path, log_path, deadline_seconds,
                 forced_kill=True
                 process.wait()
         return_code=process.returncode if process is not None else 130
+        command_finished=time.monotonic()
     except BaseException as exc:
         if process is not None and process.poll() is None:
             _signal_process(process,signal.SIGTERM)
@@ -158,6 +191,10 @@ def run_watched(command, *, record_path, log_path, deadline_seconds,
         _write_record(record_path,record)
         raise
 
+    if not timed_out and command_finished-started>deadline_seconds:
+        timed_out=True
+        record["deadline_overrun_observed_after_exit"]=True
+
     if timed_out:
         state="timed_out"
     elif interrupted:
@@ -165,9 +202,10 @@ def run_watched(command, *, record_path, log_path, deadline_seconds,
     else:
         state="complete" if return_code==0 else "failed"
     record.update(state=state,command_exit_code=return_code,
-                  ended_at_utc=_utc_now(),elapsed_seconds=time.monotonic()-started,
+                  ended_at_utc=_utc_now(),elapsed_seconds=command_finished-started,
                   elapsed_wall_seconds=max(0,time.time()-started_wall),
-                  forced_kill=forced_kill,log_sha256=_sha256(log_path))
+                  forced_kill=forced_kill,
+                  log_sha256=_sha256(log_path) if log_path.is_file() else None)
     _write_record(record_path,record)
     print("Job output tail:\n"+_tail(log_path),flush=True)
     print(f"Job watcher: {state}; command exit={return_code}; runtime/session left untouched.",flush=True)

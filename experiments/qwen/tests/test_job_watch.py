@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.job_watch import run_watched
+from src.job_watch import run_watched, verify_watched_job
 
 
 def test_watched_command_persists_terminal_status_and_log_hash(tmp_path):
@@ -20,6 +20,12 @@ def test_watched_command_persists_terminal_status_and_log_hash(tmp_path):
     assert saved["command_exit_code"]==0
     assert saved["log_sha256"]
     assert "job finished" in log.read_text()
+    assert verify_watched_job(record,log,deadline_seconds=5)==saved
+    with pytest.raises(ValueError,match="expected deadline"):
+        verify_watched_job(record,log,deadline_seconds=6)
+    log.write_text("tampered\n")
+    with pytest.raises(ValueError,match="SHA-256 differs"):
+        verify_watched_job(record,log,deadline_seconds=5)
     with pytest.raises(FileExistsError):
         run_watched([sys.executable,"-c","pass"],record_path=record,log_path=log,
                     deadline_seconds=5,poll_seconds=1,graceful_seconds=1)
@@ -89,3 +95,5 @@ def test_development_notebook_routes_smoke_and_profiles_through_watcher():
     assert set(by_marker)=={"f1","minimum_profile","f3_profile"}
     assert all("run_approval_job(" in source for source in by_marker.values())
     assert all("subprocess.run(" not in source for source in by_marker.values())
+    assert "verify_watched_job(" in "".join(cells[4].get("source",[]))
+    assert "verify_watched_job(" in "".join(cells[11].get("source",[]))

@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 watcher artifact re-audit gates
+
+- Added `verify_watched_job` to validate a successful terminal watcher record, exact expected deadline, command/log SHA format, PID, elapsed duration and the actual saved log bytes. Notebook F1 verification and the paired-profile review cell now rerun this check, so restarting the notebook at a later gate cannot rely only on the earlier in-memory return value.
+- Watcher classifies completion observed at/after its cooperative deadline as `timed_out`. Added fixtures for expected-deadline mismatch and post-run log tampering; Notebook 03's 22 code cells compile. Related watcher/Notebook tests: 30 passed / 5.46s; full WSL CPU/fixture suite: 235 passed / 26.21s.
+- Local fixtures only. Colab/Drive runtime, remote durability, Qwen/GPU F1, profiles, and training remain unverified/unrun.
+
 ## 2026-12-06 watcher SIGKILL fallback check
 
 - Added a POSIX child-process fixture that ignores SIGTERM. After the configured grace period, the watcher sends SIGKILL and records `state=timed_out`, `forced_kill=true`, and a nonzero exit code. Normal cooperative timeout records `forced_kill=false`. Targeted watcher suite: 6 passed / 3.21s; full WSL CPU/fixture suite: 235 passed / 28.79s.
