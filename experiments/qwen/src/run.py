@@ -1135,6 +1135,23 @@ def audit_training_checkpoint(run_dir):
             "fallback_generation":selected["path"].name!=latest_name}
 
 
+def persist_training_checkpoint_audit(run_dir):
+    """Write a terminal checkpoint audit record beside a training run."""
+    folder=Path(run_dir)
+    try:
+        result=audit_training_checkpoint(folder)
+        result=json.loads(json.dumps(result,default=os.fspath))
+    except Exception as exc:
+        record={"state":"failed","run_dir":str(folder.resolve()),
+                "error":type(exc).__name__,"message":str(exc),
+                "audited_unix_seconds":int(time.time())}
+    else:
+        record={"state":"passed","result":result,
+                "audited_unix_seconds":int(time.time())}
+    write_json(folder/"checkpoint_audit.json",record)
+    return record
+
+
 def validate_checkpoint_bundle(c,args,source,base_sha=None):
     """Validate transferred artifacts and data before loading a large model."""
     path=Path(args.checkpoint).resolve()
@@ -2499,10 +2516,21 @@ def main():
     finally:
         if previous_sigterm is not None:
             signal.signal(signal.SIGTERM,previous_sigterm)
-        if budget_entry_id is not None:
-            from .approval_budget import finish
-            finish(budget_path,entry_id=budget_entry_id,
-                   elapsed_seconds=time.perf_counter()-budget_started,succeeded=succeeded)
+        try:
+            if budget_entry_id is not None:
+                from .approval_budget import finish
+                finish(budget_path,entry_id=budget_entry_id,
+                       elapsed_seconds=time.perf_counter()-budget_started,succeeded=succeeded)
+        finally:
+            if args.command=="train":
+                audit_record=persist_training_checkpoint_audit(args.out)
+                if audit_record["state"]!="passed":
+                    print("TRAINING CHECKPOINT AUDIT FAILED; keep the runtime and artifacts for investigation.")
+                    if succeeded:
+                        raise RuntimeError("training completed but its checkpoint shutdown audit failed: "+
+                                           audit_record.get("message","unknown audit error"))
+                else:
+                    print("Training checkpoint shutdown audit: PASS")
 
 
 if __name__=="__main__":

@@ -16,7 +16,7 @@ from torch import nn
 from src.distribution import Controller
 from src.run import (atomic_torch_save, file_sha, load_training_state,
                      make_adamw, metrics_chain_digest, metrics_chain_next, rng_for,
-                     save_training_state, audit_training_checkpoint, code_tree_sha,
+                     save_training_state, audit_training_checkpoint, persist_training_checkpoint_audit, code_tree_sha,
                      git_head, training_data_sha, rng_state, restore_rng_state)
 from src.data import digest, read_json, write_json
 import src.run as run_module
@@ -48,6 +48,42 @@ def test_train_cli_records_failed_status_on_sigterm(tmp_path,monkeypatch):
         "state":"failed","error":"KeyboardInterrupt",
         "message":"SIGTERM received; finalizing the approved job and preserving completed checkpoints"}
     assert signal.getsignal(signal.SIGTERM)==previous
+    assert read_json(tmp_path/"checkpoint_audit.json")["state"]=="failed"
+
+
+def test_train_cli_audits_checkpoint_after_terminal_status_and_budget_finish(tmp_path,monkeypatch):
+    import src.approval_budget as approval_budget
+    out=tmp_path/"train_run"
+    events=[]
+    monkeypatch.setattr(sys,"argv",["src.run","train","--config","fixture.json",
+        "--data","fixture-data","--out",str(out),"--arm","swpl_corr",
+        "--seed","101","--device","cuda","--approval-reference","fixture",
+        "--approved-total-runtime-seconds","14400","--approved-command-budget-seconds","9000",
+        "--approval-scope-started-unix-seconds",str(int(time.time())),
+        "--approval-ledger",str(tmp_path/"approval.json"),"--approval-job","minimum_train",
+        "--profile-results","profile.json","--optimization-decision","decision.json"])
+    monkeypatch.setattr(approval_budget,"reserve",lambda *args,**kwargs:"fixture-entry")
+    monkeypatch.setattr(approval_budget,"finish",lambda *args,**kwargs:events.append("budget-finished"))
+    monkeypatch.setattr(run_module,"read_config",lambda _: {"max_job_seconds":2700})
+    monkeypatch.setattr(run_module,"guard",lambda config,args:None)
+    def initialize(args,config):
+        out.mkdir()
+        return out
+    monkeypatch.setattr(run_module,"initialize_run",initialize)
+    monkeypatch.setattr(run_module,"check_deadline",lambda args:None)
+    monkeypatch.setattr(run_module,"train",lambda args,config,folder:None)
+    def persist(folder):
+        folder=Path(folder)
+        assert read_json(folder/"status.json")["state"]=="complete"
+        events.append("checkpoint-audited")
+        record={"state":"passed"}
+        write_json(folder/"checkpoint_audit.json",record)
+        return record
+    monkeypatch.setattr(run_module,"persist_training_checkpoint_audit",persist)
+
+    run_module.main()
+    assert events==["budget-finished","checkpoint-audited"]
+    assert read_json(out/"checkpoint_audit.json")["state"]=="passed"
 
 
 @pytest.mark.skipif(os.name=="nt",reason="Windows terminate() bypasses Python SIGTERM handlers")
@@ -596,6 +632,21 @@ def test_pre_shutdown_audit_verifies_checkpoint_log_and_completed_artifact(tmp_p
     audit=audit_training_checkpoint(complete)
     assert audit["status"]=="complete" and audit["step"]==1
     assert audit["inference_artifact_sha256"]==file_sha(complete/"controller.safetensors")
+
+
+def test_training_cli_shutdown_audit_record_is_persisted(tmp_path):
+    run_dir=tmp_path/"audited"
+    _make_auditable_run(run_dir,status="failed")
+    record=persist_training_checkpoint_audit(run_dir)
+    assert record["state"]=="passed"
+    assert record["result"]["step"]==1
+    assert read_json(run_dir/"checkpoint_audit.json")==record
+
+    generation=(run_dir/"training_state.pt.latest").read_text(encoding="ascii").strip()
+    (run_dir/generation).write_bytes(b"corrupted")
+    record=persist_training_checkpoint_audit(run_dir)
+    assert record["state"]=="failed"
+    assert "checksum-valid optimizer checkpoint" in record["message"]
 
 
 def test_pre_shutdown_audit_verifies_selected_resume_source_checkpoint(tmp_path):

@@ -196,3 +196,9 @@
 - 専用WSL CLI venvから`colab --auth=adc whoami`を読み取り実行し、研究者が以前確認したGoogle accountでADC tokenが有効であることを確認。メールアドレスはリポジトリへ記録しない。
 - 他session一覧・状態確認、runtime作成、モデル/データ取得、GPU計算は行っていない。実験用Qwen checkpointは未作成。既存L4割当拒否後の再試行条件は未確認のため、Colab実機ゲートは未通過。
 - 現HEADでWSL CPU/fixture suite 193 passed。停止前Notebook監査・checkpointのColab/Drive実証は未実施。
+
+## 2026-12-05 training CLI自動checkpoint shutdown audit
+
+- 学習CLI終了時に、終端run status・予算台帳の確定後、optimizer/controller/RNG/data progress/log boundary/provenanceを含む最新有効checkpointを監査し、`checkpoint_audit.json`をatomic writeする経路を追加。正常完了runでauditが失敗すればCLIは非ゼロ終了し、中断/失敗runではaudit失敗記録と元の失敗状態を残す。
+- Notebookには自動監査記録の説明を追加し、ランタイム停止前の独立再監査セルは維持。人工run fixtureでpass/fail記録、破損検出、CLIの終端status→予算確定→shutdown audit順を確認。
+- WSL Qwen CPU/fixture全suite: 195 passed。`compileall`、Notebook JSON parse、`git diff --check` PASS。GPU/Colab/Drive上での実checkpointは未作成・未検証。
