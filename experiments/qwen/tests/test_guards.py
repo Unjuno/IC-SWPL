@@ -12,7 +12,7 @@ CONFIG=Path(__file__).resolve().parents[1]/"configs"
 
 def test_config_and_matrix():
     c=read_config(CONFIG/"f3.json")
-    cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101]))
+    cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],profile_results="p",optimization_decision="d"))
     assert len(cmd)==4
     assert [x[3] for x in cmd]==["train","eval","eval","eval"]
     assert all("--execute" in x for x in cmd)
@@ -30,7 +30,12 @@ def test_config_and_matrix():
     import src.matrix as matrix
     from unittest.mock import patch
     with patch("sys.argv",["matrix","--config",str(CONFIG/"f3.json"),"--data","d","--out","o","--phase","train"]):
-        assert any("--profile-results" not in x for x in matrix.commands(c,"cfg","d","o","cuda",phase="train"))
+        with pytest.raises(ValueError,match="training commands require reviewed profile"):
+            list(matrix.commands(c,"cfg","d","o","cuda",phase="train"))
+    with patch("sys.argv",["matrix","--config",str(CONFIG/"f3.json"),"--data","d","--out","o","--phase","train"]):
+        with pytest.raises(SystemExit) as exc:
+            matrix.main()
+        assert exc.value.code==2
     with pytest.raises(SystemExit):
         with patch("sys.argv",["matrix","--config",str(CONFIG/"f3.json"),"--data","d","--out","o","--phase","train","--profile-results","p"]):
             matrix.main()
@@ -282,7 +287,7 @@ def test_test_data_cli_requires_confirmation_plan_before_prepare(tmp_path,monkey
 def test_matrix_uses_shard_paths():
     c=read_config(CONFIG/"f3.json")
     c.update(eval_shards=3,eval_shards_per_process=2)
-    cmd=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval"],seeds=[101]))
+    cmd=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval"],seeds=[101],profile_results="profile.json",optimization_decision="decision.json"))
     assert len(cmd)==5
     evals=cmd[1:]
     assert all(x[3]=="eval-shards" for x in evals)

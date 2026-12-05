@@ -16,6 +16,9 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     seeds=seeds or c["seeds"]
     if not set(arms)<=set(c["arms"]) or not set(seeds)<=set(c["seeds"]):
         raise ValueError("selection outside config")
+    if (phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in arms)
+            and (not profile_results or not optimization_decision)):
+        raise ValueError("training commands require reviewed profile results and optimization decision")
     split="test" if c["stage"]=="confirm" else "dev"
     approval=[]
     if split=="test":
@@ -85,6 +88,10 @@ def main():
     print("# Review commands and resource budget before manual execution. No jobs launched.")
     if a.phase in {"all","train"} and bool(a.profile_results)!=bool(a.optimization_decision):
         p.error("--profile-results and --optimization-decision must be provided together")
+    selected_arms=a.arms or [arm for arm in c["arms"] if arm!="sft"]
+    if (a.phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in selected_arms)
+            and not a.profile_results):
+        p.error("training commands require --profile-results and --optimization-decision")
     for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
                         a.phase,a.profile_results,a.optimization_decision):
         print(shlex.join(cmd))
