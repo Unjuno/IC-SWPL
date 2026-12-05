@@ -1,6 +1,6 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
-2026-12-04 JST。状態: 準備・オフライン単体検査のみ。本実験は未実施。既存パイロット成果は変更していない。
+2026-12-05 JST再確認。状態: 準備・オフライン単体検査のみ。本実験は未実施。既存パイロット成果は変更していない。過去の記録は当時のsnapshotとして保持し、最新のColab認証・割当状態は末尾「現在状態再監査」を参照。
 
 ## 1. 有限精度の注意
 
@@ -44,8 +44,8 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 
 ## 4. 残件
 
-1. 実行経路はGoogle Colab CLI ADCを使用する。2026-12-05の専用L4 session作成要求は`Allocation refused (precondition failed)`で拒否され、要求名のstatusは`Session not found`。研究者が別学習に使うL4 sessionには触れない。したがってIC-SWPL runtimeは確保されておらず、Qwen/CUDA実験は未実施。前段階のCPU-only Drive mount sessionの監査・停止は過去の履歴であり、今回のL4割当拒否を覆すものではない。
-2. 対象環境のhash lock生成と実際のTransformers/Qwen統合、F1数値/VRAM/時間検査。外部boxはディスク不足、ローカルCPUコンテナは外部パッケージ取得不可。
+1. CLI経路は固定WSL venvのGoogle Colab CLI 0.8.1。最新`whoami`はOS keyringにOAuth tokenがなく、ブラウザcode flow待ちで中断したため現在identity未確認。研究者の承認accountと`whoami`が一致するまでsessionを作らない。他学習session一覧やその状態は照会しない。2026-12-05の専用L4作成要求は`Allocation refused (precondition failed)`で拒否され、要求名のstatusは`Session not found`。可用性変化まで再試行しない。したがってIC-SWPL runtimeは確保されず、Qwen/CUDA実験は未実施。前段階CPU-only Drive mount sessionの監査・停止は過去の履歴であり、L4割当拒否を覆すものではない。
+2. 対象Colab runtimeのhash lock生成、Transformers/Qwen統合、F1数値/VRAM/時間検査。外部boxはディスク不足、ローカルCPU containerは外部package取得不可。
 3. F3実測後のF4予算確定。20 seedsは候補であり統計的検出力の保証ではない。configは少なくとも2 seedを要求するが、個数は実測予算・追加校正・検出力評価から開発終了後、test閲覧前に固定する。確認例数・効果異質性を模した2/5/10/20 seed感度校正では2 seedの被覆が大きく不足し、5 seedも名目95%未満、10/20 seed間は300反復では判別不能だった。詳細値とMonte Carlo誤差はPROTOCOL/seed_count_power_sensitivity*.json参照。旧percentile CIにnull undercoverage傾向があり、主要CIをvariance-components Satterthwaite-tへ変更。共有example効果をseed間変動と混同していた項を修正し、確認候補例数・異質性の合成校正を再計算した。null 500反復で95%/97.5% CI coverageが94.6%/96.6%、null exclusionが3.2%/1.6%。効果5%/7.5%各300反復のcoverage・PASS率をPROTOCOLとresults JSONへ保存。限定Bernoulli条件で、MC誤差・分散境界・欠損・他の効果構造を含む保証ではない。追加条件の校正と統計レビューは確認計画承認前に残る。
 4. F-C共同学習、多層、H-F4機能容量、Qwen/CUDA/Driveでの長時間resume stress testは別段階。
 
@@ -54,6 +54,14 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 `Qwen/Qwen3-0.6B`の実験revision `c1899de289a04d12100db370d81485cdf75e47ca`から軽量`config.json`のみを取得して確認した。`use_sliding_window=false`、`sliding_window=null`、`max_window_layers=28`であり、現行profileの`sdpa`/`eager`切替にsliding-window由来のマスク差はない。これはrevision固定の設定JSONの確認であり、重みをloadしたforward/backward、Transformers環境統合、CUDA性能/VRAM、Colab実測の代わりにはならない。実機受入とprofile選択は未達。
 
 [RUNBOOK](RUNBOOK.md) / [検査記録](VERIFICATION.md)
+
+## 現在状態再監査（2026-12-05）
+
+- 最新固定CLI 0.8.1の`whoami`はOS keyringからtokenを読めず、認証code入力を求めたため入力せず終了。認証済みidentity・専用sessionは確認されていない。通常PATHのCLIは0.8.0なので、専用venvの絶対パスを使う。
+- RUNBOOKはアカウント確認をruntime作成より前に置き、`colab sessions`や既存sessionの`status`を実行しない。L4作成拒否は可用性が変わるまで再試行しない。認証、session作成、GPU実験のいずれもこの再監査では行っていない。
+- 4時間の承認記録と固定累積budget ledgerは実装済み。ledger/job deadlinesは協調制御であり、Colab provider hard-stopではない。専用L4割当も保証されない。
+- optimizer updateごとのatomic checkpoint、checksum、RNG/optimizer/data cursor/log境界、shutdown auditは実装済み。Qwen人工CPU fixtureでcheckpoint/resumeとNotebook同期回帰43件PASS、別途Qwen全CPU/fixture suite 189件PASSの記録がある。Colab Driveでの永続性・readback・別runtime復元、Qwen実機checkpointは未確認/未取得。
+- 残る次段階は、研究者のCLI OAuth同意、承認済みaccount確認、利用可能な専用L4の確保、対象runtime依存lock生成、F1→profile→minimum trainingの順である。training checkpoint監査が通るまでruntimeを終了しない。task評価はlocal-cudaで行う。
 
 ## 2026-12-05 追加準備監査
 
