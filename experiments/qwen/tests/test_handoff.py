@@ -1,7 +1,10 @@
+import copy
 import hashlib
 import json
+import stat
 import sys
 from pathlib import Path
+import zipfile
 
 import pytest
 
@@ -110,6 +113,84 @@ def test_handoff_rejects_path_traversal_in_manifest(tmp_path):
     manifest_path.write_text(json.dumps(record), encoding="utf-8")
     with pytest.raises(ValueError, match="unsafe archive path"):
         verify_handoff(packed["archive"], manifest_path)
+
+
+def test_handoff_rejects_duplicate_zip_members(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    packed = pack_handoff(run, data, tmp_path / "out", "duplicate_member")
+    archive = Path(packed["archive"])
+    with zipfile.ZipFile(archive, "a") as bundle:
+        name = bundle.namelist()[0]
+        payload = bundle.read(name)
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            bundle.writestr(name, payload)
+    manifest_path = Path(packed["manifest"])
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["archive_sha256"] = sha(archive)
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="archive contents"):
+        verify_handoff(archive, manifest_path)
+
+
+def test_handoff_rejects_symlink_zip_members(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    packed = pack_handoff(run, data, tmp_path / "out", "symlink_member")
+    archive = Path(packed["archive"])
+    rewritten = tmp_path / "symlink.zip"
+    with zipfile.ZipFile(archive) as source, zipfile.ZipFile(rewritten, "w") as target:
+        for original in source.infolist():
+            info = copy.copy(original)
+            if info.filename == "checkpoint/run.json":
+                info.create_system = 3
+                info.external_attr = (stat.S_IFLNK | 0o777) << 16
+            target.writestr(info, source.read(original))
+    rewritten.replace(archive)
+    manifest_path = Path(packed["manifest"])
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["archive_sha256"] = sha(archive)
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="non-regular handoff archive member"):
+        verify_handoff(archive, manifest_path)
+
+
+def test_handoff_manifest_commit_must_match_archived_run(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    packed = pack_handoff(run, data, tmp_path / "out", "provenance_mismatch")
+    manifest_path = Path(packed["manifest"])
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["run"]["git_commit"] = "c" * 40
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="manifest provenance differs"):
+        verify_handoff(packed["archive"], manifest_path)
+
+
+def test_handoff_run_and_checkpoint_provenance_must_match(tmp_path):
+    run, data = make_handoff_inputs(tmp_path)
+    packed = pack_handoff(run, data, tmp_path / "out", "checkpoint_provenance_mismatch")
+    archive = Path(packed["archive"])
+    rewritten = tmp_path / "checkpoint_provenance_mismatch.zip"
+    changed_payload = None
+    with zipfile.ZipFile(archive) as source, zipfile.ZipFile(rewritten, "w") as target:
+        for original in source.infolist():
+            info = copy.copy(original)
+            payload = source.read(original)
+            if info.filename == "checkpoint/checkpoint.json":
+                checkpoint = json.loads(payload.decode("utf-8"))
+                checkpoint["git_commit"] = "c" * 40
+                payload = json.dumps(checkpoint).encode("utf-8")
+                changed_payload = payload
+            target.writestr(info, payload)
+    rewritten.replace(archive)
+    manifest_path = Path(packed["manifest"])
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    item = next(entry for entry in manifest["entries"]
+                if entry["path"] == "checkpoint/checkpoint.json")
+    item["size_bytes"] = len(changed_payload)
+    item["sha256"] = hashlib.sha256(changed_payload).hexdigest()
+    manifest["archive_sha256"] = sha(archive)
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="run/checkpoint provenance mismatch"):
+        verify_handoff(archive, manifest_path)
 
 
 @pytest.mark.parametrize("name", [r"..\outside", r"checkpoint\..\outside",

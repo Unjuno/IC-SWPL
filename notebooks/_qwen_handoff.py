@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
+import stat
 import tempfile
 import zipfile
 
@@ -172,19 +173,40 @@ def verify_handoff(archive_path, manifest_path):
     """Verify the downloaded archive and every member without extracting it."""
     archive = Path(archive_path)
     record = _json(manifest_path)
-    if record.get("schema") != 1 or archive.name != record.get("archive"):
+    if not isinstance(record,dict) or record.get("schema") != 1 or archive.name != record.get("archive"):
         raise ValueError("handoff archive/manifest identity mismatch")
+    if not isinstance(record.get("archive_sha256"),str) or not re.fullmatch(
+            r"[0-9a-f]{64}",record["archive_sha256"]):
+        raise ValueError("invalid handoff archive checksum field")
     if sha256_file(archive) != record.get("archive_sha256"):
         raise ValueError("handoff archive checksum mismatch")
     expected = {}
-    for item in record.get("entries", []):
+    entries=record.get("entries")
+    if not isinstance(entries,list) or not entries:
+        raise ValueError("handoff manifest has no file entries")
+    for item in entries:
+        if (not isinstance(item,dict) or not isinstance(item.get("path"),str)
+                or type(item.get("size_bytes")) is not int or item["size_bytes"]<0
+                or not isinstance(item.get("sha256"),str)
+                or not re.fullmatch(r"[0-9a-f]{64}",item["sha256"])):
+            raise ValueError("invalid handoff file entry")
         _safe_member(item["path"])
-        if item["path"] in expected or type(item.get("size_bytes")) is not int:
+        if item["path"] in expected:
             raise ValueError("invalid or duplicate handoff manifest entry")
         expected[item["path"]] = item
     with zipfile.ZipFile(archive) as bundle:
-        if bundle.testzip() is not None or set(bundle.namelist()) != set(expected):
+        members=bundle.infolist()
+        names=[item.filename for item in members]
+        if (len(names)!=len(expected) or len(set(names))!=len(names)
+                or set(names)!=set(expected)):
             raise ValueError("handoff archive contents differ from manifest")
+        for item in members:
+            mode=item.external_attr >> 16
+            kind=stat.S_IFMT(mode)
+            if item.is_dir() or (item.create_system==3 and kind not in (0,stat.S_IFREG)):
+                raise ValueError(f"non-regular handoff archive member: {item.filename}")
+        if bundle.testzip() is not None:
+            raise ValueError("handoff archive contains a corrupt member")
         for name, item in expected.items():
             h = hashlib.sha256()
             size = 0
@@ -194,5 +216,21 @@ def verify_handoff(archive_path, manifest_path):
                     h.update(block)
             if size != item["size_bytes"] or h.hexdigest() != item["sha256"]:
                 raise ValueError(f"handoff file checksum mismatch: {name}")
+        try:
+            run_record=json.loads(bundle.read("checkpoint/run.json").decode("utf-8"))
+            checkpoint=json.loads(bundle.read("checkpoint/checkpoint.json").decode("utf-8"))
+            status=json.loads(bundle.read("checkpoint/status.json").decode("utf-8"))
+        except (KeyError,UnicodeDecodeError,json.JSONDecodeError) as exc:
+            raise ValueError("handoff lacks valid run/checkpoint/status metadata") from exc
+        if not all(isinstance(item,dict) for item in (run_record,checkpoint,status)):
+            raise ValueError("handoff run/checkpoint/status metadata must be objects")
+        if run_record.get("command")!="train" or status.get("state")!="complete":
+            raise ValueError("handoff does not contain a completed training run")
+        provenance_keys=("arm","seed","git_commit","code_tree_sha","config_sha")
+        embedded_run={key:run_record.get(key) for key in provenance_keys}
+        if record.get("run")!=embedded_run:
+            raise ValueError("handoff manifest provenance differs from archived run")
+        if any(checkpoint.get(key)!=run_record.get(key) for key in provenance_keys):
+            raise ValueError("handoff run/checkpoint provenance mismatch")
     return {"verified": True, "archive_sha256": record["archive_sha256"],
             "files": len(expected), "run": record.get("run")}
