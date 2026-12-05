@@ -149,3 +149,9 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - WSLの一時 `--system-site-packages` venvに固定uv 0.10.0を指定。system pipはbase 64 packagesを表示したが、`uv pip list --python <venv>`は継承packageを列挙せず、`uv pip check --python <venv>`は0 packagesでPASS。既存local-CUDA venvのuv checkは59 installed packagesで全件適合を報告。
 - この証拠からColab baseを隠すpyvenv.cfg一時書換を撤去。locked overlayの仮想環境package metadataだけをcheckし、Torchを継承した状態を維持する。関連21 tests、bash構文、5 Notebook JSON、diff check PASS。
 - WSLのこのcheck証拠はColab runtimeでのlock install/package metadataとQwen/CUDA動作を証明しない。Colab修正版checkとpreflightは引き続き未検証。
+
+## 2026-12-06 CLI認証の最新再確認（HEAD `f5fad80`）
+
+- Windows側 `colab --auth=adc whoami` は `DefaultCredentialsError`、gcloud CLIも未導入。隔離WSL CLI 0.8.1の `--auth=adc whoami` も「No valid default credentials」で失敗し、過去の「ADC有効」記録はその時点の履歴としてのみ扱う。
+- Windows CLIの `--auth=oauth2 whoami` で同梱OAuth2 browser-code flowが起動したが、コード入力前に中断。認証コード・token・identityは取得していない。RUNBOOKには対話terminalで自分がコードを入力する手順を記載した。
+- 既存Colab sessionの一覧/status/接続/停止は行っていない。runtime状態は不明。2026-12-05に開始した4時間承認窓は有効期限を過ぎており、GPU作成・計算は新しい明示的な予算承認と専用runtime確認より前に開始しない。

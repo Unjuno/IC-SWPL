@@ -3,6 +3,7 @@
 ## 2026-12-06 CLI OAuth2認証の導線
 
 - `colab --auth=adc whoami`はcredentialなしで失敗し、Windows `gcloud`も未導入。
+- 隔離WSL CLI 0.8.1でもADC `whoami`を再確認し、default credentialsなし。2026-12-05開始の4時間承認scopeは期限切れ。新しい明示的な予算承認より前にGPU実験を開始しない。
 - CLI同梱の`auth.py`とREADMEから、`--auth=oauth2`はブラウザーURLと同一terminalへのコード入力を用いると確認。PowerShell向けにRUNBOOKへ手順を追加した。
 - 認証フローはコード入力前に中断。コードやtokenを取得しておらず、認証identity、runtime状態、GPU実行のいずれも未確認。別学習中のColab sessionへは触れていない。
 
