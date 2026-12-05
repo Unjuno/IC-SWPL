@@ -54,3 +54,10 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 `Qwen/Qwen3-0.6B`の実験revision `c1899de289a04d12100db370d81485cdf75e47ca`から軽量`config.json`のみを取得して確認した。`use_sliding_window=false`、`sliding_window=null`、`max_window_layers=28`であり、現行profileの`sdpa`/`eager`切替にsliding-window由来のマスク差はない。これはrevision固定の設定JSONの確認であり、重みをloadしたforward/backward、Transformers環境統合、CUDA性能/VRAM、Colab実測の代わりにはならない。実機受入とprofile選択は未達。
 
 [RUNBOOK](RUNBOOK.md) / [検査記録](VERIFICATION.md)
+
+## 2026-12-05 追加準備監査
+
+- Current HEAD `0555638fc42d44ce3939d335f135388045345959`では、Qwen実機検査・学習・生成・task評価を実行していない。local CUDA preflightは通るが、それはローカル評価用RTX 4060の属性と依存関係の確認であり、Colab Qwen/CUDA統合の証拠ではない。
+- WSL Colab CLI ADCはread-only `sessions/status/usage`で現在も認証済みと確認できた。唯一表示された実行sessionはCPU-only `automation(drivemount)`で、所有者・用途が不明なため停止・変更していない。GPU Control Site OAuthは別経路で未設定。CLI認証とGPU runtimeの利用可能性・計算承認は別条件である。
+- profileの測定入力は、従来のeligible train例からの単純無作為抽出ではなく、prompt+target全系列長のequal-rank strataから1例ずつseed固定で抽出するよう変更した。特にminimumの4 micro-forwardが似た系列長に偶然偏るリスクを下げ、候補間の同一入力ペアリングは維持する。test専用15件、全Qwen CPU/fixture suite 153件、compileallがPASS。これはprofile sample設計の改善で、Qwen実機速度・VRAM測定ではない。
+- 最適化結果は未確定。次の実機ゲートは承認されたColab GPU上のF1、続いて同一runtimeのminimum/F3 train-only profileである。Notebook記載の6,300秒は協調deadlineの合計にすぎず、model/data setup、load、deadline overrunを含む実行時間・費用上限ではない。これらを含む明示的計算上限が承認されるまでGPU実行を開始しない。
