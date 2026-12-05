@@ -13,6 +13,9 @@ def workload(cfg, arms=None, seeds=None, test_examples=None, train_step_seconds=
              eval_draw_seconds=None, hourly_usd=None, max_hours=None):
     if cfg["stage"] not in {"dev", "confirm"}:
         raise ValueError("use dev or confirm configuration, not smoke")
+    compute_nll=cfg.get("compute_nll",False)
+    if type(compute_nll) is not bool:
+        raise ValueError("compute_nll must be boolean")
     arms = list(arms if arms is not None else [a for a in cfg["arms"] if a != "sft"])
     seeds = list(seeds if seeds is not None else cfg["seeds"])
     if (not arms or not seeds or len(set(arms)) != len(arms) or len(set(seeds)) != len(seeds)
@@ -47,7 +50,7 @@ def workload(cfg, arms=None, seeds=None, test_examples=None, train_step_seconds=
                        "eval_processes": k * math.ceil(shards/group_size),
                        "eval_requests": evaluations,
                        "generation_forward_calls_upper": evaluations * cfg["max_new_tokens"],
-                       "nll_extra_forwards_upper": evaluations}
+                       "nll_extra_forwards_upper": evaluations if compute_nll else 0}
     totals = {field: sum(v[field] for v in counts.values()) for field in next(iter(counts.values()))}
     missing = (totals["optimizer_updates"] and train_step_seconds is None) or (totals["eval_requests"] and eval_draw_seconds is None)
     hours = None if missing else (totals["optimizer_updates"] * (train_step_seconds or 0) + totals["eval_requests"] * (eval_draw_seconds or 0)) / 3600
@@ -66,6 +69,7 @@ def workload(cfg, arms=None, seeds=None, test_examples=None, train_step_seconds=
                     "chunk_logits_fp32": chunk * (10 + cfg["copula_dim"]) * 4,
                     "full_coordinate_noise_fp32": m * 4},
                 "notes": ["Counts are planned upper bounds for eval calls; early EOS or length failures reduce actual calls.",
+                          f"Answer NLL extra forwards are {'included' if compute_nll else 'disabled'} by compute_nll={compute_nll}.",
                           "Times are user-supplied per optimizer update and per complete eval request, not measured here; the train-step rate should include per-update metrics fsync and checkpoint writes.",
                           "The workload formula has no separate model/data setup or final-artifact term; confirmation budgeting adds a user-supplied per-job overhead.",
                           "Scalar rates do not account for arm-specific speed or billing policy; they are not a provider quote.",

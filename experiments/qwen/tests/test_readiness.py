@@ -159,6 +159,13 @@ def test_minimal_workload_and_budget():
     assert result["totals"]["training_micro_forwards"] == 40
     assert result["totals"]["eval_requests"] == 384
     assert result["totals"]["generation_forward_calls_upper"] == 12288
+    assert result["totals"]["nll_extra_forwards_upper"] == 0
+    with pytest.raises(ValueError,match="compute_nll must be boolean"):
+        workload({**cfg,"compute_nll":"false"},PRIMARY,[101])
+    cfg_with_nll={**cfg,"compute_nll":True}
+    nll_result=workload(cfg_with_nll,PRIMARY,[101])
+    assert nll_result["totals"]["nll_extra_forwards_upper"] == 384
+    assert any("included by compute_nll=True" in note for note in nll_result["notes"])
     assert result["time_budget_check"] == "OVER_ESTIMATE"
     assert result["estimated_serial_hours"] == pytest.approx(212 / 3600)
     assert any("per-update metrics fsync and checkpoint writes" in note for note in result["notes"])
