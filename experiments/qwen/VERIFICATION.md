@@ -350,3 +350,8 @@
 
 - save_training_state now pins the just-published payload and the generation named by the previous latest pointer while pruning. This avoids deleting a just-written payload or its prior recoverable checkpoint when a remote mount temporarily reports the checksum sidecar as absent. Under ordinary local visibility, the existing two-generation retention remains; delayed candidates may remain temporarily.
 - Failure-injection fixture delays sidecar visibility on consecutive saves, then corrupts the newest payload and confirms fallback to step 1. Windows resume: 21 passed, 2 POSIX-only tests skipped; Linux/WSL resume: 23 passed; full WSL suite: 176 passed in 15.75s. Google Drive FUSE behavior remains unverified.
+
+
+## Recovery after checkpoint retention cleanup failure (2026-12-05)
+
+- A failure-injection test makes deletion of an old generation fail after the new checkpoint and latest pointer have been published. Restore still selects step 2; after corrupting step 2, it falls back to step 1. Windows resume: 22 passed, 2 POSIX-only tests skipped; Linux/WSL resume: 24 passed; full WSL suite: 177 passed in 10.75s. Drive FUSE rename/delete behavior remains unverified.

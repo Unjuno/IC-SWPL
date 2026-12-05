@@ -679,8 +679,9 @@ def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,to
     latest_tmp=latest.with_suffix(latest.suffix+".tmp")
     latest_tmp.write_text(generation.name+"\n",encoding="ascii")
     os.replace(latest_tmp,latest)
-    # Retain the current and immediately previous complete generations. This
-    # bounds storage while keeping a fallback if the newest payload is damaged.
+    # Normally retain the two newest complete generations. A just-published
+    # payload and the previous pointer are pinned below until their sidecars
+    # are visible, so delayed remote metadata may temporarily retain extras.
     generation_re=re.compile(re.escape(path.stem)+r"\.step(\d{8})\.(\d{20})"+
                              re.escape(path.suffix)+r"$")
     all_generations=[p for p in path.parent.glob(f"{path.stem}.step*{path.suffix}")

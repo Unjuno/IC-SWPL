@@ -163,3 +163,8 @@
 
 - Drive FUSE等でchecksum sidecarの可視性が遅れた状態で次世代を保存すると、cleanupが最新/直前payloadを孤立ファイルと誤認し得る。保存開始時の旧latest pointerを取得し、新世代とともに保持集合へ加える。通常は直近2世代、sidecar可視性が遅れた間は旧latest候補も一時保持する。
 - sidecarを連続2回遅延させるfixtureで、新payloadと旧latest payloadを保持し、step 2 payload破損後にstep 1へfallbackすることを検証。Windows resume 21 passed/2 POSIX-only skipped、Linux/WSL resume 23 passed、全suite 176 passed in 15.75s。実Drive挙動は未検証。
+
+## 2026-12-05 checkpoint cleanup途中失敗の復元検査
+
+- 古いgenerationの削除が失敗する場合も確認。新payloadとlatest pointer発行後のcleanup失敗でCLI状態がfailedとなる状況を模擬し、step 2 restoreと、その後step 2破損時のstep 1 fallbackを検査。
+- Windows resume 22 passed/2 POSIX-only skipped、Linux/WSL resume 24 passed、全suite 177 passed in 10.75s。実Driveでのdelete/rename耐久性は未検証。

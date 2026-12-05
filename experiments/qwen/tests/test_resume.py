@@ -472,6 +472,49 @@ def test_save_preserves_latest_payload_when_sidecar_visibility_lags(tmp_path,mon
     assert state["step"]==1
 
 
+def test_restore_after_checkpoint_retention_delete_failure(tmp_path,monkeypatch):
+    model=nn.Linear(2,1)
+    optimizer=torch.optim.AdamW(model.parameters())
+    path=tmp_path/"training_state.pt"
+    log=tmp_path/"train_metrics.jsonl"
+    order_rng=random.Random(19)
+    records=b""
+    kwargs=dict(controller=model,optimizer=optimizer,order=[0,1],cursor=0,skipped=0,tokens=0,
+        order_rng=order_rng,metrics_offset=0,metrics_sha=metrics_chain_digest(records),
+        config_sha="c"*64,base_sha="b"*64,data_sha="d"*64,code_sha="e"*64)
+    log.write_bytes(records)
+    save_training_state(path,step=0,**kwargs)
+    for step in (1,2):
+        record=(json.dumps({"step":step})+"\n").encode()
+        records+=record
+        log.write_bytes(records)
+        kwargs.update(metrics_offset=len(records),metrics_sha=metrics_chain_digest(records),
+                      cursor=step)
+        if step==2:
+            old=next(tmp_path.glob("training_state.step00000000.*.pt"))
+            original_unlink=Path.unlink
+            def fail_old_generation(candidate,*args,**options):
+                if candidate==old:
+                    raise OSError("simulated retention cleanup failure")
+                return original_unlink(candidate,*args,**options)
+            monkeypatch.setattr(Path,"unlink",fail_old_generation)
+            with pytest.raises(OSError,match="retention cleanup failure"):
+                save_training_state(path,step=step,**kwargs)
+            monkeypatch.setattr(Path,"unlink",original_unlink)
+        else:
+            save_training_state(path,step=step,**kwargs)
+
+    def restore():
+        return load_training_state(path,controller=model,optimizer=optimizer,
+            config_sha="c"*64,base_sha="b"*64,data_sha="d"*64,code_sha="e"*64,
+            device=torch.device("cpu"))
+    assert restore()["step"]==2
+    latest=(tmp_path/"training_state.pt.latest").read_text(encoding="ascii").strip()
+    newest=tmp_path/latest
+    newest.write_bytes(newest.read_bytes()+b"corrupt after cleanup error")
+    assert restore()["step"]==1
+
+
 def _make_auditable_run(folder, *, status="failed", complete_artifact=False, log_tail=b"",
                        checkpoint_step=1, record_step=None):
     folder.mkdir()
