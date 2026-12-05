@@ -1,3 +1,4 @@
+import hashlib
 import subprocess
 import json
 import os
@@ -29,6 +30,91 @@ def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
     assert "colab drivemount -s <your-dedicated-session>" in code
     assert "does not select a past runtime version" in markdown
     assert "resolve the overlay lock in that exact runtime" in markdown
+    refresh_cells = ["".join(cell.get("source", [])) for cell in notebook["cells"]
+                     if cell.get("cell_type") == "code" and
+                     "PREPARE_RUNTIME_LOCK_REFRESH" in "".join(cell.get("source", []))]
+    assert len(refresh_cells) == 1
+    assert "PREPARE_RUNTIME_LOCK_REFRESH = False" in refresh_cells[0]
+    assert "archive_and_remove_lock_set" in refresh_cells[0]
+    compile(refresh_cells[0], "01_setup_lock_refresh", "exec")
+
+
+def test_archive_and_remove_lock_set_verifies_complete_drive_copy_first(tmp_path):
+    work, _ = prepare_repos(tmp_path)
+    archive_root = tmp_path / "preserved-locks"
+
+    result = colab_utils.archive_and_remove_lock_set(work, archive_root)
+
+    archive = Path(result["archive"])
+    assert all(not (work / rel).exists() for rel in LOCK_PATHS)
+    assert set(path.name for path in archive.iterdir()) == {Path(rel).name for rel in LOCK_PATHS}
+    for rel in LOCK_PATHS:
+        source = tmp_path / "seed" / rel
+        archived = archive / Path(rel).name
+        assert hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(archived.read_bytes()).digest()
+
+
+def test_archive_and_remove_lock_set_keeps_sources_on_mismatch_or_partial_set(tmp_path):
+    work, _ = prepare_repos(tmp_path)
+    archive_root = tmp_path / "preserved-locks"
+    archive_root.mkdir()
+    expected_archive = archive_root / (
+        f"pre-refresh-{colab_utils.git_commit(work)[:12]}-"
+        f"{colab_utils.sha256(work / LOCK_PATHS[0])[:12]}-"
+        f"{colab_utils.sha256(work / LOCK_PATHS[2])[:12]}"
+    )
+    expected_archive.mkdir()
+    for rel in LOCK_PATHS:
+        (expected_archive / Path(rel).name).write_text("tampered\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="archive differs"):
+        colab_utils.archive_and_remove_lock_set(work, archive_root)
+    assert all((work / rel).is_file() for rel in LOCK_PATHS)
+
+    (expected_archive / Path(LOCK_PATHS[0]).name).unlink()
+    (work / LOCK_PATHS[2]).unlink()
+    with pytest.raises(RuntimeError, match="All three regular"):
+        colab_utils.archive_and_remove_lock_set(work, archive_root)
+    assert all((work / rel).is_file() for rel in LOCK_PATHS[:2])
+
+
+def test_archive_and_remove_lock_set_verifies_complete_drive_copy_first(tmp_path):
+    work, _ = prepare_repos(tmp_path)
+    archive_root = tmp_path / "preserved-locks"
+
+    result = colab_utils.archive_and_remove_lock_set(work, archive_root)
+
+    archive = Path(result["archive"])
+    assert all(not (work / rel).exists() for rel in LOCK_PATHS)
+    assert set(path.name for path in archive.iterdir()) == {Path(rel).name for rel in LOCK_PATHS}
+    for rel in LOCK_PATHS:
+        source = tmp_path / "seed" / rel
+        archived = archive / Path(rel).name
+        assert hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(archived.read_bytes()).digest()
+
+
+def test_archive_and_remove_lock_set_keeps_sources_on_mismatch_or_partial_set(tmp_path):
+    work, _ = prepare_repos(tmp_path)
+    archive_root = tmp_path / "preserved-locks"
+    archive_root.mkdir()
+    expected_archive = archive_root / (
+        f"pre-refresh-{colab_utils.git_commit(work)[:12]}-"
+        f"{colab_utils.sha256(work / LOCK_PATHS[0])[:12]}-"
+        f"{colab_utils.sha256(work / LOCK_PATHS[2])[:12]}"
+    )
+    expected_archive.mkdir()
+    for rel in LOCK_PATHS:
+        (expected_archive / Path(rel).name).write_text("tampered\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="archive differs"):
+        colab_utils.archive_and_remove_lock_set(work, archive_root)
+    assert all((work / rel).is_file() for rel in LOCK_PATHS)
+
+    (expected_archive / Path(LOCK_PATHS[0]).name).unlink()
+    (work / LOCK_PATHS[2]).unlink()
+    with pytest.raises(RuntimeError, match="All three regular"):
+        colab_utils.archive_and_remove_lock_set(work, archive_root)
+    assert all((work / rel).is_file() for rel in LOCK_PATHS[:2])
 
 
 def test_colab_setup_avoids_ensurepip_and_pins_uv_in_an_isolated_target():
@@ -42,8 +128,9 @@ def test_colab_setup_avoids_ensurepip_and_pins_uv_in_an_isolated_target():
     assert '"$uv_bin" pip check --python "$venv_dir/bin/python"' in setup
     assert 'include-system-site-packages = ' not in setup
     notebook = json.loads((repo / "notebooks/01_setup.ipynb").read_text(encoding="utf-8"))
-    check_cell = "".join(notebook["cells"][5].get("source", []))
-    assert "bash setup_env.sh check cuda" in check_cell
+    code = ["".join(cell.get("source", [])) for cell in notebook["cells"]
+            if cell.get("cell_type") == "code"]
+    assert any("bash setup_env.sh check cuda" in cell for cell in code)
     assert "uv_tool_dir=\"\"" in setup and "trap cleanup_uv_tool EXIT" in setup
     assert "jedi==0.19.2" in requirements
 

@@ -42,6 +42,48 @@ def assert_clean_checkout(repo=ROOT):
     return git_commit(repo)
 
 
+def archive_and_remove_lock_set(repo, archive_root):
+    """Archive and verify all committed Colab locks before clearing them for re-resolution."""
+    repo = Path(repo).resolve()
+    archive_root = Path(archive_root)
+    rel_lock_files = (
+        "experiments/qwen/requirements.lock",
+        "experiments/qwen/requirements.lock.python.txt",
+        "experiments/qwen/requirements.lock.runtime.txt",
+    )
+    sources = {rel: repo / rel for rel in rel_lock_files}
+    if any(not path.is_file() or path.is_symlink() for path in sources.values()):
+        raise RuntimeError("All three regular lock/provenance files must exist before refresh")
+    lock_sha = sha256(sources[rel_lock_files[0]])
+    runtime_sha = sha256(sources[rel_lock_files[2]])
+    archive_root.mkdir(parents=True, exist_ok=True)
+    archive = archive_root / f"pre-refresh-{git_commit(repo)[:12]}-{lock_sha[:12]}-{runtime_sha[:12]}"
+
+    def matches(folder):
+        return folder.is_dir() and all(
+            (folder / Path(rel).name).is_file()
+            and sha256(sources[rel]) == sha256(folder / Path(rel).name)
+            for rel in rel_lock_files
+        )
+
+    if not archive.exists():
+        temporary = archive.with_name(archive.name + ".uploading")
+        if temporary.exists():
+            raise RuntimeError(f"Incomplete prior lock archive exists; inspect it before retrying: {temporary}")
+        temporary.mkdir()
+        for rel, source in sources.items():
+            shutil.copy2(source, temporary / Path(rel).name)
+        if not matches(temporary):
+            raise IOError("Drive lock archive checksum verification failed; original lock files kept")
+        temporary.replace(archive)
+    if not matches(archive):
+        raise RuntimeError(f"Existing pre-refresh lock archive differs; original lock files kept: {archive}")
+    for source in sources.values():
+        source.unlink()
+    return {"archive": str(archive), "files": [Path(rel).name for rel in rel_lock_files],
+            "lock_sha256": lock_sha, "runtime_sha256": runtime_sha}
+
+
 def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
     """Fast-forward a Colab clone, preserving generated lock files unless verified safe.
 
