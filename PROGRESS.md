@@ -1,5 +1,14 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-06 現状の再照合
+
+- 監査対象HEADは`338a83249bc4fe1c417b8d31e11c5b51d4ba0501`で、`origin/main`と一致、作業ツリーはcleanだった。Colab lock三点はGit管理済みだが、初回のColab全体`pip check`失敗後に実装したoverlay-only修正はColab実機で未再検証。現runtimeとのprovenance一致も未確認。
+- 245件PASSは実装commit `8ca3d98`でのWSL CPU/fixture suite。Qwen/CUDA F1、profile、学習、ローカル実モデル評価、独立確認の実施証拠ではない。
+- 最新に記録されたADC/OAuth確認は認証未完了。その後のCLI identity/runtime/session状態は照会していない。旧4時間計算scopeは期限切れとして記録され、新しい明示承認なしにGPU/CUを使用しない。別学習sessionへ接続・照会・停止しない。
+- 確認testアクセス用のSHA拘束承認sidecarを実装済みだが、研究者承認記録は未作成で、公式testデータは未取得・未閲覧。
+- README、GOAL、Qwen README、RESULTS、LIMITATIONSの状態記述を同期した。実験仮説は証拠不足のためUNCERTAIN。詳細は[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)。
+
+
 更新日: 2026-12-06 JST
 
 ## 2026-12-06 CLI認証の再確認

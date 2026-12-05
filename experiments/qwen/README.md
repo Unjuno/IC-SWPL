@@ -20,6 +20,6 @@
 
 ## 現在地
 
-2026-12-06時点で、Qwen CPU/fixtureの最新full-suite実行は221件PASS（27.58秒）。小型人工checkpointの復元・前世代fallback・SIGTERM停止検査・監視器deadline waitに加え、Qwen3 eager/SDPAのmask有無に関するlogit/loss/gradientとgreedy生成の等価性、任意NLL forward、method例外復元、Colab runtime lockの再生成からcommit/syncまでのend-to-end fixtureを確認済みだが、Colab Driveの耐久性やQwen/CUDAの実時間を示さない。現在のWindows環境と隔離WSL CLI 0.8.1の両方でADC credentialsが見つからず、OAuth2 code flowもコード入力前に中断しているため、承認済みidentityは未確認。Colab runtime lock三点はcommit `643899b`で回収済み（Python 3.13.16、Torch 2.14.1+cu130）。ただしoverlay-only check/preflight修正後のColab再実行は未完了で、現在割当てられるruntimeとの互換性も未確認。Qwenの事前学習済み重み取得/forward、GPU F1/profile/学習、ローカル実モデル評価、独立確認は未実施であり、実機動作や性能の保証とは扱わない。監査時点のcommitと最新状態は上位の`GOAL.md`、`PROGRESS.md`、`READINESS_AUDIT.md`を参照。
+2026-12-06時点で、WSLのQwen CPU/fixture full-suiteは実装commit `8ca3d98`で245件PASS。これはCPU/fixtureの範囲であり、Qwen/CUDA実機の証拠ではない。Colab runtimeで生成したlock三点はGit管理済み（Python 3.13.16、Torch 2.14.1+cu130）だが、初回の全環境`pip check`はbase package競合で失敗し、overlay-only修正後のColab再実行と現runtime provenance一致は未確認。Qwen事前学習済み重みload、GPU F1/profile/学習、ローカル実モデル評価、独立確認は未実施。最新記録のCLI認証は未完了で、その後のidentity/session状態は未照会。前回の4時間計算scopeは期限切れとして記録され、新しい明示承認なしにGPU/CUを使用しない。正確な現状と未達ゲートは上位の[GOAL.md](../../GOAL.md)、[PROGRESS.md](../../PROGRESS.md)、[READINESS_AUDIT.md](READINESS_AUDIT.md)、結果台帳[RESULTS.md](../../RESULTS.md)を参照。
 
 GPU実行・モデル/データ取得・課金計算は研究者の承認後のみ行う。Colabではモデル構築/学習を行い、評価はchecksum付きhandoff後にローカルで行う。最適化profileの結果だけでモデル品質を判定せず、10-update minimumも研究仮説の検証とみなさない。

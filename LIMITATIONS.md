@@ -4,8 +4,8 @@
 
 ## 現時点の証拠範囲
 
-- ColabのCUDA runtimeでQwenをloadした実機検査、F1 smoke、train-only profile、controller学習、Qwen生成評価はまだ実行していない。実験用Qwen checkpoint、Colab runtime用依存lock、実測速度/VRAM値は存在しない。
-- WSL CPU/人工fixtureの200件のテスト通過は、Colab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、生成挙動の実証ではない。
+- ColabのCUDA runtimeでQwenをloadした実機検査、F1 smoke、train-only profile、controller学習、Qwen生成評価はまだ実行していない。Colab L4で生成したdependency/runtime lock三点はGit管理されているが、初回の全環境`pip check`はbase package競合で失敗し、overlay-only修正後のColab再検査と現在runtimeとのprovenance一致は未確認。実験用Qwen checkpoint、Qwen実機計測の速度/VRAM値は存在しない。
+- WSL CPU/人工fixtureの245件PASS（2026-12-06実装commit `8ca3d98`）は、Colab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、生成挙動の実証ではない。
 - したがって、移植可能性、性能向上、重み間協調、確率性固有の寄与についてPASS/FAILの結論を出せない。現時点の経験的判定はすべて未実施である。
 
 ## 適用範囲
@@ -28,8 +28,8 @@
 - 通常停止はrunのterminal status、CLIの`checkpoint_audit.json`、Notebook独立停止前監査のすべてがPASSした後に限る。SIGTERMは協調的停止の経路であり、SIGKILL、VM消失、Colab強制終了では保存処理を実行できない。
 - checkpointのchecksum・atomic replace・fsyncは、Google Drive FUSEからremoteへ永続化されたことを証明しない。切断後のreadback、別runtimeでのrestore、CUDA RNG/device topologyを含むQwen実機復元は未検証である。
 - trainerの更新境界stateはbest-effort continuation用で、exact mid-training resumeやbitwise/trajectory一致を保証しない。強制終了後の台帳復旧は、元runtime停止確認と別の明示承認が必要で、再開は新しい計算jobとして課金する。
-- Colab runtimeで実際に得られるPython、CUDA、PyTorch、Transformers、driver、GPU/VRAM、disk、model/data revisionを記録し、そこからColab lockを生成するまで環境再現性は未確立である。現行のlocal-CUDA環境情報をColabの証拠として代用しない。
-- ユーザーの別Colab sessionは一覧・個別照会・接続・停止の対象にしない。過去の専用L4割当拒否後、availability changeを確認できておらず、IC-SWPL runtimeは確保されていない。
+- 保存済みColab lockは過去のL4 runtimeのPython 3.13.16 / PyTorch 2.14.1+cu130を記録する。現在割り当てられるruntimeのPython、CUDA、PyTorch, Transformers, driver, GPU/VRAM, diskとの一致、およびoverlay-only dependency check/preflightを再確認するまで、そのlockだけで現在の環境再現性を主張できない。現行のlocal-CUDA環境情報をColabの証拠として代用しない。
+- ユーザーの別Colab sessionは一覧・個別照会・接続・停止の対象にしない。現在のCLI identity/runtime状態は未照会であり、ここではIC-SWPL用runtimeの可用性も断定しない。
 
 ## 結論の更新
 
