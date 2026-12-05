@@ -405,3 +405,8 @@
 
 - Added `test_expired_scope_cannot_be_reinitialized_or_clock_reset`, which advances a synthetic ledger beyond its approved wall-clock window, verifies scope reinitialization fails closed, and confirms the persisted start timestamp remains unchanged.
 - WSL `pytest tests/test_approval_budget.py -q`: 14 passed in 1.37 seconds. This uses a local temporary ledger and mocked clock; no Colab, session, GPU job, model, or dataset access occurred.
+
+## 2026-12-06 minimum development execution path regression
+
+- Ran the related Notebook approval/CLI handoff, checkpoint watcher, approval ledger, and training guard suites: `pytest tests/test_colab_sync.py tests/test_checkpoint_monitor.py tests/test_approval_budget.py tests/test_guards.py -q`: 58 passed in 8.33 seconds.
+- An initial run caught a mismatch between the Notebook's fresh-scope timestamp wording and an existing operational assertion. The wording was corrected without weakening the assertion; the final rerun passed. Notebook JSON parsing and `git diff --check` passed. No Colab session or Qwen model was accessed.
