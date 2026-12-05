@@ -214,6 +214,7 @@ def test_nontraining_failures_do_not_request_training_checkpoint_audit():
 
 
 def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_path, monkeypatch):
+    from src.data import write_json
     import src.run as run_module
     import src.approval_budget as approval_budget_module
 
@@ -234,15 +235,6 @@ def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_
             "ledger_path":str(ledger),"reference":"fixture-approval",
             "approved_total_runtime_seconds":14400,"approved_command_budget_seconds":9000,
             "scope_kind":"development"}}),encoding="utf-8")
-    observed=[]
-    def fake_audit(path):
-        path=Path(path).resolve(); observed.append(path)
-        arm,seed=path.name.rsplit("_",1)
-        return {"run_dir":str(path),"status":"failed","arm":arm,"seed":int(seed),"path":"fixture.pt"}
-    monkeypatch.setattr(run_module,"audit_training_checkpoint",fake_audit)
-    monkeypatch.setattr(approval_budget_module,"audit",lambda *args,**kwargs:{
-        "jobs":[{"command":"train","run_path":str(path.resolve())} for path,_,_ in expected],
-        "scope_overrun_seconds":0,"work_budget_exceeded":False})
     resume_ledger=tmp_path/"resume.json"
     resume_ledger.write_text(json.dumps({"entries":[{}]}),encoding="utf-8")
     resume_run=tmp_path/"runs"/"resume_minimum_fixture_attempt01"/"swpl_corr_101"
@@ -252,6 +244,23 @@ def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_
         "ledger_path":str(resume_ledger),"reference":"resume-fixture",
         "approved_total_runtime_seconds":14400,"approved_command_budget_seconds":2700,
         "scope_kind":"minimum_train_resume"}}),encoding="utf-8")
+    observed=[]
+    def fake_audit(path):
+        path=Path(path).resolve(); observed.append(path)
+        arm,seed=path.name.rsplit("_",1)
+        return {"run_dir":str(path),"status":"failed","arm":arm,"seed":int(seed),
+            "configured_steps":10,"step":1,"timestamp":1,"path":"fixture.pt",
+            "sha256":"a"*64,"metrics_offset":0,"metrics_sha256":"b"*64,
+            "uncheckpointed_log_bytes":0,"base_sha":"c"*64,
+            "fallback_generation":False,"inference_artifact_sha256":None}
+    all_run_dirs=[path for path,_,_ in expected]+[resume_run]
+    for run_dir in all_run_dirs:
+        result=fake_audit(run_dir)
+        write_json(run_dir/"checkpoint_audit.json",{"state":"passed","result":result})
+        write_json(run_dir/"checkpoint_watch.json",{"state":"passed","command_exit_code":0,
+            "final_audit":result})
+    observed.clear()
+    monkeypatch.setattr(run_module,"audit_training_checkpoint",fake_audit)
     monkeypatch.setattr(approval_budget_module,"audit",lambda *args,**kwargs:{
         "jobs":[{"command":"train","run_path":str(path.resolve())} for path,_,_ in expected]+
                [{"command":"train","run_path":str(resume_run.resolve())}],
@@ -267,6 +276,33 @@ def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_
     exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
     assert set(observed)=={path.resolve() for path,_,_ in expected}|{resume_run.resolve()}
     assert len(namespace["checkpoint_audit_results"])==3
+
+    cli_audit=expected[0][0]/"checkpoint_audit.json"
+    cli_record=json.loads(cli_audit.read_text(encoding="utf-8"))
+    cli_record["state"]="failed"
+    cli_audit.write_text(json.dumps(cli_record),encoding="utf-8")
+    with pytest.raises(AssertionError,match="CLI checkpoint audit is absent or failed"):
+        exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
+    cli_record["state"]="passed"
+    cli_record["result"]["sha256"]="d"*64
+    cli_audit.write_text(json.dumps(cli_record),encoding="utf-8")
+    with pytest.raises(AssertionError,match="CLI checkpoint audit differs from fresh Notebook audit on sha256"):
+        exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
+    cli_record["result"]["sha256"]="a"*64
+    cli_audit.write_text(json.dumps(cli_record),encoding="utf-8")
+
+    watch_audit=expected[0][0]/"checkpoint_watch.json"
+    watch_record=json.loads(watch_audit.read_text(encoding="utf-8"))
+    watch_record["final_audit"]["sha256"]="d"*64
+    watch_audit.write_text(json.dumps(watch_record),encoding="utf-8")
+    with pytest.raises(AssertionError,match="Checkpoint watcher audit differs from fresh Notebook audit on sha256"):
+        exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
+    watch_record["final_audit"]["sha256"]="a"*64
+    watch_audit.write_text(json.dumps(watch_record),encoding="utf-8")
+    watch_audit.unlink()
+    with pytest.raises(FileNotFoundError,match="checkpoint_watch.json"):
+        exec(compile(audit_code,"03_development_checkpoint_audit","exec"),namespace)
+    write_json(watch_audit,watch_record)
 
     orphan=full_root/"det_103"
     orphan.mkdir()
