@@ -518,13 +518,15 @@ def test_restore_after_checkpoint_retention_delete_failure(tmp_path,monkeypatch)
 def _make_auditable_run(folder, *, status="failed", complete_artifact=False, log_tail=b"",
                        checkpoint_step=1, record_step=None):
     folder.mkdir()
-    config={"steps":1}
+    config={"steps":1,"shape":[2,3],"copula_dim":1,"chunk":4,
+            "initial_support_fraction":.25,"lora_rank":2,"lr":.003,
+            "sft_lr":.001,"weight_decay":.01,"optimizer_backend":"default"}
     manifest={"source":{"dataset":"synthetic"},"files":{"train":"a"*64,"dev":"b"*64}}
-    model=nn.Linear(3,2)
-    optimizer=make_adamw(model.parameters(),lr=0.003,weight_decay=0.01,backend="default")
+    model=Controller(2,3,2,d=1,chunk=4)
+    optimizer=make_adamw(model.parameters(),lr=config["lr"],weight_decay=config["weight_decay"],backend="default")
     if checkpoint_step:
         optimizer.zero_grad(set_to_none=True)
-        model(torch.ones(1,3)).square().mean().backward()
+        sum(parameter.square().mean() for parameter in model.parameters()).backward()
         optimizer.step()
     record=(json.dumps({"step":checkpoint_step if record_step is None else record_step})+"\n").encode() if checkpoint_step else b""
     (folder/"train_metrics.jsonl").write_bytes(record+log_tail)
@@ -539,7 +541,8 @@ def _make_auditable_run(folder, *, status="failed", complete_artifact=False, log
     write_json(folder/"config.json",config)
     write_json(folder/"data_manifest.json",manifest)
     write_json(folder/"run.json",{"command":"train","arm":"swpl_corr","seed":7,
-        "config_sha":config_sha,"git_commit":git_head(),"code_tree_sha":code_sha})
+        "config_sha":config_sha,"git_commit":git_head(),"code_tree_sha":code_sha,
+        "base_sha":base_sha})
     write_json(folder/"status.json",{"state":status})
     if complete_artifact:
         artifact=folder/"controller.safetensors"
@@ -555,8 +558,8 @@ def test_pre_shutdown_audit_verifies_checkpoint_log_and_completed_artifact(tmp_p
     model,optimizer,manifest,config=_make_auditable_run(initial,checkpoint_step=0)
     audit=audit_training_checkpoint(initial)
     assert audit["status"]=="failed" and audit["step"]==0
-    restored=nn.Linear(3,2)
-    restored_optimizer=make_adamw(restored.parameters(),lr=0.003,weight_decay=0.01,backend="default")
+    restored=Controller(2,3,2,d=1,chunk=4)
+    restored_optimizer=make_adamw(restored.parameters(),lr=config["lr"],weight_decay=config["weight_decay"],backend="default")
     rng_before=rng_state()
     try:
         state=load_training_state(initial/"training_state.pt",controller=restored,
@@ -605,7 +608,7 @@ def test_pre_shutdown_audit_verifies_selected_resume_source_checkpoint(tmp_path)
 def test_checkpoint_restores_in_independent_process(tmp_path):
     repo=Path(__file__).resolve().parents[3]
     run_dir=tmp_path/"cross_process"
-    model, optimizer, _, _ = _make_auditable_run(run_dir, status="failed")
+    model, optimizer, _, _ = _make_auditable_run(run_dir, status="failed",checkpoint_step=1)
     expected_sha=hashlib.sha256(b"".join(
         parameter.detach().cpu().numpy().tobytes() for parameter in model.parameters())).hexdigest()
     expected_optimizer_steps=sorted(int(state["step"].item())
@@ -619,13 +622,15 @@ from src.run import (audit_training_checkpoint, code_tree_sha, load_training_sta
     make_adamw, training_data_sha)
 folder=Path(sys.argv[1]); audit=audit_training_checkpoint(folder)
 config=read_json(folder/"config.json"); manifest=read_json(folder/"data_manifest.json")
-model=nn.Linear(3,2)
+from src.distribution import Controller
+model=Controller(2,3,2,d=1,chunk=4)
+torch.manual_seed(123)
 optimizer=make_adamw(model.parameters(),lr=0.003,weight_decay=0.01,backend="default")
 state=load_training_state(folder/"training_state.pt",controller=model,optimizer=optimizer,
     config_sha=digest(config),base_sha="c"*64,data_sha=training_data_sha(manifest),
     code_sha=code_tree_sha(),device=torch.device("cpu"))
 optimizer_steps=sorted(int(state["step"].item()) for state in optimizer.state.values())
-assert len(optimizer_steps)==2 and optimizer_steps==[1,1]
+assert len(optimizer_steps)==8 and optimizer_steps==[1]*8
 actual=hashlib.sha256(b"".join(
     parameter.detach().cpu().numpy().tobytes() for parameter in model.parameters())).hexdigest()
 print(json.dumps({"audit_status":audit["status"],"audit_step":audit["step"],
@@ -638,7 +643,7 @@ print(json.dumps({"audit_status":audit["status"],"audit_step":audit["step"],
     assert result["audit_status"]=="failed"
     assert result["audit_step"]==result["restored_step"]==1
     assert result["controller_tensor_sha256"]==expected_sha
-    assert result["optimizer_steps"]==expected_optimizer_steps==[1,1]
+    assert result["optimizer_steps"]==expected_optimizer_steps==[1]*8
 
 
 def test_pre_shutdown_audit_refuses_live_run_and_log_tampering(tmp_path):
@@ -673,16 +678,15 @@ def test_pre_shutdown_audit_refuses_live_run_and_log_tampering(tmp_path):
 
 def test_pre_shutdown_audit_falls_back_from_corrupt_latest_generation(tmp_path):
     failed=tmp_path/"failed"
-    _make_auditable_run(failed)
-    model=nn.Linear(3,2)
-    optimizer=make_adamw(model.parameters(),lr=0.003,weight_decay=0.01,backend="default")
-    record=b'{"step":1}\n'
+    model,optimizer,manifest,config=_make_auditable_run(failed)
+    record=(failed/"train_metrics.jsonl").read_bytes()+b'{"step":2}\n'
+    with (failed/"train_metrics.jsonl").open("ab") as handle:
+        handle.write(b'{"step":2}\n')
     save_training_state(failed/"training_state.pt",controller=model,optimizer=optimizer,
-        step=1,order=[0],cursor=0,skipped=0,tokens=2,order_rng=random.Random(5),
+        step=2,order=[0],cursor=0,skipped=0,tokens=4,order_rng=random.Random(5),
         metrics_offset=len(record),metrics_sha=metrics_chain_digest(record),
-        config_sha=digest({"steps":1}),base_sha="c"*64,
-        data_sha=training_data_sha({"source":{"dataset":"synthetic"},
-                                   "files":{"train":"a"*64,"dev":"b"*64}}),
+        config_sha=digest(config),base_sha="c"*64,
+        data_sha=training_data_sha(manifest),
         code_sha=code_tree_sha())
     latest=(failed/"training_state.pt.latest").read_text(encoding="ascii").strip()
     newest=failed/latest
@@ -690,6 +694,50 @@ def test_pre_shutdown_audit_falls_back_from_corrupt_latest_generation(tmp_path):
     (failed/"training_state.pt.latest").write_bytes(b"\xff\xfe")
     audit=audit_training_checkpoint(failed)
     assert audit["status"]=="failed" and audit["step"]==1
+    assert audit["fallback_generation"] is True
+
+
+@pytest.mark.parametrize("corruption",["controller_shape","optimizer_shape","base_sha"])
+def test_pre_shutdown_audit_and_resume_loader_choose_same_restorable_generation(
+        tmp_path,corruption):
+    run_dir=tmp_path/corruption
+    model,optimizer,manifest,config=_make_auditable_run(run_dir)
+    log=run_dir/"train_metrics.jsonl"
+    first=log.read_bytes()
+    records=first+b'{"step":2}\n'
+    log.write_bytes(records)
+    save_training_state(run_dir/"training_state.pt",controller=model,optimizer=optimizer,
+        step=2,order=[0],cursor=0,skipped=0,tokens=4,order_rng=random.Random(7),
+        metrics_offset=len(records),metrics_sha=metrics_chain_digest(records),
+        config_sha=digest(config),base_sha="c"*64,
+        data_sha=training_data_sha(manifest),code_sha=code_tree_sha())
+    latest=(run_dir/"training_state.pt.latest").read_text(encoding="ascii").strip()
+    newest=run_dir/latest
+    payload=torch.load(newest,map_location="cpu",weights_only=False)
+    if corruption=="controller_shape":
+        payload["controller"]["prompt.weight"]=torch.zeros((15,2))
+    elif corruption=="optimizer_shape":
+        parameter_id=payload["optimizer"]["param_groups"][0]["params"][0]
+        payload["optimizer"]["state"][parameter_id]["exp_avg"]=torch.zeros((99,))
+    else:
+        payload["base_sha"]="d"*64
+    torch.save(payload,newest)
+    Path(str(newest)+".sha256").write_text(
+        f"{file_sha(newest)}  {newest.name}\n",encoding="ascii")
+
+    audit=audit_training_checkpoint(run_dir)
+    restored=Controller(2,3,2,d=1,chunk=4)
+    restored_optimizer=make_adamw(restored.parameters(),lr=config["lr"],
+        weight_decay=config["weight_decay"],backend="default")
+    rng_before=rng_state()
+    try:
+        state=load_training_state(run_dir/"training_state.pt",controller=restored,
+            optimizer=restored_optimizer,config_sha=digest(config),base_sha="c"*64,
+            data_sha=training_data_sha(manifest),code_sha=code_tree_sha(),device=torch.device("cpu"))
+    finally:
+        restore_rng_state(rng_before)
+    assert audit["step"]==state["step"]==1
+    assert audit["path"].name==state["_restored_checkpoint"]["generation"]
     assert audit["fallback_generation"] is True
 
 

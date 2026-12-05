@@ -7,6 +7,12 @@
 - 4時間の総runtime上限と「停止前にcheckpointを確認する」条件を前提に、RUNBOOKへ停止手順を明記。正常終了・終端status・世代checkpoint checksum・学習metrics prefix hash・成果物manifestを確認し、可能なら別runtimeから復元preflightを通す。検証できないときは止めない。Colab強制終了はこの手順を保証しない。
 - CPU人工モデルの再開一致テストは存在するが、Google Drive FUSEのremote永続性、Qwen/CUDA/Colab復元は未実証。今回のallocation拒否により実機確認・学習は未開始であり、学習checkpointも存在しない。
 
+## 2026-12-05 停止前監査と復元loaderの世代一致
+
+- 停止前監査と再開loaderが、checksum-validだが構造不整合な最新checkpointに対して同じ世代を選ぶか検査。監査側にもnon-SFT Controllerのstate key/shape、AdamW parameter mapping・moment shape検証を追加し、loaderとvalidatorを共有。run.jsonの基準重みfingerprintも必須にした。
+- checksumを付け直した破損fixture（controller shape、optimizer moment shape、base fingerprint）で監査とloaderがともに前世代step 1へfallbackすることを確認。fixtureのログ境界も実際の追記動作に合わせた。
+- Windows `tests/test_resume.py`: 25 passed, 2 POSIX-only skipped。WSL `/home/user/.venvs/ic-swpl-local-cuda`: 27 passed。Colab/Drive/Qwen実checkpointは未実行・未確認。
+
 ## 2026-12-05 停止前checkpoint監査セル
 
 - `src.run.audit_training_checkpoint`を追加し、terminal run status、Git commit/config/code/data provenance、最新のchecksum-valid optimizer snapshot、controller/optimizer/RNG/cursor state、checkpoint記録metrics prefix/hashをCPUで検査する。完了runではtarget stepと推論artifactのprovenance/checksumも必須。

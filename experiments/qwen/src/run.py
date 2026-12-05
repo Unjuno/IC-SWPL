@@ -238,6 +238,72 @@ def make_adamw(parameters,lr,weight_decay,backend):
     return torch.optim.AdamW(parameters,**kwargs)
 
 
+def checkpoint_validation_components(cfg,arm):
+    """Build the small expected controller/optimizer layout for non-SFT audits."""
+    if arm=="sft":
+        return None,None
+    import torch
+    from .distribution import Controller,LowRank
+    rows,cols=cfg["shape"]
+    with torch.random.fork_rng(devices=[]):
+        if arm=="lora":
+            controller=LowRank(rows,cols,cfg.get("lora_rank",8))
+        elif arm in {"swpl_corr","swpl_ind","swpl_static","det"}:
+            d=0 if arm in {"swpl_ind","det"} else cfg["copula_dim"]
+            controller=Controller(rows,cols,rows,d,cfg["chunk"],
+                initial_support_fraction=cfg.get("initial_support_fraction",.25))
+        else:
+            raise ValueError("training run has an unknown arm")
+    optimizer=torch.optim.AdamW(controller.parameters(),lr=cfg["lr"],
+                                weight_decay=cfg["weight_decay"])
+    return controller,optimizer
+
+
+def validate_checkpoint_controller_optimizer(payload,controller,optimizer):
+    """Check saved tensor keys/shapes and AdamW parameter mapping without loading state."""
+    import torch
+    controller_state=payload.get("controller")
+    current_controller=controller.state_dict()
+    if (not isinstance(controller_state,dict)
+            or set(controller_state)!=set(current_controller)
+            or any(not isinstance(value,torch.Tensor)
+                   or value.shape!=current_controller[key].shape
+                   for key,value in controller_state.items())):
+        raise ValueError("resume controller state is incompatible")
+    optimizer_state=payload.get("optimizer")
+    current_optimizer=optimizer.state_dict()
+    groups=optimizer_state.get("param_groups") if isinstance(optimizer_state,dict) else None
+    saved_states=optimizer_state.get("state") if isinstance(optimizer_state,dict) else None
+    current_groups=current_optimizer["param_groups"]
+    if (not isinstance(groups,list) or len(groups)!=len(current_groups)
+            or not isinstance(saved_states,dict)):
+        raise ValueError("resume optimizer state is malformed")
+    parameter_ids=[]
+    for saved_group,current_group,live_group in zip(groups,current_groups,optimizer.param_groups):
+        if (not isinstance(saved_group,dict)
+                or not isinstance(saved_group.get("params"),list)
+                or len(saved_group["params"])!=len(current_group["params"])
+                or len(saved_group["params"])!=len(live_group["params"])
+                or any(type(parameter_id) is not int for parameter_id in saved_group["params"])):
+            raise ValueError("resume optimizer parameter groups are incompatible")
+        parameter_ids.extend(saved_group["params"])
+        for parameter_id,parameter in zip(saved_group["params"],live_group["params"]):
+            parameter_state=saved_states.get(parameter_id,{})
+            if not isinstance(parameter_state,dict):
+                raise ValueError("resume optimizer parameter state is malformed")
+            for key,value in parameter_state.items():
+                if not isinstance(value,(torch.Tensor,int,float)):
+                    raise ValueError("resume optimizer state value is malformed")
+                if (isinstance(value,torch.Tensor) and key in
+                        {"exp_avg","exp_avg_sq","max_exp_avg_sq"}
+                        and value.shape!=parameter.shape):
+                    raise ValueError("resume optimizer tensor shape is incompatible")
+    if len(parameter_ids)!=len(set(parameter_ids)):
+        raise ValueError("resume optimizer parameter ids are duplicated")
+    if not set(saved_states).issubset(set(parameter_ids)):
+        raise ValueError("resume optimizer state references an unknown parameter")
+
+
 def environment(device):
     import platform
     import importlib.metadata as im
@@ -756,14 +822,7 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
                 raise ValueError("resume checkpoint schema is invalid")
             if any(payload.get(key)!=value for key,value in expected.items()):
                 raise ValueError("resume checkpoint provenance mismatch")
-            controller_state=payload.get("controller")
-            current_controller=controller.state_dict()
-            if (not isinstance(controller_state,dict)
-                    or set(controller_state)!=set(current_controller)
-                    or any(not isinstance(value,torch.Tensor)
-                           or value.shape!=current_controller[key].shape
-                           for key,value in controller_state.items())):
-                raise ValueError("resume controller state is incompatible")
+            validate_checkpoint_controller_optimizer(payload,controller,optimizer)
             order=payload.get("order")
             cursor=payload.get("cursor")
             step=payload.get("step")
@@ -774,34 +833,6 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
                     or type(payload.get("skipped")) is not int or payload["skipped"]<0
                     or type(payload.get("tokens")) is not int or payload["tokens"]<0):
                 raise ValueError("resume progress state is invalid")
-            optimizer_state=payload.get("optimizer")
-            current_optimizer=optimizer.state_dict()
-            groups=optimizer_state.get("param_groups") if isinstance(optimizer_state,dict) else None
-            saved_states=optimizer_state.get("state") if isinstance(optimizer_state,dict) else None
-            current_groups=current_optimizer["param_groups"]
-            if (not isinstance(groups,list) or len(groups)!=len(current_groups)
-                    or not isinstance(saved_states,dict)):
-                raise ValueError("resume optimizer state is malformed")
-            for saved_group,current_group,live_group in zip(groups,current_groups,optimizer.param_groups):
-                if (not isinstance(saved_group,dict)
-                        or not isinstance(saved_group.get("params"),list)
-                        or len(saved_group["params"])!=len(current_group["params"])
-                        or len(saved_group["params"])!=len(live_group["params"])):
-                    raise ValueError("resume optimizer parameter groups are incompatible")
-                for parameter_id,parameter in zip(saved_group["params"],live_group["params"]):
-                    parameter_state=saved_states.get(parameter_id,{})
-                    if not isinstance(parameter_state,dict):
-                        raise ValueError("resume optimizer parameter state is malformed")
-                    for key,value in parameter_state.items():
-                        if not isinstance(value,(torch.Tensor,int,float)):
-                            raise ValueError("resume optimizer state value is malformed")
-                        if (isinstance(value,torch.Tensor) and key in
-                                {"exp_avg","exp_avg_sq","max_exp_avg_sq"}
-                                and value.shape!=parameter.shape):
-                            raise ValueError("resume optimizer tensor shape is incompatible")
-            saved_parameter_ids={parameter_id for group in groups for parameter_id in group["params"]}
-            if not set(saved_states).issubset(saved_parameter_ids):
-                raise ValueError("resume optimizer state references an unknown parameter")
             rng=payload.get("rng")
             if not isinstance(rng,dict) or set(rng)!={"python","numpy","torch_cpu","torch_cuda"}:
                 raise ValueError("resume RNG state is malformed")
@@ -889,6 +920,8 @@ def audit_training_checkpoint(run_dir):
         raise ValueError("training config checksum mismatch")
     if run.get("code_tree_sha")!=code_tree_sha():
         raise ValueError("training code tree differs from this checkout")
+    if not isinstance(run.get("base_sha"),str) or not re.fullmatch(r"[0-9a-f]{64}",run["base_sha"]):
+        raise ValueError("training run is missing its base-weight fingerprint")
     resume_from=run.get("resume_from")
     resume_checkpoint=run.get("resume_checkpoint")
     if resume_from is None:
@@ -948,7 +981,8 @@ def audit_training_checkpoint(run_dir):
         raise ValueError("training metrics log is missing")
     data_sha=training_data_sha(manifest)
     expected={"config_sha":digest(config),"data_sha":data_sha,
-              "code_sha":run["code_tree_sha"]}
+              "code_sha":run["code_tree_sha"],"base_sha":run["base_sha"]}
+    audit_controller,audit_optimizer=checkpoint_validation_components(config,run.get("arm"))
     errors=[]
     selected=None
     for step,timestamp,artifact,sha in candidates:
@@ -960,17 +994,20 @@ def audit_training_checkpoint(run_dir):
                 raise ValueError("checkpoint config/data/code provenance mismatch")
             if not re.fullmatch(r"[0-9a-f]{64}",payload.get("base_sha", "")):
                 raise ValueError("checkpoint base-weight fingerprint is invalid")
-            controller_state=payload.get("controller")
-            optimizer_state=payload.get("optimizer")
-            if (not isinstance(controller_state,dict) or not controller_state
-                    or any(not isinstance(value,torch.Tensor) for value in controller_state.values())):
-                raise ValueError("checkpoint is missing controller or optimizer state")
-            if (not isinstance(optimizer_state,dict)
-                    or not isinstance(optimizer_state.get("state"),dict)
-                    or not isinstance(optimizer_state.get("param_groups"),list)
-                    or not optimizer_state["param_groups"]
-                    or any(not isinstance(group,dict) for group in optimizer_state["param_groups"])):
-                raise ValueError("checkpoint optimizer state is malformed")
+            if audit_controller is not None:
+                validate_checkpoint_controller_optimizer(payload,audit_controller,audit_optimizer)
+            else:
+                controller_state=payload.get("controller")
+                optimizer_state=payload.get("optimizer")
+                if (not isinstance(controller_state,dict) or not controller_state
+                        or any(not isinstance(value,torch.Tensor) for value in controller_state.values())):
+                    raise ValueError("checkpoint is missing controller or optimizer state")
+                if (not isinstance(optimizer_state,dict)
+                        or not isinstance(optimizer_state.get("state"),dict)
+                        or not isinstance(optimizer_state.get("param_groups"),list)
+                        or not optimizer_state["param_groups"]
+                        or any(not isinstance(group,dict) for group in optimizer_state["param_groups"])):
+                    raise ValueError("checkpoint optimizer state is malformed")
             order=payload.get("order")
             cursor=payload.get("cursor")
             if (not isinstance(order,list) or any(type(index) is not int for index in order)
@@ -1253,7 +1290,7 @@ def train(args,c,out):
         metrics_sha=state["metrics_sha"]
         log_path.write_bytes(prefix)
     run_info=read_json(out/"run.json")
-    run_info.update(training_step_start=step_start,training_steps_target=c["steps"],
+    run_info.update(base_sha=base_sha,training_step_start=step_start,training_steps_target=c["steps"],
                     resume_checkpoint=resume_checkpoint)
     write_json(out/"run.json",run_info)
     start=resource_start(device)
