@@ -594,3 +594,37 @@ def test_pre_shutdown_audit_falls_back_from_corrupt_latest_generation(tmp_path):
     audit=audit_training_checkpoint(failed)
     assert audit["status"]=="failed" and audit["step"]==1
     assert audit["fallback_generation"] is True
+
+
+@pytest.mark.skipif(os.name=="nt",reason="Windows terminate() bypasses Python SIGTERM handlers")
+def test_sigterm_run_audit_retains_last_restorable_checkpoint(tmp_path):
+    repo=Path(__file__).resolve().parents[3]
+    run_dir=tmp_path/"interrupted_training"
+    _make_auditable_run(run_dir,status="running")
+    script='''
+import os, signal, sys
+from pathlib import Path
+import src.run as run
+out=Path(sys.argv.pop())
+sys.argv=["src.run","train","--config","fixture.json","--data","fixture-data",
+ "--out",str(out),"--arm","swpl_corr","--seed","5","--device","cpu",
+ "--approval-reference","fixture","--approved-total-runtime-seconds","7200",
+ "--profile-results","profile.json","--optimization-decision","decision.json"]
+run.read_config=lambda _: {}
+run.guard=lambda config,args: None
+run.initialize_run=lambda args,config: out
+run.check_deadline=lambda args: None
+def interrupt(args,config,destination):
+ print("READY",flush=True)
+ os.kill(os.getpid(),signal.SIGTERM)
+run.train=interrupt
+run.main()
+'''
+    process=subprocess.Popen([sys.executable,"-c",script,str(run_dir)],
+        cwd=repo/"experiments"/"qwen",stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    assert process.stdout.readline().strip()=="READY"
+    _,stderr=process.communicate(timeout=15)
+    assert process.returncode!=0
+    audit=audit_training_checkpoint(run_dir)
+    assert audit["status"]=="failed" and audit["step"]==1
+    assert audit["fallback_generation"] is False
