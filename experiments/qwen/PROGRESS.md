@@ -1,5 +1,10 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 independent handoff provenance checks
+
+- `verify_handoff` now checks config digest against run/checkpoint metadata; profile and optimization-decision canonical hashes and selected chunk/recompute/optimizer/attention against the config; pinned 40-hex model/tokenizer revisions; data source revisions/counts against config; archived run/data manifest equality; and controller or SFT file bytes against artifact hashes. RUNBOOK documents this pre-extraction verification.
+- Handoff/timing tests: 28 passed / 0.66s. Full WSL suite: 228 passed / 28.30s. All exercised archives/models/data are synthetic; no real Qwen, dataset, Colab, or CUDA model operation.
+
 ## 2026-12-06 data completion marker and handoff audit
 
 - Dev data preparation now writes `dedup_audit.json` before `manifest.json`; manifest is the completion marker, so interruption during audit publication cannot leave a manifest that advertises incomplete provenance. Notebook 03 now requires both files before reuse and uses explicit `DATA_ATTEMPT` paths; partial data is preserved and a new attempt is selected instead of overwriting it.

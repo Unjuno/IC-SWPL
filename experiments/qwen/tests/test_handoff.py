@@ -23,7 +23,10 @@ def make_handoff_inputs(root):
     run.mkdir(); data.mkdir()
     train = data / "train.jsonl"; train.write_text('{"id":"tr"}\n', encoding="utf-8")
     dev = data / "dev.jsonl"; dev.write_text('{"id":"dv"}\n', encoding="utf-8")
-    manifest = {"source": "fixed-data", "files": {"train": sha(train), "dev": sha(dev)}}
+    datasets={"gsm8k":{"id":"gsm8k-fixture","subset":"main","revision":"a"*40},
+              "arc":{"id":"arc-fixture","subset":"ARC-Challenge","revision":"b"*40}}
+    data_source={"datasets":datasets,"data_seed":17,"train_per_task":1,"dev_per_task":1}
+    manifest = {"source": data_source, "files": {"train": sha(train), "dev": sha(dev)}}
     (data / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     (data / "dedup_audit.json").write_text(json.dumps({
         "method":"word trigram Jaccard >= .85","train_dev_pairs":[],
@@ -43,8 +46,12 @@ def make_handoff_inputs(root):
                     "selected_attention_backend":"sdpa"}
     (run / "optimization_profile.json").write_text(json.dumps(profile), encoding="utf-8")
     (run / "optimization_decision.json").write_text(json.dumps(decision), encoding="utf-8")
-    config = {"stage":"dev","arms":["swpl_corr"],"seeds":[101],
-              "steps":1,"model":{"id":"Qwen/Qwen3-0.6B","revision":"model-rev"}}
+    config = {"stage":"dev","arms":["swpl_corr"],"seeds":[101],"steps":1,
+              "model":{"id":"Qwen/Qwen3-0.6B","revision":"c"*40},
+              "tokenizer":{"id":"Qwen/Qwen3-0.6B","revision":"c"*40},
+              "datasets":datasets,"data_seed":17,"train_per_task":1,"dev_per_task":1,
+              "chunk":65536,"recompute":True,"optimizer_backend":"default",
+              "attention_backend":"sdpa"}
     (run / "config.json").write_text(json.dumps(config), encoding="utf-8")
     (run / "environment.json").write_text(json.dumps({"device":"cuda:0"}), encoding="utf-8")
     (run / "resource_metrics.json").write_text(json.dumps({"timing_components":{}}), encoding="utf-8")

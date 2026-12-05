@@ -285,6 +285,8 @@ def verify_handoff(archive_path, manifest_path):
             status=json.loads(bundle.read("checkpoint/status.json").decode("utf-8"))
             checkpoint_audit=json.loads(bundle.read("checkpoint/checkpoint_audit.json").decode("utf-8"))
             config=json.loads(bundle.read("checkpoint/config.json").decode("utf-8"))
+            profile=json.loads(bundle.read("checkpoint/optimization_profile.json").decode("utf-8"))
+            decision=json.loads(bundle.read("checkpoint/optimization_decision.json").decode("utf-8"))
             data_manifest=json.loads(bundle.read("data/manifest.json").decode("utf-8"))
             run_data_manifest=json.loads(bundle.read("checkpoint/data_manifest.json").decode("utf-8"))
             dedup_audit=json.loads(bundle.read("data/dedup_audit.json").decode("utf-8"))
@@ -292,8 +294,37 @@ def verify_handoff(archive_path, manifest_path):
             raise ValueError("handoff lacks valid run/checkpoint/status metadata") from exc
         if not all(isinstance(item,dict) for item in (run_record,checkpoint,status,
                                                         checkpoint_audit,config,data_manifest,
-                                                        run_data_manifest,dedup_audit)):
+                                                        profile,decision,run_data_manifest,dedup_audit)):
             raise ValueError("handoff run/checkpoint/status/audit/config metadata must be objects")
+        config_sha=_canonical_sha(config)
+        if (run_record.get("config_sha")!=config_sha or checkpoint.get("config_sha")!=config_sha):
+            raise ValueError("handoff config checksum does not match run/checkpoint provenance")
+        optimization=run_record.get("optimization")
+        if not isinstance(optimization,dict) or checkpoint.get("optimization")!=optimization:
+            raise ValueError("handoff optimization metadata is missing or inconsistent")
+        selected=(decision.get("selected_chunk"),decision.get("selected_recompute"),
+                  decision.get("selected_optimizer_backend"),decision.get("selected_attention_backend"))
+        recorded=(optimization.get("selected_chunk"),optimization.get("selected_recompute"),
+                  optimization.get("selected_optimizer_backend"),optimization.get("selected_attention_backend"))
+        configured=(config.get("chunk"),config.get("recompute"),
+                    config.get("optimizer_backend"),config.get("attention_backend"))
+        if (_canonical_sha(profile)!=optimization.get("profile_sha256")
+                or _canonical_sha(decision)!=optimization.get("decision_sha256")
+                or decision.get("profile_results_sha256")!=optimization.get("profile_sha256")
+                or profile.get("provenance",{}).get("git_commit")!=optimization.get("profile_commit")
+                or selected!=recorded or configured!=recorded):
+            raise ValueError("handoff optimization profile/decision differs from selected training config")
+        for component in ("model","tokenizer"):
+            identity=config.get(component)
+            if (not isinstance(identity,dict) or not isinstance(identity.get("id"),str)
+                    or not identity["id"] or not isinstance(identity.get("revision"),str)
+                    or not re.fullmatch(r"[0-9a-f]{40}",identity["revision"])):
+                raise ValueError(f"handoff lacks a pinned {component} identity")
+        expected_source={"datasets":config.get("datasets"),"data_seed":config.get("data_seed"),
+                         "train_per_task":config.get("train_per_task"),
+                         "dev_per_task":config.get("dev_per_task")}
+        if data_manifest.get("source")!=expected_source:
+            raise ValueError("handoff dataset revisions/counts differ from the archived training config")
         if (dedup_audit.get("method")!="word trigram Jaccard >= .85"
                 or not isinstance(dedup_audit.get("train_dev_pairs"),list)
                 or not isinstance(dedup_audit.get("policy"),str)):
@@ -325,5 +356,20 @@ def verify_handoff(archive_path, manifest_path):
             raise ValueError("handoff manifest provenance differs from archived run")
         if any(checkpoint.get(key)!=run_record.get(key) for key in provenance_keys):
             raise ValueError("handoff run/checkpoint provenance mismatch")
+        if run_record.get("arm")=="sft":
+            model_manifest=json.loads(bundle.read("checkpoint/model_manifest.json").decode("utf-8"))
+            if _canonical_sha(model_manifest)!=checkpoint.get("artifact_sha"):
+                raise ValueError("handoff SFT manifest differs from checkpoint artifact hash")
+            for relative,expected_sha in model_manifest.get("files",{}).items():
+                try:
+                    payload=bundle.read(f"checkpoint/{relative}")
+                except KeyError as exc:
+                    raise ValueError(f"handoff SFT artifact is missing: {relative}") from exc
+                if hashlib.sha256(payload).hexdigest()!=expected_sha:
+                    raise ValueError(f"handoff SFT artifact checksum mismatch: {relative}")
+        else:
+            controller_sha=hashlib.sha256(bundle.read("checkpoint/controller.safetensors")).hexdigest()
+            if controller_sha!=checkpoint.get("artifact_sha"):
+                raise ValueError("handoff controller bytes differ from checkpoint artifact hash")
     return {"verified": True, "archive_sha256": record["archive_sha256"],
             "files": len(expected), "run": record.get("run")}

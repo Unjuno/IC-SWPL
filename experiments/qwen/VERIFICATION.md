@@ -434,3 +434,8 @@
 
 - Injected an audit-write failure during synthetic train/dev preparation and verified that no completion manifest is published. Notebook 03 now refuses reuse without the dedup audit and selects a new tagged attempt for partial data.
 - Handoff now carries the duplicate audit and independently checks it exists, compares archived run/data manifests, and hashes both archived split bytes against their manifest. WSL full suite: 228 passed in 28.30 seconds; affected suites: 51 passed in 2.98 seconds. All data/model contents were synthetic fixtures; no external dataset, Qwen weights, Colab, or CUDA workload was accessed.
+
+
+## 2026-12-06 independent handoff model/data identity validation
+
+- Handoff verifier cross-checks the run/config/checkpoint hash, selected optimization profile/decision/config tuple, pinned model and tokenizer revisions, dataset revisions/counts, run/data manifests, and actual controller/SFT artifact bytes. Handoff/timing suites: 28 passed in 0.66 seconds; full WSL suite: 228 passed in 28.30 seconds. Tests use synthetic artifacts only; no external data/model or GPU was accessed.
