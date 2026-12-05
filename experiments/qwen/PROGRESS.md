@@ -125,3 +125,8 @@
 - 停止前監査/resumeの対象テストをWindows Pythonで再実行したところ、checksum一時ファイルをread-onlyで開いたまま`fsync`するため9件が失敗した。書込可能モードで開くよう修正（内容は変更しない）。
 - `python -m pytest tests/test_resume.py tests/test_colab_sync.py -q`: 25 passed。これはWindows CPU fixtureでの保存・復元・停止監査検査であり、Colab/Drive durabilityやQwen/CUDA実機検査ではない。
 - Qwen実験checkpointはまだ存在せず、学習は未開始。修正commit: `65288559d4ae370de98ad50d27efd8ce37344f0a`。
+
+## 2026-12-05 人工checkpointの別プロセス読戻し
+
+- 一時ディレクトリに小型線形モデルのstep-1 optimizer checkpoint・metrics prefix・provenanceを保存し、別Pythonプロセスから終端run監査と`load_training_state`を実行。step一致、controller tensor SHA-256一致、checkpoint SHA-256検証がPASS。
+- 実験成果物ではなく一時fixtureによるCPU保存/読戻し検査。Colab/Driveの切断後durability、CUDA RNG topology、Qwen統合は未検証。Qwen実験checkpointは未作成。
