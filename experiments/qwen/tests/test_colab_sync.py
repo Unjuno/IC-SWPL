@@ -114,6 +114,10 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
     assert "If verification raises an error, keep the runtime" in audit_markdown
     assert "audit_training_checkpoint(audit_path)" in audit_code
     assert "No training runs found; do not stop the runtime" in audit_code
+    assert 'checkpoint_audit_roots=[F3_MIN_OUT/"train",F3_OUT/"train"]' in audit_code
+    assert "for run_dir in sorted(audit_root.iterdir())" in audit_code
+    assert 'audit["arm"]+"_"+str(audit["seed"])==audit_path.name' in audit_code
+    assert "every run directory" in audit_markdown
 
 
 def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_path, capsys, monkeypatch):
