@@ -219,3 +219,9 @@
 - 強制runtime終了でrun statusとapproval ledgerがともにrunningのまま残る場合に備え、元runtime停止を明示確認したときだけ予約をfailedへ確定し、最低予約時間または実経過時間を課金する復旧関数を追加。ledger lock、run/ledger provenance、entry ID・run pathを照合し、再実行は冪等。
 - 通常4時間scopeと別の`minimum_train_resume` scopeを追加し、デフォルト無効・単一minimum_trainのみ許可。元scopeの承認を引き継がず、独立承認・新しい開始時刻・専用ledgerを必須とする。Notebookのpreview順を「停止確認→別承認確認→元run/ledger失敗確定→終端checkpoint audit→再開CLI表示」に修正し、自動実行はしない。停止前監査は全runでterminal statusとcheckpoint auditを要求し、再開runも台帳・対象一覧へ含める。
 - 合成fixtureで未確認時拒否、lock拒否、再開台帳の一回限りtrain、失敗復旧/冪等性/超過課金、Notebook preview/監査を確認。関連Windows suite 69 passed, 2 skipped。WSL CPU/fixture全suite 200 passed。Windows全suiteの直接実行は`transformers`未導入でcollection不可だが、依存が揃ったWSL環境で全件通過。Colab/Drive実験は未実施。Qwen学習checkpointは未作成。
+
+## 2026-12-05 ADC identity read-only再確認と復帰手順のrunbook同期
+
+- WSL専用CLI venvのColab CLI 0.8.1で`whoami`を読み取り実行。研究者が以前確認・承認したidentityに一致し、ADC tokenが有効期限内であることを確認した。個人メールアドレスは記録しない。`colab sessions`、session status/接続/stop、runtime作成は未実施。
+- `colab new --help`でL4指定optionをローカル表示だけで確認。これは現在の割当可用性の証拠ではない。前回allocation refusal後にavailability changeを確認できていないので再要求せず、GPU実験も未起動。
+- RUNBOOKの中断復旧記述を現実装へ同期。正常停止時はSIGTERM→CLI終端status/ledger/checkpoint audit→Notebook独立監査PASS→runtime stop。強制終了時は研究者が元runtime停止を確認し、新しい独立14,400秒scopeを承認した後だけ、失敗確定・checkpoint再監査・再開previewを行う。復旧はbest-effort continuationでexact resumeではない。

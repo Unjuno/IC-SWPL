@@ -80,3 +80,10 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - 専用WSL venvの`colab --auth=adc whoami`でADC tokenが有効であること、および以前に研究者が承認したアカウントであることを確認した。識別子は公開・commitしない。過去の「keyringにtokenがなくidentity未確認」という項目は当時のsnapshotとして残す。
 - `colab sessions`、既存sessionへのstatus照会・接続・停止は行っていない。Colab runtime作成、GPU、モデル/データ取得、学習、Qwen checkpoint作成も未実施。
 - GPU allocation拒否からの再試行可能性は確認していない。実験を開始しておらず、別学習sessionへ影響する操作もしていない。最新コードは学習CLI終了時に`checkpoint_audit.json`を生成し、停止前Notebookセルでも独立再監査するが、いずれも実Qwen/Colab/Drive上では未検証。
+
+
+## 現在状態再確認（2026-12-05, CLI read-only）
+
+- 専用WSL venvの`colab version`は0.8.1。`colab --auth=adc whoami`は研究者が承認したidentityを返し、tokenが有効期限内であることを確認した（個人メールアドレスは記録しない）。この確認は既存のL4割当拒否が解消した証拠ではない。
+- `colab new --help`はL4を要求できることを示すが、現在の割当可用性は確認していない。`colab sessions`・既存sessionのstatus/接続・stop・runtime作成は行っていない。前回の`Allocation refused (precondition failed)`以降、専用GPUを要求していないため、Qwen/Drive上の実験・学習・checkpointは依然として未実施/未作成。
+- 直近HEAD `5e91002`で、停止前terminal checkpoint auditと、強制終了後の明示確認・独立予算によるfailed-ledger recoveryを追加。WSL全CPU/fixture suite 200 passed。これはColab Driveのdurabilityまたは実機Qwen checkpointを検証しない。

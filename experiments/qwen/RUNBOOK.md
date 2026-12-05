@@ -154,7 +154,7 @@ CPU参照はresolve/installの引数を`cpu`に置換する。GPU用とCPU用の
 
 WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はvenvをLinux filesystemへ置く。setup scriptは`/mnt/c`上のlocal-CUDA venv installを拒否するため、`QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" bash setup_env.sh install local-cuda`のように指定する。activate/preflightもそのLinux側venvから実行する。checkout内の`.venv-local-cuda`は使わない。2026-12-05の再検査では同ディレクトリのPyTorchが`2.6.0+cpu`だった一方、lockは`2.6.0+cu124`を要求していたため、lockの証拠と実際のvenvを別々に照合すること。
 
-2026-12-05のWSL native-filesystem venv `/home/user/.venvs/ic-swpl-local-cuda` は、lock SHA-256 `739eaaf7026bcdfaa79b6b68c41d52856b91d707374b3e7d2be21932484d41f9`、PyTorch `2.6.0+cu124`、Transformers `4.52.4`、CUDA 12.4、RTX 4060 (8,188 MiB)、BF16対応を`pip check`と`src.preflight --backend local-cuda`で確認した。これは環境とdevice属性の確認であり、Qwen model load・Qwen CUDA kernel・F1・生成・学習を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。Google Colab CLIを使い、GPU Controlは使わない。NotebookはGPU/dataセルに承認記録ゲートを置き、CLIのsmoke/profile/trainも承認参照と総runtime上限を要求・provenanceへ記録する。2026-12-05にread-only `whoami`成功・active sessionなしを確認した履歴はあるが、現行固定CLI 0.8.1の再確認ではOS keyringからOAuth tokenを取得できず、ブラウザ認証code入力待ちで中断した。現在のaccount identityは未確認。認証後は専用session作成前に`whoami`が承認済みaccountと一致することを確認する。他学習sessionを列挙する`sessions`や他sessionの`status`は実行しない。専用L4作成は過去にallocation refusalとなったため、可用性が変わるまで再試行しない。GPU実行開始前にF1から進み、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
+2026-12-05のWSL native-filesystem venv `/home/user/.venvs/ic-swpl-local-cuda` は、lock SHA-256 `739eaaf7026bcdfaa79b6b68c41d52856b91d707374b3e7d2be21932484d41f9`、PyTorch `2.6.0+cu124`、Transformers `4.52.4`、CUDA 12.4、RTX 4060 (8,188 MiB)、BF16対応を`pip check`と`src.preflight --backend local-cuda`で確認した。これは環境とdevice属性の確認であり、Qwen model load・Qwen CUDA kernel・F1・生成・学習を検査していない。Colab用hash lockは対象Colab runtimeで生成・commitしてから使用する。Google Colab CLIを使い、GPU Controlは使わない。NotebookはGPU/dataセルに承認記録ゲートを置き、CLIのsmoke/profile/trainも承認参照と総runtime上限を要求・provenanceへ記録する。最新の専用WSL venv CLI 0.8.1で`--auth=adc whoami`が研究者承認済みidentityを返すことをread-onlyで再確認した（個人アドレスはrepositoryへ保存しない）。過去のtoken欠落/code-flow待ち記録はその時点のsnapshotであり現在状態ではない。他学習sessionを列挙する`sessions`や他sessionの`status`は実行しない。専用L4作成は過去にallocation refusalとなり、可用性変化は未確認のため再試行していない。GPU実行開始前にF1から進み、Qwen/CUDA統合前に本学習へ進まない。自動実行workflowや課金ジョブは作成しない。
 
 ## 2. 初回GPU動作検査 F1（承認後のみ）
 
@@ -239,11 +239,7 @@ python -m src.run analyze --config configs/f3.optimized.json --data ${RUNS}/data
 
 ただし、これはexact mid-training resumeを保証しない。CPU人工モデルの限定試験で一致した結果をQwen/CUDAへ一般化しない。Qwen実学習では同一commitだけでなく、同一runtime・PyTorch/CUDA・GPU kernel・Driveの永続化特性を含む再現性を検証していない。`controller.safetensors`は学習完了後の推論用controllerで、optimizer stateを含まず中断復帰に使えない。`training_state.*`からの`--resume-from`は、失敗runの最新有効なupdate境界から新runへ進めるbest-effort continuationとしてのみ扱い、再開前後のビット一致・学習軌跡一致を主張しない。
 
-既存の継続コマンドは診断・復旧用であり、研究実行前に使う場合も失敗runと新runの両方を保存する。次の主学習は承認済み設定から新規runとして開始する。
-
-~~~bash
-# Resume/continuation consumes a new GPU job and is not included in this ledger sequence; obtain separate approval and define its stage before execution.
-~~~
+既存runがColab VM強制終了で`running`のまま残った場合、別runtimeを用意する前に元runtimeの終了を研究者が確認する。元の承認ledgerを再利用・resetしてはならない。Notebook 03のresume previewは、明示された停止確認と新しい独立承認（新規14,400秒scope、`minimum_train_resume` 1件・2,700秒job reservation）を先に確認し、専用の新ledgerを初期化してから、元run/statusとledger reservationをterminal `failed`に確定する。その後、元training-state checkpoint・sidecar・学習log prefixを通常のterminal `audit_training_checkpoint`で照合し、証跡をDriveへ保存したうえで、再開CLIを表示する。CLIはpreview cellでは実行しない。元runtimeがまだ動く、approval/ledgerが不正、ledger lockが残る、またはcheckpoint監査が失敗する場合はrunを再開せず、そのまま成果物を保持して調査する。復旧後もexact resumeではなく新しいGPU jobとして予算計上し、best-effort continuationとして報告する。正常停止できる場合はSIGTERMを先に使い、CLIが`failed` status・ledger・`checkpoint_audit.json`を書き終わった後、Notebookの独立停止前監査がPASSしていることを確認してからruntimeを停止する。
 
 完了runからの再開、チェックサム不一致、データ・設定・基盤重み・コード不一致、異なるCUDA RNG device数は拒否する。世代checkpointの保存量と書込み時間は実機計測が必要。CPUの小型人工モデルでは中断なしと再開後の重み一致を検査するが、Qwen/CUDA/Driveでのresumeは実機確認前。
 
