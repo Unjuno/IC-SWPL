@@ -6,7 +6,9 @@
 
 リポジトリをcloneし、commitを記録する。Linux x86_64 / Python 3.11 / CUDA 12.4互換ドライバ / BF16対応GPUは従来の候補環境。ColabではランタイムPython・PyTorch CUDA buildが変わり得るため、実際の環境を先に記録し、その環境でlockを解決する。候補pinが互換でない場合は、ColabのPythonに合うPyTorch/Transformers組合せを検討して別lock・別commitとして固定し、Qwen統合を再検査する。24 GiBは候補であって保証値ではない。ディスク空き容量も確認する（フルSFTモデル保存は別予算）。下記は将来の明示的な実行手順。
 
-2026-12-04の公式Colab runtime FAQで一覧上の最新past runtimeは2026.10（Ubuntu 24.04.5、Python 3.13.18、PyTorch 2.11.0）。GPU backend freezeの参照値は `torch==2.11.0+cu130`。Colab用 `requirements.lock` はPython 3.13 / Linux x86_64向けに `requirements-colab.in` overlayをhash固定し、venvはsystem-site-packagesからColab runtimeのCUDA PyTorchを継承する。`requirements.lock.python.txt` はABI minor、`requirements.lock.runtime.txt` はlock作成時のPython/OS/Torch/CUDA buildを記録する。installとpreflightはPython minorおよびTorch/CUDA buildを照合する。Colab実機で依存install・pip check・preflightが通るまでは互換性未確認とする。CUDA非対応の別環境向け候補は `requirements.in`。CPU referenceは別lock。
+2026-12-05時点の公式runtime FAQにはpast version 2026.10（Ubuntu 24.04.5、Python 3.13.18、PyTorch 2.11.0）が掲載されている一方、Colab release notesでは2026年9月にPython 3.12 runtimeへの更新が案内されている。CLIの公開 `colab new` optionsにはpast runtime version選択がないため、CLIが割り当てた実際のruntimeを記録し、そのruntime内でlockを生成する。GPU backend freezeの参照値は `torch==2.11.0+cu130` だが、対象runtimeで実測するまでは使えると仮定しない。Colab用 `requirements.lock` は `requirements-colab.in` overlayをhash固定し、venvはsystem-site-packagesからColab runtimeのCUDA PyTorchを継承する。`requirements.lock.python.txt` はABI minor、`requirements.lock.runtime.txt` はlock作成時のPython/OS/Torch/CUDA buildを記録する。installとpreflightはPython minorおよびTorch/CUDA buildを照合する。Colab実機で依存install・pip check・preflightが通るまでは互換性未確認とする。CUDA非対応の別環境向け候補は `requirements.in`。CPU referenceは別lock。
+
+公式参照: [Colab runtime versions](https://research.google.com/colaboratory/runtime-version-faq.html)、[Colab CLI README](https://github.com/googlecolab/google-colab-cli)。
 
 Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` をDrive mount上のrun rootとして使う。Notebookはdataset、計画、optimizer checkpoint、評価shard、解析結果をこのrootへ書き出す。checkpointはfile内容とchecksumをfsyncし、同じmount上でatomic replaceするが、親directory同期やGoogle Drive FUSEからremote storageへの永続化を保証するものではない。実際のDrive I/O、切断/再接続後のfile visibility・durability、atomic renameとresumeは未検証。中断後は元runtime終了を確認し、新runtimeでchecksumとログprefixを再検証できる場合のみbest-effort continuation候補とする。
 
@@ -20,9 +22,22 @@ Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Drive�
 
 2026-12-05の今回試行では、WSLのGoogle Colab CLI `--auth=adc`で専用L4 session作成要求が`Allocation refused (precondition failed)`となり、指定名のstatusも`Session not found`だった。IC-SWPL runtimeは確保されず、モデル/データ取得、GPU計算、checkpoint生成は行っていない。研究者が別の学習に使用しているL4 sessionにはアクセス・照会・停止を行わない。CLI認証成功はruntime利用可能性や実験予算承認を意味しない。再開時は専用実行枠だけを新たに確認する。
 
-### Colab CLI認証（ローカル端末）
+### Colab CLI経路（ローカル端末）
 
-`colab` CLIの既定認証は`oauth2`で、初回の`colab sessions`または`colab whoami`がGoogle同意画面へのURLを開始する。現行CLIはColab・Cloud Platform・Drive file・基本profile scopesを要求し、tokenをOS keyringへ保存する。`--auth=adc`は別経路であり、gcloud ADCが未設定なら利用できない。`colab auth`サブコマンドはCLI認証ではなく、稼働中VMへGCP認証を注入する操作である。認証コードやtokenをチャット・Gitへ貼らない。権限同意は研究者本人が確認・実行し、完了後は`colab whoami`と`colab sessions`で読み取り確認する。これらはGPU session作成やCU消費の承認にはならない。手順・scopeは[公式CLI README](https://github.com/googlecolab/google-colab-cli)と[認証実装](https://github.com/googlecolab/google-colab-cli/blob/main/src/colab_cli/auth.py)を参照。
+CLIで割り当てた専用runtimeを使う。ユーザーの既存sessionをstop/restart/変更しない。ローカル端末で次を実行し、まず一意な専用session名を付ける。CLIの `colab sessions` はアカウントのactive session一覧を表示するため、他者/他目的のsessionへ操作を行わない。
+
+```bash
+colab new -s ic-swpl-qwen-20261205 --gpu L4
+colab status -s ic-swpl-qwen-20261205
+colab drivemount -s ic-swpl-qwen-20261205
+colab exec -s ic-swpl-qwen-20261205 -f notebooks/01_setup.ipynb
+```
+
+`01_setup.ipynb`はDrive mountをOAuthで起動せず、`/content/drive/MyDrive`が既に存在することを確認する。setup完了後、必要ならCLI経由でNotebookを再実行し、statusとDrive lock archiveを確認する。lock三ファイルをローカルcloneでcommit/pushした後、runtimeを再起動する場合も同じ専用sessionだけを対象にし、Notebookをclean checkoutからsetupし直す。学習終了時は03_developmentのcheckpoint auditを通し、成果物確認前に専用sessionをstopしない。
+
+認証にはColab CLI既定のOAuth2、または事前設定済みADCを使う。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。認証コードやtokenをチャット・Gitへ貼らない。研究者本人の同意後、`colab whoami`でaccountを確認する。認証はGPU session作成や計算予算承認とは別条件。
+
+`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 
 WSL/Linuxのローカル評価環境はColabのbase runtimeから分離し、専用 `requirements-local-cuda.lock` とリポジトリ外のvenvを使う。現行候補はPython 3.12 / PyTorch 2.6.0+cu124であり、ColabのTorch/CUDA buildとは別backendとして記録する。WSLではWindowsマウント上の大量wheel展開が非常に遅いため、venvはLinux filesystemに置く。`setup_env.sh install local-cuda`は、WSLの作業treeとvenvの両方がWindows mount (`v9fs`) 上の場合、展開遅延・Windows disk圧迫を避けるため拒否する。`QWEN_VENV_DIR`に`$HOME/.venvs/...`などLinux側パスを指定する。
 

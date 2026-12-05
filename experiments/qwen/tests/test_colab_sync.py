@@ -17,6 +17,20 @@ LOCK_PATHS = (
 )
 
 
+def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/01_setup.ipynb").read_text(encoding="utf-8"))
+    code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                     if cell.get("cell_type") == "code")
+    markdown = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                         if cell.get("cell_type") == "markdown")
+    assert "google.colab" not in code and "drive.mount(" not in code
+    assert "if not DRIVE.is_dir()" in code
+    assert "colab drivemount -s <your-dedicated-session>" in code
+    assert "does not select a past runtime version" in markdown
+    assert "resolve the overlay lock in that exact runtime" in markdown
+
+
 def test_development_notebook_uses_the_training_data_profile_fingerprint():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))

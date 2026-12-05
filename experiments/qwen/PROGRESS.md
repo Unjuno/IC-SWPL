@@ -14,6 +14,12 @@
 - Windows `tests/test_resume.py`: 25 passed, 2 POSIX-only skipped。WSL `/home/user/.venvs/ic-swpl-local-cuda`: 27 passed。Colab/Drive/Qwen実checkpointは未実行・未確認。
 - 追試としてWSL全suiteを再実行: 180 passed in 12.93s。`notebooks/03_development.ipynb`の停止前監査セル配置とNotebook JSONも確認。これはローカルfixtureまでの証拠で、Colab/Drive耐久性や実Qwen checkpointは未確認。
 
+## 2026-12-05 Colab CLI setup経路の整合
+
+- Colab CLIの公開仕様とColab runtime version FAQを照合。CLI `new`はGPU種別を指定するがpast runtime versionは選択できない。またDrive mountはCLIの`drivemount` commandとして提供されている。
+- `01_setup.ipynb`が`google.colab.drive.mount()`とUIからの過去runtime選択を前提にしていたため、専用CLI runtime上で事前mountされたDriveを検査する方式へ変更。実runtimeのPython/OS/base Torch/CUDAを記録してlockする流れを明記し、RUNBOOKへ専用session限定の`new/status/drivemount/exec`例を追加。
+- CLI setup回帰testを追加。Colab sync tests 15 passed、全WSL CPU/fixture suite 181 passed、Notebook JSONと`git diff --check` PASS。GPU runtime/Drive mount自体は起動・実行していない。
+
 ## 2026-12-05 停止前checkpoint監査セル
 
 - `src.run.audit_training_checkpoint`を追加し、terminal run status、Git commit/config/code/data provenance、最新のchecksum-valid optimizer snapshot、controller/optimizer/RNG/cursor state、checkpoint記録metrics prefix/hashをCPUで検査する。完了runではtarget stepと推論artifactのprovenance/checksumも必須。
