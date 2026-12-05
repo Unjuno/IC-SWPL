@@ -12,6 +12,7 @@
 - 停止前checkpoint監査でPython/NumPy/CPU RNG状態の復元可能性、CUDA RNG topology、optimizer state形状、data orderの完全なpermutationを検査。不正Python RNGをchecksum付きで作ったfixtureを拒否。全WSL CPU/fixture suite 158 passed。
 - CUDA RNG stateをdeviceごとのlocal `torch.Generator`へ設定して復元可能性も検査する。全WSL CPU/fixture suite 158 passed。CUDA checkpoint stateを使う実GPU実証は未実施。
 - 停止前Notebookセルがminimum/F3双方の全training run directoryを監査し、欠落run metadataとarm/seed不一致を拒否するよう修正。関連Colab sync/resume suite 24 passed。実Drive上での実行は未実施。
+- Notebookセルを複数runのsynthetic rootsで直接実行し、各runを監査することとorphan directory拒否を検査。全WSL CPU/fixture suite 159 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。Drive/Qwen/CUDA実行は未実施。
 
 ## checkpoint書込時SHAによる再読込I/O削減（2026-12-04 JST）
 

@@ -19,6 +19,7 @@
 - 監査はPython/NumPy/CPU RNG状態を局所generatorで復元可能性検査し、CUDA RNG stateのdevice数、optimizer state構造、data orderの完全なindex permutationも確認する。不正Python RNGをchecksumごと再生成したfixtureでも拒否を確認。WSL全suite 158 passed。
 - CUDA RNGについて各device generatorにstateを設定して復元可能性も確認するよう強化。CPU suite 158 passed。CUDA実stateの実機fixtureはGPU runtime不在のため未実施。
 - 停止前Notebook監査がIC-SWPL runだけを確認し、F3の他arm/seedを見落とし得た。minimum/F3両train rootの全run directoryを列挙し、run.json欠落を停止条件にし、全checkpointを監査してarm/seedとdirectory名を照合する。Colab同期・checkpoint関連fixture 24 passed。Drive実行は未実施。
+- 停止前Notebook監査セルをsynthetic minimum/F3の複数runディレクトリで実行し、全run監査とrun.json欠落の拒否をfixtureで検査。Qwen CPU/fixture suite 159 passed、`compileall`、Notebook JSON parse、`git diff --check` PASS。
 
 ## Current state (2026-12-05)
 

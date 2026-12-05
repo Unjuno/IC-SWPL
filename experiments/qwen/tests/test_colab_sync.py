@@ -120,6 +120,41 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
     assert "every run directory" in audit_markdown
 
 
+def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_path, monkeypatch):
+    import src.run as run_module
+
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    audit_code = next("".join(cell.get("source", [])) for cell in notebook["cells"]
+                      if cell["cell_type"] == "code" and
+                      "checkpoint_audit_roots" in "".join(cell.get("source", [])))
+    minimum_root = tmp_path / "minimum" / "train"
+    full_root = tmp_path / "full" / "train"
+    expected = [(minimum_root / "swpl_corr_101", "swpl_corr", 101),
+                (full_root / "lora_102", "lora", 102)]
+    for run_dir, _, _ in expected:
+        run_dir.mkdir(parents=True)
+        (run_dir / "run.json").write_text("{}", encoding="utf-8")
+    observed = []
+
+    def fake_audit(path):
+        path = Path(path)
+        observed.append(path)
+        arm, seed = path.name.rsplit("_", 1)
+        return {"run_dir": str(path), "status": "failed", "arm": arm, "seed": int(seed)}
+
+    monkeypatch.setattr(run_module, "audit_training_checkpoint", fake_audit)
+    namespace = {"F3_MIN_OUT": minimum_root.parent, "F3_OUT": full_root.parent}
+    exec(compile(audit_code, "03_development_checkpoint_audit", "exec"), namespace)
+    assert observed == [run_dir for run_dir, _, _ in expected]
+    assert len(namespace["checkpoint_audit_results"]) == 2
+
+    orphan = full_root / "det_103"
+    orphan.mkdir()
+    with pytest.raises(AssertionError, match="lacks run metadata"):
+        exec(compile(audit_code, "03_development_checkpoint_audit", "exec"), namespace)
+
+
 def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_path, capsys, monkeypatch):
     from src.data import digest, write_json
     import src.run as run_module
