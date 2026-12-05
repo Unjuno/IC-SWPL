@@ -130,3 +130,4 @@
 
 - 一時ディレクトリに小型線形モデルのstep-1 optimizer checkpoint・metrics prefix・provenanceを保存し、別Pythonプロセスから終端run監査と`load_training_state`を実行。step一致、controller tensor SHA-256一致、checkpoint SHA-256検証がPASS。
 - 実験成果物ではなく一時fixtureによるCPU保存/読戻し検査。Colab/Driveの切断後durability、CUDA RNG topology、Qwen統合は未検証。Qwen実験checkpointは未作成。
+- 修正後の現HEADでWSL専用venvから全CPU/fixture suiteを再実行: 164 passed in 58.80s。Windows既定Python 3.11での全suiteは`transformers`未導入によりcollection不可、Windows側では関連25件を別途PASS。
