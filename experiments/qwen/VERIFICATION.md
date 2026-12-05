@@ -410,3 +410,8 @@
 
 - Ran the related Notebook approval/CLI handoff, checkpoint watcher, approval ledger, and training guard suites: `pytest tests/test_colab_sync.py tests/test_checkpoint_monitor.py tests/test_approval_budget.py tests/test_guards.py -q`: 58 passed in 8.33 seconds.
 - An initial run caught a mismatch between the Notebook's fresh-scope timestamp wording and an existing operational assertion. The wording was corrected without weakening the assertion; the final rerun passed. Notebook JSON parsing and `git diff --check` passed. No Colab session or Qwen model was accessed.
+
+## 2026-12-06 finite-precision diagnostic rerun
+
+- WSL `pytest tests/test_readiness.py -q`: 15 passed in 2.27 seconds. The tests exercise synthetic BF16/FP32 rounding quadrature, rounded expected-weight versus rounded mean-path differences, perturbation disappearance, quadrature refinement, and deterministic stratified coordinate sampling.
+- This validates the CPU diagnostic implementation on fixtures only. It is not a model-wide error bound, Qwen weight/CUDA measurement, or empirical evidence for H-F3.
