@@ -35,6 +35,14 @@ F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU�
 
 このprofileは対象Qwen/controller更新の計算経路を比較する実装profileであり、task性能を評価しない。`eager`/`sdpa`の差によるlogit・loss・controller更新差はraw diagnosticsに残し、結果を見てから都合のよい許容差を定めない。採用したattentionも決定JSON/config/checkpoint/handoffで照合する。
 
+## 2026-12-05 train-only profile実装監査
+
+コード監査では、profile CLIは`checked_rows(data, "train", config)`だけを読み、長さ条件を満たす行からseed固定・非復元抽出した`grad_accum`件を全候補で使う。prompt conditionはtrain promptのみから一括事前計算され、各microの摂動抽出は候補共通のseed/例indexに結び付く。全候補でcontroller初期state、optimizer初期state、attention設定以外のQwen基盤重みを揃え、同一runtime/deviceをF1 artifactと照合する。warmupを候補ごとに一度行い、測定順は反復ごとに反転する。
+
+候補の勾配更新はプロセス内controllerにのみ適用する。profile経路は評価dataset split、scorer、task score、通常学習用checkpointを呼ばず、raw profile timing・VRAM・診断値のみを保存する。したがって、このprofile単独でモデル品質の比較や開発学習の成果物は生成しない。
+
+この監査で確認できたのはコード上のデータ経路と制御フローである。Qwen重み上でのkernel dispatch、候補間の数値差、時間、VRAM、Colab/Drive挙動は未検証のまま。profile実行結果を得てレビューするまでは、最適化済みとも実験準備完了とも扱わない。
+
 Profile result schemaはattention backend軸の追加に伴って3へ更新し、旧schemaはtrain gateで拒否する。コード変更によりtraining-code SHAが変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。
 
 profileは以下で実行する。F1 smokeにPASSしてから起動し、GPU予算承認と`--execute`を必要とする。
