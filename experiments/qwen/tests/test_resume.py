@@ -374,6 +374,18 @@ def test_pre_shutdown_audit_refuses_live_run_and_log_tampering(tmp_path):
     with pytest.raises(ValueError,match="no restorable checkpoint generation"):
         audit_training_checkpoint(mismatched)
 
+    malformed_rng=tmp_path/"malformed_rng"
+    _make_auditable_run(malformed_rng)
+    generation_name=(malformed_rng/"training_state.pt.latest").read_text(encoding="ascii").strip()
+    generation=malformed_rng/generation_name
+    payload=torch.load(generation,map_location="cpu",weights_only=False)
+    payload["rng"]["python"]="not a Python random state"
+    torch.save(payload,generation)
+    (Path(str(generation)+".sha256")).write_text(
+        f"{file_sha(generation)}  {generation.name}\n",encoding="ascii")
+    with pytest.raises(ValueError,match="no restorable checkpoint generation"):
+        audit_training_checkpoint(malformed_rng)
+
 
 def test_pre_shutdown_audit_falls_back_from_corrupt_latest_generation(tmp_path):
     failed=tmp_path/"failed"

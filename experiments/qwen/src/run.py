@@ -806,13 +806,44 @@ def audit_training_checkpoint(run_dir):
                 raise ValueError("checkpoint config/data/code provenance mismatch")
             if not re.fullmatch(r"[0-9a-f]{64}",payload.get("base_sha", "")):
                 raise ValueError("checkpoint base-weight fingerprint is invalid")
-            if not isinstance(payload.get("controller"),dict) or not isinstance(payload.get("optimizer"),dict):
+            controller_state=payload.get("controller")
+            optimizer_state=payload.get("optimizer")
+            if (not isinstance(controller_state,dict) or not controller_state
+                    or any(not isinstance(value,torch.Tensor) for value in controller_state.values())):
                 raise ValueError("checkpoint is missing controller or optimizer state")
-            if (not isinstance(payload.get("rng"),dict) or not isinstance(payload.get("order"),list)
-                    or not isinstance(payload.get("cursor"),int)
-                    or not 0<=payload["cursor"]<=len(payload["order"])
-                    or not isinstance(payload.get("order_rng"),tuple)):
+            if (not isinstance(optimizer_state,dict)
+                    or not isinstance(optimizer_state.get("state"),dict)
+                    or not isinstance(optimizer_state.get("param_groups"),list)
+                    or not optimizer_state["param_groups"]
+                    or any(not isinstance(group,dict) for group in optimizer_state["param_groups"])):
+                raise ValueError("checkpoint optimizer state is malformed")
+            order=payload.get("order")
+            cursor=payload.get("cursor")
+            if (not isinstance(order,list) or any(type(index) is not int for index in order)
+                    or sorted(order)!=list(range(len(order))) or type(cursor) is not int
+                    or not 0<=cursor<=len(order)
+                    or type(payload.get("skipped")) is not int or payload["skipped"]<0
+                    or type(payload.get("tokens")) is not int or payload["tokens"]<0):
                 raise ValueError("checkpoint is missing training progress or RNG state")
+            rng=payload.get("rng")
+            if not isinstance(rng,dict) or set(rng)!={"python","numpy","torch_cpu","torch_cuda"}:
+                raise ValueError("checkpoint RNG state is malformed")
+            random.Random().setstate(rng["python"])
+            import numpy as np
+            np.random.RandomState().set_state(rng["numpy"])
+            if not isinstance(rng["torch_cpu"],torch.Tensor) or rng["torch_cpu"].dtype!=torch.uint8:
+                raise ValueError("checkpoint CPU RNG state is malformed")
+            torch.Generator(device="cpu").set_state(rng["torch_cpu"])
+            cuda_rng=rng["torch_cuda"]
+            if cuda_rng is not None:
+                if (not isinstance(cuda_rng,list) or not torch.cuda.is_available()
+                        or len(cuda_rng)!=torch.cuda.device_count()
+                        or any(not isinstance(value,torch.Tensor) or value.dtype!=torch.uint8
+                               for value in cuda_rng)):
+                    raise ValueError("checkpoint CUDA RNG topology/state differs from this runtime")
+            if not isinstance(payload.get("order_rng"),tuple):
+                raise ValueError("checkpoint data-order RNG state is malformed")
+            random.Random().setstate(payload["order_rng"])
             offset=payload.get("metrics_offset")
             expected_metrics_sha=payload.get("metrics_sha")
             if not isinstance(offset,int) or offset<0 or not re.fullmatch(r"[0-9a-f]{64}",expected_metrics_sha or ""):
