@@ -106,3 +106,4 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - `src.checkpoint_watch`のpoll loopを固定`sleep`から子process `wait(timeout=...)`へ変更。worker終了時は直ちにjoinし、継続中はtimeoutをpoll周期と協調deadline残量の最小値に抑える。deadline直後にSIGTERMし、SIGTERM後は最大1秒周期でterminal化を監視。
 - WSL全Qwen CPU/fixture suite 208 passed in 102.28s、monitor専用suite 8 passed、`compileall` PASS。synthetic fixtureがwait timeoutと終了wakeを確認する。
 - Colab GPU/Driveでの実時間・SIGTERM挙動、remote checkpoint durabilityは未検証。Colab lock 3ファイル、専用runtime、Qwen実験checkpointは依然存在しないため、実験ゲート判定は変更なし。
+- 追加のWindows CPU検査では `tests/test_checkpoint_monitor.py` が8 passed / 14.50s / exit 0。専用pytest basetempを使ったローカルfixture検査であり、Colab実行・Drive永続性・GPU処理の証拠ではない。
