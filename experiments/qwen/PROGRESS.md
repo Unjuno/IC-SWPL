@@ -267,3 +267,11 @@
 - `pip check`はbase IPython 7.34.0の不足`jedi`を検出し、`jedi==0.19.2`をoverlayへ加えたfixture venvでは`pip check` PASS。固定uv 0.10.0のpip `--target`導入とCLI起動、hash付きlock向け`uv pip`経路をruntime上で確認。
 - `setup_env.sh`をColabのpip-less Pythonに対応させ、resolver toolは一時targetに閉じ、CUDA venvは`--without-pip --system-site-packages`で作成、hash lockのインストールは固定uv経由とした。CLI実行時のMissingIDFieldWarningを受け、01-05 Notebook 48 cellsへ安定したIDを追加。対象CPU検査2件PASS、`bash -n`、5 Notebook JSON parse PASS。Colabでの修正版setup/lock生成はこれから。
 - 承認scope起点`1796495359`（2026-12-05 18:29:19 UTC）は保持。2026-12-05 20:27:18 UTC時点で約2時間経過、残り約2時間。起点をリセットせず、9,000秒の全GPU job sequence（2.5h）は現scopeの残余に収まらないため、F1/profile/trainは未起動。追加予算承認なしに範囲を延長しない。
+
+
+## 2026-12-05 Colab setup retry: dependency check failure
+
+- 修正版 `e3b88ab`を専用L4 runtimeへ同期し、実環境記録とhash付きoverlay lockを生成。Lockとprovenance三ファイルはGoogle Driveへ保存されたが、repoへ回収・commitは未完了。実測環境はPython 3.13.16、PyTorch 2.14.1+cu130、L4 23,034 MiB、driver 580.82.07/CUDA 13.0、BF16対応。CPU RAM 56.9 GB、空きdisk 252.3 GB。モデル/データのrevisionはconfigから記録しただけで、重み・dataset downloadはない。
+- install後の `pip check` がsystem-site-packages経由でColab base全体を検査し、google-colab/pandas、requests、python-dateutil、fsspec等の既存base依存不整合で失敗。offline testsとpreflightは未到達。Qwen load/generation、F1/profile/train、checkpointなし。Notebook出力 `notebooks/01_setup_output.ipynb` に失敗記録を保持。
+- 対策としてCUDA overlayだけを検査する `setup_env.sh check cuda` を追加。`pyvenv.cfg`でチェック中のみsystem site packagesを隠し、終了時はbase Torch可視性を復帰する。Drive三ファイルは不変のまま保持。WSL `bash -n`、Notebook JSON 5件、対象 `test_colab_sync.py` 19 passed。Colab上での修正版check/install/preflightは未検証。
+- Colab CLIのDrive認証完了表示は確認。一方、専用session status/execに必要なCLI ADC credentialはこのWSL環境に存在せず、別のGoogle公式CLI認証が `cloud-platform`/Colab/`drive.file` scopeを要求。現在の認証試行はコード入力前で、追加scopeの判断待ち。runtime停止済みかは未確認のため停止操作はしていない。

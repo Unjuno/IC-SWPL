@@ -125,3 +125,12 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - setup scriptはColab CUDA backendだけpip-less venv + 一時targetの固定uv bootstrapへ変更。resolve/installは既存base torchを保持し、lock installは固定uv `--require-hashes`経由。全5 Colab notebookの全48 cellに安定IDを追加（Colab CLI/nbformatのmissing id warning対策）。Windows pytest `tests/test_colab_sync.py`: 19 passed、`bash -n setup_env.sh`、5 Notebook JSON parse、`git diff --check` PASS。
 - 修正コードは現時点でlocal未commit。push後に同じruntimeで01_setupをやり直してColab lock三ファイル、依存install、offline suite、preflightを検査する。Driveの再接続耐久性やQwen実動作は未確認。
 - 4h承認scopeの起点`1796495359`を維持。2026-12-05 20:27:18 UTC snapshotでは約2h残余で、approved GPU command sequence 9,000秒は収まらない。起点/予算をリセットせず、F1/profile/trainは未実施。追加実行枠は承認なしに作成しない。
+
+
+## 2026-12-05 Colab setup retry: environment evidence
+
+- `notebooks/01_setup.ipynb`を修正commit `e3b88ab`で専用L4 runtimeに同期。`NVIDIA L4` / 23,034 MiB / Driver 580.82.07 / CUDA 13.0 / Python 3.13.16 / PyTorch 2.14.1+cu130 / BF16 supported=true。CPU logical 12、RAM total 56,863,316,992 bytes、available 54,603,620,352 bytes、disk total 253,055,008,768 bytes/free 252,319,309,824 bytes。
+- 実runtime依存lockの作成およびDriveへの三ファイル保存はPASS。config provenanceはQwen3-0.6B revision `c1899de289a04d12100db370d81485cdf75e47ca`、GSM8K `740312add88f781978c0658806c59bc2815b9866`、ARC-Challenge `210d026faf9955653af8916fad021475a3f00453`。いずれもこの段階ではdownload/読込みなし。
+- 依存install後の従来 `pip check` は、仮想環境が継承するColab base全体の不整合を報告して失敗。`google-colab`対pandas/requests、複数base package対python-dateutil、gcsfs対fsspec等。プロジェクトoverlay自体の判定と混同するため、check時だけsystem-site-packagesを無効にする方法を実装中。CUDA venvへのbase Torch再表示、Qwen import、test suite、preflightはまだ実機確認していない。
+- `test_colab_sync.py`は正しい作業ディレクトリで19 passed。別作業dirで行った初回testは2件が`src` import path不足で失敗したが、同一testを正しい作業dirで再実行し通過。
+- `notebooks/01_setup_output.ipynb`に当該Colab実行出力を残し、repoには含めない。Google Driveのlock artifactは未回収。追加CLI ADC scope承認前は同専用sessionの状態を読めない。session停止・実験起動・再割当は行っていない。

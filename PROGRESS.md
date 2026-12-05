@@ -639,3 +639,10 @@
 - overlay venvの`pip check`はbase IPython 7.34.0が要求する未導入`jedi`を検出。`jedi==0.19.2`をColab overlayへ固定したfixtureでは、`pip check`がPASS。
 - Colab CLIのnbformatがcell ID欠損warningを表示したため、01-05 notebookの全48 cellへ安定IDを追加。修正版の実Colab setup・dependency resolution・lock作成は未実施。
 - 4h承認scope起点は最初の割当要求時刻`1796495359`（2026-12-05 18:29:19 UTC）のまま。2026-12-05 20:27:18 UTC時点の残余は約2時間で、承認済み9,000秒の全GPU sequenceは収まらない。F1/profile/trainは未起動。残余枠でsetupが完了しても、承認なしにbudgetを延長しない。
+
+
+## 2026-12-05 Colab setup実測とoverlay検査修正
+
+- 専用L4 runtimeで修正setupを再実行。runtime provenanceとhash lockを生成してDriveへ保存したが、依存checkはColab base全体の既存依存競合により失敗。Qwen/data取得、Qwen forward、F1/profile/train、checkpointなし。
+- 対策としてlocked overlayのみを検査しbase Torchを復元するCLI check modeを追加。WSL `bash -n`、notebook JSON parse、Qwen Colab同期関連19 tests PASS。修正後のColab install/preflightは未確認。
+- Google Colab Drive認証完了は確認したが、WSL Colab CLIのADCは別途 `cloud-platform`/Colab/`drive.file` scopeを要求し、承認待ち。追加認証の判断があるまでは専用runtime状態の照会・停止をしない。
