@@ -130,10 +130,25 @@ DATA="$HANDOFF/unpacked/data"
 CHECKPOINT="$HANDOFF/unpacked/checkpoint"
 RUNS="$HOME/IC-SWPL-runs"
 CONFIG=configs/f3.minimum.optimized.json
-"$PY" -m src.run eval --execute --config "$CONFIG" \
-  --data "$DATA" --split dev --out "$RUNS/local-eval/swpl_corr_101" \
-  --seed 101 --arm swpl_corr --device cuda --checkpoint "$CHECKPOINT"
+# これは別途承認を得た後にのみ設定する。期限切れColab scope/ledgerは再利用しない。
+APPROVAL_REFERENCE='<新しい研究者承認の記録>'
+APPROVED_TOTAL_RUNTIME_SECONDS=15300
+APPROVED_COMMAND_BUDGET_SECONDS=14400
+APPROVAL_SCOPE_STARTED_UNIX_SECONDS='<専用ローカル評価scope開始時刻>'
+APPROVAL_LEDGER="$RUNS/local-eval/approval-ledger.json"
+mkdir -p "$RUNS/local-eval"
+# optimized minimum configを指定し、表示された4コマンドをレビューする。
+"$PY" -m src.matrix --config "$CONFIG" --data "$DATA" --out "$RUNS/local-eval" \
+  --phase eval --device cuda --controller-checkpoint "$CHECKPOINT" \
+  --approval-reference "$APPROVAL_REFERENCE" \
+  --approved-total-runtime-seconds "$APPROVED_TOTAL_RUNTIME_SECONDS" \
+  --approved-command-budget-seconds "$APPROVED_COMMAND_BUDGET_SECONDS" \
+  --approval-ledger "$APPROVAL_LEDGER" \
+  --approval-scope-started-unix-seconds "$APPROVAL_SCOPE_STARTED_UNIX_SECONDS" \
+  --approval-job dev_eval_frozen
 ~~~
+
+ローカルdev評価CLIはseed 101の最低条件に限り、固定順序の4ジョブ（frozen、相関摂動、同一周辺分布の独立化、期待重み）を専用の永続approval ledgerへ予約する。各jobは最大2,700秒、累積job budgetは最低10,800秒。固定shutdown audit reserve 900秒と最低30分の準備余裕を含むscopeを新たに研究者が承認する。上の15300/14400秒はコマンド例の計算値であって承認ではなく、承認referenceと開始時刻の実値に置き換えるまでCLIを起動しない。各コマンドのapproval stageはmatrixがarmに対応させて表示する。途中失敗時はledgerが停止し、同scopeのretryを許可しない。devのsharded evalは未対応でfail closed。公式test評価は別の事前登録plan/hashゲートを使う。
 
 ~~~bash
 cd IC-SWPL/experiments/qwen

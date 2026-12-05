@@ -420,3 +420,8 @@
 
 - WSL `pytest tests/test_core.py tests/test_provenance.py -q`: 48 passed in 2.65 seconds. The covered fixtures include crossed variance-components Satterthwaite intervals, familywise null-exclusion aggregation, and prespecified H-F1/H-F2/H-F3 comparison metadata.
 - This does not rerun the synthetic calibration campaigns or establish Qwen effect sizes, official-test performance, independent confirmation, or statistical guarantees beyond the documented DGP limits.
+
+## 2026-12-06 local development evaluation approval gate
+
+- Closed a direct CLI gap: `eval --split dev --execute` previously bypassed the durable researcher approval ledger. The CLI and dry-run matrix now accept only the fixed seed-101 minimum four-arm, one-shard development evaluation in a dedicated `local_minimum_dev_eval` scope. Each 2,700-second job is reserved in order; retries, unsupported development shards, and other conditions fail closed. Confirmation test plan/hash handling remains separate.
+- `pytest tests -q`: 222 passed in 25.70 seconds on the WSL local-CUDA Python environment. These tests use CPU fixtures and synthetic ledgers only; no pretrained Qwen load/forward/generation, Colab session, or Drive operation occurred.

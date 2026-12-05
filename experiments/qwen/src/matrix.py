@@ -10,7 +10,8 @@ from .guardrails import positive
 def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=None,phase="all",
              profile_results=None,optimization_decision=None,approval_reference=None,
              approved_total_runtime_seconds=None,approved_command_budget_seconds=None,
-             approval_ledger=None,approval_job=None,approval_scope_started_unix_seconds=None):
+             approval_ledger=None,approval_job=None,approval_scope_started_unix_seconds=None,
+             controller_checkpoint=None):
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
     if c["stage"]=="smoke":
@@ -19,6 +20,26 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     seeds=seeds or c["seeds"]
     if not set(arms)<=set(c["arms"]) or not set(seeds)<=set(c["seeds"]):
         raise ValueError("selection outside config")
+    local_eval=(phase=="eval" and c["stage"]=="dev")
+    if local_eval:
+        expected=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"]
+        if (arms!=expected or seeds!=[101] or c.get("steps")!=10 or c.get("grad_accum")!=4
+                or c.get("dev_per_task")!=32 or c.get("draws")!=2 or c.get("eval_shards",1)!=1
+                or c.get("max_job_seconds")!=2700):
+            raise ValueError("local approval scope supports only the exact seed-101 minimum development evaluation")
+        if (approval_job!="dev_eval_frozen" or not approval_reference
+                or type(approved_total_runtime_seconds) is not int
+                or type(approved_command_budget_seconds) is not int or not approval_ledger
+                or type(approval_scope_started_unix_seconds) is not int
+                or not controller_checkpoint):
+            raise ValueError("local minimum evaluation requires a fresh researcher approval and persistent ledger")
+        planned_seconds=4*2700
+        if (approved_command_budget_seconds<planned_seconds
+                or approved_total_runtime_seconds<planned_seconds+900+1800
+                or approved_command_budget_seconds+900>approved_total_runtime_seconds):
+            raise ValueError("approved local evaluation budget must cover four 45-minute jobs, shutdown audit, and 30 minutes setup margin")
+    if phase=="all" and c["stage"]!="confirm":
+        raise ValueError("training and local evaluation require separate approval scopes; select --phase train or --phase eval")
     if (phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in arms)
             and (not profile_results or not optimization_decision)):
         raise ValueError("training commands require reviewed profile results and optimization decision")
@@ -50,6 +71,13 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
         if not plan or not plan_sha:
             raise ValueError("confirmation matrix requires plan and hash")
         approval=["--plan",plan,"--confirm-plan-sha",plan_sha]
+    if local_eval:
+        approval=["--approval-reference",approval_reference,
+            "--approved-total-runtime-seconds",str(approved_total_runtime_seconds),
+            "--approved-command-budget-seconds",str(approved_command_budget_seconds),
+            "--approval-ledger",str(approval_ledger),
+            "--approval-scope-started-unix-seconds",str(approval_scope_started_unix_seconds),
+            "--approval-scope-kind","local_minimum_dev_eval"]
     # Emit POSIX paths so dry-run commands remain valid on Colab/Linux even
     # when generated from a Windows development checkout.
     out=Path(out).as_posix()
@@ -81,7 +109,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                 raise ValueError("invalid eval_shards_per_process")
             for arm in arms:
                 source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
-                checkpoint=None if arm=="frozen" else f"{out}/train/{source}_{seed}"
+                checkpoint=(None if arm=="frozen" else
+                    controller_checkpoint if local_eval else f"{out}/train/{source}_{seed}")
                 if shards_per_process>1 and arm!="sft":
                     for start in range(0,shard_count,shards_per_process):
                         indices=range(start,min(start+shards_per_process,shard_count))
@@ -99,6 +128,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                         a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
                            "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
                            "--out",f"{out}/eval/{name}","--shard-index",str(index),"--execute",*approval]
+                        if local_eval:
+                            a += ["--approval-job",f"dev_eval_{arm}"]
                         if checkpoint:
                             a+=["--checkpoint",checkpoint]
                         yield a
@@ -118,16 +149,17 @@ def main():
                    help="print all jobs or only the training/evaluation subset")
     p.add_argument("--profile-results",help="required before printing train commands")
     p.add_argument("--optimization-decision",help="required before printing train commands")
-    p.add_argument("--approval-reference",help="researcher approval reference for GPU training commands")
+    p.add_argument("--controller-checkpoint",help="existing controller checkpoint used by local development evaluation arms")
+    p.add_argument("--approval-reference",help="researcher approval reference for GPU execution")
     p.add_argument("--approved-total-runtime-seconds",type=int,
-                   help="approved total GPU runtime ceiling for selected training jobs")
+                   help="approved total runtime ceiling")
     p.add_argument("--approved-command-budget-seconds",type=int,
-                   help="cumulative cooperative GPU job deadline budget enforced by the persistent ledger")
-    p.add_argument("--approval-ledger",help="Drive-persistent ledger shared by all jobs under this approval")
+                   help="cumulative cooperative job deadline budget enforced by the persistent ledger")
+    p.add_argument("--approval-ledger",help="persistent ledger shared by all jobs under this approval")
     p.add_argument("--approval-scope-started-unix-seconds",type=int,
-                   help="non-resettable Drive-persisted start of the approved wall-clock scope")
-    p.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train"),
-                   help="one fixed job in the approved sequence")
+                   help="non-resettable persisted start of the approved wall-clock scope")
+    p.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train","dev_eval_frozen"),
+                   help="approved job stage (development evaluation uses the first stage)")
     a=p.parse_args()
     c=read_config(a.config)
     print("# Review commands and resource budget before manual execution. No jobs launched.")
@@ -147,10 +179,16 @@ def main():
     if (a.phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in selected_arms)
             and not a.approval_job):
         p.error("training commands require --approval-job")
+    if a.phase=="eval" and c["stage"]=="dev" and (
+            not a.approval_reference or a.approved_total_runtime_seconds is None
+            or a.approved_command_budget_seconds is None or not a.approval_ledger
+            or a.approval_scope_started_unix_seconds is None or a.approval_job!="dev_eval_frozen"):
+        p.error("local minimum development evaluation requires a fresh approval reference, full budget, ledger, scope start and dev_eval_frozen stage")
     for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
                         a.phase,a.profile_results,a.optimization_decision,a.approval_reference,
                         a.approved_total_runtime_seconds,a.approved_command_budget_seconds,
-                        a.approval_ledger,a.approval_job,a.approval_scope_started_unix_seconds):
+                        a.approval_ledger,a.approval_job,a.approval_scope_started_unix_seconds,
+                        a.controller_checkpoint):
         print(shlex.join(cmd))
 
 

@@ -11,12 +11,21 @@ import uuid
 SCHEMA = 3
 SHUTDOWN_RESERVE_SECONDS = 900
 JOB_SEQUENCE = ("f1_smoke", "minimum_profile", "f3_profile", "minimum_train")
+LOCAL_MINIMUM_EVAL_SEQUENCE = ("dev_eval_frozen", "dev_eval_swpl_corr",
+                               "dev_eval_swpl_corr_ind_eval", "dev_eval_swpl_corr_mean_eval")
 JOB_SEQUENCES = {"development": JOB_SEQUENCE,
-                 "minimum_train_resume": ("minimum_train",)}
+                 "minimum_train_resume": ("minimum_train",),
+                 "local_minimum_dev_eval": LOCAL_MINIMUM_EVAL_SEQUENCE}
 JOB_COMMANDS = {"f1_smoke": "smoke", "minimum_profile": "profile",
-                "f3_profile": "profile", "minimum_train": "train"}
+                "f3_profile": "profile", "minimum_train": "train",
+                "dev_eval_frozen": "eval", "dev_eval_swpl_corr": "eval",
+                "dev_eval_swpl_corr_ind_eval": "eval",
+                "dev_eval_swpl_corr_mean_eval": "eval"}
 JOB_RESERVATIONS = {"f1_smoke": 2700, "minimum_profile": 1800,
-                    "f3_profile": 1800, "minimum_train": 2700}
+                    "f3_profile": 1800, "minimum_train": 2700,
+                    "dev_eval_frozen": 2700, "dev_eval_swpl_corr": 2700,
+                    "dev_eval_swpl_corr_ind_eval": 2700,
+                    "dev_eval_swpl_corr_mean_eval": 2700}
 
 
 def _reference_sha(reference):

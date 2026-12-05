@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 ローカルdev評価のCLI承認ゲート
+
+- 監査で`eval --split dev --execute`が承認ledgerなしで実行可能な抜けを確認。run guardとmatrixを変更し、最低条件（seed 101、frozen/correlated/independent/expected-weightの4 arm、各2抽出、1 shard、各job 2700秒）だけに独立の`local_minimum_dev_eval`承認scopeを追加した。固定順序・重複禁止の既存persistent ledgerへ4評価jobを記録し、dev eval-shardsおよび他条件はfail closed。通常学習承認とは別scopeで、confirmation test plan/hash gateは維持。
+- RUNBOOKの直接eval例を承認付きmatrix例へ置換。4×2700秒のjob budgetに900秒shutdown reserveと最低1800秒のsetup余裕を要求する。記載数値は例であり承認ではない。過去の失効承認を再利用せず、実モデル評価は未実行。
+- WSL全suite `pytest tests -q`: 222 passed / 25.70s。CPU/fixture試験のみ。Qwen load/forward、GPU generation、Colab/Driveは未実施。
+
 ## 2026-12-06 学習attention mask除去
 
 - 1-example/forwardのunpadded training/profile sequenceにall-ones attention maskを渡さない経路へ変更。Transformers 4.52.4 Qwen3 SDPAの `torch.all(mask == 1)` と暗黙GPU-host同期、および常駐int64 mask bufferを避け、token stagingを4から3 bufferへ削減。

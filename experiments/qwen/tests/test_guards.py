@@ -45,14 +45,11 @@ def timing_source(tmp_path,c):
 
 def test_config_and_matrix():
     c=read_config(CONFIG/"f3.minimum.json")
-    cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],profile_results="p",optimization_decision="d",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
-    assert len(cmd)==4
+    cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="p",optimization_decision="d",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
+    assert len(cmd)==1
     assert "src.checkpoint_watch" in cmd[0]
     assert "src.run" in cmd[0] and "train" in cmd[0]
-    assert [x[3] for x in cmd[1:]]==["eval","eval","eval"]
     assert all("--execute" in x for x in cmd)
-    assert "--checkpoint" not in cmd[-1]
-    assert "runs/f3/train/swpl_corr_101" in cmd[2]
     assert "--approval-reference" in cmd[0] and "approval-fixture" in cmd[0]
     assert "--approved-total-runtime-seconds" in cmd[0] and "14400" in cmd[0]
     assert "--approved-command-budget-seconds" in cmd[0] and "9000" in cmd[0]
@@ -66,12 +63,22 @@ def test_config_and_matrix():
     with pytest.raises(ValueError):
         list(commands(c,"c","d","o","cuda",seeds=[999]))
     train_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="profile.json",optimization_decision="decision.json",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
-    eval_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="eval"))
+    with pytest.raises(ValueError,match="exact seed-101 minimum"):
+        list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="eval"))
+    eval_only=list(commands(c,"cfg","data","out","cuda",phase="eval",
+        approval_reference="local-eval-fixture",approved_total_runtime_seconds=13500,
+        approved_command_budget_seconds=10800,approval_ledger="runs/local-eval-approval.json",
+        approval_job="dev_eval_frozen",approval_scope_started_unix_seconds=int(time.time()),
+        controller_checkpoint="handoff/checkpoint"))
     assert len(train_only)==1 and "src.checkpoint_watch" in train_only[0]
     assert "minimum_train" in train_only[0]
     assert "--profile-results" in train_only[0] and "profile.json" in train_only[0]
     assert "--approval-reference" in train_only[0]
-    assert [x[3] for x in eval_only]==["eval"]*3
+    assert [x[3] for x in eval_only]==["eval"]*4
+    assert [x[x.index("--approval-job")+1] for x in eval_only]==[
+        "dev_eval_frozen","dev_eval_swpl_corr","dev_eval_swpl_corr_ind_eval","dev_eval_swpl_corr_mean_eval"]
+    assert all(x[x.index("--approval-scope-kind")+1]=="local_minimum_dev_eval" for x in eval_only)
+    assert all(x[x.index("--checkpoint")+1]=="handoff/checkpoint" for x in eval_only[1:])
     with pytest.raises(ValueError,match="phase"):
         list(commands(c,"cfg","data","out","cuda",phase="unknown"))
     import src.matrix as matrix
@@ -100,6 +107,9 @@ def test_no_execution_by_default():
     with pytest.raises(ValueError,match="researcher approval reference"):
         guard(c,SimpleNamespace(execute=True,command="train",approval_reference="",
             approved_total_runtime_seconds=3000,seed=101,arm="swpl_corr"))
+    with pytest.raises(ValueError,match="researcher approval reference"):
+        guard(c,SimpleNamespace(execute=True,command="eval",split="dev",seed=101,
+            arm="frozen",device="cuda",approval_reference=None))
     with pytest.raises(ValueError,match="below this command's cooperative deadline"):
         guard(c,SimpleNamespace(execute=True,command="train",approval_reference="approval",
             approved_total_runtime_seconds=1000,approved_command_budget_seconds=900,
@@ -381,67 +391,13 @@ def test_test_data_cli_requires_confirmation_plan_before_prepare(tmp_path,monkey
 def test_matrix_uses_shard_paths():
     c=read_config(CONFIG/"f3.json")
     c.update(eval_shards=3,eval_shards_per_process=2)
-    cmd=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval"],seeds=[101],phase="eval"))
-    assert len(cmd)==4
-    evals=cmd
-    assert all(x[3]=="eval-shards" for x in evals)
-    assert all("--shard-indices" in x for x in evals)
-    assert [x[x.index("--shard-indices")+1:x.index("--execute")] for x in evals]==[
-        ["0","1"],["2"],["0","1"],["2"]]
-    assert all(x[x.index("--out")+1]=="out/eval" for x in evals)
-    assert all("out/train/swpl_corr_101" in x for x in evals)
+    with pytest.raises(ValueError,match="exact seed-101 minimum"):
+        list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval"],seeds=[101],phase="eval"))
 
 
-def test_eval_shards_reuses_one_model_and_writes_independent_runs(tmp_path,monkeypatch):
-    import sys
-    import torch
+def test_dev_eval_shards_fail_closed():
     import src.run as run
-
     c=read_config(CONFIG/"f3.json")
-    c.update(eval_shards=3,eval_shards_per_process=2,arms=["frozen"],seeds=[101])
-    config_path=tmp_path/"config.json"
-    write_json(config_path,c)
-    data=tmp_path/"data";data.mkdir()
-    write_json(data/"manifest.json",{"source":{"fixture":"eval-shards"},
-                                     "files":{"train":"a"*64,"dev":"b"*64}})
-    base=object()
-    model=SimpleNamespace(model=SimpleNamespace(layers=[
-        SimpleNamespace(mlp=SimpleNamespace(down_proj=base)) for _ in range(c["layer"]+1)]))
-    loaded=[];hashed=[];evaluated=[];validated=[]
-    monkeypatch.setattr(run,"require_clean_checkout",lambda:"a"*40)
-    monkeypatch.setattr(run,"load_model",lambda *args:(loaded.append(args) or model,None,torch.device("cpu")))
-    monkeypatch.setattr(run,"model_hash",lambda value:(hashed.append(value) or "f"*64))
-    monkeypatch.setattr(run,"environment",lambda device:{"device":str(device)})
-    rows=[{"id":"fixture-row"}]
-    monkeypatch.setattr(run,"checked_rows",lambda *args:(validated.append(args) or rows))
-    def fake_evaluate(args,c,out):
-        evaluated.append((args.shard_index,args._shared_model[0],args._shared_base_sha,args._shared_rows))
-    monkeypatch.setattr(run,"evaluate",fake_evaluate)
-    output=tmp_path/"eval"
-    monkeypatch.setattr(sys,"argv",["qwen-run","eval-shards","--config",str(config_path),
-        "--data",str(data),"--split","dev","--seed","101","--arm","frozen",
-        "--device","cpu","--out",str(output),"--shard-indices","0","2","--execute"])
-
-    run.main()
-
-    assert len(loaded)==1
-    assert len(validated)==1
-    assert len(hashed)==2 and hashed[0] is hashed[1] is model
-    assert [index for index,_,_,_ in evaluated]==[0,2]
-    assert all(shared is model and sha=="f"*64 and cached_rows is rows
-               for _,shared,sha,cached_rows in evaluated)
-    assert model.model.layers[c["layer"]].mlp.down_proj is base
-    for index in (0,2):
-        name=f"frozen_101_shard{index:03d}"
-        child=output/name
-        assert run.read_json(child/"status.json")=={"state":"complete"}
-        assert run.read_json(child/"run.json")["eval_batch_id"]
-    batches=list((output/"_batches").glob("*.json"))
-    assert len(batches)==1
-    batch=run.read_json(batches[0])
-    assert batch["status"]=="complete"
-    assert batch["completed_shards"]==[0,2]
-    assert batch["model_load_seconds"]>=0
-    assert batch["dataset_validation_seconds"]>=0
-    assert batch["base_hash_seconds"]>=0
-    assert batch["elapsed_seconds"]>=batch["preparation_seconds"]
+    args=SimpleNamespace(execute=True,command="eval-shards",split="dev")
+    with pytest.raises(ValueError,match="not covered by an approved local scope"):
+        run.guard(c,args)

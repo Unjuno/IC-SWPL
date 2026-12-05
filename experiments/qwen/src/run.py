@@ -139,7 +139,10 @@ def plan_payload(c,data):
 def guard(c,args):
     if not args.execute:
         raise SystemExit("not executed: explicit --execute required")
-    if getattr(args,"command",None) in {"smoke","profile","train"}:
+    protected_dev_eval=(getattr(args,"command",None)=="eval" and getattr(args,"split",None)=="dev")
+    if getattr(args,"command",None)=="eval-shards" and getattr(args,"split",None)=="dev":
+        raise ValueError("development evaluation shards are not covered by an approved local scope")
+    if getattr(args,"command",None) in {"smoke","profile","train"} or protected_dev_eval:
         approval_reference=getattr(args,"approval_reference",None)
         approved_seconds=getattr(args,"approved_total_runtime_seconds",None)
         if not isinstance(approval_reference,str) or not approval_reference.strip():
@@ -173,9 +176,23 @@ def guard(c,args):
                 and c.get("grad_accum")==4 and getattr(args,"arm",None)=="swpl_corr"
                 and getattr(args,"seed",None)==101,
         }
-        if (scope_kind not in {"development","minimum_train_resume"}
+        if protected_dev_eval:
+            expected_arms=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"]
+            stage_to_arm={"dev_eval_frozen":"frozen","dev_eval_swpl_corr":"swpl_corr",
+                          "dev_eval_swpl_corr_ind_eval":"swpl_corr_ind_eval",
+                          "dev_eval_swpl_corr_mean_eval":"swpl_corr_mean_eval"}
+            exact_minimum=(c.get("stage")=="dev" and c.get("steps")==10
+                and c.get("grad_accum")==4 and c.get("dev_per_task")==32
+                and c.get("draws")==2 and c.get("eval_shards",1)==1
+                and c.get("seeds")==[101] and c.get("arms")==expected_arms
+                and c.get("max_job_seconds")==2700 and getattr(args,"device",None)=="cuda"
+                and getattr(args,"seed",None)==101 and getattr(args,"arm",None)==stage_to_arm.get(stage))
+            stage_matches={**stage_matches,**{name:exact_minimum for name in stage_to_arm}}
+        if (scope_kind not in {"development","minimum_train_resume","local_minimum_dev_eval"}
                 or (scope_kind=="minimum_train_resume"
-                    and (args.command!="train" or approval_job!="minimum_train"))):
+                    and (args.command!="train" or approval_job!="minimum_train"))
+                or (scope_kind=="local_minimum_dev_eval" and not protected_dev_eval)
+                or (protected_dev_eval and scope_kind!="local_minimum_dev_eval")):
             raise ValueError("approval scope kind does not permit this GPU job")
         if not stage_matches.get(stage,False):
             raise ValueError("command/config does not match this approved job stage")
@@ -2440,15 +2457,17 @@ def main():
         if command in {"train","eval","eval-shards","smoke","profile"}:
             a.add_argument("--device",default="cuda")
             a.add_argument("--seed",type=int,required=True)
-        if command in {"smoke","profile","train"}:
-            a.add_argument("--approval-reference",required=True)
-            a.add_argument("--approved-total-runtime-seconds",type=int,required=True)
-            a.add_argument("--approved-command-budget-seconds",type=int,required=True)
-            a.add_argument("--approval-ledger",required=True)
-            a.add_argument("--approval-scope-started-unix-seconds",type=int,required=True)
-            a.add_argument("--approval-scope-kind",choices=("development","minimum_train_resume"),
+        if command in {"smoke","profile","train","eval"}:
+            required=command!="eval"
+            a.add_argument("--approval-reference",required=required)
+            a.add_argument("--approved-total-runtime-seconds",type=int,required=required)
+            a.add_argument("--approved-command-budget-seconds",type=int,required=required)
+            a.add_argument("--approval-ledger",required=required)
+            a.add_argument("--approval-scope-started-unix-seconds",type=int,required=required)
+            a.add_argument("--approval-scope-kind",choices=("development","minimum_train_resume","local_minimum_dev_eval"),
                            default="development")
-            a.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train"),required=True)
+            a.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train",
+                           "dev_eval_frozen","dev_eval_swpl_corr","dev_eval_swpl_corr_ind_eval","dev_eval_swpl_corr_mean_eval"),required=command!="eval")
         if command in {"train","eval","eval-shards"}:
             a.add_argument("--arm",choices=sorted(TRAIN_ARMS if command=="train" else EVAL_ARMS),required=True)
         if command=="eval":
@@ -2495,8 +2514,16 @@ def main():
     if args.command=="eval-shards":
         evaluate_shards(args,c)
         return
-    if args.command in {"smoke","profile","train"}:
+    protected_dev_eval=args.command=="eval" and args.split=="dev"
+    if args.command in {"smoke","profile","train"} or protected_dev_eval:
         from .approval_budget import SHUTDOWN_RESERVE_SECONDS
+        if protected_dev_eval:
+            from .approval_budget import initialize_scope
+            initialize_scope(args.approval_ledger,approval_reference=args.approval_reference,
+                total_seconds=args.approved_total_runtime_seconds,
+                command_budget_seconds=args.approved_command_budget_seconds,
+                scope_kind=args.approval_scope_kind,
+                started_unix_seconds=args.approval_scope_started_unix_seconds)
         args._scope_deadline_unix_seconds=(args.approval_scope_started_unix_seconds
             +args.approved_total_runtime_seconds-SHUTDOWN_RESERVE_SECONDS)
         remaining_scope=args._scope_deadline_unix_seconds-time.time()
@@ -2510,7 +2537,7 @@ def main():
     budget_entry_id=None
     budget_path=None
     budget_started=time.perf_counter()
-    if args.command in {"smoke","profile","train"}:
+    if args.command in {"smoke","profile","train"} or protected_dev_eval:
         import math
         from .approval_budget import reserve
         budget_path=Path(args.approval_ledger)
@@ -2531,7 +2558,7 @@ def main():
                    elapsed_seconds=time.perf_counter()-budget_started,succeeded=False)
         raise
     previous_sigterm=None
-    if args.command in {"smoke","profile","train"}:
+    if args.command in {"smoke","profile","train"} or protected_dev_eval:
         previous_sigterm=install_training_sigterm_handler()
     succeeded=False
     try:
