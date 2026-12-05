@@ -84,7 +84,7 @@ chunkによる数値差が許容できるかは、実測controller差・loss・g
 
 ## 実行ゲート
 
-- 2026-12-05再確認ではWSLのColab CLI ADCが有効で、read-onlyの`sessions`/`status`が成功した。一覧にあった唯一の`drive-capacity-final`はCPU-only・`BUSY (automation(drivemount))`、開始時の利用率0.08 CU/時だったため停止し、一覧0件・利用率0.00 CU/時・active assignments 0を確認。これはQwen実験ではなくDrive mount用CPU runtimeだった。別認証経路のGPU ControlはOAuth未設定・未接続のままである。Colab GPU runtime作成やprofileはCUを消費するため、開始前に研究者から時間またはCU上限の明示承認を得る。残高表示を利用承認と解釈しない。
+- 2026-12-05の今回試行は、研究者が別の学習に使うL4 sessionへ触れず、専用L4をColab CLI ADCで作成しようとしたが`Allocation refused (precondition failed)`で拒否された。要求名のstatusは`Session not found`であり、IC-SWPL用runtime/モデル/データ/GPU計算/checkpointは存在しない。承認済みの4時間は総runtime上限であってGoogle側allocationやhard-stopを保証するものではない。別GPUへの変更・追加試行はしていない。
 - F1（ゼロ摂動一致、raw-logit/KV cache診断、cached/uncached各forwardで同一W_eff objectを維持する一回bind検査、有限勾配、基準重み不変、上限遵守）合格前にprofile学習へ進まない。
 - profileは公式test・dev accuracy比較・主学習を含まない。本生成と本学習はprofileの記録・設定固定後に別途承認を得て開始する。
 - 評価は研究者のローカル環境で実施する方針。Colabからは検査済みcontroller artifactと軽量provenanceのみを引き渡し、ローカル評価のconfig/model revision/実行記録を一致させる。

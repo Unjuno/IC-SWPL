@@ -10,11 +10,15 @@
 
 Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` をDrive mount上のrun rootとして使う。Notebookはdataset、計画、optimizer checkpoint、評価shard、解析結果をこのrootへ書き出す。checkpointはfile内容とchecksumをfsyncし、同じmount上でatomic replaceするが、親directory同期やGoogle Drive FUSEからremote storageへの永続化を保証するものではない。実際のDrive I/O、切断/再接続後のfile visibility・durability、atomic renameとresumeは未検証。中断後は元runtime終了を確認し、新runtimeでchecksumとログprefixを再検証できる場合のみbest-effort continuation候補とする。
 
+### 学習runtimeを止める前の必須確認
+
+通常学習はoptimizer updateごとに世代別training-state checkpointとmetrics log prefixを保存する。学習CLIが終わった後もruntimeを止める前に、`status.json`の終端状態、`training_state.pt.latest`が指す最新世代（またはfallback scanで選ばれる世代）の`.sha256`一致、`train_metrics.jsonl`のcheckpoint記録offset/hash一致を確認する。runが`complete`なら加えて推論artifactのmanifest/checksumを検査する。Drive保存先からファイルを再読込し、可能なら別runtimeで既存のresume preflightを通して状態復元まで確認する。検証できない場合はruntimeを止めず、保存先とログを保持して原因を調べる。Colab側の強制終了・時間切れはこの手順を保証しないため、協調deadlineより十分前に停止判定を行う。
+
+これは安全手順であり、Drive FUSEのremote durabilityやQwen/CUDA上の復元を現時点で実証したという意味ではない。CPU人工モデルでは連続実行と更新境界resumeを比較済みだが、Colab/Drive実機確認は未実施。現行CLIのGPU割当拒否を受け、現時点でIC-SWPL用runtime・checkpointは存在しない。研究者の別学習に使われているL4 sessionには接続・照会・停止を行わない。
+
 Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Driveの`IC-SWPL/locks/<commit>-<lock-sha>-<runtime-sha>/`へ保存する。研究者は表示されたフォルダから`requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`をローカルcloneの`experiments/qwen/`へコピーし、内容を確認して通常のGit操作でcommit/pushする。認証tokenをNotebookやrepositoryへ保存しない。Colabへ戻りsetup cellを再実行すると、同期helperがlock三ファイルの内容とDrive archiveを照合してcommit済み`origin/main`へfast-forwardする。その後runtimeを再起動し、clean checkout・依存lock・preflightを確認してから03へ進む。ローカルとremoteのlockが一致しない、またはarchiveが欠ける場合はhelperがファイルを残したまま停止する。`03_development.ipynb`の開始cellはclean checkoutを要求するため、lock未commitのままF1/profileへ進めない。
 
-2026-12-05の接続監査では、WSLのGoogle Colab CLI `--auth adc`は認証済みで、`sessions`と`status`の読み取りが成功した。一覧に残っていた`drive-capacity-final`はCPU-onlyのDrive mount sessionであり停止済み。Colab CLIの認証とGPU Control SiteのOAuthは別経路で、後者のstatus/capabilitiesは未接続・実行admissionなし。Google Colab GPUの利用可否を確認する際は、使う経路を明示し、CLI session一覧とGoogle側statusをその時点で再確認する。認証・active sessionの有無はGPU利用の予算承認ではない。
-
-2026-12-05の後続read-only確認ではCLI ADC認証は現在も有効だが、`map44m-drive-setup-20261205`というCPU-only `automation(drivemount)` sessionが`BUSY`として見えた。この作業ではそのsessionを作成しておらず、所有者/用途を特定できないためstatus照会だけに留め、停止・変更していない。GPU runtimeではなく、Qwen実験を示す情報でもない。`colab sessions`の結果は時間と共に変わるため、実行前に必ず再照会する。
+2026-12-05の今回試行では、WSLのGoogle Colab CLI `--auth=adc`で専用L4 session作成要求が`Allocation refused (precondition failed)`となり、指定名のstatusも`Session not found`だった。IC-SWPL runtimeは確保されず、モデル/データ取得、GPU計算、checkpoint生成は行っていない。研究者が別の学習に使用しているL4 sessionにはアクセス・照会・停止を行わない。CLI認証成功はruntime利用可能性や実験予算承認を意味しない。再開時は専用実行枠だけを新たに確認する。
 
 ### Colab CLI認証（ローカル端末）
 
@@ -275,7 +279,7 @@ python -m src.run analyze --config configs/f5.json --data ${RUNS}/data --input $
 - 学習・推論で同一の実効行列を使用し、生成終了まで再抽出なし。評価drawは別々に採点。gold answerを使うNLL forwardは生成後、同じ実効重みを用い、制御器を再呼出ししない。
 - prefill/decodeの同期付きforward時間、制御器時間、CUDA peak memory、回答token NLL、摂動の最初の例/課題の診断を保存。計測フックにはオーバーヘッドがある。FLOPsは対象linearと制御器のdense積和だけの解析推定であり、モデル全体の計算量ではない。
 - ベンチマーク性能、実用性、速度、VRAM、学習の収束、確率性固有の効果は未確認。CPU単体検査は実際のQwenの動作保証ではない。
-- 本実装の確認ガードは手動承認とローカルhash照合。GPU Controlの専用マニフェスト、承認費用/時間上限、実機版依存lockは対象プロバイダ準備時に作成する。
+- 本実装の確認ガードは手動承認とローカルhash照合。Colab CLIに専用L4 runtimeを要求したが割当拒否となり、runtime依存lockや実機検証は未完了。GPU実験を再試行する前に、ユーザー別sessionと隔離した専用runtimeが確保できることを確認する。
 
 ## 7. ファイル
 

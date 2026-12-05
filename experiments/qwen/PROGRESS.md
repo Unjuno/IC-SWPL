@@ -1,5 +1,12 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-05 Colab実行枠とcheckpoint停止条件
+
+- 研究者は別のColab L4 sessionで進行中の学習があると明示したため、そのsessionには接続・照会・停止などの操作をしない。別sessionで実行する方針。
+- Google Colab CLI ADCで専用L4 session作成を試みたが、Colab側が `Allocation refused (precondition failed)` を返した。指定した新規session名のstatusも `Session not found`。IC-SWPL用runtime作成、モデル/データ取得、GPU実行、checkpoint生成はいずれも行われていない。別GPUへの切替や再試行はしていない。
+- 4時間の総runtime上限と「停止前にcheckpointを確認する」条件を前提に、RUNBOOKへ停止手順を明記。正常終了・終端status・世代checkpoint checksum・学習metrics prefix hash・成果物manifestを確認し、可能なら別runtimeから復元preflightを通す。検証できないときは止めない。Colab強制終了はこの手順を保証しない。
+- CPU人工モデルの再開一致テストは存在するが、Google Drive FUSEのremote永続性、Qwen/CUDA/Colab復元は未実証。今回のallocation拒否により実機確認・学習は未開始であり、学習checkpointも存在しない。
+
 ## Current state (2026-12-05)
 
 - Confirmation template remains deliberately non-runnable: `confirmation_budget` is null. Official-test-free offline planning with only the planned count argument (2,491) reports 20,000 updates, 320,000 training micro-forwards, 1,693,880 evaluation requests, up to 54,204,160 generation forward calls, and 2,560 evaluation processes at the current group size. Estimated hours/cost remain null; no test file or provider was accessed.
