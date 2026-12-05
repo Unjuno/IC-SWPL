@@ -191,12 +191,14 @@ def prepare(cfg, out, split):
         for key, rows in (("train", train), ("dev", dev)):
             validate_split(rows)
             write_jsonl(out / f"{key}.jsonl", rows)
-        manifest = {"source": source, "files": {k: digest_bytes((out / f"{k}.jsonl").read_bytes())
-                                                for k in ("train", "dev")}}
-        write_json(out / "manifest.json", manifest)
         write_json(out / "dedup_audit.json",{"method":"word trigram Jaccard >= .85",
                    "train_dev_pairs":near_duplicate_pairs(train,dev),
                    "policy":"review before confirmation; no silent exclusion"})
+        # The manifest is the completion marker consumed by notebooks/CLIs.
+        # Publish it only after both splits and their required audit exist.
+        manifest = {"source": source, "files": {k: digest_bytes((out / f"{k}.jsonl").read_bytes())
+                                                for k in ("train", "dev")}}
+        write_json(out / "manifest.json", manifest)
     elif split == "test":
         manifest = read_json(out / "manifest.json")
         if manifest["source"] != source:

@@ -110,6 +110,29 @@ def test_prepare_preserves_partial_output_and_never_starts_dataset_access(tmp_pa
     assert calls == []
 
 
+def test_dev_manifest_is_published_only_after_dedup_audit(tmp_path,monkeypatch):
+    import pytest
+    import src.data as data_module
+    from pathlib import Path
+    config=json.loads((Path(__file__).resolve().parents[1]/"configs/f3.minimum.json").read_text(encoding="utf-8"))
+    def fake_load_dataset(dataset_id,subset,*,revision,split,streaming):
+        if dataset_id=="openai/gsm8k":
+            return _gsm_rows(256)
+        return _arc_rows(256 if split=="train" else 128,split)
+    monkeypatch.setitem(sys.modules,"datasets",types.SimpleNamespace(load_dataset=fake_load_dataset))
+    write_json_original=data_module.write_json
+    def fail_audit(path,value):
+        if Path(path).name=="dedup_audit.json":
+            raise OSError("simulated audit write failure")
+        return write_json_original(path,value)
+    monkeypatch.setattr(data_module,"write_json",fail_audit)
+    out=tmp_path/"interrupted-data"
+    with pytest.raises(OSError,match="audit write failure"):
+        prepare(config,out,"dev")
+    assert (out/"train.jsonl").is_file() and (out/"dev.jsonl").is_file()
+    assert not (out/"manifest.json").exists()
+
+
 def test_prepare_test_rejects_wrong_task_mix_before_writing(tmp_path, monkeypatch):
     import pytest
     from pathlib import Path

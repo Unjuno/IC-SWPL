@@ -162,6 +162,12 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
         if sha256_file(_regular_file(run, "controller.safetensors")) != checkpoint.get("artifact_sha"):
             raise ValueError("controller checksum does not match checkpoint metadata")
     data_manifest = _json(data / "manifest.json")
+    dedup_audit = _json(data / "dedup_audit.json")
+    if (not isinstance(dedup_audit,dict)
+            or dedup_audit.get("method")!="word trigram Jaccard >= .85"
+            or not isinstance(dedup_audit.get("train_dev_pairs"),list)
+            or not isinstance(dedup_audit.get("policy"),str)):
+        raise ValueError("train/dev deduplication audit is missing or malformed")
     if run_data.get("source") != data_manifest.get("source"):
         raise ValueError("run/data source mismatch")
     for split in ("train", "dev"):
@@ -171,7 +177,8 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
             raise ValueError(f"run/data {split} split checksum mismatch")
     entries = []
     for prefix, root, rels in (("checkpoint", run, sorted(required)),
-                               ("data", data, ["manifest.json", "train.jsonl", "dev.jsonl"])):
+                               ("data", data, ["manifest.json", "train.jsonl", "dev.jsonl",
+                                               "dedup_audit.json"])):
         for rel in rels:
             path = _regular_file(root, rel)
             name = f"{prefix}/{Path(rel).as_posix()}"
@@ -246,6 +253,10 @@ def verify_handoff(archive_path, manifest_path):
         if item["path"] in expected:
             raise ValueError("invalid or duplicate handoff manifest entry")
         expected[item["path"]] = item
+    required_data={"data/manifest.json","data/train.jsonl","data/dev.jsonl",
+                   "data/dedup_audit.json"}
+    if not required_data<=set(expected):
+        raise ValueError("handoff lacks train/dev data or its deduplication audit")
     with zipfile.ZipFile(archive) as bundle:
         members=bundle.infolist()
         names=[item.filename for item in members]
@@ -274,11 +285,29 @@ def verify_handoff(archive_path, manifest_path):
             status=json.loads(bundle.read("checkpoint/status.json").decode("utf-8"))
             checkpoint_audit=json.loads(bundle.read("checkpoint/checkpoint_audit.json").decode("utf-8"))
             config=json.loads(bundle.read("checkpoint/config.json").decode("utf-8"))
+            data_manifest=json.loads(bundle.read("data/manifest.json").decode("utf-8"))
+            run_data_manifest=json.loads(bundle.read("checkpoint/data_manifest.json").decode("utf-8"))
+            dedup_audit=json.loads(bundle.read("data/dedup_audit.json").decode("utf-8"))
         except (KeyError,UnicodeDecodeError,json.JSONDecodeError) as exc:
             raise ValueError("handoff lacks valid run/checkpoint/status metadata") from exc
         if not all(isinstance(item,dict) for item in (run_record,checkpoint,status,
-                                                        checkpoint_audit,config)):
+                                                        checkpoint_audit,config,data_manifest,
+                                                        run_data_manifest,dedup_audit)):
             raise ValueError("handoff run/checkpoint/status/audit/config metadata must be objects")
+        if (dedup_audit.get("method")!="word trigram Jaccard >= .85"
+                or not isinstance(dedup_audit.get("train_dev_pairs"),list)
+                or not isinstance(dedup_audit.get("policy"),str)):
+            raise ValueError("handoff train/dev deduplication audit is malformed")
+        if data_manifest!=run_data_manifest:
+            raise ValueError("handoff run/data manifest mismatch")
+        for split in ("train","dev"):
+            try:
+                split_bytes=bundle.read(f"data/{split}.jsonl")
+                expected_sha=data_manifest.get("files",{}).get(split)
+            except KeyError as exc:
+                raise ValueError(f"handoff is missing the {split} data split") from exc
+            if not isinstance(expected_sha,str) or hashlib.sha256(split_bytes).hexdigest()!=expected_sha:
+                raise ValueError(f"handoff {split} data does not match its manifest")
         if run_record.get("command")!="train" or status.get("state")!="complete":
             raise ValueError("handoff does not contain a completed training run")
         audit=checkpoint_audit.get("result")

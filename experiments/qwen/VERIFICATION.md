@@ -428,3 +428,9 @@
 
 
 - Re-ran the full suite on code HEAD `9a99c11`: `pytest tests -q`, 225 passed in 27.73 seconds. The Notebook F1/profile/minimum-training sequence was cross-checked against the fixed CLI reservation stages. No Colab, pretrained Qwen, or CUDA model operation was run.
+
+
+## 2026-12-06 dataset completion marker and handoff provenance
+
+- Injected an audit-write failure during synthetic train/dev preparation and verified that no completion manifest is published. Notebook 03 now refuses reuse without the dedup audit and selects a new tagged attempt for partial data.
+- Handoff now carries the duplicate audit and independently checks it exists, compares archived run/data manifests, and hashes both archived split bytes against their manifest. WSL full suite: 228 passed in 28.30 seconds; affected suites: 51 passed in 2.98 seconds. All data/model contents were synthetic fixtures; no external dataset, Qwen weights, Colab, or CUDA workload was accessed.

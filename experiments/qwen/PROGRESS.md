@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 data completion marker and handoff audit
+
+- Dev data preparation now writes `dedup_audit.json` before `manifest.json`; manifest is the completion marker, so interruption during audit publication cannot leave a manifest that advertises incomplete provenance. Notebook 03 now requires both files before reuse and uses explicit `DATA_ATTEMPT` paths; partial data is preserved and a new attempt is selected instead of overwriting it.
+- Local handoff now includes the train/dev duplicate audit (15 files for the SWPL minimum archive). Verifier checks the required audit, run-vs-data manifest equality, and split bytes against the archived split hashes.
+- Failure-injection test confirms audit-write failure leaves no completion manifest. Handoff fixture tests verify audit packaging and independent split hash rejection. WSL full suite: `pytest tests -q`: 228 passed / 28.30s; affected data/handoff/Notebook suites: 51 passed / 2.98s. No dataset download or GPU/Colab operation.
+
 ## 2026-12-06 ローカルdev評価のCLI承認ゲート
 
 - 監査で`eval --split dev --execute`が承認ledgerなしで実行可能な抜けを確認。run guardとmatrixを変更し、最低条件（seed 101、frozen/correlated/independent/expected-weightの4 arm、各2抽出、1 shard、各job 2700秒）だけに独立の`local_minimum_dev_eval`承認scopeを追加した。固定順序・重複禁止の既存persistent ledgerへ4評価jobを記録し、dev eval-shardsおよび他条件はfail closed。通常学習承認とは別scopeで、confirmation test plan/hash gateは維持。

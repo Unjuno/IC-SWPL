@@ -25,6 +25,9 @@ def make_handoff_inputs(root):
     dev = data / "dev.jsonl"; dev.write_text('{"id":"dv"}\n', encoding="utf-8")
     manifest = {"source": "fixed-data", "files": {"train": sha(train), "dev": sha(dev)}}
     (data / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (data / "dedup_audit.json").write_text(json.dumps({
+        "method":"word trigram Jaccard >= .85","train_dev_pairs":[],
+        "policy":"review before confirmation; no silent exclusion"}),encoding="utf-8")
     (run / "data_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     controller = run / "controller.safetensors"; controller.write_bytes(b"controller-payload")
     profile = {"provenance": {"git_commit": "d" * 40}, "variants": []}
@@ -82,7 +85,7 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
     packed = pack_handoff(run, data, tmp_path / "out", "swpl_corr_101")
     verified = verify_handoff(packed["archive"], packed["manifest"])
     assert verified["verified"] is True
-    assert verified["files"] == 14
+    assert verified["files"] == 15
     assert verified["run"]["git_commit"] == "a" * 40
     with zipfile.ZipFile(packed["archive"]) as bundle:
         names = set(bundle.namelist())
@@ -92,7 +95,7 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
         "checkpoint/checkpoint_audit.json", "checkpoint/status.json", "checkpoint/data_manifest.json",
         "checkpoint/optimization_profile.json", "checkpoint/optimization_decision.json",
         "checkpoint/controller.safetensors", "data/manifest.json", "data/train.jsonl",
-        "data/dev.jsonl",
+        "data/dev.jsonl","data/dedup_audit.json",
     }
     assert not any("training_state" in name or "train_metrics" in name for name in names)
 
@@ -106,6 +109,13 @@ def test_handoff_refuses_incomplete_run_and_mismatched_data(tmp_path):
     (data / "dev.jsonl").write_text('{"id":"changed"}\n', encoding="utf-8")
     with pytest.raises(ValueError, match="dev split checksum"):
         pack_handoff(run, data, tmp_path / "out", "mismatch")
+
+
+def test_handoff_requires_train_dev_dedup_audit(tmp_path):
+    run,data=make_handoff_inputs(tmp_path)
+    (data/"dedup_audit.json").unlink()
+    with pytest.raises(FileNotFoundError,match="dedup_audit"):
+        pack_handoff(run,data,tmp_path/"out","missing_audit")
 
 
 def test_handoff_requires_timing_and_runtime_provenance(tmp_path):
@@ -122,6 +132,31 @@ def test_handoff_verification_detects_archive_tampering(tmp_path):
     archive.write_bytes(archive.read_bytes() + b"tampered")
     with pytest.raises(ValueError, match="archive checksum"):
         verify_handoff(archive, packed["manifest"])
+
+
+def test_handoff_verifier_cross_checks_split_bytes_against_archived_manifest(tmp_path):
+    run,data=make_handoff_inputs(tmp_path)
+    packed=pack_handoff(run,data,tmp_path/"out","manifest_split_mismatch")
+    archive=Path(packed["archive"])
+    rewritten=tmp_path/"rewritten.zip"
+    changed=None
+    with zipfile.ZipFile(archive) as source, zipfile.ZipFile(rewritten,"w") as target:
+        for original in source.infolist():
+            payload=source.read(original)
+            if original.filename=="data/train.jsonl":
+                payload+=b'{"id":"unaccounted"}\n'
+                changed=payload
+            target.writestr(original,payload)
+    rewritten.replace(archive)
+    manifest_path=Path(packed["manifest"])
+    record=json.loads(manifest_path.read_text(encoding="utf-8"))
+    item=next(entry for entry in record["entries"] if entry["path"]=="data/train.jsonl")
+    item["size_bytes"]=len(changed)
+    item["sha256"]=hashlib.sha256(changed).hexdigest()
+    record["archive_sha256"]=sha(archive)
+    manifest_path.write_text(json.dumps(record),encoding="utf-8")
+    with pytest.raises(ValueError,match="train data does not match its manifest"):
+        verify_handoff(archive,manifest_path)
 
 
 def test_handoff_rejects_tampered_optimization_evidence(tmp_path):

@@ -162,6 +162,14 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
             assert f'*gpu_approval_cli_args("{stage}")' in source
         operation = source.find("subprocess.run(")
         assert operation >= 0 and source.find(expected) < operation
+    setup_paths="".join(cells[1]["source"])
+    data_cell="".join(cells[6]["source"])
+    assert "DATA_ATTEMPT='01'" in setup_paths
+    assert "minimum_data_{RUN_TAG}_attempt{DATA_ATTEMPT}" in setup_paths
+    assert "f3_data_{RUN_TAG}_attempt{DATA_ATTEMPT}" in setup_paths
+    assert "dedup_audit.json" in data_cell
+    assert "Malformed train/dev dedup audit" in data_cell
+    assert "increment DATA_ATTEMPT" in data_cell
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
     assert "capture the Unix start timestamp immediately before requesting the dedicated runtime" in markdown
