@@ -361,3 +361,4 @@
 - 予算ガードの欠けていた境界として、scope全体期限後に同じapproval ledgerを初期化しても拒否し、保存済み開始時刻が変わらない回帰testを追加。`pytest tests/test_approval_budget.py -q`: 14 passed / 1.37秒。人工時刻・一時ledgerのみ。
 - minimum開発経路のNotebook handoff/checkpoint watcher/budget/guard関連4 suitesをまとめて実行。approval markdownのtimestamp instructionと既存regression assertionの不一致を修正後、58 passed / 8.33秒。Notebook JSON parseとdiff checkもPASS。Colab/Qwen実機実行はなし。
 - 数値readiness regressionsをWSLで再実行し15 passed / 2.27秒。有限grid BF16/FP32丸め診断と行層化sample helperのCPU fixture。実モデル全行列/CUDA検査は未実施。
+- 統計解析と仮説比較provenanceの関連suiteをWSLで再実行し48 passed / 2.65秒。Satterthwaite CI・多重比較family・prespecified H-F比較をCPU fixturesで確認。公式test/Qwen実験なし。

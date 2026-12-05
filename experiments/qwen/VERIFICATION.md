@@ -415,3 +415,8 @@
 
 - WSL `pytest tests/test_readiness.py -q`: 15 passed in 2.27 seconds. The tests exercise synthetic BF16/FP32 rounding quadrature, rounded expected-weight versus rounded mean-path differences, perturbation disappearance, quadrature refinement, and deterministic stratified coordinate sampling.
 - This validates the CPU diagnostic implementation on fixtures only. It is not a model-wide error bound, Qwen weight/CUDA measurement, or empirical evidence for H-F3.
+
+## 2026-12-06 statistical analysis and hypothesis provenance rerun
+
+- WSL `pytest tests/test_core.py tests/test_provenance.py -q`: 48 passed in 2.65 seconds. The covered fixtures include crossed variance-components Satterthwaite intervals, familywise null-exclusion aggregation, and prespecified H-F1/H-F2/H-F3 comparison metadata.
+- This does not rerun the synthetic calibration campaigns or establish Qwen effect sizes, official-test performance, independent confirmation, or statistical guarantees beyond the documented DGP limits.

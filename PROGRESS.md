@@ -729,3 +729,4 @@
 - 期限切れapproval ledgerの再利用を直接拒否する回帰testを追加し、WSL `pytest tests/test_approval_budget.py -q` 14 passed / 1.37秒。開始時刻は期限超過後も保存値のまま維持され、時計resetによる復活はない。GPUは未使用。
 - minimum開発経路（Notebook承認/CLI handoff、checkpoint watcher、budget ledger、training guard）の関連4 suitesを再検査。Notebook説明と既存の明示的timestamp操作要件が一度不一致となったため文面を合わせ、最終 `pytest tests/test_colab_sync.py tests/test_checkpoint_monitor.py tests/test_approval_budget.py tests/test_guards.py -q`: 58 passed / 8.33秒。test条件は変更していない。Notebook JSON parse・`git diff --check` PASS。
 - 数値diagnosticを再検査: `pytest tests/test_readiness.py -q` 15 passed / 2.27秒。丸め前後の期待値差、BF16/FP32、微小摂動の消失、有限grid積分、層化座標抽出をCPU人工tensorで検査。Qwen実重み全座標の証明・CUDA動作・研究仮説の経験的証拠ではない。
+- 統計解析/比較provenance regressionをWSLで再実行: `pytest tests/test_core.py tests/test_provenance.py -q` 48 passed / 2.65秒。Satterthwaite crossed variance-components CI、FWER family aggregation、H-F1/H-F2/H-F3比較metadataなどのfixtures。実Qwen結果・公式test・独立確認試験ではない。
