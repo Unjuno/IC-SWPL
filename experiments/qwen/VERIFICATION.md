@@ -272,4 +272,5 @@
 ## NLL-aware workload planning (2026-12-05)
 
 - Offline planning previously counted one extra NLL forward for every evaluation request even when `compute_nll=false`. Planner now validates the flag type and counts zero when disabled, or one/request when enabled. The minimum plan prints `Answer NLL extra forwards are disabled by compute_nll=False`; `tests/test_readiness.py` 15 passed, including 384-request enabled/disabled fixtures. No model, data, or GPU work was performed.
+- Rechecked the same WSL Colab CLI session on the next goal turn; it still reports `BUSY (automation(drivemount))` with last execution `2026-12-05 07:49:41`. No additional execution has been initiated from this workspace; no session mutation was performed.
 - Post-change local environment check: `pip check` reported no broken requirements and `src.preflight --backend local-cuda` passed for Python 3.12.3, PyTorch 2.6.0+cu124, Transformers 4.52.4, CUDA 12.4, NVIDIA GeForce RTX 4060 / 8,585,216,000 VRAM bytes, BF16 supported. The preflight read device/package attributes only; no model/data download, model load, or forward pass occurred.
