@@ -257,6 +257,9 @@ def test_resume_falls_back_from_checksum_valid_but_unrestorable_latest(tmp_path,
         config_sha="c"*64,base_sha="b"*64,data_sha="d"*64,code_sha="e"*64,
         device=torch.device("cpu"))
     assert state["step"]==1
+    restored=state["_restored_checkpoint"]
+    assert restored["generation"].startswith("training_state.step00000001.")
+    assert restored["sha256"]==file_sha(tmp_path/restored["generation"])
 
 
 def test_resume_falls_back_when_latest_checkpoint_log_prefix_is_invalid(tmp_path):
@@ -283,6 +286,7 @@ def test_resume_falls_back_when_latest_checkpoint_log_prefix_is_invalid(tmp_path
         config_sha="c"*64,base_sha="b"*64,data_sha="d"*64,code_sha="e"*64,
         device=torch.device("cpu"))
     assert state["step"]==1
+    assert state["_restored_checkpoint"]["generation"].startswith("training_state.step00000001.")
 
 
 def test_resume_recovers_when_latest_pointer_is_missing_corrupt_or_stale(tmp_path):

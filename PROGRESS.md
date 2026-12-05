@@ -582,3 +582,4 @@
 - 回帰テストを強化し、別プロセスでAdamW全parameter stateがstep 1に戻ることも検査。Windows当該テストPASS、WSL全suite 165 passed in 80.31s。GOALの初期判定に残っていたCLI未認証・上限未承認の記述は、後続のADC認証・4時間承認・専用L4割当拒否の状態に更新。
 - 強制終了後のNotebook checkpoint scanで非ASCII破損sidecarがfallbackを止める欠陥を修正。SHA形式と記録filenameも検証し、不正generationをskipする。破損sidecar/basename不一致fixture 2 tests PASS、WSL全suite 165 passed in 85.58s。Drive実機挙動は未検証。
 - Resume loaderも、checksum-validだが読めない・state/provenance/RNG/log prefixが不整合な最新generationをskipし、前世代へ戻るよう修正。対応fixtureでpayload系6条件を検査し、関連20 tests、Windows resume 18 tests、WSL全suite 171 tests PASS。Notebook previewはpayload/log validation後にCLIが選ぶ可能性を説明。
+- 採用されたcheckpoint generation名とSHA-256を再開runの`run.json`へ記録するprovenanceを追加。Windows `test_resume.py` 18 passed、WSL全suite 171 passed in 78.24s。

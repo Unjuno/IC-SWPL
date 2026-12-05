@@ -147,3 +147,4 @@
 
 - latest generationがchecksum-validでも、`torch.load`不能・controller/optimizer state不整合・provenance/RNG不正・学習ログprefix破損なら、前世代を検証して再開できない不具合を修正。候補ごとにpayload/state/RNG/log境界を検証し、初めて復元状態を適用する。
 - 5種のchecksum-valid payload破損と、checksum-validだがログprefix不一致のfixtureを追加。関連20 tests PASS、Windows `test_resume.py` 18 passed、WSL全suite 171 passed in 55.30s。Colab/Drive/Qwen/CUDA実機は未検証。
+- 再開時に実際に採用したgeneration filenameとSHA-256をloaderから返し、新runの`run.json`へ保存。fallback時に開始stepと元artifactのchecksumを追跡可能にした。Windows `test_resume.py` 18 passed、WSL全suite 171 passed in 78.24s。

@@ -712,23 +712,26 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
          if generation_re.fullmatch(p.name)),
         key=lambda p:(int(generation_re.fullmatch(p.name).group(1)),
                       int(generation_re.fullmatch(p.name).group(2))), reverse=True)
-    def checksum_valid(candidate):
+    def verified_sha(candidate):
         checksum=Path(str(candidate)+".sha256")
         try:
             fields=checksum.read_text(encoding="ascii").split()
             if (len(fields)!=2 or fields[1]!=candidate.name
                     or not re.fullmatch(r"[0-9a-f]{64}",fields[0])):
-                return False
-            return fields[0]==file_sha(candidate)
+                return None
+            return fields[0] if fields[0]==file_sha(candidate) else None
         except (OSError, UnicodeError, ValueError):
-            return False
+            return None
     expected={"config_sha":config_sha,"base_sha":base_sha,"data_sha":data_sha,"code_sha":code_sha}
     errors=[]
     state=None
+    selected=None
+    selected_sha=None
     for candidate in generations+[path]:
         if not candidate.is_file():
             continue
-        if not checksum_valid(candidate):
+        candidate_sha=verified_sha(candidate)
+        if candidate_sha is None:
             errors.append(f"{candidate.name}: checksum mismatch")
             continue
         try:
@@ -832,6 +835,8 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
             errors.append(f"{candidate.name}: {exc}")
             continue
         state=payload
+        selected=candidate
+        selected_sha=candidate_sha
         break
     if state is None:
         if not errors:
@@ -844,6 +849,7 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
             if isinstance(value,torch.Tensor):
                 group[key]=value.to(device)
     restore_rng_state(state["rng"])
+    state["_restored_checkpoint"]={"generation":selected.name,"sha256":selected_sha}
     return state
 
 
@@ -1168,6 +1174,7 @@ def train(args,c,out):
     order_rng.shuffle(order)
     cursor,skipped,tokens=0,0,0
     step_start=0
+    resume_checkpoint=None
     metrics_sha=hashlib.sha256(b"").hexdigest()
     log_path=out/"train_metrics.jsonl"
     data_manifest=read_json(Path(args.data)/"manifest.json")
@@ -1184,6 +1191,7 @@ def train(args,c,out):
         state=load_training_state(source_state,controller=h.model if args.arm=="sft" else h.controller,
             optimizer=opt,config_sha=digest(c),base_sha=base_sha,data_sha=data_sha,
             code_sha=run_code_sha,device=device)
+        resume_checkpoint=state["_restored_checkpoint"]
         step_start=state["step"]
         order=state["order"]
         cursor,skipped,tokens=state["cursor"],state["skipped"],state["tokens"]
@@ -1201,7 +1209,8 @@ def train(args,c,out):
         metrics_sha=state["metrics_sha"]
         log_path.write_bytes(prefix)
     run_info=read_json(out/"run.json")
-    run_info.update(training_step_start=step_start,training_steps_target=c["steps"])
+    run_info.update(training_step_start=step_start,training_steps_target=c["steps"],
+                    resume_checkpoint=resume_checkpoint)
     write_json(out/"run.json",run_info)
     start=resource_start(device)
     with log_path.open("a" if args.resume_from else "x",encoding="utf-8",newline="\n") as log:
