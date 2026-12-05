@@ -228,7 +228,7 @@ dev生成はtrain/devだけを要求する（公式testの採点・利用なし�
 
 まず1方式・1seedのみ。実際の時間/VRAMを見て次の計算予算を決める。
 
-通常F3の学習CLI例とtask評価CLIは、追加承認・新しいledger stageが用意されるまで提示しない。評価はColabでなくWSL local-cuda環境で行い、上記handoff手順とローカル評価コマンドを使う。現行の4時間承認はF1・2 profile・10-update minimumのみを対象とする。
+通常F3の学習CLI例とtask評価CLIは、追加承認・新しいledger stageが用意されるまで提示しない。評価はColabでなくWSL local-cuda環境で行い、上記handoff手順とローカル評価コマンドを使う。期限切れの2026-12-05 scopeはF1・2 profile・10-update minimumを計画していたが、現在の承認ではなく、実行済みとも限らない。
 
 全方式のコマンド生成（表示のみ、自動実行なし）:
 
@@ -248,7 +248,7 @@ python -m src.run analyze --config configs/f3.optimized.json --data ${RUNS}/data
 
 ただし、これはexact mid-training resumeを保証しない。CPU人工モデルの限定試験で一致した結果をQwen/CUDAへ一般化しない。Qwen実学習では同一commitだけでなく、同一runtime・PyTorch/CUDA・GPU kernel・Driveの永続化特性を含む再現性を検証していない。`controller.safetensors`は学習完了後の推論用controllerで、optimizer stateを含まず中断復帰に使えない。`training_state.*`からの`--resume-from`は、失敗runの最新有効なupdate境界から新runへ進めるbest-effort continuationとしてのみ扱い、再開前後のビット一致・学習軌跡一致を主張しない。
 
-既存runがColab VM強制終了で`running`のまま残った場合、別runtimeを用意する前に元runtimeの終了を研究者が確認する。元の承認ledgerを再利用・resetしてはならない。Notebook 03のresume previewは、明示された停止確認と新しい独立承認（新しい独立した明示承認scope（Notebook 03が受け付ける現行形は総14,400秒、`minimum_train_resume` 1件・2,700秒job reservation））を先に確認し、専用の新ledgerを初期化してから、元run/statusとledger reservationをterminal `failed`に確定する。その後、元training-state checkpoint・sidecar・学習log prefixを通常のterminal `audit_training_checkpoint`で照合し、証跡をDriveへ保存したうえで、再開CLIを表示する。CLIはpreview cellでは実行しない。元runtimeがまだ動く、approval/ledgerが不正、ledger lockが残る、またはcheckpoint監査が失敗する場合はrunを再開せず、そのまま成果物を保持して調査する。復旧後もexact resumeではなく新しいGPU jobとして予算計上し、best-effort continuationとして報告する。正常停止できる場合はSIGTERMを先に使い、CLIが`failed` status・ledger・`checkpoint_audit.json`を書き終わった後、Notebookの独立停止前監査がPASSしていることを確認してからruntimeを停止する。
+既存runがColab VM強制終了で`running`のまま残った場合、別runtimeを用意する前に元runtimeの終了を研究者が確認する。元の承認ledgerを再利用・resetしてはならない。Notebook 03のresume previewは、明示された停止確認と、新しい独立した明示承認scope（Notebook 03が受け付ける現行形は総14,400秒、`minimum_train_resume` 1件・2,700秒job reservation。これは失効scopeの承認を引き継がず、研究者がこの条件を改めて明示承認した場合に限る）を先に確認し、専用の新ledgerを初期化してから、元run/statusとledger reservationをterminal `failed`に確定する。その後、元training-state checkpoint・sidecar・学習log prefixを通常のterminal `audit_training_checkpoint`で照合し、証跡をDriveへ保存したうえで、再開CLIを表示する。CLIはpreview cellでは実行しない。元runtimeがまだ動く、approval/ledgerが不正、ledger lockが残る、またはcheckpoint監査が失敗する場合はrunを再開せず、そのまま成果物を保持して調査する。復旧後もexact resumeではなく新しいGPU jobとして予算計上し、best-effort continuationとして報告する。正常停止できる場合はSIGTERMを先に使い、CLIが`failed` status・ledger・`checkpoint_audit.json`を書き終わった後、Notebookの独立停止前監査がPASSしていることを確認してからruntimeを停止する。
 
 完了runからの再開、チェックサム不一致、データ・設定・基盤重み・コード不一致、異なるCUDA RNG device数は拒否する。世代checkpointの保存量と書込み時間は実機計測が必要。CPUの小型人工モデルでは中断なしと再開後の重み一致を検査するが、Qwen/CUDA/Driveでのresumeは実機確認前。
 

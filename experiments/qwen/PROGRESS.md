@@ -349,3 +349,4 @@
 - このturnはファイル監査・文書更新のみ。CLI認証、session一覧/status照会、Google Drive、GPU実験は実行していない。研究者の別sessionを調べたり操作したりしていない。
 - Notebook 03へも、旧14,400/9,000秒は期限切れscopeの実装条件であり、新規承認が同じ上限・job構成を明記しない限りGPU操作を有効化しない、と追記。異なる予算はNotebook/guardを更新しCPU検証・commitしてから扱う。
 - Notebook JSON parseと`git diff --check`を確認。Notebook説明文のみの変更のためtest suiteは実行せず、GPU/Colab操作もしていない。
+- RUNBOOKの通常F3/continuation記述とNotebookのtrain command commentも同じ期限切れ/new-approval条件に統一。変更は文章のみ、testsは未実行。

@@ -717,3 +717,4 @@
 - 本 turn は文書監査・更新のみ。Colab CLI、session一覧/status、GPU、モデル/データ取得、学習、評価にはアクセスしていない。既存別学習sessionも触れていない。
 - Notebook 03の説明も修正し、14,400/9,000秒は期限切れscope用の実装上限で、同じ条件を明記した新規承認なしに`approved=True`としてはならないこと、reference/start/ledger/sessionは新規にすることを明示。RUNBOOKは異なるbudgetにはNotebook/guard実装・CPU検証・commitが先行すると記載。
 - Notebook JSONを読み込み確認。`git diff --check` PASS。変更は説明文のみで、GPU操作なし。テストsuiteは実行していない。
+- 追跡範囲をRUNBOOKのCLI例・通常F3/復旧説明とNotebookのtraining-command commentまで広げ、期限切れscopeを「current/approved」と誤認させる表現を除去。Notebook JSON parse PASS、`git diff --check` PASS。
