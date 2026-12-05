@@ -232,3 +232,8 @@
 - ルート`LIMITATIONS.md`を追加し、実機実験前に証拠から述べられる範囲だけを記録。Qwen/GPUの性能結果や仮説判定は含めず、対象行列・初期分布実装・有限精度・データ範囲・profile/統計校正・Drive checkpoint永続性・best-effort resumeの限界を明記した。実験後に実測された失敗と仮説別結論を追記する。root READMEから参照し、GOALでもdraft状態を記録。
 - 認証状態の更新後に古いtoken未確認表現を要求していたNotebook同期regression testを修正。正しいQwen working directoryから全CPU/fixture suiteを再実行し、200 passed。
 - この文書とテストはColab/GPU実機証拠ではない。runtime・Qwen checkpoint・F1/profile・学習は未実施。
+
+## 2026-12-05 Qwen結果台帳の事前作成
+
+- root `RESULTS.md`を実験前の台帳として追加。F1・profile・minimum train・local task eval・independent confirmationを未実施と明記し、H-F1〜H-F3は計算資源制約による「UNCERTAIN — 未実施」、H-F4は拡張段階として区別した。CPU人工fixtureを仮説の経験的証拠から除外する。READMEから参照。
+- この台帳は成果や実験数値を含まない。GPU実験開始後にrun commit/config/model/data/GPU/seed/checkpoint audit/hashと原記録を結び付けて更新する。
