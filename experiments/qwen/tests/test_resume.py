@@ -1,6 +1,7 @@
 import hashlib
 import json
 import random
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -17,6 +18,17 @@ from src.run import (atomic_torch_save, file_sha, load_training_state,
                      git_head, training_data_sha, rng_state, restore_rng_state)
 from src.data import digest, read_json, write_json
 import src.run as run_module
+
+
+def test_training_sigterm_becomes_caught_checkpoint_preserving_interrupt():
+    previous=run_module.install_training_sigterm_handler()
+    try:
+        handler=signal.getsignal(signal.SIGTERM)
+        with pytest.raises(KeyboardInterrupt,match="preserving the last completed checkpoint"):
+            handler(signal.SIGTERM,None)
+        assert signal.getsignal(signal.SIGTERM)==signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGTERM,previous)
 
 
 def test_streaming_checkpoint_hash_matches_bytes_and_failed_write_preserves_old(tmp_path,monkeypatch):

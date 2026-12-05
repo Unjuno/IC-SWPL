@@ -339,3 +339,8 @@
 
 - For resumed runs, `audit_training_checkpoint` now verifies that `run.json` has a well-formed selected generation name/SHA, that the source checksum sidecar matches, and that the source file remains readable with that exact SHA. A fixture mutates the source after resume and confirms that the shutdown audit refuses it.
 - Windows `tests/test_resume.py`: 19 passed. Full WSL CPU/fixture suite: 172 passed in 71.49s. Drive remote durability and Qwen/CUDA restore remain unverified.
+
+## Train SIGTERM checkpoint handling (2026-12-05)
+
+- The `train` CLI installs a SIGTERM handler that raises `KeyboardInterrupt`; the outer run handler records terminal `failed` status, leaving the latest completed optimizer-update checkpoint eligible for pre-shutdown audit and best-effort continuation. Repeated SIGTERM is ignored during status writing. A hard kill, VM loss, or Colab forced termination can bypass the handler.
+- Handler fixture: Windows `tests/test_resume.py` 20 passed; full WSL CPU/fixture suite 173 passed in 19.52s. No Colab/Drive/Qwen/CUDA signal or durability test was run.

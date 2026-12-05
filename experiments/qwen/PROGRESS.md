@@ -153,3 +153,8 @@
 
 - `audit_training_checkpoint`が再開runに記録された元generation名/SHA、元runのchecksum sidecar、Drive上の実artifact hashを再読して照合する。欠損/改変時はshutdown auditを失敗させる。
 - 元artifact改変を検出するfixtureを追加。Windows resume suite 19 passed、WSL全suite 172 passed in 71.49s。実Driveでのdurabilityは未検証。
+
+## 2026-12-05 train SIGTERM checkpoint handling
+
+- `train` CLIに限りSIGTERMを`KeyboardInterrupt`として捕捉し、outer run handlerがterminal `failed` statusを書いてから終了する。optimizer update途中の未保存in-memory stateは採用せず、直前の更新境界checkpointがshutdown audit/resume候補として残る。反復SIGTERMはstatus書込み中に無視する。
+- handler fixtureを追加。Windows `tests/test_resume.py`: 20 passed、WSL CPU/fixture全suite: 173 passed in 19.52s。SIGKILL/VM強制終了やColab Drive remote durabilityは保証せず、実機検証も未実施。

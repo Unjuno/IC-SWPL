@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import random
 import re
+import signal
 import subprocess
 import tempfile
 import time
@@ -2278,6 +2279,17 @@ def analyze(args,c,out):
               "arms":{arm:{str(s):summarize(rows) for s,rows in seeds.items()} for arm,seeds in groups.items()}})
 
 
+def install_training_sigterm_handler():
+    """Turn SIGTERM into a caught interruption so train() records failed status."""
+    def stop_at_checkpoint_boundary(signum,frame):
+        # Ignore repeated termination requests while the outer handler records
+        # failure. Incomplete in-memory work is absent from disk; the last
+        # completed optimizer-update generation remains eligible for resume.
+        signal.signal(signum,signal.SIG_IGN)
+        raise KeyboardInterrupt("SIGTERM received; preserving the last completed checkpoint")
+    return signal.signal(signal.SIGTERM,stop_at_checkpoint_boundary)
+
+
 def main():
     process_started=time.perf_counter()
     p=argparse.ArgumentParser(description=__doc__)
@@ -2351,6 +2363,9 @@ def main():
     else:
         args._deadline=Deadline(c.get("max_job_seconds")) if args.command in {"smoke","train","eval"} else None
     out=initialize_run(args,c)
+    previous_sigterm=None
+    if args.command=="train":
+        previous_sigterm=install_training_sigterm_handler()
     try:
         check_deadline(args)
         {"smoke":smoke,"profile":profile_training,"train":train,"eval":evaluate,"analyze":analyze}[args.command](args,c,out)
@@ -2361,6 +2376,9 @@ def main():
     else:
         write_json(out/"status.json",{"state":"complete",
                                        "process_elapsed_seconds":time.perf_counter()-process_started})
+    finally:
+        if previous_sigterm is not None:
+            signal.signal(signal.SIGTERM,previous_sigterm)
 
 
 if __name__=="__main__":
