@@ -263,4 +263,9 @@
 
 - Read-only GPU Control Colab connection status: `configured=false`, `connected=false`, blocker `GOOGLE_COLAB_OAUTH_NOT_CONFIGURED`. Read-only capabilities report no eligible GPU specs/admission; since OAuth is absent, no Google API call was made. This is distinct from the previously used WSL Colab CLI ADC route and does not establish that route's current login state.
 - No runtime/session, model/data download, GPU, training, or evaluation was started. The next compute gate remains researcher Colab authorization/connection, runtime-specific dependency lock creation and commit, explicit bounded compute approval, then F1 before train-only profile. Current code readiness does not establish a runnable trained model.
+
+## WSL Colab CLI authenticated session recheck (2026-12-05)
+
+- `colab --auth=adc sessions` succeeded and returned `map44m-drive-setup-20261205`, CPU / Standard / DEFAULT. Read-only `status` reports `BUSY (automation(drivemount))`, last execution `automation:drivemount` at 2026-12-05 07:49:41. This session was not created by this task; owner/purpose is unknown, so no stop or mutation was attempted. This is CPU-only and is not evidence of Qwen/GPU work.
+- This distinguishes the active WSL CLI ADC login from the separately unconfigured GPU Control Site OAuth. No Qwen, model/data download, or GPU operation was initiated.
 - Post-change local environment check: `pip check` reported no broken requirements and `src.preflight --backend local-cuda` passed for Python 3.12.3, PyTorch 2.6.0+cu124, Transformers 4.52.4, CUDA 12.4, NVIDIA GeForce RTX 4060 / 8,585,216,000 VRAM bytes, BF16 supported. The preflight read device/package attributes only; no model/data download, model load, or forward pass occurred.

@@ -14,6 +14,8 @@ Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Drive�
 
 2026-12-05の接続監査では、WSLのGoogle Colab CLI `--auth adc`は認証済みで、`sessions`と`status`の読み取りが成功した。一覧に残っていた`drive-capacity-final`はCPU-onlyのDrive mount sessionであり停止済み。Colab CLIの認証とGPU Control SiteのOAuthは別経路で、後者のstatus/capabilitiesは未接続・実行admissionなし。Google Colab GPUの利用可否を確認する際は、使う経路を明示し、CLI session一覧とGoogle側statusをその時点で再確認する。認証・active sessionの有無はGPU利用の予算承認ではない。
 
+2026-12-05の後続read-only確認ではCLI ADC認証は現在も有効だが、`map44m-drive-setup-20261205`というCPU-only `automation(drivemount)` sessionが`BUSY`として見えた。この作業ではそのsessionを作成しておらず、所有者/用途を特定できないためstatus照会だけに留め、停止・変更していない。GPU runtimeではなく、Qwen実験を示す情報でもない。`colab sessions`の結果は時間と共に変わるため、実行前に必ず再照会する。
+
 ### Colab CLI認証（ローカル端末）
 
 `colab` CLIの既定認証は`oauth2`で、初回の`colab sessions`または`colab whoami`がGoogle同意画面へのURLを開始する。現行CLIはColab・Cloud Platform・Drive file・基本profile scopesを要求し、tokenをOS keyringへ保存する。`--auth=adc`は別経路であり、gcloud ADCが未設定なら利用できない。`colab auth`サブコマンドはCLI認証ではなく、稼働中VMへGCP認証を注入する操作である。認証コードやtokenをチャット・Gitへ貼らない。権限同意は研究者本人が確認・実行し、完了後は`colab whoami`と`colab sessions`で読み取り確認する。これらはGPU session作成やCU消費の承認にはならない。手順・scopeは[公式CLI README](https://github.com/googlecolab/google-colab-cli)と[認証実装](https://github.com/googlecolab/google-colab-cli/blob/main/src/colab_cli/auth.py)を参照。
