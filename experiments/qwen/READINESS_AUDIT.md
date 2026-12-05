@@ -129,6 +129,11 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - 同期/退避suite 23 passed、全suite 220 passed / 30.32秒、shell構文/diff check PASS。実runtime mismatchの再resolve・Colab preflight・Drive再読は未実施。既存lockの完全性をfixtureで検査したがDrive remote durabilityは未確認。
 - Colab認証と新しい予算承認がないため、GPU実験開始ゲートは引き続き未達。
 
+## 2026-12-06 lock refresh end-to-end test（code HEAD `e76bec4`）
+
+- bare Git remote fixtureで旧lock archive・再resolve・commit・新archive・Colab clone syncを連結し、24 sync/refresh testsと221件full CPU/fixture suiteがPASS。旧archive保持と同期後clean treeを検査。
+- このfixtureはローカルfilesystem上のみ。Colab allocation、Google Drive copy/rename/readback durability、実runtime dependency check、Qwen/CUDA F1を検証しない。OAuth認証と新予算承認は未確認/期限切れ。
+
 
 ## 監視器wait最適化後のCPU再検査（2026-12-06）
 

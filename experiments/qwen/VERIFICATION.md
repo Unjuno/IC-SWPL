@@ -382,3 +382,10 @@
 - Notebook 01 now provides a default-off refresh cell for a confirmed Python/base Torch/CUDA provenance mismatch. It archives the three existing lock files to a unique Drive folder, verifies the copied SHA-256 values, then removes only the Colab clone copies so the regular setup cell can resolve/install for the selected runtime.
 - Shared helper tests verify success and fail-closed behavior for a mismatched existing archive and a partial source set. Colab sync/refresh suite: 23 passed; full WSL CPU/fixture suite: 220 passed in 30.32 seconds. Shell syntax and diff checks passed.
 - This is local fixture evidence only. Drive copy/rename/readback durability, actual Colab runtime lock refresh, preflight, and Qwen/CUDA tests remain unverified.
+
+
+## Runtime lock archive, re-resolution, commit, and sync fixture (2026-12-06)
+
+- Added one end-to-end fixture that starts from a clone tracking the prior lock, archives/verifies the old three files, removes only the clone copies, simulates runtime-specific lock resolution, commits the new files from a second checkout, archives the new set, and fast-forwards the original clone.
+- The fixture verified the refreshed clone is clean and uses all three new files while the previous Drive archive remains unchanged. Colab sync/refresh suite: 24 passed. Full WSL CPU/fixture suite at code commit `e76bec4`: 221 passed in 29.48 seconds.
+- This uses a local bare Git remote and temporary filesystem archive; it does not establish Colab/Drive FUSE durability or runtime compatibility.

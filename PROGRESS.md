@@ -694,3 +694,10 @@
 - lock三点をcommit済みのColab cloneで、runtime provenance mismatch後に安全な再resolveを行うUI手順が不明瞭だった。Notebook 01へ既定OFFのopt-inセルを追加。
 - helperは三点すべてのregular fileを要求し、commit/runtime hashから一意のDrive archiveを作成、既存/新規archiveをSHA照合した後に限りColab cloneから旧三点を削除する。既存不一致archive、partial set、partial `.uploading`は拒否して元データを保全。通常のdependency failureでlock refreshを実行しない条件も記載。
 - 同期/退避関連tests 23 passed、WSL全CPU/fixture suite 220 passed / 30.32秒、`bash -n setup_env.sh`と`git diff --check` PASS。実Drive FUSEでのmkdir/copy/rename/readback durabilityは未検証。commit `9a6f5df`。
+
+
+## 2026-12-06 runtime lock refresh end-to-end検証
+
+- 一時bare remoteを用いて、既存tracked lockのDrive退避・Colab clone内削除、runtime向け再生成、別checkoutでのcommit、三点archive、Colab clone fast-forwardを一連で検査。
+- 旧Drive archiveが不変、新lockがremote+archiveに一致、cloneのGit状態がcleanであることを確認。同期/退避suite 24 passed、full suite 221 passed / 29.48秒。test-only commit `e76bec4`。
+- これはローカルfixtureでありGoogle Drive FUSE/Colab実機のdurability・runtime互換性は未検証。

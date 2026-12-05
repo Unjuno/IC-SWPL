@@ -76,6 +76,12 @@ development artifactだけから確認予算候補とsource SHAを出す`src.tim
 - 同期/退避テスト23 passed、全Qwen CPU/fixture suite 220 passed / 30.32秒、`bash -n setup_env.sh`・`git diff --check` PASS。WSL fixture検査であり、Colab/Drive実機 durabilityやQwen実機動作は未確認。
 - 認証と新しい計算予算承認は未完了。GPU作成・モデル取得・研究計算は開始していない。
 
+## runtime lock refresh end-to-end fixture（code HEAD `e76bec4`）
+
+- 一時bare Git remoteで、旧lock archive → Colab clone内の三点除去 → runtime-specific三点再生成 → 別checkoutでcommit → 新Drive archive → Colab clone fast-forwardまで連結した回帰testを追加。
+- refresh/sync suite 24 passed、全Qwen CPU/fixture suite 221 passed / 29.48秒。旧archiveが不変で、cloneが新lockを取り込みcleanになることを検査。Colab/Drive実機耐久性は証明しない。
+- 認証・新しい予算承認およびQwen実機ゲートは未達のまま。
+
 
 ## 現在地更新（2026-12-05、実装HEAD `8bd09e2`のread-only再監査）
 

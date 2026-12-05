@@ -327,3 +327,9 @@
 
 - Notebook 01に既定OFFのopt-in lock refresh cellを追加。provenance mismatch時のみ使用し、三点lockを一意のDrive archiveへcopy・SHA照合後にColab clone内の三点のみ削除して再resolveを可能にする。通常のdependency-check失敗では使わない。
 - helper/Notebook回帰はpartial source setと改変archiveを拒否し、元lockを維持する。同期/退避suite 23 passed、全suite 220 passed / 30.32s、`bash -n`/diff check PASS。Drive FUSE durability・Colab runtime実行は未確認。commit `9a6f5df`。
+
+
+## 2026-12-06 lock refresh full-path fixture
+
+- bare Git remoteとtemporary Drive archiveを使い、旧tracked lockの退避・clone削除から、新runtime lockの再生成・別checkout commit・archive・元clone fast-forwardまで一連で検査するtestを追加。
+- 同期/退避suite 24 passed、全Qwen CPU/fixture suite 221 passed / 29.48s。cloneが新しい三点lockを取り込みcleanになり、旧archiveが変更されないことを確認。test-only commit `e76bec4`。実Drive/Colabは未検証。
