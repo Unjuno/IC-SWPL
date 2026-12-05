@@ -14,7 +14,7 @@ Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` をDrive mount上のrun r
 
 ### 学習runtimeを止める前の必須確認
 
-通常学習は最初のoptimizer update前にstep-0状態を保存し、その後はupdateごとに世代別training-state checkpointとmetrics log prefixを保存する。学習CLIは終了時（正常終了・学習失敗・協調SIGTERMを含む）に`src.run.audit_training_checkpoint`を呼び、各runへ`checkpoint_audit.json`を原子的に保存する。正常終了した学習で監査が失敗した場合はCLIも失敗終了する。CLI終了後、runtimeを止める前に`03_development.ipynb`の「Verify training checkpoints before stopping the runtime」セルも実行し、run全体を独立に再監査する。監査は`status.json`の終端状態、`training_state.pt.latest`が指す最新世代（またはfallback scanで選ばれる世代）の`.sha256`、controller/optimizer/RNG/provenance、`train_metrics.jsonl`のcheckpoint記録offset/hashを検査する。runが`complete`なら加えて推論artifactのmanifest/checksumを検査する。学習CLI中に協調的な`SIGTERM`を受けると`KeyboardInterrupt`として扱い、現在の処理を抜けた後にrunを`failed`記録して監査するため、既存の直近optimizer-update checkpointを確認・再開できる。いずれかの検証が失敗した場合はruntimeを止めず、保存先とログを保持して原因を調べる。SIGKILL、VM消失、Colab強制終了/時間切れはハンドラを実行できず、手順も保証しないため、協調deadlineより十分前に停止判定を行う。
+通常学習は最初のoptimizer update前にstep-0状態を保存し、その後はupdateごとに世代別training-state checkpointとmetrics log prefixを保存する。`src.matrix`が出力する学習コマンドは`src.checkpoint_watch`で包まれ、run初期化後は公開済みcheckpoint世代・step・checksum sidecar・サイズを記録する。学習CLI自身も終了時（正常終了・学習失敗・協調SIGTERMを含む）に`src.run.audit_training_checkpoint`を呼び、各runへ`checkpoint_audit.json`を原子的に保存する。監視ラッパーは協調job deadlineでSIGTERMを一度送り、CLI終了後にCLI監査と独立の完全復元監査を照合する。両監査が同じterminal state、step、checkpoint hash、metrics prefixを確認しない限りstop-safeを報告しない。さらにruntimeを止める前に`03_development.ipynb`の「Verify training checkpoints before stopping the runtime」セルを実行し、全runと承認ledgerを別途再監査する。最終監査は`status.json`の終端状態、`training_state.pt.latest`が指す最新世代（またはfallback scanで選ばれる世代）のpayload checksum、controller/optimizer/RNG/provenance、`train_metrics.jsonl`のcheckpoint記録offset/hashを検査する。runが`complete`なら加えて推論artifactのmanifest/checksumを検査する。SIGTERMを受けると学習CLIは`KeyboardInterrupt`として扱い、現在の処理を抜けた後にrunを`failed`記録して監査するため、既存の直近optimizer-update checkpointを確認・再開できる。いずれかの検証が失敗した場合はruntimeを止めず、保存先とログを保持して原因を調べる。監視記録は`<run>.checkpoint-watch.jsonl`、学習stdout/stderrは`<run>.training.log`、一致した停止前監査はrun内の`checkpoint_watch.json`へ残る。SIGKILL、VM消失、Colab強制終了/時間切れはハンドラを実行できず、手順も保証しないため、協調deadlineより十分前に停止判定を行う。
 
 これは安全手順であり、Drive FUSEのremote durabilityやQwen/CUDA上の復元を現時点で実証したという意味ではない。CPU人工モデルでは連続実行と更新境界resumeを比較済みだが、Colab/Drive実機確認は未実施。現行CLIのGPU割当拒否を受け、現時点でIC-SWPL用runtime・checkpointは存在しない。研究者の別学習に使われているL4 sessionには接続・照会・停止を行わない。
 
@@ -178,7 +178,7 @@ python -m src.planning --config configs/f3.json
 python -m src.planning --config configs/f5.template.json --test-examples 2491
 ~~~
 
-実際の実行はF1成功後に別途承認する。最小構成は学習10更新、勾配累積4、1 seed、各課題train 128/dev 32、2抽出、主要4方式。合計40学習micro forward・384評価要求。小規模動作・時間・メモリ検査用であり研究上の有効性判定には使わない。
+次のCLI例はすべて`experiments/qwen`をworking directoryとして実行する。ノートブック03の生成セルは`Q`へ移動し、matrix commandを出力する。実際の実行はF1成功後に別途承認する。最小構成は学習10更新、勾配累積4、1 seed、各課題train 128/dev 32、2抽出、主要4方式。合計40学習micro forward・384評価要求。小規模動作・時間・メモリ検査用であり研究上の有効性判定には使わない。
 
 ~~~bash
 # 承認後のみ。最小データは通常F3と別ディレクトリ。

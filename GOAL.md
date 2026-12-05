@@ -64,3 +64,9 @@ development artifactだけから確認予算候補とsource SHAを出す`src.tim
 - Qwenモデル/実験データの実取得、Colab CUDA統合検査、F1、train-only profile、本学習、実Qwen checkpoint、ローカル実生成/評価、独立確認は未実施。CPU/fixture suiteはWSL環境で200 passedだが、Colab/Driveの耐久性・実機動作を示さない。
 - `5e91002`で中断runのterminal status/予算ledger復旧と別の一回限りresume scopeを追加し、`8bd09e2`で現行認証と手順を同期。通常停止はCLI checkpoint auditとNotebook独立監査の両方がPASSするまで行わない。強制終了後の再開は停止確認・新しい独立承認が必要で、exact resumeとは呼ばない。
 - 次のGPUゲートは、承認済みidentityのままユーザー別sessionに触れず、専用GPU割当が利用可能になった後のF1 smoke。過去のallocation refusalの可用性変化は未確認であり、現時点でruntime・Qwen checkpointは存在しない。
+
+## 2026-12-06 継続監査
+
+- HEAD `37f92c5`からの作業ツリー変更はcheckpoint監視追加のみ。Colab CLIのADC `whoami`は以前承認されたidentityと一致しtoken有効を確認した。実験runtime割当の可用性は照会・再試行していない。別学習session一覧、個別status、接続、停止にも触れていない。
+- `src.matrix`が生成するtrainコマンドを監視スクリプト経由に変更。監視は公開済み世代・step・sidecar checksum/サイズを記録し、job deadlineで一度SIGTERMを送り、終了後にCLI監査と独立復元監査が同じstep/hash/log prefixを示すまで停止安全を報告しない。監視ログと学習出力はDrive上のrun親へ保存し、成功監査はrun内に保存する。
+- CPU fixtureで監視ログ・終了直前checkpoint・両監査一致/不一致を検査。Qwen/GPU/Colab/Drive実機、性能、学習は未実施。2026-12-05に記録したGPU未実施状態と仮説別UNCERTAINは継続中。

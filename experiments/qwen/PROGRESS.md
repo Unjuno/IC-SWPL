@@ -237,3 +237,12 @@
 
 - root `RESULTS.md`を実験前の台帳として追加。F1・profile・minimum train・local task eval・independent confirmationを未実施と明記し、H-F1〜H-F3は計算資源制約による「UNCERTAIN — 未実施」、H-F4は拡張段階として区別した。CPU人工fixtureを仮説の経験的証拠から除外する。READMEから参照。
 - この台帳は成果や実験数値を含まない。GPU実験開始後にrun commit/config/model/data/GPU/seed/checkpoint audit/hashと原記録を結び付けて更新する。
+
+## 2026-12-06 train checkpoint watcher
+
+- `src.checkpoint_watch`を追加し、`src.matrix`のtrain commandを監視ラッパー経由で出力する。実行時は公開checkpoint generation・optimizer step・checksum sidecar・サイズを記録し、cooperative job deadlineでSIGTERMを一度送信する。
+- 学習CLI終了後、保存済み`checkpoint_audit.json`と独立の完全復元auditがterminal status、step、checkpoint hash、metrics prefixを一致確認するまでstop-safeを返さない。SIGTERM後もworkerが残る場合、監査欠損・不一致、最新checkpointと復元候補不一致なら監視失敗としてDriveログを保持する。
+- `*.checkpoint-watch.jsonl`、`*.training.log`とrun内`checkpoint_watch.json`へ証跡を保存。全コードcommit hashは監視コードを含むが、training-profile SHAからwatcherだけを除外し、学習アルゴリズムの一致条件と性能profileを分離した。
+- 対象CPU/fixture 18 tests PASS（monitor、matrix guard、SIGTERM回帰）。1回目はfixtureの短時間終了をwatcherが最終世代としてしか記録しない不具合を検出し、終了直後のgeneration観測を追加して再通過。SIGTERM回帰の時間上限はWSL `/mnt/c`の遅延に合わせ15秒から60秒へ拡張。
+- 実Colab/Drive、Qwen CUDA、runtime stop/reconnect耐久性、watcher実GPU負荷は未検証。本Qwen学習・実モデル評価も未実施。
+- `checkpoint_watch.py`の終了直前generation取得・CLI/独立audit一致、matrix生成command、Notebook working directory/同期検査を反映後、全suite 206 passed in 90.00s。monitor/matrix/Notebookに絞った最終関連suiteは35 passed。compileall、Notebook JSON parse、`git diff --check`もPASS。

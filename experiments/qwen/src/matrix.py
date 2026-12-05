@@ -67,9 +67,13 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                                    "--approval-ledger",str(approval_ledger),
                                    "--approval-scope-started-unix-seconds",str(approval_scope_started_unix_seconds),
                                    "--approval-job",approval_job]
-                    yield [sys.executable,"-m","src.run","train","--config",config,"--data",data,
-                           "--seed",str(seed),"--arm",arm,"--device",device,
-                           "--out",f"{out}/train/{arm}_{seed}",*train_args,"--execute",*approval]
+                    run_dir=f"{out}/train/{arm}_{seed}"
+                    training=[sys.executable,"-m","src.run","train","--config",config,"--data",data,
+                              "--seed",str(seed),"--arm",arm,"--device",device,
+                              "--out",run_dir,*train_args,"--execute",*approval]
+                    yield [sys.executable,"-m","src.checkpoint_watch","--run-dir",run_dir,
+                           "--deadline-seconds",str(positive(c.get("max_job_seconds"),"max_job_seconds")),
+                           "--",*training]
         if phase in {"all","eval"}:
             shard_count=c.get("eval_shards",1)
             shards_per_process=c.get("eval_shards_per_process",1)

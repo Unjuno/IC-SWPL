@@ -122,6 +122,7 @@ def test_development_notebook_profile_workload_matches_current_profile():
                         "validate_profile_decision(profile,decision)" in "".join(cell.get("source", [])))
     assert "profiles=[('minimum'" in train_matrix
     assert "('f3',PROFILE_F3" not in train_matrix
+    assert "os.chdir(Q)" in train_matrix
 
 
 def test_development_notebook_resume_is_gated_and_preview_only():

@@ -1,0 +1,95 @@
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+import src.checkpoint_watch as watch
+
+
+def test_observe_latest_checkpoint_requires_published_pointer_and_valid_sidecar(tmp_path):
+    payload = tmp_path / "training_state.step00000001.00000000000000000001.pt"
+    payload.write_bytes(b"checkpoint fixture")
+    sha = hashlib.sha256(payload.read_bytes()).hexdigest()
+    (tmp_path / (payload.name + ".sha256")).write_text(f"{sha}  {payload.name}\n", encoding="ascii")
+    (tmp_path / "training_state.pt.latest").write_text(payload.name + "\n", encoding="ascii")
+
+    assert watch.observe_latest_checkpoint(tmp_path) == {
+        "generation": payload.name, "step": 1, "sha256": sha, "bytes": len(b"checkpoint fixture")}
+
+    (tmp_path / (payload.name + ".sha256")).write_text("bad checksum  " + payload.name + "\n", encoding="ascii")
+    assert watch.observe_latest_checkpoint(tmp_path) is None
+
+
+def test_observe_latest_checkpoint_ignores_temporary_or_malformed_generations(tmp_path):
+    (tmp_path / "training_state.pt.latest").write_text("training_state.step00000001.pt.tmp\n", encoding="ascii")
+    assert watch.observe_latest_checkpoint(tmp_path) is None
+
+
+def test_shutdown_gate_requires_cli_and_independent_audits_to_match(tmp_path, monkeypatch):
+    result = {"status": "failed", "step": 1,
+              "path": tmp_path / "training_state.step00000001.00000000000000000001.pt",
+              "sha256": "a" * 64, "metrics_sha256": "b" * 64}
+    (tmp_path / "checkpoint_audit.json").write_text(json.dumps({
+        "state": "passed", "result": {**result, "path": str(result["path"])}}), encoding="utf-8")
+    monkeypatch.setattr(watch, "audit_training_checkpoint", lambda _: result)
+
+    assert watch.verify_shutdown_audit(tmp_path) == result
+
+    result["step"] = 0
+    with pytest.raises(ValueError, match="disagree on step"):
+        watch.verify_shutdown_audit(tmp_path)
+
+
+def test_shutdown_gate_rejects_missing_or_failed_cli_audit(tmp_path):
+    (tmp_path / "checkpoint_audit.json").write_text(json.dumps({"state": "failed"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="absent or did not pass"):
+        watch.verify_shutdown_audit(tmp_path)
+
+
+def test_monitoring_code_is_provenanced_without_invalidating_training_profile(monkeypatch):
+    import src.run as run
+
+    training_files = []
+    monkeypatch.setattr(run, "file_sha", lambda path: training_files.append(Path(path).name) or "a" * 64)
+    run.training_code_sha()
+    assert "checkpoint_watch.py" not in training_files
+
+    full_tree_files = []
+    monkeypatch.setattr(run, "file_sha", lambda path: full_tree_files.append(Path(path).name) or "b" * 64)
+    run.code_tree_sha()
+    assert "checkpoint_watch.py" in full_tree_files
+
+
+def test_monitored_command_records_checkpoint_and_requires_terminal_audit(tmp_path, monkeypatch):
+    run_dir = tmp_path / "train" / "swpl_corr_101"
+    generation = "training_state.step00000001.00000000000000000001.pt"
+    payload = run_dir / generation
+    sha = hashlib.sha256(b"fixture state").hexdigest()
+    independent = {"status": "failed", "step": 1, "path": payload,
+                   "sha256": sha, "metrics_sha256": "b" * 64}
+    monkeypatch.setattr(watch, "audit_training_checkpoint", lambda _: independent)
+    child = """
+import hashlib, json, pathlib, sys, time
+folder=pathlib.Path(sys.argv[1]); folder.mkdir(parents=True)
+name='training_state.step00000001.00000000000000000001.pt'
+payload=folder/name; payload.write_bytes(b'fixture state')
+sha=hashlib.sha256(payload.read_bytes()).hexdigest()
+time.sleep(2)
+(folder/(name+'.sha256')).write_text(sha+'  '+name+'\\n',encoding='ascii')
+(folder/'training_state.pt.latest').write_text(name+'\\n',encoding='ascii')
+result={'status':'failed','step':1,'path':str(payload),'sha256':sha,'metrics_sha256':'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}
+(folder/'checkpoint_audit.json').write_text(json.dumps({'state':'passed','result':result}),encoding='utf-8')
+print('fixture worker done',flush=True)
+time.sleep(2)
+"""
+
+    assert watch.run_monitored([sys.executable, "-c", child, str(run_dir)], run_dir,
+                               deadline_seconds=30, poll_seconds=1) == 0
+
+    records = [json.loads(line) for line in (tmp_path / "train" / "swpl_corr_101.checkpoint-watch.jsonl").read_text().splitlines()]
+    assert [(item["event"], item["step"]) for item in records
+            if item["event"].startswith("checkpoint_published")] == [("checkpoint_published", 1)]
+    report = json.loads((run_dir / "checkpoint_watch.json").read_text())
+    assert report["state"] == "passed" and report["final_audit"]["sha256"] == sha

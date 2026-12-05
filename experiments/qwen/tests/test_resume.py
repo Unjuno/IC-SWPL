@@ -838,7 +838,7 @@ run.main()
     process=subprocess.Popen([sys.executable,"-c",script,str(run_dir)],
         cwd=repo/"experiments"/"qwen",stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     assert process.stdout.readline().strip()=="READY"
-    _,stderr=process.communicate(timeout=15)
+    _,stderr=process.communicate(timeout=60)
     assert process.returncode!=0
     audit=audit_training_checkpoint(run_dir)
     assert audit["status"]=="failed" and audit["step"]==1

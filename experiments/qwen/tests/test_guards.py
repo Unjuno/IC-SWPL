@@ -47,7 +47,9 @@ def test_config_and_matrix():
     c=read_config(CONFIG/"f3.minimum.json")
     cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],profile_results="p",optimization_decision="d",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
     assert len(cmd)==4
-    assert [x[3] for x in cmd]==["train","eval","eval","eval"]
+    assert "src.checkpoint_watch" in cmd[0]
+    assert "src.run" in cmd[0] and "train" in cmd[0]
+    assert [x[3] for x in cmd[1:]]==["eval","eval","eval"]
     assert all("--execute" in x for x in cmd)
     assert "--checkpoint" not in cmd[-1]
     assert "runs/f3/train/swpl_corr_101" in cmd[2]
@@ -65,7 +67,8 @@ def test_config_and_matrix():
         list(commands(c,"c","d","o","cuda",seeds=[999]))
     train_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="profile.json",optimization_decision="decision.json",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
     eval_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="eval"))
-    assert [x[3] for x in train_only]==["train"]
+    assert len(train_only)==1 and "src.checkpoint_watch" in train_only[0]
+    assert "minimum_train" in train_only[0]
     assert "--profile-results" in train_only[0] and "profile.json" in train_only[0]
     assert "--approval-reference" in train_only[0]
     assert [x[3] for x in eval_only]==["eval"]*3

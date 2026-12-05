@@ -67,7 +67,8 @@ def code_tree_files(root):
 def training_code_sha():
     """Hash executable training sources and dependency locks, excluding configs/docs."""
     root=Path(__file__).resolve().parents[1]
-    paths=[p for p in (root/"src").rglob("*.py") if p.is_file()]
+    paths=[p for p in (root/"src").rglob("*.py")
+           if p.is_file() and p.name!="checkpoint_watch.py"]
     paths += [p for p in root.glob("setup_env.sh") if p.is_file()]
     paths += [p for p in root.glob("requirements*.lock") if p.is_file()]
     paths += [p for p in root.glob("requirements*.in") if p.is_file()]

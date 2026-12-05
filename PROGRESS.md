@@ -604,3 +604,11 @@
 - 継続時のCLI確認では、固定隔離venvの`~/.venvs/ic-swpl-colab-cli/bin/colab`は0.8.1、通常PATHの`~/.local/bin/colab`は0.8.0と異なる版を解決した。今後は固定隔離venvの絶対パスを使用する。今回の`whoami`/`sessions`照会から実行用アカウントと専用runtimeを確定できなかったため、session作成・停止・実験起動をしていない。研究者の既存学習sessionには操作なし。認証・session照合と実機checkpoint取得は未達。
 - さらに固定CLI 0.8.1の`whoami`を非対話で確認したところ、OS keyringからOAuth tokenを読めず（`keyrings` moduleなし）、ブラウザ認証URLとcode入力待ちを表示したため入力せず中断。Runbookの順序を修正し、新規runtime前に`whoami`の承認済みemail一致を必須化。既存session一覧は他学習sessionを列挙するため取得せず、allocation refusal後は可用性変化まで再試行しない規則を追加。追加の全文監査で後段に残る過去のADC成功・`sessions`再照会案内を発見し、現況に合わせて訂正。`test_colab_sync.py`: 16 passed。Qwen checkpoint/resume関連は直前確認の43 passed。認証・runtime・Qwen実機checkpointは未達。
 - READINESS_AUDITを最新のCLI OAuth/既存session非照会/L4再試行禁止/累積4時間budget状態に揃えた。次の順序をOAuth同意→承認account照合→専用L4確保→Colab lock→F1→profile→minimum trainingと明記し、task評価はlocal-cudaのまま。`test_readiness.py tests/test_colab_sync.py`: 31 passed、`git diff --check` PASS。Colab実験・GPU・session操作なし。
+
+## 2026-12-06 train checkpoint watcher
+
+- 現HEAD `37f92c5`で作業開始。別学習sessionを照会せず、Colab CLI ADC `whoami`だけをread-onlyで確認し、以前承認済みidentity一致とtoken有効を確認。session列挙・新規GPU割当・実験起動なし。CLIの細かな版番号は未確認。
+- `src.checkpoint_watch`を追加し、`src.matrix`の生成trainコマンドへ組み込んだ。実行中のcheckpoint世代を監視し、job deadlineにSIGTERMを一度送り、CLI自動checkpoint auditと独立restore auditのstep/hash/log prefixが一致した場合のみ監視PASS。SIGTERM後にworkerが終了しない場合や監査が失敗した場合はstop-safeにせず、ログとruntimeを保持する運用。
+- watcher JSONL、stdout/stderr log、監査JSONをDrive上のrun出力へ保存する。監視コードは実験コード全体のcommit provenanceには含めつつ、学習profileのsource SHAから除外し、監視だけの変更でprofileを無効化しない。
+- `test_checkpoint_monitor.py`とmatrix guardを含む対象18 tests PASS。SIGTERM回帰を含むWSL検査もPASS（timeoutの待ち上限を15→60秒へ延長）。Colab/Drive/Qwen CUDAでの監視実動作・checkpoint永続性は未検証。仮説検証・Qwen学習は未開始。
+- 最終コードでQwen全CPU/fixture suite 206 passed in 90.00s。後続のNotebook作業dir・watcher heartbeat調整後に関連monitor/matrix/Notebook suite 35 passed、`compileall`とNotebook JSON parseもPASS。GPU/Colab/Driveでの実動作やremote durabilityは未確認。
