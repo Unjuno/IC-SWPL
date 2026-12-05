@@ -307,3 +307,10 @@
 - uv 0.10.0を使い、system-site-packages付きの一時venvで実際の挙動を検証。base Pythonのpip listは64 distributions、同venvを指定した`uv pip list`は継承package 0件、`uv pip check`は`Checked 0 packages`でPASS。別途local-CUDA venvでは59 locked packagesのcheckがPASS。
 - uvがvenv内の配布物を独立に検査し、Colab base全体の任意package競合を取り込まないことを確認。pyvenv.cfgを書き換える処理を削除し、base Torchを最初から最後まで可視にする。CUDA preflightも同じ固定uv check modeを使用。Colab上の修正版checkは未実施。
 - 関連tests 21 passed、`bash -n setup_env.sh`、local-CUDA `uv pip check` 59 packages、全Notebook JSON 5件、`git diff --check` PASS。
+
+
+## 2026-12-06 Colab lockとCPU suiteの現状再照合
+
+- 現checkoutにColab lock三点が存在し、Git管理されていることを確認。commit `643899b`でDriveから回収済み。runtime provenanceはPython 3.13.16 / PyTorch 2.14.1+cu130 / CUDA build 13.0。SHA-256: lock `9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`、Python `02e735b3dfe1c32833eb550b7ff8ffa17f5f2bc3fa1e7bae61a8f5a3883ce398`、runtime `36847ab0462012931fb95e9b944cd3219fde4f548755db5c322708982b05bbc0`。過去の「未生成」は回収前snapshotである。
+- 実Colabでの最初のlock install/checkはColab base package依存競合で失敗。その後overlay-only check/preflightに修正したが、Colab上での再実行と現在runtimeとの互換性確認は未実施。従ってColab setupは未完了。
+- HEAD `8c8a106`のWSL full CPU/fixture suiteは216 passed / 26.17秒、`tests/test_checkpoint_monitor.py`は8 passed。実Qwen/CUDA/Drive検証ではない。OAuth identityは未確認、4時間scopeは期限切れ。GPU学習・評価は未開始。

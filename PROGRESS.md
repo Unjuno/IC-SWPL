@@ -673,3 +673,10 @@
 
 - uv 0.10.0はsystem-site-packages venvで継承base packagesをpip check対象にしないことをWSLで確認。64個のbase packageに対しuvのvenv listは0、project local-CUDA envの59 package checkは全て適合。
 - 不要なpyvenv config変更を撤去し、Colabのbase Torchを常時可視にする形へ簡素化。Colab実環境での最終check/preflightは未確認。
+
+
+## 2026-12-06 Colab lock状態の現物照合
+
+- 現checkoutで`experiments/qwen/requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`の3点がGit管理されていることを再確認。Python 3.13.16 / PyTorch 2.14.1+cu130 / CUDA build 13.0。lock SHA-256 `9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`、Python provenance `02e735b3dfe1c32833eb550b7ff8ffa17f5f2bc3fa1e7bae61a8f5a3883ce398`、runtime provenance `36847ab0462012931fb95e9b944cd3219fde4f548755db5c322708982b05bbc0`。lockはcommit `643899b`でDriveから回収済み。以前の「未生成」記録はそれ以前のsnapshotとしてのみ有効。
+- lock生成runtimeでの初回setupはColab base package競合による全体`pip check`失敗。overlay-only check/preflightの修正後にColab再実行はしておらず、lockと現在割当て可能なruntimeの互換性は未確認。
+- 現HEAD `8c8a106`のWSL full CPU/fixture suiteは216 passed / 26.17秒。Qwen/CUDA/Colab実機試験、F1、profile、学習、評価、確認試験は未実施。Colab OAuth identity未確認、4時間scope期限切れ。別学習sessionへ操作なし。

@@ -2,12 +2,12 @@
 
 2026-12-06 JST再確認。状態: 準備・オフライン単体検査のみ。本実験は未実施。既存パイロット成果は変更していない。履歴の認証・割当記録は当時のsnapshotとして保持し、現状は本書末尾「2026-12-06 現在状態の追記」を参照。
 
-## 現在の実行ゲート要約（2026-12-06, HEAD `41499ba`）
+## 監査対象HEAD `41499ba`時点の実行ゲート要約（2026-12-06）
 
 - 作業ツリーは`main` / `origin/main`一致でclean。Qwen CPU/fixture suiteの直近記録は216 passed、checkpoint monitor専用suiteは8 passed。これらは実Qwen/CUDA/Colab実行の証拠ではない。
 - Colab認証は未確認。Windows ADCと隔離WSL CLI ADCの`whoami`はcredentialsなし。OAuth2 browser-code flowは入力前に中断され、認証済みidentity/tokenは得ていない。認証コードをチャットへ送らず、対話PowerShellで完了後に`whoami`のidentityだけを照合する。
 - 2026-12-05 18:29:19 UTC開始の4時間承認scopeは期限切れ。予算起点をリセットせず、GPU runtime要求、モデル/データ取得、GPU計算をしない。新しいscope/予算承認が必要。別学習sessionの一覧・status・接続・停止には触れない。
-- 前回Colab setupはoverlay install後の全体`pip check`がColab base package競合で失敗し、修正版はoverlay-only checkへ変更済み。ただし修正版setup/preflightをColab上で再実行していない。Colab runtime lock 3ファイルも未生成なので、環境再現ゲート未達。
+- 前回Colab setupはoverlay install後の全体`pip check`がColab base package競合で失敗し、修正版はoverlay-only checkへ変更済み。ただし修正版setup/preflightをColab上で再実行していない。旧runtime由来のColab lock三点はcommit `643899b`に回収済み（lock SHA-256 `9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`、Python `3.13.16`、Torch `2.14.1+cu130`、runtime provenance SHA-256 `36847ab0462012931fb95e9b944cd3219fde4f548755db5c322708982b05bbc0`）。ただし現在割当てられるruntimeとの互換性とoverlay-only preflightは未確認のため、環境再現ゲート未達。
 - Qwen重みのload、CUDA forward/backward、F1、train-only profile、10-update学習、Qwen実生成、local real-model評価、独立確認は未実施。実機checkpoint・仮説判定結果はない。
 - 再開順は、承認済みidentityで`whoami`確認 → 新しい明示的scope/予算承認 → 専用GPU runtimeの可用性と割当を確認（他sessionには触れない） → setup/lock/preflight → F1 → minimum/F3別profile → profileレビューと選択設定commit → 承認範囲内のminimum学習。GPU実行前の実験最適化は準備済みだが、最適chunk/backendは実測前のため未選択。
 
@@ -107,7 +107,15 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - Colab target-runtime lockである`requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`はすべて存在しない。Notebook 01は実際のColab runtime上でoverlayを解決し、base PyTorch/CUDA/Python ABI provenanceを保存する設計。runtime lock取得とreviewed commit前に再現環境ゲートを通過したと扱わない。
 - `src.checkpoint_watch`はmatrix出力train commandへ組み込まれ、CLI checkpoint auditと独立restore auditの全provenance/recovery fields一致を必須化した。WSL CPU/fixtureの全suiteは直近 full runで206 passed、以降checkpoint/resume suite 35 passed、monitor専用suite 7 passed。これは実Colab/Drive耐久性、Qwen/CUDA実機統合、学習動作の証拠ではない。
 - F1、profile、最小学習、Qwen実生成、local real-model evaluation、独立確認はいずれも未実施。Qwen実験checkpoint・Colab lock・仮説を判定する経験的データは存在せず、H-F1〜H-F3は`UNCERTAIN — 未実施`のまま。公式testは未取得・未閲覧。
-- 判定: **実験開始ゲート未達（専用runtime未取得・Colab lock未生成）**。前回allocation refusal後のavailability changeは未確認のため、拒否状態のまま再要求しない。可用性が変化した証拠が得られた後、別sessionを照会せずに専用runtimeを取得し、Notebook 01でlock/provenanceを生成・review・commitする。そのclean revisionからF1→profile→最小学習へ進み、watcherとNotebook停止前監査を実機確認する。
+- 当該snapshot時点の判定: **実験開始ゲート未達（専用runtime未取得・Colab lock未生成）**。前回allocation refusal後のavailability changeは未確認のため、拒否状態のまま再要求しない。可用性が変化した証拠が得られた後、別sessionを照会せずに専用runtimeを取得し、Notebook 01でlock/provenanceを生成・review・commitする。そのclean revisionからF1→profile→最小学習へ進み、watcherとNotebook停止前監査を実機確認する。後続のlock回収と現状は、本節末尾の2026-12-06追記を参照。
+
+## 2026-12-06 現状追記（検証対象code HEAD `8c8a106`）
+
+- 上記`d24c405`時点の「lock未生成」は、その時点のsnapshotとしてのみ正しい。その後、Colab L4上で作成した三点lockはDriveから回収されcommit `643899b`に保存された。現在のfile SHA-256: lock `9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`、Python provenance `02e735b3dfe1c32833eb550b7ff8ffa17f5f2bc3fa1e7bae61a8f5a3883ce398`、runtime provenance `36847ab0462012931fb95e9b944cd3219fde4f548755db5c322708982b05bbc0`。記録環境はPython 3.13.16 / PyTorch 2.14.1+cu130 / CUDA build 13.0。
+- setup初回実行とlock生成は実機で行われたが、Colab base packageを含む全体`pip check`が失敗。overlay-only check/preflightへの修正はWSLで検査済みで、実Colabでの再実行、現在runtimeとのprovenance照合は未実施。従ってColab再現環境ゲートは未達。
+- HEAD `8c8a106`のWSL全Qwen CPU/fixture suiteは216 passed / 26.17秒。monitor専用suiteは8 passed。CUDA・実Qwen重み・Drive耐久性を検証していない。
+- OAuth identityは未確認。2026-12-05 18:29:19 UTC開始の承認4時間scopeは期限切れ。専用GPU runtime作成・モデル/データ取得・GPU計算は新しい明示的予算承認まで行わない。他学習sessionの一覧・状態照会・接続・停止も行わない。
+- Qwen load/F1/profile/minimum training/local real-model evaluation/独立確認は未実施。仮説は経験的証拠不足のためUNCERTAIN。
 
 
 ## 監視器wait最適化後のCPU再検査（2026-12-06）
