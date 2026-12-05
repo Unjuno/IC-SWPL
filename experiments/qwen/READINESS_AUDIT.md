@@ -2,6 +2,14 @@
 
 2026-12-06 JST再確認。状態: 準備・オフライン単体検査のみ。本実験は未実施。既存パイロット成果は変更していない。履歴の認証・割当記録は当時のsnapshotとして保持し、現状は本書末尾「2026-12-06 現在状態の追記」を参照。
 
+## 2026-12-06 現在状態の追記（repository HEAD `a9a4f64`）
+
+- `main`と`origin/main`は`a9a4f64d775ca30ac8512aa422079c511bba31d5`で一致し、snapshot取得時の作業ツリーはclean。直近のQwen全fixture suiteはソースcommit `9888403`で229 passed / 26.01秒。`a9a4f64`は進捗記録だけの変更で、解析ソースは変わっていない。
+- 最新履歴のColab認証記録（`f5fad80`）ではWSL/Windows ADC credentialsなし、OAuth2はコード入力前に中断。これ以降に認証状態を照会していないため、現時点のCLI認証・identityは未確認。session一覧/status/接続/停止も今回照会していない。別研究のruntime状態は未知として扱う。
+- 2026-12-05開始の4時間scopeは期限切れ。Notebook 03の14,400秒総枠/9,000秒job枠は以前のscopeを実装した上限値であり、現在の承認ではない。再利用・起点リセットは禁止。新規実行前に研究者の新しい明示承認が必要。
+- 事前profileは16条件×2測定と条件ごとのwarmupを行う設計（最大48 optimizer updates/profile）。GPUで実行・測定した実績はなく、最適chunk/backendは未選択。Colab runtime/Drive lock・preflightの現行環境一致、Qwen load・CUDA forward/backward、F1、profile、学習、Qwen生成、ローカル実モデル評価、独立確認は未確認または未実施。
+- 今回はrepository文書のみを確認・追記した。Colab CLI、Google Drive、model/data download、GPU、test splitにはアクセスしていない。
+
 ## 監査対象HEAD `41499ba`時点の実行ゲート要約（2026-12-06）
 
 - 作業ツリーは`main` / `origin/main`一致でclean。Qwen CPU/fixture suiteの直近記録は216 passed、checkpoint monitor専用suiteは8 passed。これらは実Qwen/CUDA/Colab実行の証拠ではない。
