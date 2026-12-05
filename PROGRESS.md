@@ -625,3 +625,5 @@
 - The shutdown gate fixture passes while rejecting failed CLI audit, missing watcher audit, and hash mismatch. Notebook JSON/code cells compile and `git diff --check` passes. Colab/Drive durability and Qwen/CUDA behavior remain unverified; GPU runtime was not started.
 
 - 停止ゲートは強制切断後の元runを特例として安全に扱う。明示終了確認後のpassed recovery auditとfresh parityがない限り通過せず、再開先runには通常のCLI+watcher監査を要求する。CPU fixture検査PASS、実Drive復旧は未検証。
+
+- Colab setupの依存lock生成順を公式runtime FAQと照合。Notebookは実際に割り当てられたruntime provenanceを記録してからoverlayをlockする。対象setup test 1件PASS。専用runtimeとColab lock 3ファイルは未取得/未生成。
