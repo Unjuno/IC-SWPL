@@ -78,9 +78,13 @@ def verified_timing_report(source, cfg):
                                          "initial_support_fraction","chunk","recompute")}}
     if report.get("model_config_identity")!=expected_identity:
         raise ValueError("confirmation timing report model/config identity differs")
+    ignored_identity_keys={"training":{"draws","eval_shards","eval_shards_per_process"},
+                           "evaluation":{"draws","eval_shards"}}
     for kind in ("training","evaluation"):
         identity=report.get("timing_config_identities",{}).get(kind)
-        if not isinstance(identity,dict) or any(cfg.get(key)!=value for key,value in identity.items()):
+        if (not isinstance(identity,dict)
+                or any(cfg.get(key)!=value for key,value in identity.items()
+                       if key not in ignored_identity_keys[kind])):
             raise ValueError(f"confirmation timing report {kind} settings differ from confirmation config")
     return {"path":source["path"],"report_sha256":recorded,
             "budget_candidates_without_safety_margin":{"train_step_seconds":train_candidate,

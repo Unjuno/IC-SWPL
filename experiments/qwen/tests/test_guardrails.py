@@ -141,6 +141,14 @@ def test_confirmation_budget_keeps_relative_timing_path_portable(tmp_path,monkey
     assert report["timing_source"]["path"]=="timing_report.json"
 
 
+def test_confirmation_budget_accepts_per_draw_timing_from_lower_draw_dev_run(tmp_path):
+    c=configuration(tmp_path)
+    c["draws"]=16
+    c["eval_shards"]=32
+    report=confirmation_budget(c)
+    assert report["status"]=="PASS_ESTIMATE_ONLY"
+
+
 def test_deadline_is_cooperative():
     now = [100.]
     d = Deadline(5, clock=lambda: now[0])

@@ -68,6 +68,8 @@
 - `confirmation_budget.timing_source`はschema-3 `timing_audit` JSONのpath+canonical SHAを要求し、report SHA、model/tokenizer/model-configとtrain/eval timing identity、reviewフラグ、source sample数、report内のmeasurement/candidate一致を検査する。相対pathはQwen experiment root基準で読み込むがplanには元の相対pathを保持し、Colab/ローカル間の絶対path差を避ける。
 - train-step、eval-draw、job-overheadへ正の`runtime_margin_fraction`と理由を必須化し、それぞれ測定候補×(1+margin)を下回る設定を拒否。これは研究者の承認やprovider hard-limitの代替ではない。`f5.template.json`はnullの実行禁止状態のまま。
 - 合成report fixtureでSHA改変、config不一致、余裕不足、相対path維持を検査。全WSL CPU/fixture suite 163 passed、`compileall`と`git diff --check` PASS。実計測report/確認planは未作成。
+- F3とF5間の4→16 draws、1→32 shardsの差はper-draw timingのidentity照合から除外し、model/generation settingsとper-process shard group sizeの一致は維持する回帰fixtureを追加。これはaggregate計画数で正規化する時間候補だけを移す検査。
+- 全WSL CPU/fixture suite 164 passed in 8.89s、`compileall`と`git diff --check` PASS。
 
 2026-12-04 JST / **本実験未実施**。
 
