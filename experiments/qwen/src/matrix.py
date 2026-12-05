@@ -10,7 +10,7 @@ from .guardrails import positive
 def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=None,phase="all",
              profile_results=None,optimization_decision=None,approval_reference=None,
              approved_total_runtime_seconds=None,approved_command_budget_seconds=None,
-             approval_ledger=None,approval_job=None):
+             approval_ledger=None,approval_job=None,approval_scope_started_unix_seconds=None):
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
     if c["stage"]=="smoke":
@@ -33,8 +33,10 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
         if type(approved_total_runtime_seconds) is not int or approved_total_runtime_seconds<=0:
             raise ValueError("training commands require an approved total runtime ceiling")
         if (type(approved_command_budget_seconds) is not int or approved_command_budget_seconds<=0
-                or not approval_ledger or not approval_job):
-            raise ValueError("training commands require a cumulative command budget, persistent approval ledger and stage")
+                or not approval_ledger or not approval_job
+                or type(approval_scope_started_unix_seconds) is not int
+                or approval_scope_started_unix_seconds<=0):
+            raise ValueError("training commands require a cumulative command budget, persistent approval ledger, stage and scope start")
         planned_seconds=training_jobs*positive(c.get("max_job_seconds"),"max_job_seconds")
         if approved_total_runtime_seconds<planned_seconds:
             raise ValueError("approved runtime ceiling is below the selected training jobs' cooperative limits")
@@ -63,6 +65,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                                    "--approved-total-runtime-seconds",str(approved_total_runtime_seconds),
                                    "--approved-command-budget-seconds",str(approved_command_budget_seconds),
                                    "--approval-ledger",str(approval_ledger),
+                                   "--approval-scope-started-unix-seconds",str(approval_scope_started_unix_seconds),
                                    "--approval-job",approval_job]
                     yield [sys.executable,"-m","src.run","train","--config",config,"--data",data,
                            "--seed",str(seed),"--arm",arm,"--device",device,
@@ -117,6 +120,8 @@ def main():
     p.add_argument("--approved-command-budget-seconds",type=int,
                    help="cumulative cooperative GPU job deadline budget enforced by the persistent ledger")
     p.add_argument("--approval-ledger",help="Drive-persistent ledger shared by all jobs under this approval")
+    p.add_argument("--approval-scope-started-unix-seconds",type=int,
+                   help="non-resettable Drive-persisted start of the approved wall-clock scope")
     p.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train"),
                    help="one fixed job in the approved sequence")
     a=p.parse_args()
@@ -132,15 +137,16 @@ def main():
             and (not a.approval_reference or a.approved_total_runtime_seconds is None)):
         p.error("training commands require --approval-reference and --approved-total-runtime-seconds")
     if (a.phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in selected_arms)
-            and (a.approved_command_budget_seconds is None or not a.approval_ledger)):
-        p.error("training commands require --approved-command-budget-seconds and --approval-ledger")
+            and (a.approved_command_budget_seconds is None or not a.approval_ledger
+                 or a.approval_scope_started_unix_seconds is None)):
+        p.error("training commands require --approved-command-budget-seconds, --approval-ledger and scope start")
     if (a.phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in selected_arms)
             and not a.approval_job):
         p.error("training commands require --approval-job")
     for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
                         a.phase,a.profile_results,a.optimization_decision,a.approval_reference,
                         a.approved_total_runtime_seconds,a.approved_command_budget_seconds,
-                        a.approval_ledger,a.approval_job):
+                        a.approval_ledger,a.approval_job,a.approval_scope_started_unix_seconds):
         print(shlex.join(cmd))
 
 

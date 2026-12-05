@@ -184,3 +184,9 @@
 
 - 古いgenerationの削除が失敗する場合も確認。新payloadとlatest pointer発行後のcleanup失敗でCLI状態がfailedとなる状況を模擬し、step 2 restoreと、その後step 2破損時のstep 1 fallbackを検査。
 - Windows resume 22 passed/2 POSIX-only skipped、Linux/WSL resume 24 passed、全suite 177 passed in 10.75s。実Driveでのdelete/rename耐久性は未検証。
+
+## 2026-12-05 停止前チェックポイント監査と総時間ゲート
+
+- 研究者が承認した4時間scopeの開始Unix時刻を、GPU/data操作前にDrive台帳へ固定する仕組みを追加。再接続時の時計リセットを拒否し、残り全jobの固定予約と停止前監査用15分を確保できない場合は次jobを拒否する。data準備は残余時間のみ利用。
+- 協調作業deadlineを過ぎても、終了済みrunのterminal status確認とcheckpoint監査を実施できるよう超過を台帳へ記録。Notebook停止前監査セルがtraining checkpointとscope超過を表示する。
+- Qwen CPU/fixture suite: 193 passed。Colab Notebook実行・認証・GPU・Drive durability・実checkpointは未確認。学習は未開始で、ユーザーの別sessionにはアクセスしていない。

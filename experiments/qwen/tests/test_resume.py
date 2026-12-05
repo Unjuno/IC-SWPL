@@ -5,6 +5,7 @@ import random
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,7 @@ def test_train_cli_records_failed_status_on_sigterm(tmp_path,monkeypatch):
         "--data","fixture-data","--out",str(tmp_path),"--arm","swpl_corr",
         "--seed","3","--device","cpu","--approval-reference","fixture",
         "--approved-total-runtime-seconds","14400","--approved-command-budget-seconds","9000",
+        "--approval-scope-started-unix-seconds",str(int(time.time())),
         "--approval-ledger",str(tmp_path/"approval.json"),"--approval-job","minimum_train",
         "--profile-results","profile.json",
         "--optimization-decision","decision.json"])
@@ -40,11 +42,11 @@ def test_train_cli_records_failed_status_on_sigterm(tmp_path,monkeypatch):
         signal.getsignal(signal.SIGTERM)(signal.SIGTERM,None)
     monkeypatch.setattr(run_module,"train",request_sigterm)
     previous=signal.getsignal(signal.SIGTERM)
-    with pytest.raises(KeyboardInterrupt,match="preserving the last completed checkpoint"):
+    with pytest.raises(KeyboardInterrupt,match="preserving completed checkpoints"):
         run_module.main()
     assert read_json(tmp_path/"status.json")=={
         "state":"failed","error":"KeyboardInterrupt",
-        "message":"SIGTERM received; preserving the last completed checkpoint"}
+        "message":"SIGTERM received; finalizing the approved job and preserving completed checkpoints"}
     assert signal.getsignal(signal.SIGTERM)==previous
 
 
@@ -65,6 +67,7 @@ sys.argv=["src.run","train","--config","fixture.json","--data","fixture-data",
  "--out",str(out),"--arm","swpl_corr","--seed","3","--device","cpu",
  "--approval-reference","fixture","--approved-total-runtime-seconds","14400",
  "--approved-command-budget-seconds","9000","--approval-ledger",str(out.parent/"approval.json"),
+ "--approval-scope-started-unix-seconds",str(int(__import__("time").time())),
  "--approval-job","minimum_train",
  "--profile-results","profile.json","--optimization-decision","decision.json"]
 run.read_config=lambda _: {"max_job_seconds":2700}
@@ -86,7 +89,7 @@ run.main()
     status=read_json(out/"status.json")
     assert status["state"]=="failed"
     assert status["error"]=="KeyboardInterrupt"
-    assert "preserving the last completed checkpoint" in status["message"]
+    assert "preserving completed checkpoints" in status["message"]
 
 
 def test_streaming_checkpoint_hash_matches_bytes_and_failed_write_preserves_old(tmp_path,monkeypatch):
@@ -768,6 +771,7 @@ sys.argv=["src.run","train","--config","fixture.json","--data","fixture-data",
  "--out",str(out),"--arm","swpl_corr","--seed","5","--device","cpu",
  "--approval-reference","fixture","--approved-total-runtime-seconds","14400",
  "--approved-command-budget-seconds","9000","--approval-ledger",str(out.parent/"approval.json"),
+ "--approval-scope-started-unix-seconds",str(int(__import__("time").time())),
  "--approval-job","minimum_train",
  "--profile-results","profile.json","--optimization-decision","decision.json"]
 run.read_config=lambda _: {"max_job_seconds":2700}

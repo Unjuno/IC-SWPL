@@ -40,7 +40,7 @@ def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_
     assert 'pip install google-colab-cli==0.8.1' in runbook
     assert 'exec --help' in runbook
     assert "既定idle timeoutは30秒" in runbook
-    assert "GPU時間の上限でもremote処理の停止保証でもない" in runbook
+    assert "Google provider hard-stopではない" in runbook
     setup = runbook.split('```bash', 1)[1].split('```', 1)[0]
     assert setup.index('"$COLAB" whoami') < setup.index('"$COLAB" new')
     assert '"$COLAB" sessions' not in setup
@@ -70,9 +70,11 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert '"reference": ""' in setup
     assert '"max_total_runtime_seconds": None' in setup
     assert '"approved_command_budget_seconds": 9000' in setup
+    assert '"scope_started_unix_seconds": None' in setup
     assert 'if type(ceiling) is not int or ceiling != 14400:' in setup
     assert '"--approval-reference"' in setup and '"--approved-total-runtime-seconds"' in setup
     assert '"--approved-command-budget-seconds"' in setup and '"--approval-ledger"' in setup
+    assert '"--approval-scope-started-unix-seconds"' in setup
     assert '"--approval-job"' in setup
     assert 'RUNS/"approval_ledgers"' in setup
     expected = "require_gpu_execution_approval()"
@@ -86,9 +88,9 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
         assert operation >= 0 and source.find(expected) < operation
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
-    assert "approval reference and 14,400-second total runtime ceiling" in markdown
-    assert "setup/download/overrun margin" in markdown
-    assert "900-second (15-minute) checkpoint-audit/shutdown reserve" in markdown
+    assert "capture the Unix start timestamp immediately before requesting the dedicated runtime" in markdown
+    assert "4,500 seconds for setup/data preparation and 900 seconds for checkpoint audit/shutdown" in markdown
+    assert "900 seconds for checkpoint audit/shutdown" in markdown
     assert "ledger charges each job at least its reserved deadline" in markdown
     assert "denies retries" in markdown
     train_matrix = "".join(cells[14]["source"])
@@ -209,7 +211,8 @@ def test_development_pre_shutdown_cell_audits_every_run_and_rejects_orphans(tmp_
     monkeypatch.setattr(run_module, "audit_training_checkpoint", fake_audit)
     import src.approval_budget as approval_budget_module
     monkeypatch.setattr(approval_budget_module, "audit",
-                        lambda *args, **kwargs: {"jobs": [{"command": "train"}]})
+                        lambda *args, **kwargs: {"jobs": [{"command": "train"}],
+                                                 "scope_overrun_seconds": 0, "work_budget_exceeded": False})
     namespace = {"F3_MIN_OUT": minimum_root.parent, "F3_OUT": full_root.parent,
         "APPROVAL_LEDGER":tmp_path/"approval.json",
         "GPU_EXECUTION_APPROVAL":{"reference":"fixture","max_total_runtime_seconds":14400,

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src.approval_budget import audit, finish, reserve
+from src.approval_budget import audit, finish, initialize_scope, reserve
 
 
 def _reserve(path, output, approval_job, *, reference="approved-scope"):
@@ -12,9 +12,49 @@ def _reserve(path, output, approval_job, *, reference="approved-scope"):
              "f3_profile":"profile","minimum_train":"train"}[approval_job]
     seconds={"f1_smoke":2700,"minimum_profile":1800,
              "f3_profile":1800,"minimum_train":2700}[approval_job]
+    initialize_scope(path, approval_reference=reference, total_seconds=14_400,
+        command_budget_seconds=6_300)
+    record=json.loads(path.read_text(encoding="utf-8"))
     return reserve(path, approval_reference=reference, total_seconds=14_400,
         command_budget_seconds=6_300, reservation_seconds=seconds,
+        scope_started_unix_seconds=record["scope_started_unix_seconds"],
         command=command, approval_job=approval_job, run_path=output)
+
+
+def test_persisted_scope_clock_cannot_be_reset_and_reserves_shutdown_time(tmp_path):
+    ledger=tmp_path/"approval.json"
+    first=initialize_scope(ledger,approval_reference="approved-scope",total_seconds=14400,
+                           command_budget_seconds=9000)
+    second=initialize_scope(ledger,approval_reference="approved-scope",total_seconds=14400,
+                            command_budget_seconds=9000)
+    assert second["scope_started_unix_seconds"]==first["scope_started_unix_seconds"]
+    assert second["shutdown_reserve_seconds"]==900
+    record=json.loads(ledger.read_text(encoding="utf-8"))
+    with pytest.raises(ValueError,match="scope start differs"):
+        initialize_scope(ledger,approval_reference="approved-scope",total_seconds=14400,
+            command_budget_seconds=9000,started_unix_seconds=record["scope_started_unix_seconds"]+1)
+
+
+def test_scope_refuses_job_without_time_for_reserved_shutdown(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    ledger=tmp_path/"approval.json"
+    now=[100_000]
+    monkeypatch.setattr(budget.time,"time",lambda:now[0])
+    started=97_000
+    initialize_scope(ledger,approval_reference="approved-scope",total_seconds=14_400,
+                     command_budget_seconds=9_000,started_unix_seconds=started)
+    now[0]=started+14_400-900-50
+    with pytest.raises(ValueError,match="not enough approved wall-clock time"):
+        reserve(ledger,approval_reference="approved-scope",total_seconds=14_400,
+            command_budget_seconds=9_000,reservation_seconds=2_700,
+            scope_started_unix_seconds=started,command="smoke",
+            approval_job="f1_smoke",run_path=tmp_path/"too-late")
+
+
+def test_scope_budget_must_leave_shutdown_reserve(tmp_path):
+    with pytest.raises(ValueError,match="leave the fixed shutdown reserve"):
+        initialize_scope(tmp_path/"approval.json",approval_reference="approved-scope",
+            total_seconds=14_400,command_budget_seconds=13_501)
 
 
 def test_reservations_accumulate_conservatively_and_overrun_is_charged(tmp_path):
@@ -77,7 +117,9 @@ def test_gpu_cli_reserves_and_finalizes_budget_around_run(tmp_path,monkeypatch,f
     monkeypatch.setattr(sys,"argv",["qwen-run","smoke","--config",str(config),
         "--seed","101","--device","cuda","--approval-reference","approved-scope",
         "--approved-total-runtime-seconds","14400","--approved-command-budget-seconds","9000",
-        "--approval-job","f1_smoke",
+        "--approval-job","f1_smoke","--approval-scope-started-unix-seconds",
+        str(initialize_scope(ledger,approval_reference="approved-scope",total_seconds=14400,
+             command_budget_seconds=9000)["scope_started_unix_seconds"]),
         "--approval-ledger",str(ledger),"--out",str(output),"--execute"])
     if fails:
         with pytest.raises(RuntimeError,match="synthetic smoke failure"):
@@ -96,3 +138,4 @@ def test_gpu_cli_reserves_and_finalizes_budget_around_run(tmp_path,monkeypatch,f
     report=audit(ledger,approval_reference="approved-scope",total_seconds=14400,
                  command_budget_seconds=9000)
     assert report["job_count"]==1 and report["failed_jobs"]==(["f1_smoke"] if fails else [])
+    assert report["shutdown_reserve_seconds"]==900 and report["scope_overrun_seconds"]==0

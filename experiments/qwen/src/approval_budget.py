@@ -8,7 +8,8 @@ import time
 import uuid
 
 
-SCHEMA = 1
+SCHEMA = 2
+SHUTDOWN_RESERVE_SECONDS = 900
 JOB_SEQUENCE = ("f1_smoke", "minimum_profile", "f3_profile", "minimum_train")
 JOB_COMMANDS = {"f1_smoke": "smoke", "minimum_profile": "profile",
                 "f3_profile": "profile", "minimum_train": "train"}
@@ -22,6 +23,69 @@ def _reference_sha(reference):
     return hashlib.sha256(reference.strip().encode("utf-8")).hexdigest()
 
 
+def _validate_limits(approval_reference, total_seconds, command_budget_seconds):
+    _reference_sha(approval_reference)
+    if type(total_seconds) is not int or total_seconds <= 0:
+        raise ValueError("approved total runtime must be a positive integer")
+    if type(command_budget_seconds) is not int or command_budget_seconds <= 0:
+        raise ValueError("approved command budget must be a positive integer")
+    if command_budget_seconds + SHUTDOWN_RESERVE_SECONDS > total_seconds:
+        raise ValueError("approved command budget must leave the fixed shutdown reserve")
+
+
+def initialize_scope(path, *, approval_reference, total_seconds, command_budget_seconds,
+                     started_unix_seconds=None):
+    """Persist one non-resettable wall-clock scope before data/model/GPU operations."""
+    _validate_limits(approval_reference, total_seconds, command_budget_seconds)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = path.with_name(path.name + ".lock")
+    try:
+        descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError as exc:
+        raise ValueError("approval budget ledger is locked or has an interrupted writer; audit before continuing") from exc
+    try:
+        os.write(descriptor, f"pid={os.getpid()}\n".encode("ascii"))
+        os.fsync(descriptor)
+        if path.exists():
+            record = _read(path, approval_reference, total_seconds, command_budget_seconds)
+            started = record.get("scope_started_unix_seconds")
+            if type(started) is not int or started <= 0:
+                raise ValueError("approval scope start is missing; do not reset the approved clock")
+            if started > int(time.time()) + 5:
+                raise ValueError("persisted approval scope start is in the future")
+            if started_unix_seconds is not None and started != started_unix_seconds:
+                raise ValueError("approval scope start differs from the persisted Drive ledger")
+        else:
+            started = int(time.time()) if started_unix_seconds is None else started_unix_seconds
+            if type(started) is not int or started <= 0 or started > int(time.time()) + 5:
+                raise ValueError("approval scope start timestamp is invalid or in the future")
+            record = {"schema": SCHEMA,
+                "approval_reference_sha256": _reference_sha(approval_reference),
+                "approved_total_runtime_seconds": total_seconds,
+                "approved_command_budget_seconds": command_budget_seconds,
+                "scope_started_unix_seconds": started,
+                "entries": []}
+            _write(path, record)
+        now = int(time.time())
+        deadline = started + total_seconds - SHUTDOWN_RESERVE_SECONDS
+        remaining = deadline - now
+        remaining_jobs = sum(JOB_RESERVATIONS[stage]
+                             for stage in JOB_SEQUENCE[len(record["entries"]):])
+        available_setup = remaining - remaining_jobs
+        if available_setup < 0:
+            raise ValueError("approved scope no longer has time for remaining jobs and shutdown reserve")
+        return {"path": str(path.resolve()), "scope_started_unix_seconds": started,
+                "scope_deadline_unix_seconds": deadline,
+                "shutdown_reserve_seconds": SHUTDOWN_RESERVE_SECONDS,
+                "remaining_work_seconds": remaining,
+                "remaining_job_reservations_seconds": remaining_jobs,
+                "available_setup_seconds": available_setup}
+    finally:
+        os.close(descriptor)
+        lock.unlink(missing_ok=True)
+
+
 def _read(path, reference, total_seconds, command_budget_seconds):
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
@@ -29,11 +93,15 @@ def _read(path, reference, total_seconds, command_budget_seconds):
         return {"schema": SCHEMA, "approval_reference_sha256": _reference_sha(reference),
                 "approved_total_runtime_seconds": total_seconds,
                 "approved_command_budget_seconds": command_budget_seconds,
+                "scope_started_unix_seconds": None,
                 "entries": []}
     if (not isinstance(record, dict) or record.get("schema") != SCHEMA
             or record.get("approval_reference_sha256") != _reference_sha(reference)
             or record.get("approved_total_runtime_seconds") != total_seconds
             or record.get("approved_command_budget_seconds") != command_budget_seconds
+            or (record.get("scope_started_unix_seconds") is not None
+                and (type(record["scope_started_unix_seconds"]) is not int
+                     or record["scope_started_unix_seconds"] <= 0))
             or not isinstance(record.get("entries"), list)):
         raise ValueError("approval budget ledger provenance/schema mismatch")
     for entry in record["entries"]:
@@ -66,7 +134,7 @@ def _write(path, record):
 
 
 def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
-            reservation_seconds, command, approval_job, run_path):
+            reservation_seconds, scope_started_unix_seconds, command, approval_job, run_path):
     """Reserve one cooperative job deadline; stale reservations intentionally block."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,7 +143,7 @@ def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
                          (reservation_seconds, "job reservation")):
         if type(value) is not int or value <= 0:
             raise ValueError(f"approved {label} must be a positive integer")
-    if command_budget_seconds > total_seconds or reservation_seconds > command_budget_seconds:
+    if command_budget_seconds + SHUTDOWN_RESERVE_SECONDS > total_seconds or reservation_seconds > command_budget_seconds:
         raise ValueError("approved job reservation exceeds its runtime budget")
     if approval_job not in JOB_COMMANDS or JOB_COMMANDS[approval_job]!=command:
         raise ValueError("approval job does not match the command")
@@ -90,9 +158,18 @@ def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
         os.write(descriptor, f"pid={os.getpid()}\n".encode("ascii"))
         os.fsync(descriptor)
         record = _read(path, approval_reference, total_seconds, command_budget_seconds)
+        scope_started = record.get("scope_started_unix_seconds")
+        if (type(scope_started) is not int or scope_started <= 0
+                or scope_started != scope_started_unix_seconds):
+            raise ValueError("approval scope clock must be initialized and persisted before reserving a job")
+        scope_deadline = scope_started + total_seconds - SHUTDOWN_RESERVE_SECONDS
         next_index=len(record["entries"])
         if next_index>=len(JOB_SEQUENCE) or approval_job!=JOB_SEQUENCE[next_index]:
             raise ValueError("job is out of order or retries are not included in this approval")
+        remaining_job_reservations=sum(JOB_RESERVATIONS[stage]
+                                       for stage in JOB_SEQUENCE[next_index:])
+        if int(time.time()) + remaining_job_reservations > scope_deadline:
+            raise ValueError("not enough approved wall-clock time remains for this and all later jobs plus shutdown reserve")
         charged = sum(entry["charged_seconds"] for entry in record["entries"])
         if charged + reservation_seconds > command_budget_seconds:
             raise ValueError("approved command budget would be exceeded")
@@ -126,6 +203,9 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
             or record.get("approved_command_budget_seconds")!=command_budget_seconds
             or not isinstance(record.get("entries"),list)):
         raise ValueError("approval budget ledger provenance/schema mismatch")
+    scope_started=record.get("scope_started_unix_seconds")
+    if type(scope_started) is not int or scope_started<=0:
+        raise ValueError("approval budget ledger has no persisted scope start")
     entries=record["entries"]
     if not entries or len(entries)>len(JOB_SEQUENCE):
         raise ValueError("approval budget ledger has no jobs or too many jobs")
@@ -169,15 +249,34 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
                 or approval.get("ledger_path")!=str(path.resolve())
                 or approval.get("approved_total_runtime_seconds")!=total_seconds
                 or approval.get("approved_command_budget_seconds")!=command_budget_seconds
+                or approval.get("scope_started_unix_seconds")!=scope_started
+                or approval.get("approval_job")!=stage
                 or _reference_sha(approval.get("reference"))!=record["approval_reference_sha256"]):
             raise ValueError("approved job provenance/status does not match the ledger")
         charged+=entry["charged_seconds"]
         if entry["status"]=="failed":
             failed.append(stage)
-    if charged>command_budget_seconds or charged>total_seconds:
-        raise ValueError("approval budget ledger exceeds its approved runtime")
+    now=int(time.time())
+    scope_deadline=scope_started+total_seconds
+    work_deadline=scope_deadline-SHUTDOWN_RESERVE_SECONDS
+    command_overrun=max(0,charged-command_budget_seconds)
+    work_overrun=max(0,now-work_deadline)
+    total_overrun=max(0,now-scope_deadline)
     return {"path":str(path.resolve()),"job_count":len(entries),
             "charged_seconds":charged,"remaining_command_seconds":command_budget_seconds-charged,
+            "command_budget_overrun_seconds":command_overrun,
+            "command_budget_exceeded":command_overrun>0,
+            "scope_started_unix_seconds":scope_started,
+            "scope_elapsed_seconds":max(0,now-scope_started),
+            "scope_remaining_seconds":scope_deadline-now,
+            "work_deadline_unix_seconds":work_deadline,
+            "work_overrun_seconds":work_overrun,
+            "work_budget_exceeded":work_overrun>0,
+            "scope_overrun_seconds":total_overrun,
+            "total_scope_exceeded":total_overrun>0,
+            "shutdown_reserve_seconds":SHUTDOWN_RESERVE_SECONDS,
+            "remaining_job_reservations_seconds":sum(
+                JOB_RESERVATIONS[stage] for stage in JOB_SEQUENCE[len(entries):]),
             "jobs":[{key:entry[key] for key in ("approval_job","command","status",
                 "reserved_seconds","actual_seconds","charged_seconds","run_path")} for entry in entries],
             "failed_jobs":failed}

@@ -157,6 +157,9 @@ class Deadline:
 
 
 def check_deadline(args):
+    scope_deadline = getattr(args, "_scope_deadline_unix_seconds", None)
+    if scope_deadline is not None and time.time() >= scope_deadline:
+        raise TimeoutError("approved total runtime reached its shutdown reserve")
     deadline = getattr(args, "_deadline", None)
     if deadline is not None:
         deadline.check()

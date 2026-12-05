@@ -148,8 +148,10 @@ def guard(c,args):
         command_budget=getattr(args,"approved_command_budget_seconds",None)
         ledger=getattr(args,"approval_ledger",None)
         approval_job=getattr(args,"approval_job",None)
-        if type(command_budget) is not int or command_budget<=0 or not ledger or not approval_job:
-            raise ValueError("GPU execution requires a persistent approval ledger, command budget and stage")
+        scope_started=getattr(args,"approval_scope_started_unix_seconds",None)
+        if (type(command_budget) is not int or command_budget<=0 or not ledger or not approval_job
+                or type(scope_started) is not int or scope_started<=0):
+            raise ValueError("GPU execution requires a persistent approval ledger, command budget, stage and scope start")
         command_seconds=(getattr(args,"max_seconds",None) if args.command=="profile"
                          else c.get("max_job_seconds"))
         if command_seconds is None or command_seconds<=0:
@@ -171,6 +173,12 @@ def guard(c,args):
         }
         if not stage_matches.get(stage,False):
             raise ValueError("command/config does not match this approved job stage")
+        if scope_started > int(time.time()) + 5:
+            raise ValueError("approved runtime scope start is in the future")
+        from .approval_budget import SHUTDOWN_RESERVE_SECONDS
+        if (time.time()+command_seconds
+                > scope_started+approved_seconds-SHUTDOWN_RESERVE_SECONDS):
+            raise ValueError("approved wall-clock scope cannot fit this job and shutdown reserve")
     if getattr(args,"seed",None) is not None and args.seed not in c["seeds"]:
         raise ValueError("seed outside plan")
     if getattr(args,"arm",None) is not None and args.arm not in c["arms"]:
@@ -616,6 +624,7 @@ def initialize_run(args,c):
          "execution_approval":({"reference":getattr(args,"approval_reference",None),
              "approved_total_runtime_seconds":getattr(args,"approved_total_runtime_seconds",None),
              "approved_command_budget_seconds":getattr(args,"approved_command_budget_seconds",None),
+             "scope_started_unix_seconds":getattr(args,"approval_scope_started_unix_seconds",None),
              "approval_job":getattr(args,"approval_job",None),
              "ledger_path":str(Path(args.approval_ledger).resolve()) if getattr(args,"approval_ledger",None) else None,
              "ledger_entry_id":getattr(args,"_approval_ledger_entry_id",None)}
@@ -2356,13 +2365,13 @@ def analyze(args,c,out):
 
 
 def install_training_sigterm_handler():
-    """Turn SIGTERM into a caught interruption so train() records failed status."""
+    """Turn SIGTERM into a caught interruption so approved jobs finalize; train keeps its last checkpoint."""
     def stop_at_checkpoint_boundary(signum,frame):
         # Ignore repeated termination requests while the outer handler records
         # failure. Incomplete in-memory work is absent from disk; the last
         # completed optimizer-update generation remains eligible for resume.
         signal.signal(signum,signal.SIG_IGN)
-        raise KeyboardInterrupt("SIGTERM received; preserving the last completed checkpoint")
+        raise KeyboardInterrupt("SIGTERM received; finalizing the approved job and preserving completed checkpoints")
     return signal.signal(signal.SIGTERM,stop_at_checkpoint_boundary)
 
 
@@ -2390,6 +2399,7 @@ def main():
             a.add_argument("--approved-total-runtime-seconds",type=int,required=True)
             a.add_argument("--approved-command-budget-seconds",type=int,required=True)
             a.add_argument("--approval-ledger",required=True)
+            a.add_argument("--approval-scope-started-unix-seconds",type=int,required=True)
             a.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train"),required=True)
         if command in {"train","eval","eval-shards"}:
             a.add_argument("--arm",choices=sorted(TRAIN_ARMS if command=="train" else EVAL_ARMS),required=True)
@@ -2437,10 +2447,18 @@ def main():
     if args.command=="eval-shards":
         evaluate_shards(args,c)
         return
-    if args.command=="profile":
-        args._deadline=Deadline(positive(args.max_seconds,"max_seconds"))
+    if args.command in {"smoke","profile","train"}:
+        from .approval_budget import SHUTDOWN_RESERVE_SECONDS
+        args._scope_deadline_unix_seconds=(args.approval_scope_started_unix_seconds
+            +args.approved_total_runtime_seconds-SHUTDOWN_RESERVE_SECONDS)
+        remaining_scope=args._scope_deadline_unix_seconds-time.time()
+        job_limit=(positive(args.max_seconds,"max_seconds") if args.command=="profile"
+                   else positive(c.get("max_job_seconds"),"max_job_seconds"))
+        args._deadline=Deadline(min(job_limit,remaining_scope))
+    elif args.command=="eval":
+        args._deadline=Deadline(c.get("max_job_seconds"))
     else:
-        args._deadline=Deadline(c.get("max_job_seconds")) if args.command in {"smoke","train","eval"} else None
+        args._deadline=None
     budget_entry_id=None
     budget_path=None
     budget_started=time.perf_counter()
@@ -2452,6 +2470,7 @@ def main():
             total_seconds=args.approved_total_runtime_seconds,
             command_budget_seconds=args.approved_command_budget_seconds,
             reservation_seconds=math.ceil(args.max_seconds if args.command=="profile" else c["max_job_seconds"]),
+            scope_started_unix_seconds=args.approval_scope_started_unix_seconds,
             command=args.command,approval_job=args.approval_job,run_path=args.out)
         args._approval_ledger_entry_id=budget_entry_id
     try:
@@ -2463,7 +2482,7 @@ def main():
                    elapsed_seconds=time.perf_counter()-budget_started,succeeded=False)
         raise
     previous_sigterm=None
-    if args.command=="train":
+    if args.command in {"smoke","profile","train"}:
         previous_sigterm=install_training_sigterm_handler()
     succeeded=False
     try:

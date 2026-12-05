@@ -1,5 +1,6 @@
 """Offline tests: no model/tokenizer/data downloads, no training."""
 import json
+import time
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
@@ -9,7 +10,8 @@ from src.matrix import commands
 
 CONFIG=Path(__file__).resolve().parents[1]/"configs"
 APPROVAL_BUDGET={"approved_command_budget_seconds":9000,"approval_ledger":"runs/approval.json",
-                "approval_job":"minimum_train"}
+                "approval_job":"minimum_train",
+                "approval_scope_started_unix_seconds":int(time.time())}
 
 
 def timing_source(tmp_path,c):
@@ -54,6 +56,7 @@ def test_config_and_matrix():
     assert "--approved-command-budget-seconds" in cmd[0] and "9000" in cmd[0]
     assert cmd[0][cmd[0].index("--approval-ledger")+1]=="runs/approval.json"
     assert cmd[0][cmd[0].index("--approval-job")+1]=="minimum_train"
+    assert cmd[0][cmd[0].index("--approval-scope-started-unix-seconds")+1]==str(APPROVAL_BUDGET["approval_scope_started_unix_seconds"])
     with pytest.raises(ValueError,match="approved runtime ceiling"):
         list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr"],seeds=[101],phase="train",
             profile_results="p",optimization_decision="d",approval_reference="approval-fixture",
@@ -84,6 +87,7 @@ def test_config_and_matrix():
 
 def test_no_execution_by_default():
     c=read_config(CONFIG/"f3.json")
+    scope_started=int(time.time())
     with pytest.raises(SystemExit):
         guard(c,SimpleNamespace(execute=False))
     with pytest.raises(ValueError):
@@ -96,15 +100,24 @@ def test_no_execution_by_default():
     with pytest.raises(ValueError,match="below this command's cooperative deadline"):
         guard(c,SimpleNamespace(execute=True,command="train",approval_reference="approval",
             approved_total_runtime_seconds=1000,approved_command_budget_seconds=900,
+            approval_scope_started_unix_seconds=scope_started,
             approval_ledger="ledger.json",approval_job="minimum_train",seed=101,arm="swpl_corr"))
     with pytest.raises(ValueError,match="cumulative command budget"):
         guard(c,SimpleNamespace(execute=True,command="train",approval_reference="approval",
             approved_total_runtime_seconds=14400,approved_command_budget_seconds=2699,
+            approval_scope_started_unix_seconds=scope_started,
             approval_ledger="ledger.json",approval_job="minimum_train",seed=101,arm="swpl_corr"))
     with pytest.raises(ValueError,match="persistent approval ledger"):
         guard(c,SimpleNamespace(execute=True,command="train",approval_reference="approval",
             approved_total_runtime_seconds=14400,approved_command_budget_seconds=9000,
+            approval_scope_started_unix_seconds=scope_started,
             approval_ledger=None,approval_job="minimum_train",seed=101,arm="swpl_corr"))
+
+
+def test_scope_deadline_triggers_before_shutdown_reserve():
+    from src.guardrails import check_deadline
+    with pytest.raises(TimeoutError,match="approved total runtime reached its shutdown reserve"):
+        check_deadline(SimpleNamespace(_scope_deadline_unix_seconds=time.time()-1))
 
 
 def test_compute_nll_is_an_explicit_boolean_evaluation_option(tmp_path):
@@ -246,6 +259,7 @@ def test_training_run_copies_and_binds_optimization_evidence(tmp_path,monkeypatc
     assert record["resume_from"]==str(tmp_path/"source_run")
     assert record["execution_approval"]=={"reference":"approval-fixture",
         "approved_total_runtime_seconds":14400,"approved_command_budget_seconds":9000,
+        "scope_started_unix_seconds":APPROVAL_BUDGET["approval_scope_started_unix_seconds"],
         "approval_job":"minimum_train",
         "ledger_path":str(Path("runs/approval.json").resolve()),
         "ledger_entry_id":"fixture-entry"}
