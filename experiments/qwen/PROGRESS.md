@@ -81,3 +81,9 @@
 
 - Cached the immutable run code-tree SHA once after initialization and reuses it for resume validation and update-boundary checkpoints. The prior loop hashed 65 source/config/doc/lock files totaling 1,155,133 bytes per optimizer update. At 1,000 updates, the avoidable read/hash workload was about 1.16 GB (4.62 GB at 4,000 updates); this is a source-size calculation, not measured wall-time or storage traffic. It preserves every-update checkpointing and checkpoint provenance.
 - Related Windows CPU tests: 35 passed. Full Linux locked CPU suite: 153 passed in 4.35s. compileall and git diff --check passed. The run remains unexecuted on Qwen/GPU; profile speed and VRAM remain unknown.
+
+
+## 2026-12-05 Colab GPU approval guard
+
+- `notebooks/03_development.ipynb` now defaults `RESEARCHER_APPROVED_GPU_EXECUTION=False` and checks it immediately before Qwen/CUDA F1, train/dev data retrieval, and each train-only profile. The notebook explains that the researcher must toggle it only after separate bounded compute approval. This prevents an accidental run-all from entering GPU/model/data operations; it does not provide provider admission or replace review of setup/overrun cost.
+- Added a regression checking the default-deny value and guard placement ahead of each subprocess call. Full Linux locked CPU suite: 154 passed in 9.44s; compileall and git diff --check passed. Notebook cells were not executed in Colab; no OAuth, model, dataset, GPU, training, or evaluation was accessed.

@@ -27,6 +27,23 @@ def test_development_notebook_uses_the_training_data_profile_fingerprint():
     assert "inputs.get('data_manifest_sha')==digest(manifest)" not in code
 
 
+def test_gpu_model_and_training_data_cells_require_explicit_approval():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    cells = notebook["cells"]
+    setup = "".join(cells[1]["source"])
+    assert "RESEARCHER_APPROVED_GPU_EXECUTION = False" in setup
+    expected = "assert RESEARCHER_APPROVED_GPU_EXECUTION is True"
+    for index in (3, 6, 8, 10):
+        source = "".join(cells[index]["source"])
+        assert expected in source
+        operation = source.find("subprocess.run(")
+        assert operation >= 0 and source.find(expected) < operation
+    markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
+                         if cell["cell_type"] == "markdown")
+    assert "After separate researcher approval" in markdown
+
+
 def test_development_notebook_profile_workload_matches_current_profile():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
