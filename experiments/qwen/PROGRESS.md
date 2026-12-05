@@ -7,6 +7,7 @@
 - WSL全suite `pytest tests -q`: 225 passed / 26.62s。4-stage local eval ledgerの順序・予約秒数・wrong command拒否、4 armごとのguard受入、CPU device条件拒否もfixture検査した。CPU/fixture試験のみ。Qwen load/forward、GPU generation、Colab/Driveは未実施。
 - Base minimum configでmatrix dry-runを行い、4つの順序付きCLI行とhandoff checkpoint引数を確認した（実行なし）。現HEADにはprofile後に作られる`f3.minimum.optimized.json`、decision/profile結果、学習済みhandoffがまだ無いため、このdry-runは実artifactでの実行可能性を証明しない。
 - ローカル評価後のledger audit手順をRUNBOOKへ追加。temp run.json/status.json付き4-job fixtureでauditが順序・approval provenance・全terminal-completeを受理し、`tests/test_approval_budget.py`: 16 passed / 0.90s。
+- 2026-12-06 code HEAD `9a99c11`で全suiteを再実行: `pytest tests -q`: 225 passed / 27.73s。Colab NotebookのF1→2 profile→承認/decision→minimum train構成とCLI固定job予約を静的に照合。Colab/Qwen/CUDA実機profileは未実施。
 
 ## 2026-12-06 学習attention mask除去
 
