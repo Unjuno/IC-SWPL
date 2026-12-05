@@ -70,7 +70,14 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
     assert verified["run"]["git_commit"] == "a" * 40
     with zipfile.ZipFile(packed["archive"]) as bundle:
         names = set(bundle.namelist())
-    assert "checkpoint/controller.safetensors" in names
+    assert names == {
+        "checkpoint/run.json", "checkpoint/config.json", "checkpoint/environment.json",
+        "checkpoint/resource_metrics.json", "checkpoint/checkpoint.json",
+        "checkpoint/status.json", "checkpoint/data_manifest.json",
+        "checkpoint/optimization_profile.json", "checkpoint/optimization_decision.json",
+        "checkpoint/controller.safetensors", "data/manifest.json", "data/train.jsonl",
+        "data/dev.jsonl",
+    }
     assert not any("training_state" in name or "train_metrics" in name for name in names)
 
 
