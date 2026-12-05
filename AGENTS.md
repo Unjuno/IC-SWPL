@@ -10,3 +10,5 @@
 - Store credentials and large model/data artifacts outside Git. Keep code, configs, lightweight provenance and aggregate reports in Git.
 - GPU runs, paid compute and budget increases require researcher approval. Preparation and offline tests may proceed without it.
 - The current Qwen trainer does not provide exact mid-training resume. Do not describe its final controller checkpoint as an interruption-resume checkpoint.
+- Before a planned Colab runtime stop, require terminal run status, a passed CLI checkpoint audit, and the independent Notebook shutdown audit; preserve artifacts and keep the runtime available if any audit fails.
+- After abrupt runtime loss, do not mutate a running run or approval ledger until the researcher confirms the source runtime is stopped. Recovery requires a separate approved budget scope and remains best-effort continuation, not exact resume.

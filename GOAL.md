@@ -55,3 +55,12 @@ Ubuntu/WSL上の既存Qwen venvからCPU suite 128件PASS（51.24秒）。設定
 評価要求単位のhost wall timeを`eval_items.jsonl`へ記録し、summaryにp95/max、loop全体（JSONL close込み）の平均要求時間を追加した。確認用`eval_draw_seconds`は両指標の大きい方を基礎に余裕を足して選ぶ手順をRUNBOOKへ明記。WSL全CPU suite 132 tests PASS、compileall PASS。これは計測経路の追加で、Qwen/GPUの実測値はまだない。
 
 development artifactだけから確認予算候補とsource SHAを出す`src.timing_audit`を追加。train sources同士・local eval sources同士はGPU/runtimeと用途別timing configの一致を要求し、Colab trainとlocal evalの環境差は分けて記録する。100以上のtrain updates、eval raw sampleとsummary統計、code/model provenanceを検証する。local auditを可能にするためchecksum handoffへconfig/environment/resource_metricsも含める。全137 CPU tests PASS、compileall・Notebook JSON parse PASS。Qwen/GPU実測値は未取得。
+
+
+## 現在地更新（2026-12-05、実装HEAD `8bd09e2`のread-only再監査）
+
+- 固定Colab CLI 0.8.1の`--auth=adc whoami`をread-onlyで再確認し、研究者が承認済みのidentityと一致、token有効を確認した。個人メールアドレスは記録しない。
+- 別学習sessionを特定する一覧・個別status・接続・停止は行っていない。前回の専用L4割当拒否以降に可用性の変化は確認できず、新しいL4を要求していない。
+- Qwenモデル/実験データの実取得、Colab CUDA統合検査、F1、train-only profile、本学習、実Qwen checkpoint、ローカル実生成/評価、独立確認は未実施。CPU/fixture suiteはWSL環境で200 passedだが、Colab/Driveの耐久性・実機動作を示さない。
+- `5e91002`で中断runのterminal status/予算ledger復旧と別の一回限りresume scopeを追加し、`8bd09e2`で現行認証と手順を同期。通常停止はCLI checkpoint auditとNotebook独立監査の両方がPASSするまで行わない。強制終了後の再開は停止確認・新しい独立承認が必要で、exact resumeとは呼ばない。
+- 次のGPUゲートは、承認済みidentityのままユーザー別sessionに触れず、専用GPU割当が利用可能になった後のF1 smoke。過去のallocation refusalの可用性変化は未確認であり、現時点でruntime・Qwen checkpointは存在しない。
