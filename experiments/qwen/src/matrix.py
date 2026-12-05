@@ -33,6 +33,11 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                 or type(approval_scope_started_unix_seconds) is not int
                 or not controller_checkpoint):
             raise ValueError("local minimum evaluation requires a fresh researcher approval and persistent ledger")
+        checkpoint_path=Path(controller_checkpoint).expanduser()
+        required_artifacts=("checkpoint.json","controller.safetensors")
+        if (not checkpoint_path.is_dir()
+                or any(not (checkpoint_path/name).is_file() for name in required_artifacts)):
+            raise ValueError("local evaluation requires an existing verified handoff checkpoint directory")
         planned_seconds=4*2700
         if (approved_command_budget_seconds<planned_seconds
                 or approved_total_runtime_seconds<planned_seconds+900+1800

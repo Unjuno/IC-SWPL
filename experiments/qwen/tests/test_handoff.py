@@ -107,6 +107,35 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
     assert not any("training_state" in name or "train_metrics" in name for name in names)
 
 
+def test_verified_handoff_directory_is_used_by_local_eval_matrix(tmp_path):
+    from src.matrix import commands
+    from src.run import read_config
+
+    run,data=make_handoff_inputs(tmp_path)
+    packed=pack_handoff(run,data,tmp_path/"out","local_eval")
+    assert verify_handoff(packed["archive"],packed["manifest"])["verified"] is True
+    unpacked=tmp_path/"unpacked"
+    unpacked.mkdir()
+    with zipfile.ZipFile(packed["archive"]) as bundle:
+        bundle.extractall(unpacked)
+    checkpoint=unpacked/"checkpoint"
+    assert (checkpoint/"checkpoint.json").is_file()
+    assert (checkpoint/"controller.safetensors").is_file()
+
+    config=read_config(Path(__file__).resolve().parents[1]/"configs/f3.minimum.json")
+    generated=list(commands(config,"config.json","data","runs/local-eval","cuda",
+        arms=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"],
+        seeds=[101],phase="eval",approval_job="dev_eval_frozen",
+        approval_reference="fixture-review",approved_total_runtime_seconds=13500,
+        approved_command_budget_seconds=10800,approval_ledger=tmp_path/"ledger.json",
+        approval_scope_started_unix_seconds=1,controller_checkpoint=str(checkpoint)))
+    assert len(generated)==4
+    assert generated[0][generated[0].index("--arm")+1]=="frozen"
+    assert "--checkpoint" not in generated[0]
+    assert all(command[command.index("--checkpoint")+1]==str(checkpoint)
+               for command in generated[1:])
+
+
 def test_handoff_refuses_incomplete_run_and_mismatched_data(tmp_path):
     run, data = make_handoff_inputs(tmp_path)
     (run / "status.json").write_text('{"state":"failed"}', encoding="utf-8")

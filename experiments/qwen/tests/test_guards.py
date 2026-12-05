@@ -43,7 +43,7 @@ def timing_source(tmp_path,c):
     return {"path":str(path),"report_sha256":report["report_sha256"]}
 
 
-def test_config_and_matrix():
+def test_config_and_matrix(tmp_path):
     c=read_config(CONFIG/"f3.minimum.json")
     cmd=list(commands(c,"configs/f3.json","runs/data","runs/f3","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="p",optimization_decision="d",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
     assert len(cmd)==1
@@ -65,11 +65,15 @@ def test_config_and_matrix():
     train_only=list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="train",profile_results="profile.json",optimization_decision="decision.json",approval_reference="approval-fixture",approved_total_runtime_seconds=14400,**APPROVAL_BUDGET))
     with pytest.raises(ValueError,match="exact seed-101 minimum"):
         list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval","frozen"],seeds=[101],phase="eval"))
+    checkpoint=tmp_path/"handoff"/"checkpoint"
+    checkpoint.mkdir(parents=True)
+    (checkpoint/"checkpoint.json").write_text("{}",encoding="utf-8")
+    (checkpoint/"controller.safetensors").write_bytes(b"fixture")
     eval_only=list(commands(c,"cfg","data","out","cuda",phase="eval",
         approval_reference="local-eval-fixture",approved_total_runtime_seconds=13500,
         approved_command_budget_seconds=10800,approval_ledger="runs/local-eval-approval.json",
         approval_job="dev_eval_frozen",approval_scope_started_unix_seconds=int(time.time()),
-        controller_checkpoint="handoff/checkpoint"))
+        controller_checkpoint=str(checkpoint)))
     assert len(train_only)==1 and "src.checkpoint_watch" in train_only[0]
     assert "minimum_train" in train_only[0]
     assert "--profile-results" in train_only[0] and "profile.json" in train_only[0]
@@ -78,7 +82,7 @@ def test_config_and_matrix():
     assert [x[x.index("--approval-job")+1] for x in eval_only]==[
         "dev_eval_frozen","dev_eval_swpl_corr","dev_eval_swpl_corr_ind_eval","dev_eval_swpl_corr_mean_eval"]
     assert all(x[x.index("--approval-scope-kind")+1]=="local_minimum_dev_eval" for x in eval_only)
-    assert all(x[x.index("--checkpoint")+1]=="handoff/checkpoint" for x in eval_only[1:])
+    assert all(x[x.index("--checkpoint")+1]==str(checkpoint) for x in eval_only[1:])
     with pytest.raises(ValueError,match="phase"):
         list(commands(c,"cfg","data","out","cuda",phase="unknown"))
     import src.matrix as matrix
@@ -93,6 +97,18 @@ def test_config_and_matrix():
     with pytest.raises(SystemExit):
         with patch("sys.argv",["matrix","--config",str(CONFIG/"f3.json"),"--data","d","--out","o","--phase","train","--profile-results","p"]):
             matrix.main()
+
+
+def test_local_eval_matrix_requires_existing_handoff_checkpoint(tmp_path):
+    c=read_config(CONFIG/"f3.minimum.json")
+    args=dict(arms=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"],
+        seeds=[101],phase="eval",approval_job="dev_eval_frozen",
+        approval_reference="review-1",approved_total_runtime_seconds=13500,
+        approved_command_budget_seconds=10800,approval_ledger=tmp_path/"ledger.json",
+        approval_scope_started_unix_seconds=int(time.time()),
+        controller_checkpoint=tmp_path/"missing")
+    with pytest.raises(ValueError,match="existing verified handoff checkpoint"):
+        list(commands(c,"cfg","data","out","cuda",**args))
 
 
 def test_no_execution_by_default():
