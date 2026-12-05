@@ -222,6 +222,7 @@
 
 ## 2026-12-05 ADC identity read-only再確認と復帰手順のrunbook同期
 
+- 追跡確認として`colab update`をread-onlyで実行し、固定CLI 0.8.1が現時点のlatestと報告された。ADC `whoami`も有効で承認済みidentityと一致。session作成/列挙/接続/停止は行っていない。前回L4 allocation refusal後の可用性変化は未確認。
 - WSL専用CLI venvのColab CLI 0.8.1で`whoami`を読み取り実行。研究者が以前確認・承認したidentityに一致し、ADC tokenが有効期限内であることを確認した。個人メールアドレスは記録しない。`colab sessions`、session status/接続/stop、runtime作成は未実施。
 - `colab new --help`でL4指定optionをローカル表示だけで確認。これは現在の割当可用性の証拠ではない。前回allocation refusal後にavailability changeを確認できていないので再要求せず、GPU実験も未起動。
 - RUNBOOKの中断復旧記述を現実装へ同期。正常停止時はSIGTERM→CLI終端status/ledger/checkpoint audit→Notebook独立監査PASS→runtime stop。強制終了時は研究者が元runtime停止を確認し、新しい独立14,400秒scopeを承認した後だけ、失敗確定・checkpoint再監査・再開previewを行う。復旧はbest-effort continuationでexact resumeではない。
