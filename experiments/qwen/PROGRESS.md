@@ -85,5 +85,5 @@
 
 ## 2026-12-05 Colab GPU approval guard
 
-- `notebooks/03_development.ipynb` now defaults `RESEARCHER_APPROVED_GPU_EXECUTION=False` and checks it immediately before Qwen/CUDA F1, train/dev data retrieval, and each train-only profile. The notebook explains that the researcher must toggle it only after separate bounded compute approval. This prevents an accidental run-all from entering GPU/model/data operations; it does not provide provider admission or replace review of setup/overrun cost.
+- `notebooks/03_development.ipynb` now defaults its GPU approval record to false/empty and checks for an approval reference plus a total runtime ceiling above the 6,300 seconds of cooperative F1/profile deadlines before Qwen/CUDA F1, train/dev data retrieval, and each train-only profile. The researcher must include setup/download/overrun margin in that approved ceiling. This prevents an accidental run-all from entering GPU/model/data operations; it does not provide provider admission or a hard provider timeout.
 - Added a regression checking the default-deny value and guard placement ahead of each subprocess call. Full Linux locked CPU suite: 154 passed in 9.44s; compileall and git diff --check passed. Notebook cells were not executed in Colab; no OAuth, model, dataset, GPU, training, or evaluation was accessed.

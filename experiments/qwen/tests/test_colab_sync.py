@@ -32,8 +32,11 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
     cells = notebook["cells"]
     setup = "".join(cells[1]["source"])
-    assert "RESEARCHER_APPROVED_GPU_EXECUTION = False" in setup
-    expected = "assert RESEARCHER_APPROVED_GPU_EXECUTION is True"
+    assert '"approved": False' in setup
+    assert '"reference": ""' in setup
+    assert '"max_total_runtime_seconds": None' in setup
+    assert 'if type(ceiling) is not int or ceiling <= 6300:' in setup
+    expected = "require_gpu_execution_approval()"
     for index in (3, 6, 8, 10):
         source = "".join(cells[index]["source"])
         assert expected in source
@@ -41,7 +44,8 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
         assert operation >= 0 and source.find(expected) < operation
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
-    assert "After separate researcher approval" in markdown
+    assert "approval reference and approved total runtime ceiling" in markdown
+    assert "setup/download/overrun margin" in markdown
 
 
 def test_development_notebook_profile_workload_matches_current_profile():
