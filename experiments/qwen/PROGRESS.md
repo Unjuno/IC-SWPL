@@ -357,3 +357,4 @@
 - 02_validationは実行フラグなし、04_confirmationは開発データによる計画reviewのみ、05_analysisのtest解析はplan fileと全SHA-256の指定・再照合を要求することをNotebook本文で確認。
 - Notebookに対する確認は静的のみで、Colab/Drive/Qwen実機/公式test/Notebookセルは未実行。local-CUDA venvのdevice preflightは別途次項のとおり。
 - WSL local evaluation venvをread-only照合し、`pip check`と`src.preflight --backend local-cuda`がPASS。Python 3.12.3 / Torch 2.6.0+cu124 / Transformers 4.52.4、lock SHA `739eaaf7026bcdfaa79b6b68c41d52856b91d707374b3e7d2be21932484d41f9`、RTX 4060、VRAM 8,585,216,000 bytes、BF16対応を記録。`bash -n setup_env.sh` PASS。model load/forwardなし。これはlocal evaluation環境のみの確認で、Colab/Torch 2.14.1+cu130との互換性は未確認。
+- checkpoint/resume targeted regressionを現HEADで再実行: `pytest tests/test_resume.py -q` 29 passed / 18.03秒。人工モデル・local fixtureのみで、Qwen/CUDA/Colab Drive上の永続化やexact resumeを保証しない。

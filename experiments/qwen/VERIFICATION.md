@@ -395,3 +395,8 @@
 - Removed a duplicate copy of two archive-helper tests from `tests/test_colab_sync.py`; the suite still contains 24 distinct passing tests.
 - Reran `tests/test_colab_sync.py`: 24 passed in 2.60 seconds. Reran the full WSL CPU/fixture suite: 221 passed in 27.58 seconds. The earlier full-suite count was not inflated by these duplicate definitions; the observed runtime changed.
 - These are local CPU/fixture results only. No Colab, Drive durability, Qwen/CUDA, training, or evaluation claim follows.
+
+## 2026-12-06 current checkpoint/resume regression rerun
+
+- At code HEAD `9e31676`, WSL `pytest tests/test_resume.py -q`: 29 passed in 18.03 seconds.
+- The suite covers synthetic checkpoint publication/validation, corruption fallback, checkpoint audit and artificial-model resume behavior. It does not exercise Qwen weights/forward, CUDA model execution, Colab, or Google Drive remote persistence; production resume remains best-effort and unverified on target hardware.
