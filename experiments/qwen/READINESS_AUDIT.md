@@ -92,6 +92,7 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 ## 現在状態再確認（2026-12-06, HEAD `d24c405`）
 
 - `main` HEAD `d24c405`とorigin/mainが一致し、作業ツリーclean。
+- この監査snapshotを記録する文書同期commit `75166e3`はcode変更を含まない。
 - 隔離Colab CLI `/home/user/.venvs/ic-swpl-colab-cli/bin/colab` version 0.8.1でADC `whoami`をread-only実行。以前承認されたGoogle identityと一致しtoken有効。通常PATHの`~/.local/bin/colab`は0.8.0なので、runtime操作を行う場合は隔離CLIを使う。個人メールは記録しない。
 - `colab sessions`、session status/接続/stop、runtime作成、GPU availability APIは照会していない。前回のL4 allocation refusal以後にavailability changeがあるとは確認できていないため、割当を再試行しない。ユーザーの別学習sessionへ操作なし。
 - Colab target-runtime lockである`requirements.lock`、`requirements.lock.python.txt`、`requirements.lock.runtime.txt`はすべて存在しない。Notebook 01は実際のColab runtime上でoverlayを解決し、base PyTorch/CUDA/Python ABI provenanceを保存する設計。runtime lock取得とreviewed commit前に再現環境ゲートを通過したと扱わない。

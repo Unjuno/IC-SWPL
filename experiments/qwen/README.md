@@ -20,6 +20,6 @@
 
 ## 現在地
 
-2026-12-05時点で、隔離したWSL Linux CPU-only PyTorch 2.6.0+cpu環境をCPU lockから再構築し、preflightと当時のQwen CPU suite 137件PASS。CPU lockはCPython 3.12/Linux x86_64の公式PyTorch CPU wheelをSHA-256付きURLで固定している。現在のQwen CPU/fixture suiteは177件PASS（別のlocal-CUDA venvでも同じCPU fixture suiteを実行）。停止前監査/resumeは小型人工checkpointを別Pythonプロセスで復元し、payload/log破損時の前世代fallback、再開元checkpointの停止前再読照合、学習CLIのSIGTERMをfailed状態として記録する回帰を含む（強制VM終了は対象外）。Colab用Notebookとhandoff helperの静的/fixture検査も整備されている。Qwenのダウンロード/forward、Colab環境lockの実機生成、GPU F1、GPU性能profile、学習、ローカル実モデル評価、独立確認試験は未実施。これらを実施済みまたは動作保証済みとは扱わない。最新の詳細状態と現HEADはリポジトリ上位の`GOAL.md`および`PROGRESS.md`を参照。
+2026-12-06時点で、Qwen CPU/fixtureの最新full-suite実行は206件PASS（90.00秒）。その後の監査強化・argv回帰を含むcheckpoint/resume 35件、monitor 7件、readiness/Notebook同期32件の対象suiteもPASSしている（suiteは重複し、件数を合算しない）。小型人工checkpointの復元・前世代fallback・SIGTERM停止検査はCPU fixtureで確認済みだが、Colab Drive上の耐久性を示さない。隔離Colab CLI 0.8.1のADC認証は有効だが、対象runtimeで解決するColab lock 3ファイルは未生成。Qwenの取得/forward、GPU F1/profile/学習、ローカル実モデル評価、独立確認は未実施であり、実機動作や性能の保証とは扱わない。監査時点のcommitと最新状態は上位の`GOAL.md`、`PROGRESS.md`、`READINESS_AUDIT.md`を参照。
 
 GPU実行・モデル/データ取得・課金計算は研究者の承認後のみ行う。Colabではモデル構築/学習を行い、評価はchecksum付きhandoff後にローカルで行う。最適化profileの結果だけでモデル品質を判定せず、10-update minimumも研究仮説の検証とみなさない。

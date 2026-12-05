@@ -615,3 +615,4 @@
 - 監査parity項目をrun/arm/seed/configured step/metrics offset+hash/base hash/fallback/inference artifactまで拡大。checkpoint/resume suite 35 passed after this change; GPU・Colab実証は引き続き未実施。
 - Matrix生成コマンドに含まれる`--`区切り以降の学習CLI argvが、watcherのargparseから無損失で渡る境界testを追加。`test_checkpoint_monitor.py`: 7 passed。
 - 2026-12-06 readiness snapshotをHEAD `d24c405`へ同期。隔離Colab CLI 0.8.1のADC identity/tokenをread-only確認し、通常PATH 0.8.0と区別。Colab lock3ファイルが未生成であることを直接確認。session listing/status/runtime requestは未実施。`test_readiness.py tests/test_colab_sync.py`: 32 passed。
+- `experiments/qwen/README.md`の古い177-test/current実施状況記述を、最新full-suite/後続対象suiteと未実施Qwen/Colabゲートへ修正。READINESSの監査commitと後続doc-only syncを区別して記録。

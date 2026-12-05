@@ -249,3 +249,4 @@
 - shutdown監査parityを全provenance/recovery fieldへ拡大。`test_checkpoint_monitor.py tests/test_resume.py`: 35 passed in 69.21s。fallback marker不一致の拒否もfixture assertionへ追加。実Colab実行なし。
 - Generated monitor CLIの`--` delimiter越しにtrain argvが変わらず転送されることも確認。`test_checkpoint_monitor.py`: 7 passed。
 - READINESS_AUDITをHEAD `d24c405`時点へ更新。隔離Colab CLI 0.8.1 ADC token確認と通常PATH 0.8.0との差、runtime lock3ファイル未生成、前回L4 refusal後にavailability照会/再要求していない点を記録。`test_readiness.py tests/test_colab_sync.py`: 32 passed。
+- READMEの古い「current 177 tests」記録を、最新full-suite206件と後続の重複する対象suiteへ訂正。Colab/Qwen実機未実施も明記。
