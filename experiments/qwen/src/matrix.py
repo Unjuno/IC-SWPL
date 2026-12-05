@@ -11,7 +11,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
              profile_results=None,optimization_decision=None,approval_reference=None,
              approved_total_runtime_seconds=None,approved_command_budget_seconds=None,
              approval_ledger=None,approval_job=None,approval_scope_started_unix_seconds=None,
-             controller_checkpoint=None):
+             controller_checkpoint=None,confirmation_approval=None):
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
     if c["stage"]=="smoke":
@@ -68,9 +68,10 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     split="test" if c["stage"]=="confirm" else "dev"
     approval=[]
     if split=="test":
-        if not plan or not plan_sha:
-            raise ValueError("confirmation matrix requires plan and hash")
-        approval=["--plan",plan,"--confirm-plan-sha",plan_sha]
+        if not plan or not plan_sha or not confirmation_approval:
+            raise ValueError("confirmation matrix requires plan, hash and researcher approval file")
+        approval=["--plan",plan,"--confirm-plan-sha",plan_sha,
+                  "--confirmation-approval",confirmation_approval]
     if local_eval:
         approval=["--approval-reference",approval_reference,
             "--approved-total-runtime-seconds",str(approved_total_runtime_seconds),
@@ -143,6 +144,7 @@ def main():
     p.add_argument("--device",default="cuda")
     p.add_argument("--plan")
     p.add_argument("--confirm-plan-sha")
+    p.add_argument("--confirmation-approval",help="approved sidecar attesting to the exact confirmation plan SHA")
     p.add_argument("--arms",nargs="+")
     p.add_argument("--seeds",type=int,nargs="+")
     p.add_argument("--phase",choices=("all","train","eval"),default="all",
@@ -184,11 +186,13 @@ def main():
             or a.approved_command_budget_seconds is None or not a.approval_ledger
             or a.approval_scope_started_unix_seconds is None or a.approval_job!="dev_eval_frozen"):
         p.error("local minimum development evaluation requires a fresh approval reference, full budget, ledger, scope start and dev_eval_frozen stage")
+    if a.phase in {"all","train","eval"} and c["stage"]=="confirm" and not a.confirmation_approval:
+        p.error("confirmation jobs require a researcher-approved plan sidecar")
     for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
                         a.phase,a.profile_results,a.optimization_decision,a.approval_reference,
                         a.approved_total_runtime_seconds,a.approved_command_budget_seconds,
                         a.approval_ledger,a.approval_job,a.approval_scope_started_unix_seconds,
-                        a.controller_checkpoint):
+                        a.controller_checkpoint,a.confirmation_approval):
         print(shlex.join(cmd))
 
 

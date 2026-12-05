@@ -1,5 +1,12 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
+## 2026-12-06 現行差分の追記
+
+- 確認計画SHAだけではtest data準備・test評価・test解析を実行できないよう、完全一致SHAを含む研究者承認sidecarを追加。承認参照・SHA・UTC日時を各確認runの`run.json`へ保存する。これは操作ミス防止と追跡記録であり、手動アクセスや偽造ファイルを防ぐセキュリティ境界ではない。
+- Notebook 04はtrain/devのみから候補計画を生成し、承認を作らない。Notebook 05、matrix、data/eval/analyze CLIは別途作成された承認sidecarを要求する。承認記録は作成しておらず、公式testにはアクセスしていない。
+- 関連テスト47件PASS、直近全suite 245件PASS（最終run metadata assertion追加前）。変更NotebookのJSON/Python構文と`git diff --check` PASS。最終assertion追加後の全suite再確認・commit・pushは未完了。
+- GPU/Colab、Qwen重み、Drive、test rowsは未確認・未実行。F1、CUDA profile、最小学習、ローカル実モデル評価、独立確認の実行可能性は未証明。
+
 2026-12-06 JST再確認。状態: 準備・オフライン単体検査のみ。本実験は未実施。既存パイロット成果は変更していない。履歴の認証・割当記録は当時のsnapshotとして保持し、現状は本書末尾「2026-12-06 現在状態の追記」を参照。
 
 ## 2026-12-06 現在状態の追記（repository HEAD `a9a4f64`）

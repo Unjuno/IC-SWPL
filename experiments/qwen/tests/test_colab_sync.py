@@ -586,11 +586,29 @@ def test_analysis_notebook_previews_and_gates_local_analysis():
     assert "'eval'" not in code and "'train'" not in code and "'smoke'" not in code
 
 
+def test_confirmation_notebook_builds_only_a_train_dev_candidate_plan():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/04_confirmation.ipynb").read_text(encoding="utf-8"))
+    code_cells=["".join(cell.get("source",[])) for cell in notebook["cells"]
+                if cell.get("cell_type")=="code"]
+    code="\n".join(code_cells)
+    assert "plan_payload(cfg,DATA)" in code
+    assert "require_clean_checkout()" in code
+    assert "candidate_sha=digest(candidate)" in code
+    assert 'PLAN.open("x"' in code
+    assert '"approved":False' in code
+    assert "test.jsonl" not in code
+    assert "subprocess" not in code and "datasets" not in code
+    assert "confirmation_approval.template.json" in "".join(notebook["cells"][2]["source"])
+
+
 def test_analysis_notebook_dev_preview_is_read_only_and_test_requires_plan(tmp_path):
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/05_analysis.ipynb").read_text(encoding="utf-8"))
     code_cells = ["".join(cell.get("source", [])) for cell in notebook["cells"]
                   if cell.get("cell_type") == "code"]
+    assert "verify_confirmation_approval" in "\n".join(code_cells)
+    assert "--confirmation-approval" in "\n".join(code_cells)
     data, inputs, output = tmp_path / "data", tmp_path / "eval", tmp_path / "report"
     data.mkdir(); inputs.mkdir()
     (data / "manifest.json").write_text("{}", encoding="utf-8")

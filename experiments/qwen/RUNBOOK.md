@@ -336,10 +336,12 @@ python -m src.timing_audit \
 ~~~bash
 python -m src.run plan --config configs/f5.json --data ${RUNS}/data --out ${RUNS}/f5_plan.json --execute
 # 計画を研究者が承認。以下の承認hashは上の出力値に置換する。
-python -m src.run data --config configs/f5.json --data ${RUNS}/data --split test --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA --execute
-python -m src.matrix --config configs/f5.json --data ${RUNS}/data --out ${RUNS}/f5 --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA > ${RUNS}/f5_commands.sh
+cp configs/confirmation_approval.template.json ${RUNS}/confirmation_approval.json
+# 上記JSONを研究者が編集: status=approved、approval_reference、正確なplan_sha256、approved_at_utc (UTC)。承認記録はGit外へ保存する。
+python -m src.run data --config configs/f5.json --data ${RUNS}/data --split test --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA --confirmation-approval ${RUNS}/confirmation_approval.json --execute
+python -m src.matrix --config configs/f5.json --data ${RUNS}/data --out ${RUNS}/f5 --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA --confirmation-approval ${RUNS}/confirmation_approval.json > ${RUNS}/f5_commands.sh
 # 承認された予算とジョブ上限内で必要なコマンドだけ個別実行。
-python -m src.run analyze --config configs/f5.json --data ${RUNS}/data --input ${RUNS}/f5/eval --split test --out ${RUNS}/f5/report --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA --execute
+python -m src.run analyze --config configs/f5.json --data ${RUNS}/data --input ${RUNS}/f5/eval --split test --out ${RUNS}/f5/report --plan ${RUNS}/f5_plan.json --confirm-plan-sha APPROVED_SHA --confirmation-approval ${RUNS}/confirmation_approval.json --execute
 ~~~
 
 確認テンプレートは主要4方式に絞った。公式test予定2491例、16draw×20seedでは1,693,880評価要求、20,000 optimizer updates、320,000学習micro forward。32分割×4 arm×20 seedは独立した2,560 shard出力を作る。テンプレートの`eval_shards_per_process=1`では評価CLIも2,560プロセスである。F4で同一環境の実測をレビューした場合のみ、`eval-shards`で複数shardを1プロセスにまとめ、プロセス数を減らせる。総評価要求は変わらない。batchごとのモデルロードを含む時間が`max_job_seconds`内に収まることを実測から確認し、F4でshard数・group size・draw数・必要計算資源を固定する。分割は総要求数を減らさない。F3の実測時間から計算予算を算出し、承認前に必要な条件と抽出数を調整する。確認開始後は変更不可。欠損・OOM・タイムアウトはUNCERTAINまたは実装FAILとして保存し、有利なseedだけを採用しない。H-F1/F2/F3を独立判定。その他の群は探索比較。近重複の疑いはIDと類似度を監査記録に残す。公式testの完全一致重複を検出した場合は停止・計画見直しとし、黙って除外しない。

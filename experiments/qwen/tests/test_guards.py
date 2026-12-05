@@ -335,8 +335,15 @@ def test_confirm_guard(tmp_path,monkeypatch):
     plan=plan_payload(c,tmp_path)
     f=tmp_path/"plan.json"
     write_json(f,plan)
-    args=SimpleNamespace(execute=True,data=tmp_path,plan=f,confirm_plan_sha=digest(plan),split="test")
+    approval=tmp_path/"approval.json"
+    from datetime import datetime,timezone
+    write_json(approval,{"schema":1,"status":"approved","approval_reference":"researcher-review-1",
+        "plan_sha256":digest(plan),"approved_at_utc":datetime.now(timezone.utc).isoformat()})
+    args=SimpleNamespace(execute=True,data=tmp_path,plan=f,confirm_plan_sha=digest(plan),split="test",
+                         confirmation_approval=approval)
     guard(c,args)
+    assert args._confirmation_approval["plan_sha256"]==digest(plan)
+    assert args._confirmation_approval["approval_reference"]=="researcher-review-1"
     c["alpha"]=.01
     with pytest.raises(ValueError):
         guard(c,args)
@@ -393,6 +400,17 @@ def test_matrix_uses_shard_paths():
     c.update(eval_shards=3,eval_shards_per_process=2)
     with pytest.raises(ValueError,match="exact seed-101 minimum"):
         list(commands(c,"cfg","data","out","cuda",arms=["swpl_corr","swpl_corr_ind_eval"],seeds=[101],phase="eval"))
+
+
+def test_confirmation_matrix_requires_approval_attestation():
+    c=read_config(CONFIG/"f5.template.json")
+    with pytest.raises(ValueError,match="researcher approval file"):
+        list(commands(c,"cfg","data","out","cuda",plan="plan.json",plan_sha="a"*64,
+                      arms=["frozen"],seeds=[1001],phase="eval"))
+    generated=list(commands(c,"cfg","data","out","cuda",plan="plan.json",plan_sha="a"*64,
+        confirmation_approval="approval.json",arms=["frozen"],seeds=[1001],phase="eval"))
+    assert len(generated)==c["eval_shards"]
+    assert all("--confirmation-approval" in command and "approval.json" in command for command in generated)
 
 
 def test_dev_eval_shards_fail_closed():

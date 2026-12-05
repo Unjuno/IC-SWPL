@@ -263,6 +263,9 @@ def guard(c,args):
         p=read_json(args.plan) if args.plan else None
         if p!=expected or args.confirm_plan_sha!=digest(expected):
             raise ValueError("confirmation plan/hash mismatch; explicit approval required")
+        from .confirmation_approval import verify_confirmation_approval
+        args._confirmation_approval=verify_confirmation_approval(
+            getattr(args,"confirmation_approval",None),expected_plan=expected)
 
 
 def seed_all(seed):
@@ -635,6 +638,7 @@ def initialize_run(args,c):
     write_json(out/"run.json",{"command":args.command,"arm":getattr(args,"arm",None),"seed":getattr(args,"seed",None),
          "split":getattr(args,"split",None),"config_sha":digest(c),"git_commit":git_head(),
          "code_tree_sha":code_tree_sha(),"confirmation_sha":args.confirm_plan_sha,
+         "confirmation_approval":getattr(args,"_confirmation_approval",None),
          "checkpoint":getattr(args,"checkpoint",None),
          "resume_from":getattr(args,"resume_from",None),
          "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1),
@@ -2456,6 +2460,7 @@ def main():
         a.add_argument("--execute",action="store_true")
         a.add_argument("--plan")
         a.add_argument("--confirm-plan-sha")
+        a.add_argument("--confirmation-approval",help="timestamped researcher attestation for this exact confirmation plan")
         if command in {"data","plan","train","eval","eval-shards","analyze","profile"}:
             a.add_argument("--data",required=True)
         if command in {"data","eval","eval-shards","analyze"}:
