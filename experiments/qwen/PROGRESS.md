@@ -260,3 +260,5 @@
 - Setup依存lockの実行前監査で、Colab runtimeの更新頻度とlatest runtimeの動的選択をGoogle公式FAQで確認。依存lockを開発機のPython/Torchから推測せず、実Colab runtimeを記録してから解決する現行Notebook設計を検査し、`test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime`: 1 passed。これはColab runtime/lock生成の実測ではない。
 
 - 2026-12-06に専用Colab CLI L4を新規要求したがprovider HTTP 503で拒否された。scope開始値`1796495359`を保存し、runtime/model/data/GPU計算/checkpointなし。session一覧・別session操作・代替GPU・再要求なし。4時間budgetはこの開始時刻からの経過を反映し、再開時に起点をリセットしない。
+
+- 監視器の停止範囲を再監査し、学習子プロセスのみをdeadline/SIGTERMで制御しColab VM/session自体は停止しない点をRUNBOOKとNotebookへ明記。CLI停止は全checkpoint監査PASS後に研究者が専用sessionだけへ明示実行する。監査失敗時はruntime保持、総14,400秒前の停止、900秒reserveはprovider hard-stopでないことを明示。実機未割当のためruntime stop実動作は未検証。

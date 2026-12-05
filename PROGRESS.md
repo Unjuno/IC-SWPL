@@ -629,3 +629,5 @@
 - Colab setupの依存lock生成順を公式runtime FAQと照合。Notebookは実際に割り当てられたruntime provenanceを記録してからoverlayをlockする。対象setup test 1件PASS。専用runtimeとColab lock 3ファイルは未取得/未生成。
 
 - Colab CLI identity再確認後、承認済みscopeのtimestampを記録して専用L4を要求。providerがHTTP 503を返しruntimeは未作成。GPU実験・取得・checkpointなし。他sessionの照会や別GPUへの変更なし。承認済み4時間窓の開始時刻は保持する。
+
+- 監視器がColab runtimeを自動停止すると誤解しないよう、停止対象を学習子プロセスと専用session停止操作に分けてNotebook/RUNBOOKを更新。監査失敗時は停止禁止、監査成功後にのみ研究者が専用sessionを明示停止する。Colab実機は未割当。
