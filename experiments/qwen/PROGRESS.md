@@ -19,6 +19,7 @@
 - Colab CLIの公開仕様とColab runtime version FAQを照合。CLI `new`はGPU種別を指定するがpast runtime versionは選択できない。またDrive mountはCLIの`drivemount` commandとして提供されている。
 - `01_setup.ipynb`が`google.colab.drive.mount()`とUIからの過去runtime選択を前提にしていたため、専用CLI runtime上で事前mountされたDriveを検査する方式へ変更。実runtimeのPython/OS/base Torch/CUDAを記録してlockする流れを明記し、RUNBOOKへ専用session限定の`new/status/drivemount/exec`例を追加。
 - CLI setup回帰testを追加。Colab sync tests 15 passed、全WSL CPU/fixture suite 181 passed、Notebook JSONと`git diff --check` PASS。GPU runtime/Drive mount自体は起動・実行していない。
+- 続けて公式CLI execution docsで`colab exec`の既定30秒idle timeoutを確認。03 notebookの長時間subprocessはセル完了まで沈黙する場合があるため、RUNBOOKのCLI実行例を`--timeout 0`へ修正し、無出力timeout解除と計算予算/remote停止保証を混同しない注意を追記。Colab sync regression suite 16 passed。実機実行は未実施。
 
 ## 2026-12-05 停止前checkpoint監査セル
 

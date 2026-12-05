@@ -30,14 +30,14 @@ CLIで割り当てた専用runtimeを使う。ユーザーの既存sessionをsto
 colab new -s ic-swpl-qwen-20261205 --gpu L4
 colab status -s ic-swpl-qwen-20261205
 colab drivemount -s ic-swpl-qwen-20261205
-colab exec -s ic-swpl-qwen-20261205 -f notebooks/01_setup.ipynb
+colab exec -s ic-swpl-qwen-20261205 --timeout 0 -f notebooks/01_setup.ipynb
 ```
 
 `01_setup.ipynb`はDrive mountをOAuthで起動せず、`/content/drive/MyDrive`が既に存在することを確認する。setup完了後、必要ならCLI経由でNotebookを再実行し、statusとDrive lock archiveを確認する。lock三ファイルをローカルcloneでcommit/pushした後、runtimeを再起動する場合も同じ専用sessionだけを対象にし、Notebookをclean checkoutからsetupし直す。学習終了時は03_developmentのcheckpoint auditを通し、成果物確認前に専用sessionをstopしない。
 
 認証にはColab CLI既定のOAuth2、または事前設定済みADCを使う。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。認証コードやtokenをチャット・Gitへ貼らない。研究者本人の同意後、`colab whoami`でaccountを確認する。認証はGPU session作成や計算予算承認とは別条件。
 
-`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
+`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。これはGPU時間の上限でもremote処理の停止保証でもない。Notebook/CLIを閉じても処理が続く可能性があるため、実行中は専用sessionの状態を確認し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 
 WSL/Linuxのローカル評価環境はColabのbase runtimeから分離し、専用 `requirements-local-cuda.lock` とリポジトリ外のvenvを使う。現行候補はPython 3.12 / PyTorch 2.6.0+cu124であり、ColabのTorch/CUDA buildとは別backendとして記録する。WSLではWindowsマウント上の大量wheel展開が非常に遅いため、venvはLinux filesystemに置く。`setup_env.sh install local-cuda`は、WSLの作業treeとvenvの両方がWindows mount (`v9fs`) 上の場合、展開遅延・Windows disk圧迫を避けるため拒否する。`QWEN_VENV_DIR`に`$HOME/.venvs/...`などLinux側パスを指定する。
 

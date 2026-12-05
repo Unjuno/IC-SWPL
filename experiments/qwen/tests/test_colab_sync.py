@@ -31,6 +31,16 @@ def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
     assert "resolve the overlay lock in that exact runtime" in markdown
 
 
+def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_cap():
+    repo = Path(__file__).resolve().parents[3]
+    runbook = (repo / "experiments/qwen/RUNBOOK.md").read_text(encoding="utf-8")
+    commands = [line.strip() for line in runbook.splitlines()
+                if line.strip().startswith("colab exec ")]
+    assert commands and all("--timeout 0" in command for command in commands)
+    assert "既定idle timeoutは30秒" in runbook
+    assert "GPU時間の上限でもremote処理の停止保証でもない" in runbook
+
+
 def test_development_notebook_uses_the_training_data_profile_fingerprint():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
