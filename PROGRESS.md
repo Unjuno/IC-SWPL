@@ -595,3 +595,4 @@
 - 停止前checkpoint監査の関連テストをWSLで再実行: `tests/test_colab_sync.py tests/test_resume.py` は43 passed。別途 `tests/test_resume.py` は27 passed。人工CPU modelでは19更新連続実行と7更新後保存・復元して12更新する経路のcontroller、optimizer、RNG、data order、metrics logの一致を検査する。Notebook shutdown auditは全runを調べ、run不在・live run・不正checkpoint/logで停止を拒む。
 - 保存経路はstep 0と各optimizer update後に世代別checkpointを作成し、payload/checksumを先に発行してからlatest pointerをatomic replaceする。監査成功はmount上でのread/checksum/provenance照合を示すだけで、Google Drive remote durabilityや切断後復元を証明しない。
 - 本日時点でQwen実機checkpoint/runtimeは存在せず、Colab sessionの認証状態や実験は今回確認・起動していない。研究者の別学習sessionには触れない。実機F1、profile、minimum train、Drive再読込/別runtime復元は未達。
+- 上記記録後の現HEAD `3e73732e45760cf709b669037dbcd1fefd91aa2b`でQwen全CPU/fixture suiteを再実行し、182 passed (13.39s)。これはモデルロードなしのローカル回帰検査であり、Qwen/CUDA/Colab実機検査ではない。
