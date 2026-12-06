@@ -2,7 +2,7 @@
 
 ## 2026-12-06 repository and CLI recheck
 
-- Current repository HEAD and `origin/main` both resolve to `9c490caf5b8168f477a0ba2ac0b4361025f2e99d`; worktree was clean before this status update.
+- Current repository HEAD and `origin/main` both resolve to `b82ec6748ef3e67d1a00d0baa22f29cff3c113ce`; worktree was clean before this status update.
 - Read-only Windows Colab CLI `whoami` again requested OAuth authorization-code input and was aborted without providing a code. Identity remains unverified; no runtime/session listing or status was queried.
 - No GPU/CU operation was started. The previously approved compute window is expired; Qwen F1/profile/training and local real-model evaluation remain unrun.
 
