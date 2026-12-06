@@ -862,6 +862,15 @@ def require_finite_update(finite_loss,gradient_norm):
         raise RuntimeError("nonfinite gradient norm")
 
 
+def update_diagnostic_values(losses,gradient_norm):
+    """Copy the loss and gradient norm to the host in one device transfer."""
+    import torch
+    if not losses:
+        raise ValueError("optimizer update has no micro losses")
+    values=torch.stack((torch.stack(losses).mean(),gradient_norm.detach())).detach().cpu().tolist()
+    return float(values[0]),float(values[1])
+
+
 class Harness:
     def __init__(self,cfg,model,tok,device,arm):
         from .distribution import Controller,BoundLinear,LowRank
@@ -1747,8 +1756,8 @@ def train(args,c,out):
             sync(device)
             timing_components["optimizer_update_seconds_total"]+=time.perf_counter()-update_started
             timing_components["optimizer_updates"]+=1
-            loss_mean=torch.stack(values).mean().item()
-            record=(json.dumps({"step":step+1,"loss":loss_mean,"grad_norm":grad.item(),
+            loss_mean,grad_norm_value=update_diagnostic_values(values,grad)
+            record=(json.dumps({"step":step+1,"loss":loss_mean,"grad_norm":grad_norm_value,
                                 "target_tokens":tokens,"length_skips":skipped})+"\n").encode("utf-8")
             checkpoint_started=time.perf_counter()
             log.write(record.decode("utf-8"))
@@ -2006,15 +2015,16 @@ def profile_training(args,c,out):
                         h.parameters(),c["grad_clip"],error_if_nonfinite=False)
                     require_finite_update(finite_losses,gradient_norm)
                     optimizer.step()
-                    sync(device)
+                    loss_diagnostic,gradient_norm_diagnostic=update_diagnostic_values(
+                        losses,gradient_norm)
                     elapsed=time.perf_counter()-started
                     result={"chunk":chunk,"recompute":recompute,
                         "optimizer_backend":optimizer_backend,"attention_backend":attention_backend,
                         "repeat":repeat,
                         "ok":True,"phase":"measurement_saved",
                         "initial_controller_sha":initial_state_sha,
-                        "loss_mean_diagnostic_only":torch.stack(losses).mean().item(),
-                        "gradient_norm":float(gradient_norm.detach()),
+                        "loss_mean_diagnostic_only":loss_diagnostic,
+                        "gradient_norm":gradient_norm_diagnostic,
                         "elapsed_seconds":elapsed,
                         "peak_cuda_allocated_bytes":torch.cuda.max_memory_allocated(device),
                         "peak_cuda_reserved_bytes":torch.cuda.max_memory_reserved(device),

@@ -6,6 +6,12 @@
 - Added `setup_env_windows.ps1`, `requirements-cpu-windows.in/.lock`, Python ABI and runtime provenance. Added Windows RAM/process memory collection and a `cpu-windows` preflight backend.
 - Focused Windows tests: 9 passed after fixing a test-injection binding issue; the broader related set had 43 passes and 2 initial runner-fixture failures, which were corrected and passed in the focused rerun. `git diff --check` passed. Re-running `setup_env_windows.ps1` reproduced dependency sync and `cpu-windows` preflight. A baseline-only matrix JSON dry-run emitted one native Windows argv array with placeholder approval fields; no ledger, model, data or run was created. The native argv runner has fixture coverage only and has not executed a Qwen workload. Colab G4 allocation is still refused; no GPU runtime exists.
 
+## 2026-12-07 repeated frozen-weight preparation optimization
+
+- Code inspection found each IC-SWPL micro-forward reconverted the unchanged 24,903,680-element Qwen3-4B base matrix to FP32 and recomputed its RMS. Added a controller-local cache keyed by storage pointer, tensor version, device, dtype and shape; it invalidates on mutation/replacement and is excluded from checkpoints. FP32 cache adds about 99.6 MB for the 4B target matrix and must be included in real VRAM profile results.
+- Combined loss/gradient diagnostic readback into one stacked host transfer per optimizer update. Fake/CPU exact-output and invalidation tests passed with the existing chunk/recompute equivalence checks: 4 passed; compileall passed.
+- This is a code-path optimization hypothesis, not measured speedup. No Qwen/benchmark data or GPU was used. Current commit requires fresh code-matched F1/profile before any training.
+
 ## 2026-12-08 normal-F3 Colab execution surface
 
 - Added `notebooks/06_normal_development.ipynb` as a separate, default-disabled Colab path. It records environment/config provenance, requires new stage-specific profile or single-seed approval, performs CUDA kernel preflight before data/model access, verifies train/dev data and dedup audit, profiles the normal Qwen3-4B shape, and generates five `src.matrix` commands for a reviewed profile decision.

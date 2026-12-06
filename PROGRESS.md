@@ -6,6 +6,11 @@
 - lock同期45 packages、pip整合性、Windows RAM/プロセス使用量測定、preflight、関連7 testsがPASS。4B FP32重み単体の必要量を今回の空きRAMは上回るが、モデルload・生成の実測ではない。
 - Qwen・データの取得/読込、評価、Colab/GPU実行はなし。Windows用の逐次matrix runnerを追加し、関連9 testsがPASS（fixture依存注入の不具合は修正済み）。承認プレースホルダー付きbaseline matrixの計画JSON生成も確認。実Qwen workloadは未実行、ローカル評価速度・性能は未計測。詳細は`experiments/qwen/PROGRESS.md`。
 
+## 2026-12-07 学習経路の追加最適化
+
+- IC-SWPLの凍結target matrixのFP32 conversionとRMS再計算をmicro-forward間で再利用し、optimizer diagnosticsのloss/norm host転送を1回へまとめた。キャッシュはtensor version等で無効化し、checkpoint形式には影響しない。
+- 人工モデルの値一致・cache invalidation・diagnostic・chunk/recompute関連4 testsとcompileallがPASS。約99.6 MBの追加FP32 cacheをVRAM profileで計測する必要があり、GPU実測前の速度改善主張はしていない。Colab G4割当と実験は未着手。
+
 ## 2026-12-07 専用G4 runtime要求の記録
 
 - 研究者が以前承認した6時間総上限を使い、Qwen3-4BのF1 smoke + 通常形状profileのため、G4専用runtimeを一度だけ要求。GPU job上限は2,700 + 1,800秒、停止監査900秒、setup/download/overrun枠16,200秒。承認とattempt記録はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`。

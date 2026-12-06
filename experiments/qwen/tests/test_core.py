@@ -136,6 +136,42 @@ def test_chunk_recompute_variants_have_matching_artificial_model_updates():
         assert update_diff["max_abs"]<2e-6, (key,update_diff)
 
 
+def test_cached_base_flat_matches_recomputed_values_and_invalidates_on_mutation():
+    torch.manual_seed(271)
+    reference=Controller(4,7,5,d=4,chunk=5)
+    cached=Controller(4,7,5,d=4,chunk=5)
+    cached.load_state_dict(reference.state_dict())
+    base=torch.randn(4,7)
+    condition=torch.randn(5)
+    reference._base_flat_and_norm=lambda weight:(
+        weight.detach().float().flatten(),
+        weight.detach().float().flatten().square().mean().sqrt().clamp_min(1e-12))
+    expected=reference.effective(base,condition,.05,torch.Generator().manual_seed(43))
+    actual=cached.effective(base,condition,.05,torch.Generator().manual_seed(43))
+    assert torch.equal(actual,expected)
+
+    first_flat,first_norm=cached._base_flat_and_norm(base)
+    again_flat,again_norm=cached._base_flat_and_norm(base)
+    assert again_flat is first_flat and again_norm is first_norm
+    old_key=cached._base_flat_cache_key
+    with torch.no_grad():
+        base.add_(.25)
+    updated_flat,updated_norm=cached._base_flat_and_norm(base)
+    assert cached._base_flat_cache_key!=old_key
+    assert torch.equal(updated_flat,base.detach().float().flatten())
+    assert torch.allclose(updated_norm,base.detach().float().square().mean().sqrt())
+
+
+def test_update_diagnostics_transfer_loss_and_gradient_as_host_values():
+    from src.run import update_diagnostic_values
+    losses=[torch.tensor(2.,requires_grad=True),torch.tensor(4.,requires_grad=True)]
+    gradient_norm=torch.tensor(3.,requires_grad=True)
+    assert update_diagnostic_values(losses,gradient_norm)==(3.,3.)
+    assert all(value.grad is None for value in (*losses,gradient_norm))
+    with pytest.raises(ValueError,match="no micro losses"):
+        update_diagnostic_values([],gradient_norm)
+
+
 def test_controller_uses_int32_coordinate_indices_without_value_or_gradient_change():
     torch.manual_seed(13)
     c = Controller(4,7,5,d=4,chunk=4)

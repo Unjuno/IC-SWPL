@@ -2,6 +2,12 @@
 
 更新日: 2026-12-06 JST
 
+## 2026-12-07 学習micro-forwardの固定重み変換を再利用
+
+コード監査で、IC-SWPLの凍結4B down-projection（shape `[2560, 9728]`、24,903,680要素）を各micro-forwardのたびにFP32へflatten/castし、全行列のRMSを再計算していることを確認した。追加したController内cacheはbase tensorのdata pointer、in-place version、device、dtype、shapeが同一の間だけFP32 flat view/copyとRMSを再利用する。基準重みの置換・移動・dtype変更・in-place mutationを検出すると作り直す。cacheはstate_dictに含めず、学習対象パラメータや摂動分布は変えない。BF16の4B対象行列では追加常駐FP32 cacheは約99.6 MB（約95 MiB）。これをVRAM profileで測る必要がある。
+
+またoptimizer update後に個別`.item()`でlossとgradient normを読む経路を、単一のstack→CPU copyへまとめた。通常学習の既存同期境界は保ち、profileではこのtransferを計測区間内に含める。CPU人工モデルの値一致・mutation invalidation・diagnostic testsはPASS。CUDA時間短縮、帯域効果、最大VRAMへの影響は未計測であり、最適化効果を実測値として扱わない。この変更はtraining code SHAに入るため、将来profile/F1 evidenceが存在してもコード照合が不一致なら再利用せず、最新commitで採り直す。
+
 ## 2026-12-07 実行順の最適化（準備のみ）
 
 最初のGPU scopeから通常F3用profileを外し、minimum開発scopeを`f1_smoke → minimum_profile → minimum_train`に分割した。従来案は最小runを確認する前に、16候補×（warmup 1 + 計測2）のF3 profileを追加で予約していた。これは最大48 optimizer updates / 768 micro-forwards / 1,800 GPU秒の協調deadlineであり、10-update経路の成立確認には不要。新stageの予約はF1 2,700秒 + minimum profile 1,800秒 + minimum train 2,700秒 = 7,200秒。歴史上の21,600秒総上限を仮に再申請する場合、setup/download/overrun枠は11,700秒から13,500秒へ増える（shutdown reserve 900秒）。これは新しい予算承認ではない。

@@ -60,6 +60,9 @@ class Controller(nn.Module):
         self.row = nn.Embedding(rows, 4)
         self.col = nn.Embedding(cols, 4)
         self.net = nn.Sequential(nn.Linear(25, 16), nn.Tanh(), nn.Linear(16, 10 + d))
+        self._base_flat_cache = None
+        self._base_flat_cache_key = None
+        self._base_flat_cache_norm = None
         if not 0 < initial_support_fraction < 1:
             raise ValueError("initial support fraction must be in (0,1)")
         # Ignoring the small random feature contribution, support is ±fraction*cap.
@@ -69,6 +72,17 @@ class Controller(nn.Module):
             self.net[-1].bias[:10].zero_()
             self.net[-1].bias[0] = self.net[-1].bias[9] = margin
             self.net[-1].weight.mul_(.1)
+
+    def _base_flat_and_norm(self, base):
+        """Reuse FP32 base coordinates while the frozen parameter storage is unchanged."""
+        key=(base.data_ptr(),base._version,base.device,base.dtype,tuple(base.shape))
+        if self._base_flat_cache_key!=key:
+            flat=base.detach().float().flatten()
+            norm=flat.square().mean().sqrt().clamp_min(1e-12)
+            self._base_flat_cache=flat
+            self._base_flat_cache_norm=norm
+            self._base_flat_cache_key=key
+        return self._base_flat_cache,self._base_flat_cache_norm
 
     def _parameters_for(self, h, ix, w, cap):
         features = torch.cat((h.expand(ix.numel(), -1), self.row(ix // self.cols),
@@ -89,8 +103,7 @@ class Controller(nn.Module):
         """Inspect selected coordinates only; no random draw or full weight materialization."""
         if tuple(base.shape) != (self.rows, self.cols):
             raise ValueError("weight shape mismatch")
-        flat = base.detach().float().flatten()
-        norm = flat.square().mean().sqrt().clamp_min(1e-12)
+        flat,norm=self._base_flat_and_norm(base)
         h = self.prompt(torch.zeros_like(h) if static else h.float())
         q, _ = self._parameters_for(h, indices, flat[indices] / norm, cap)
         return q
@@ -105,8 +118,7 @@ class Controller(nn.Module):
         if cap == 0:
             return torch.zeros_like(base, dtype=torch.float32)
         h = self.prompt(torch.zeros_like(h) if static else h.float())
-        flat = base.detach().float().flatten()
-        norm = flat.square().mean().sqrt().clamp_min(1e-12)
+        flat,norm=self._base_flat_and_norm(base)
         # Draw all noise before chunking: changing chunk does not change RNG mapping.
         if mode == "mean":
             e, g = torch.zeros_like(flat), flat.new_zeros(self.d)
