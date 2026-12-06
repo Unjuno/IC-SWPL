@@ -13,6 +13,7 @@
 - Added safe verified handoff extraction (verify archive, reject existing destination, extract into temporary tree, recheck sizes/SHA-256, atomic publish) and `LOCAL_EVAL_RUNBOOK.md` covering artifact transfer, exact-commit evaluation, budget measurement, and current limitations.
 - Offline validation: `tests/test_approval_budget.py`, `test_guards.py`, `test_handoff.py`: 78 passed; `test_colab_sync.py`, `test_job_watch.py`: 41 passed, 1 skipped. An initial pytest invocation from repository root failed collection because this suite requires `PYTHONPATH=.` in `experiments/qwen`; rerun from the documented project directory passed. No model, task data, local full evaluation, Colab session, or GPU was accessed.
 - Still unverified: local Qwen3-4B load/generation, RAM/runtime, handoff transfer durability, actual per-job deadline, and scores. The prior WSL disk/write/cache issue must be rechecked before any evaluation. No test split was read.
+- Repository update: commit `909e75ec52c6325be6a46a28a14ea095f1a20a13` pushed to `origin/main`; `git ls-remote` matched the local HEAD. Existing untracked `pytest-of-user/` and `tmpoxq9jsw_/` directories were left untouched.
 
 ## 2026-12-07 current gate snapshot (HEAD `c61bdfbc5588eeeb4ff0ec9bbe25f8bb6c75bfe3`)
 
