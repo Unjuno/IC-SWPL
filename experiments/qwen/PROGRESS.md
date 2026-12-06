@@ -640,3 +640,8 @@
 
 - 現行smoke sourceは固定短文promptでzero-delta一致、nonzero/bound、cached/uncached greedy token/raw logits、各経路の一回bindと複数forwardでの実効重みobject固定、有限/非ゼロcontroller勾配、基準weight/grad不変を検査する。task採点・optimizer更新なし。
 - source inspectionであり、Qwen3-4B/CUDA/Colab受入れPASSではない。単一短文prompt smokeは実モデル課題性能や長文・全生成経路の証拠にはならない。
+
+## 2026-12-06 checkpoint resume fixture再検証
+
+- Windows D: CPU / Hub offlineで`test_resume.py`: 27 passed, 2 skipped / 35.17秒。両skipはWindowsの`terminate()`がPython SIGTERM handlerを通らないという明記済み理由。中断なし/再開後の人工モデル状態一致、optimizer・RNG・data-order/cursor・metrics prefix復元や破損checkpoint fallbackをfixtureで検査。実Qwen/CUDA/Colab Drive durabilityや強制VM終了後復旧を証明しない。
+- source監査で、resumeは同一config/base/data/code hashと有効世代sidecar、checkpoint内容、metrics log prefixを照合し、新しいrunと別途承認scopeを要求するbest-effort continuation。exact resumeを保証しない。停止前Notebook監査は元runtime終了確認を復旧時に要求する。

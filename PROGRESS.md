@@ -891,3 +891,8 @@
 
 - `src.run.smoke`が固定短文prompt上でzero-perturbation raw-logit完全一致、非ゼロ摂動/cap、同一effective weightを使ったcached/uncached生成のgreedy token・raw logits一致、両生成で一回bind/複数forward中のtensor object固定、有限かつ非ゼロcontroller gradient、base model weight/gradient不変をassertすることを確認。F1はtask data/scoreやoptimizer updateを含まず、学習前のruntime integration smokeである。
 - これはsource inspectionのみ。Qwen load/CUDA/Colab上で未実行。小さな1 promptのPASSからtask性能や長い自己回帰生成全般を推論しない。
+
+## 2026-12-06 best-effort resume fixture再検査
+
+- `test_resume.py`: 27 passed, 2 skipped / 35.17秒（D: Windows CPU / Hub offline）。skip 2件はWindowsの`terminate()`がPython SIGTERM handlerを迂回するためのOS条件。小型人工モデルに対する更新境界再開のfixture証拠で、Qwen/CUDA/Drive exact resumeの保証ではない。
+- 再開元checkpoint SHA/sidecar、base/config/data/code provenance、optimizer/RNG/data order/cursor、metrics log prefixを照合し、新run・別scopeのbest-effort continuationに限定する実装/Notebook条件を再確認。現行HEAD `31f086c`、Colab/他sessionには接続していない。
