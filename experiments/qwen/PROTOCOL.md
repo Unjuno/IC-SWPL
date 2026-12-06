@@ -148,7 +148,7 @@ uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方
 
 この解析はtask効果の大きさに対する粗い感度診断で、20 seedの妥当性を決めない。欠損shardは校正せず、現行analyzerが欠損/不完全shardを拒否しUNCERTAINにする。250反復のMonte Carlo幅、Qwen由来分散なし、正式な統計レビュー未実施のため、統計判定は引き続きUNCERTAIN。集計は[`results/task_effect_offset_sensitivity_summary.json`](results/task_effect_offset_sensitivity_summary.json)、rawは同summary内に列挙した3 JSON。
 
-#### H-F2/H-F3共有arm依存の合成感度検査（2026-12-13 CPU）
+#### H-F2/H-F3共有arm依存の合成感度検査（2026-12-06 CPU）
 
 同じnull DGP（20 seed、task例数1319/1172、16 draws、task効果offset ±8ポイント）で500 simulation×100 bootstrap、97.5% CIを実行した。独立比較familyでFWERは34/500=6.8%（Wilson MC 95%区間4.9–9.4%）、95%区間のnull被覆は482/500=96.4%（94.4–97.7%）。同じ提案armの結果を両比較へ再利用するfamilyでは、FWERは16/500=3.2%（2.0–5.1%）、同familyのnull被覆は483/500=96.6%（94.6–97.9%）。共有armでは比較間相関が出る合成設計となる。2 runの解析コードSHAは一致し、raw記録にコマンド・seed・環境・commit・dirty状態を保存した。
 
