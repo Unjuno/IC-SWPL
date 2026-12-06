@@ -462,3 +462,8 @@
 
 - `plans/qwen3-4b-static-plan.json`はminimum/normal configのplanner出力とconfig SHAを保存。target matrixは24,903,680要素、0.6B target比7.9167倍。BF16 target単体49,807,360 bytes、FP32 noise単体99,614,720 bytes。
 - Minimum計画は10 updates/40 micro-forwards/384 local dev scoring requests。通常開発は1,500 updates/24,000 micro-forwards/15,360 local dev scoring requestsで、6h GPU scopeに含まれない。時間・USD・peak VRAMは未測定。
+
+
+## 2026-12-06 post-commit suite確認
+
+- HEAD `8dd9991f874ca41dfdd61f314f00118383c8f41c`、WSL `CUDA_VISIBLE_DEVICES=`、`pytest -q tests`: 251 passed / 30.80秒。CPU/fixtureのみ。Colab runtime allocation blockerは継続し、Qwen/CUDA実機証拠ではない。

@@ -797,3 +797,8 @@
 - `experiments/qwen/plans/qwen3-4b-static-plan.json`へ、config hash付きのminimum/normal development planning outputと6時間scope内訳を保存。`src.planning`が再生成する要求数・tensor単位bytesを含める。
 - Qwen3-4B layer 14 targetは24,903,680座標、0.6Bの3,145,728座標に対して7.9167倍。BF16 target matrix単体は49,807,360 bytes、FP32 noise単体は99,614,720 bytes。ピークVRAM推定ではない。
 - Minimum: 10 updates / 40 micro-forwards / 384 local dev scoring requests。通常開発系列: 1,500 updates / 24,000 micro-forwards / 15,360 planned dev scoring requests。後者は6時間scope外。両系列とも所要時間・USD・peak VRAMは実測レートがないためnullのまま。
+
+
+## 2026-12-06 post-commit offline suite
+
+- commit `8dd9991f874ca41dfdd61f314f00118383c8f41c`でWSL固定local-CUDA venvから`CUDA_VISIBLE_DEVICES= python -m pytest -q tests`を実行。251 passed / 30.80秒。GPUを不可視にしたCPU/fixture試験で、実Qwen/CUDA/Colab動作は検証していない。
