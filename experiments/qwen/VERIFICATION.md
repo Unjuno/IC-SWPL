@@ -10,6 +10,12 @@
 - `Harness.effective`はcontrollerをprompt condition・固定base weight・事前定義arm/mode・seed RNGだけで呼び出す。`BoundLinear`はcontext内のeffective tensorをQwen対象層の各forwardで使う。runtime trace validatorはbind count=1、複数forward、同一tensor objectを検査する。
 - 既存`test_generation_keeps_one_effective_weight_across_all_forwards`と`test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards`は人工autoregressive model上のfixture契約である。これはこのturnで再実行しておらず、またQwen3の実モデル/CUDA/KV cache統合を証明しない。実機F1の受け入れゲートは引き続き未達。
 
+## 2026-12-06 確認testアクセスsource audit
+
+- `src.run.main`はdata/eval/analyzeなどのdispatch前に`guard`を実行する。test splitまたはconfirm configでは、current config・data pathのtrain/dev provenanceから再計算したplanの完全一致、plan SHA、timestamp付きresearcher approval sidecarを必須にする。`plan_payload`はtrain/dev manifestだけを読み、test rowsを開かない。
+- `src.matrix`もconfirmのtrain/eval command出力前に同じapproval sidecar引数を要求する。`src.data.prepare(..., "test")`はCLI guard通過後に初めて公式test splitをloadし、固定総数・task別件数・train/dev完全一致重複監査を満たすまで`test.jsonl`を書かない。
+- 既存`test_test_data_cli_requires_confirmation_plan_before_prepare`等のfixtureは拒否順序を検査するが、今回は未実行。これはCLIの操作ガードのsource auditであり、Python APIを直接呼ぶ人へのセキュリティ境界ではない。公式test未アクセスを実機証拠として扱わない。
+
 ## 停止前checkpoint監査（2026-12-05 JST）
 
 - `audit_training_checkpoint`は終端状態のみを受け付け、Git/config/code/data provenance、最新checksum-valid世代、pickle payload内のcontroller/optimizer/RNG/data cursor、checkpointが記録したmetrics log prefixのoffset/SHAを検査する。complete runでは最終controllerまたはSFT model manifestとファイルchecksumも検査する。
