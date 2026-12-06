@@ -655,3 +655,8 @@
 
 - D: Windows CPU / Hub offlineで`test_readiness.py`: 15 passed / 4.23秒。midpoint quadratureによる丸め後分布平均と理想期待摂動/rounded-mean pathの差、grid refinement、BF16/FP32条件、row-stratified coordinate samplingを人工fixtureで再確認。
 - 実Qwen診断は各行列128座標の層化sampleと有限grid quadratureで、全24.9M座標の誤差上界ではない。F1は値を記録するがこのfixtureだけでBF16の因果交絡は解決しない。GPU/Qwen実測・統計レビューは残る。
+
+## 2026-12-06 統計判定・解析provenance fixture再検査
+
+- D: Windows CPU / Hub offlineで`test_core.py` + `test_provenance.py`: 53 passed / 25.96秒。H-F1の95% CIと二比較H-F2/H-F3の各97.5% CI、missing shard/不足seedのUNCERTAIN、BF16 H-F3 attribution保留、dev結果をhypothesis PASSにしないprovenance処理をfixtureで再確認。
+- 合成/人工fixture上の実装検査で、Qwen性能・実データ上の被覆/検出力・研究結論ではない。Satterthwaite近似のcoverage/FWERは限定合成DGPでUNCERTAIN記録、統計レビューは未実施。

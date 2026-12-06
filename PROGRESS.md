@@ -906,3 +906,8 @@
 
 - `test_readiness.py`: 15 passed / 4.23秒（D: Windows CPU / Hub offline）。BF16/FP32丸め期待値差、rounded-mean path交絡、quadrature解像度、層化座標選択をsynthetic条件で検査。
 - 実モデル時は128座標のsample診断で、24.9M座標全体の保証やQwen上のH-F3帰属証明ではない。CUDA/Qwen測定と統計レビューは未実施。
+
+## 2026-12-06 比較family・解析provenance検査
+
+- `test_core.py` + `test_provenance.py`: 53 passed / 25.96秒（D: Windows CPU / Hub offline）。主要H-F1と副次H-F2/H-F3の信頼区間・補正、欠損/不足seedのUNCERTAIN、BF16の確率性帰属保留とdevelopment判定分離を確認。
+- synthetic fixtureの結果でありQwen実験の統計妥当性は未確立。限定合成校正FWERも統計レビュー前でUNCERTAIN。
