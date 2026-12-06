@@ -18,22 +18,24 @@
   "historical_scope_plan": {
     "status": "allocation_refused_not_reusable",
     "current_approval": "none_evidenced",
-    "total_wall_seconds": 21600,
-    "gpu_job_deadline_seconds": 9000,
-    "setup_download_overrun_seconds": 11700,
+    "colab_runtime_total_seconds": 21600,
+    "colab_gpu_job_deadline_seconds": 9000,
+    "colab_setup_download_and_overrun_allowance_seconds": 11700,
     "shutdown_audit_reserve_seconds": 900,
     "jobs": {
       "f1_smoke": 2700,
       "minimum_profile": 1800,
       "normal_f3_profile": 1800,
       "minimum_10_update_train": 2700,
-      "minimum_eval_four_process_reservations": 10800
+      "local_eval_four_process_deadline_reservations": 10800
     },
-    "minimum_training_plus_four_eval_deadline_reservation_seconds": 13500,
-    "f1_plus_two_profiles_plus_minimum_training_and_eval_reservation_seconds": 18900,
-    "remaining_seconds_after_full_job_reservations": 2700,
+    "minimum_training_plus_four_local_eval_deadline_reservations_seconds": 13500,
+    "all_gpu_jobs_plus_local_eval_reservations_if_serialized_seconds": 19800,
+    "colab_runtime_unallocated_after_gpu_jobs_and_shutdown_seconds": 11700,
+    "local_evaluation_is_outside_colab_runtime_budget": true,
     "remaining_seconds_evidenced_for_setup_or_artifact_download": null,
-    "interpretation": "historical cooperative per-job deadline reservations only; not measured wall time, provider hard stop, or proof the end-to-end scope fits"
+    "accounting_reviewed_from_commit": "b7025a7e1fbcd026c537b970723efe1f6c9a9c2c",
+    "interpretation": "historical Colab runtime ceiling is separate from local evaluation reservations; GPU job deadlines total 9000 seconds, local evaluation deadlines total 10800 seconds, and their serialized combined reservation is 19800 seconds. Setup/download duration remains unmeasured; this is not a measured wall time, provider hard stop, or proof the end-to-end project fits"
   },
   "plans": {
     "minimum": {

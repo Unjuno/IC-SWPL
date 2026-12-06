@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-06 historical budget arithmetic correction
+
+- Audit found the prior six-hour note added F1/profile/minimum training plus four local-evaluation reservations as 18,900 seconds; the components are 9,000 seconds of Colab GPU job deadlines and 10,800 seconds of separate local-evaluation deadlines, totaling 19,800 seconds if serialized. Added a regression asserting these exact sums and separating the local evaluation reservation from Colab runtime/CU.
+- For the expired/refused 21,600-second Colab scope, 9,000 seconds were GPU job reservations, 900 seconds shutdown reserve, and 11,700 seconds setup/download/overrun allowance (unmeasured). Local four-arm evaluation runs after handoff on the PC and is outside Colab runtime/CU. If six hours were instead imposed on all sequential work, only 900 seconds would remain after job reservations and shutdown; setup/download fit is unproven. No prior scope is reusable.
+- No Colab/GPU/model/data/test split or experiment was accessed. Validation: full Windows CPU/fixture suite 284 passed / 3 skipped / 40.90 sec; skip reasons were verified. Static plan test now guards budget arithmetic.
+
 ## 最新の作業確認（2026-12-06 JST、校正起点 `eb84342f58d132789d8b8fbd89d76e31498366f1`）
 
 ### H-F2/H-F3共有arm依存の合成感度検査

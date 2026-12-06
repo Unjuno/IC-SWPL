@@ -55,3 +55,18 @@ def test_static_qwen3_4b_plan_matches_configs_and_marks_unmeasured_rates():
     assert normal["cooperative_deadline_reservations"]["evaluation_process_reservation_seconds"] == 64800
     assert plan["plans"]["minimum"]["plan"]["estimated_serial_hours"] is None
     assert plan["plans"]["normal_development"]["plan"]["estimated_compute_usd"] is None
+    scope = plan["historical_scope_plan"]
+    gpu_jobs = (scope["jobs"]["f1_smoke"] + scope["jobs"]["minimum_profile"]
+                + scope["jobs"]["normal_f3_profile"] + scope["jobs"]["minimum_10_update_train"])
+    local_eval = scope["jobs"]["local_eval_four_process_deadline_reservations"]
+    assert gpu_jobs == scope["colab_gpu_job_deadline_seconds"] == 9000
+    assert (scope["colab_gpu_job_deadline_seconds"]
+            + scope["colab_setup_download_and_overrun_allowance_seconds"]
+            + scope["shutdown_audit_reserve_seconds"] == scope["colab_runtime_total_seconds"])
+    assert local_eval == minimum["cooperative_deadline_reservations"]["evaluation_process_reservation_seconds"] == 10800
+    assert (scope["jobs"]["minimum_10_update_train"] + local_eval
+            == scope["minimum_training_plus_four_local_eval_deadline_reservations_seconds"] == 13500)
+    assert (gpu_jobs + local_eval
+            == scope["all_gpu_jobs_plus_local_eval_reservations_if_serialized_seconds"] == 19800)
+    assert scope["colab_runtime_unallocated_after_gpu_jobs_and_shutdown_seconds"] == 11700
+    assert scope["local_evaluation_is_outside_colab_runtime_budget"] is True

@@ -2,7 +2,7 @@
 
 ## 最新実行準備スナップショット（2026-12-06、実験未起動）
 
-- 現行状態: 6時間Qwen3-4B scopeはL4割当拒否で失効し、現在の有効なGPU予算承認/IC-SWPL専用runtimeは確認されていない。scope値・開始値・ledgerは再利用しない。別学習sessionは照会しない。21,600秒のhistorical planではminimum学習+4評価jobのdeadline予約が13,500秒、F1+2 profile込みで18,900秒。取得/setup等への残余枠に実測根拠はなく、旧6時間構成を実行可能な時間見積もりとは扱わない。
+- 現行状態: 6時間Qwen3-4B scopeはL4割当拒否で失効し、現在の有効なGPU予算承認/IC-SWPL専用runtimeは確認されていない。scope値・開始値・ledgerは再利用しない。別学習sessionは照会しない。historical Colab枠21,600秒のGPU job予約は9,000秒、shutdown reserveは900秒、残るsetup/download/overrun allowanceは11,700秒（所要実測なし）。ローカル4評価の予約は別途10,800秒でColab runtime/CUには含まれない。GPU jobとローカル評価を逐次合算すると19,800秒で、shutdownを加えれば20,700秒。単一6時間end-to-end枠と解釈するとsetup等に残るのは900秒しかなく、成立根拠はない。旧scopeは失効し実行可能な時間見積もりではない。
 - 確認判定を監査し、seed間統計成分を計算できる最低2とPASS/FAILを許可するseed下限が混同されていた。confirmation `read_config`はplanに入る`minimum_decision_seeds`（2..全seed数）を必須にし、test analyzerはその値を判定関数へ渡す。templateは暫定20。既存2/5/10/20 seed合成結果では10対20を識別できず、この値は確定済み統計設計ではない。焦点testはCPU fixtureで4 passed。Colab/test-dataなし。
 
 - WSL local evaluation pathを再監査し、CPU FP32 extended-deadline reservationの固定2700秒不整合、dev eval approval provenance欠落、RUNBOOKの不存在training config参照を修正。ローカルCPU全suiteは281 passed / 31.69秒、compileallとdiff check PASS。
