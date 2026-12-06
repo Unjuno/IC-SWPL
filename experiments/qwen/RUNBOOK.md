@@ -34,6 +34,8 @@ Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Drive�
 
 CLIはWSL/Linux側で一貫して実行する。WindowsとWSLはColab CLIの認証情報・設定保存先を共有しないため、Windows `colab.exe`の`whoami`成功だけではWSL側CLIの認証にならない。現行確認ではWindows CLI 0.8.0、WSL/Linux CLI 0.8.1だったため、以下では固定したWSL/Linux側の公式PyPI版 `google-colab-cli==0.8.1` を専用venvへ隔離する。ColabのNotebook、モデル、GPU計算はリモートruntime上で動く。PowerShellからWSLコマンドを起動してもよいが、OAuth URLが出た後は同じ対話terminalで認証コードを入力し、WSL側`whoami`でアカウントを確認する。
 
+2026-12-06 update: the researcher completed WSL gcloud ADC login; `colab --auth=adc whoami` returned exit code 0. The identity value is intentionally not stored in the repository. Before any GPU/session operation, verify it interactively against the previously approved account. gcloud warned that no quota project was found; this is distinct from authentication success. Do not set a quota project without the researcher's explicit project choice. No sessions/runtime/GPU were requested as part of this login update.
+
 ```bash
 python3 -m venv "$HOME/.venvs/ic-swpl-colab-cli"
 "$HOME/.venvs/ic-swpl-colab-cli/bin/python" -m pip install google-colab-cli==0.8.1

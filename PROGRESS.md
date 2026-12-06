@@ -765,3 +765,10 @@
 - 研究者から明示依頼を受け、WSL隔離CLIの`whoami`をTTY付きで起動。Google authorization-codeフローと必要scopeが表示されたが、同じ端末にコードを入力する必要があり、認証コードは入力せず中断した。
 - ユーザー操作可能な端末を表示する試行はUI inventoryに現れなかった。自分が起動した正確な`colab whoami`待機process 2件を終了し、残存なしを確認。保存token・identity・認証成功なし。
 - Colabノートブック画面は未接続のまま。session/GPU要求や他学習sessionの照会・操作なし。研究者は自身のWSL端末で同じ`whoami`を実行し、Googleが表示するコードを同じ端末へ入力する必要がある（コードはチャットに共有しない）。
+
+## 2026-12-06 Colab CLI ADC認証完了
+
+- 研究者が自身のWSL端末で`gcloud auth application-default login`を実行し、Google認証コードを入力。gcloudはADC credential fileへの保存完了を報告した（credential内容は読まず、Gitにも保存していない）。
+- 固定Colab CLI 0.8.1の`colab --auth=adc whoami`を実行し、終了コード0を確認。identity出力はプライバシーのため取得結果に表示しなかったため、以前承認済みaccountとの一致はGPU操作前に要確認。
+- gcloudのquota project未設定warningはlogin失敗ではない。Google Cloud projectへのquota/billing帰属を変える`set-quota-project`は実行していない。後続APIがquota/API enable errorを返した場合にのみ、研究者が指定するprojectと権限を確認する。
+- session列挙/status、専用runtime要求、GPU・モデル/データ取得、学習、評価、他学習session操作は行っていない。期限切れの14,400秒scopeは再利用しない。新しい明示的計算予算承認とidentity照合が揃うまでGPU計算を開始しない。

@@ -236,3 +236,9 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - `main` / `origin/main`一致。WSL CPU/fixture suiteは実装HEAD `103d911ee4336dbb7edc78b61ae5064517ca8385`で235 passed / 26.21秒。Notebook 03全22セルのJSON/Python構文検査もPASS。
 - F1/Profile後段ゲートはwatcher terminal record・deadline・ログSHAを再照合する。期限超過、watch記録欠損、保存ログ改変はfixture上で拒否。Colab実機やDrive FUSE remote durabilityの証拠ではない。
 - GPU scopeは期限切れで新しい実行承認なし。現行Colab identity/session状態は未照会。Qwen/GPU実機検査、profile、学習、生成、ローカル実モデル評価、確認試験は未実施。
+
+## 2026-12-06 ADC認証更新
+
+- 研究者がWSLで`gcloud auth application-default login --no-launch-browser`を完了し、gcloudはADC credentials保存を報告した。固定WSL CLIの`colab --auth=adc whoami`は終了コード0。identity値は記録していないため、以前承認されたaccountとの一致はGPU操作前に改めて確認する。
+- gcloudのquota project未設定warningを確認。login成功と矛盾しないが、後続APIのquotaやAPI有効化要件に影響し得る。quota/billing帰属を変更する`set-quota-project`は実行していない。
+- session一覧/status、新規runtime、GPU、モデル/データ取得、学習、評価は未実施。旧計算scopeは期限切れであり、新しい明示承認が必要。別sessionには触れていない。

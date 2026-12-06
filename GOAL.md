@@ -17,6 +17,10 @@
 
 Colab環境再現、実装・実機の妥当性検査、中断後の再開可能性、公正な対照比較、事前固定した独立確認、適切な不確かさ解析、証拠に基づく結論と第三者向け再現手順を揃える。仮説否定でも研究工程は完了し得る。GPU・予算・権限が不足した場合は完了とせず、BLOCKEDまたはUNCERTAINと理由・再開条件を記録する。
 
+## 2026-12-06 認証状態更新
+
+研究者がWSL上でgcloud ADC loginを完了し、固定Colab CLIの`colab --auth=adc whoami`が終了コード0を返した。identityの値はログへ出しておらず、以前承認されたaccountとの一致はGPU割当前に確認が必要。gcloudが「quota projectを見つけられない」と警告したが、これはloginの失敗ではない。quota projectの設定はGoogle Cloud projectへのquota/billing帰属を変えるため、研究者がprojectを指定・承認しない限り設定しない。session一覧/status、runtime作成、GPU、Qwen/data取得、学習は未実施。2026-12-05の4時間scopeは期限切れで、新しい明示承認なしに計算を開始しない。
+
 ## 現在地
 
 引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。Qwen CPU/fixture suiteは2026-12-06時点の現HEADで247 tests PASS。checkpoint checksumのWindows `fsync`互換性、checksum-validだがpayload/状態/logが破損した最新世代からのfallback、再開runの停止前に元checkpointを再読照合する監査を追加し、小型人工モデルの別プロセス復元を回帰テストへ加えた。cleanupはsidecar可視性が遅れた際に直近世代を誤削除しないよう、新世代と旧latestを保持する。学習CLIのSIGTERMを捕捉してfailed状態を書き、最後の完了済み更新checkpointを監査可能にする回帰も追加した。Linux実プロセスへSIGTERMを送達した後、実checkpointを停止前監査で復元可能と判定するところまでfixtureで検査済み（VM強制終了には適用されない）。評価configにNLL追加forwardの明示的な任意フラグを加え、既定では主要生成採点に不要なforwardを省き、offline planningのforward数も同設定に整合させた。profile artifactにはF1照合用のbaseline chunk/recomputeを保存する。train-only eligible例は全系列長のrank strataからseed固定で抽出する。profile schemaは6。これらはCPU/fixture・環境プレフライトの証拠で、Colab/Drive/Qwen/CUDA実機の証明ではない。
