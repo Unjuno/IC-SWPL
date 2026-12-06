@@ -1,5 +1,12 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-07 current gate (HEAD `c61bdfbc5588eeeb4ff0ec9bbe25f8bb6c75bfe3`)
+
+- Research target remains Qwen3-4B to measure practical runtime, VRAM, and budget at a larger scale. The method samples one input-conditioned distribution over actual target weights per input, then holds that effective weight fixed for the whole autoregressive generation. F1/F2/F3 require distinct fixed, decorrelated, and expected-weight controls; no answer-conditioned selection, best-of-N, or voting. No Qwen result supports a hypothesis judgment yet.
+- Read-only Windows volume check: C: 259,895,296 bytes free (~248 MiB); D: 2,023,219,228,672 bytes free. WSL home still has the recorded `EROFS` write failure and cache traversal `EIO`; its guest-reported free capacity is not usable evidence. The pinned 4B cache has an incomplete blob and no verified complete/loadable snapshot. No retry, deletion, WSL shutdown, or Colab session operation was performed.
+- GPU/Colab F1, profiles, minimum training, and local real-model evaluation remain unrun. The old allocation-refused L4 scope is expired; no fresh GPU approval/runtime is available. To resume local preparation safely: restore host C: headroom and filesystem health, verify WSL writes and cache integrity, then recover the pinned model to a volume with adequate capacity. For Colab work, obtain a new dedicated-runtime scope and leave all other sessions untouched.
+- This is a documentation/current-state reconciliation only; no experiment or test was run in this update. Earlier timestamped entries remain historical evidence.
+
 ## 2026-12-06 local evaluation readiness snapshot
 
 - WSL local-CUDA metadata read at 2026-12-06 19:23 JST: RTX 4060, 8,188 MiB total / 2,039 MiB free, CC 8.9, BF16 supported; 8 logical CPU, 25.20 GB RAM total / 23.78 GB available; Python 3.12.3, PyTorch 2.6.0+cu124, CUDA 12.4, Transformers 4.52.4. The pinned Qwen3-4B revision is absent from the local HF cache. Snapshot: [`results/local_eval_readiness_2026-12-06.json`](results/local_eval_readiness_2026-12-06.json).

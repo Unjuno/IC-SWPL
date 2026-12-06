@@ -19,6 +19,13 @@
 
 Colab環境再現、実装・実機の妥当性検査、中断後の再開可能性、公正な対照比較、事前固定した独立確認、適切な不確かさ解析、証拠に基づく結論と第三者向け再現手順を揃える。仮説否定でも研究工程は完了し得る。GPU・予算・権限が不足した場合は完了とせず、BLOCKEDまたはUNCERTAINと理由・再開条件を記録する。
 
+## 最新状態（2026-12-07、HEAD `c61bdfbc5588eeeb4ff0ec9bbe25f8bb6c75bfe3`）
+
+- 研究仮説の中心は、入力文脈から実際のモデル重みに対する確率分布を生成し、入力ごとに一度だけ実効重みを抽出して自己回帰生成中は固定すること。比較は固定モデル、周辺分布を保った相関除去、同一生成器の期待重みなどと分け、正解依存選択・best-of-N・投票を使わない。F1は移植上の有用性、F2は重み間依存、F3は確率性固有の寄与を問う。いずれも実機結果がなくUNCERTAINであり、理論的な成功を前提にしない。
+- 大きめのモデルで予算・速度・VRAMの実測を行う開発対象はQwen3-4B。だが、Colab GPU実行は未開始で、旧L4割当拒否に結び付いた6時間scopeは失効済み。新しいGPU実行には新規scope承認と専用runtimeが必要。既存ユーザーsessionには触れない。
+- 現在のWSL状態は書き込み不能（homeで`EROFS`、cache走査で`EIO`）。直近のWindows読み取り専用照会ではC:空き259,895,296 bytes（約248 MiB）、D:空き約2.02 TB。 pinned Qwen3-4B cacheには不完全blobが残るが、有効な完全snapshot/loadable modelは確認できない。再取得・削除・WSL停止はしていない。まずホストC:の余裕とWSL filesystem健全性を回復し、容量を再確認してからcache復旧を判断する。
+- このHEADではCPU/fixture準備成果と実験手順を保持。F1、GPU profile、10-update開発run、Qwen実モデルのローカル評価はいずれも未実施。測定済みの4B性能・費用・VRAM値はない。過去の日付付き記述はそのsnapshot時点の記録であり、現在値は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)と[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)を参照。
+
 ## 現在の状態（2026-12-06）
 
 - 現行GitHub mainは`1afc2d10e039e544cf958e3ce1c14fb1b2e30bf9`。コード変更`3b075ce1a9086f4b03f0caa46bfdcf4480689297`で確認判定の最低seed floorと計算予算記録の不整合を修正し、Windows CPU / Hub offline / CUDA不可視の全Qwen suiteは282 passed / 3 skipped / 167.41秒、compileall PASS。CPU/fixture検査で、Colab/Linux/実Qwenの動作証拠ではない。

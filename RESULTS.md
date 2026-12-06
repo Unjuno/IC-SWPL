@@ -1,5 +1,9 @@
 # IC-SWPL Qwen移植実験結果
 
+## 最新状態（2026-12-07、HEAD `c61bdfbc5588eeeb4ff0ec9bbe25f8bb6c75bfe3`）
+
+Qwen3-4Bを対象とするGPU実験・F1・profile・学習・ローカル実モデル評価は未実施で、仮説判定に使えるQwen結果はない（H-F1〜H-F3: UNCERTAIN）。Colabの旧L4 scopeは割当拒否で失効済み。別のColab学習sessionには照会・操作していない。ローカルQwen3-4B取得の試行はWSL storage error `EROFS`で停止し、HF cacheに部分/不完全ファイルが残る。完全モデルsnapshotは確認されていない。よって「モデルを取得済み」「学習まで実行可能」「GPU性能を測定済み」とは扱わない。最新のホスト容量・再開条件とCPU fixture根拠は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)および[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)。
+
 状態: 実機実験前の結果台帳。現行GitHub mainは`1afc2d10e039e544cf958e3ce1c14fb1b2e30bf9`。コード検証・変更commitは`3b075ce1a9086f4b03f0caa46bfdcf4480689297`。Windows CPU / Hub offline / CUDA不可視の全Qwen suiteは282 passed / 3 skipped / 167.41秒、compileall PASS。追加の対象suiteはデータ/guard 30 passed、profile/Colab sync 52 passed、resume 27 passed/2 Windows skip、checkpoint/approval 27 passed、precision 15 passed、analysis/provenance 53 passed。いずれもCPU/fixtureで、Qwen実機の結果や仮説判定ではない。歴代snapshotは履歴として保持する。Colab runtime・F1・profile・学習・ローカル実モデル評価・独立確認は未実施。実験開始後は失敗・欠損・不利な結果を含めraw artifactとcommitに結び付けて追記する。
 
 ## 現在の記録
