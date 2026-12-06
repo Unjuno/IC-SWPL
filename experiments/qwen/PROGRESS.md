@@ -5,6 +5,7 @@
 - Qwen eval resource output previously recorded CUDA peak allocation but omitted process RAM high-water, so the 4B CPU FP32 sensitivity path lacked measured model/evaluation peak RSS.
 - Added Linux `/proc/self/status` `VmRSS`/`VmHWM` byte snapshots before model load and at resource-metric finalization. Values are optional and explicitly unavailable outside compatible procfs environments; system RAM available remains recorded separately.
 - Targeted WSL core tests: 4 passed / 44 deselected. No Qwen/model/data load or inference occurred. These counters measure process resident-set high-water, not system-wide contention or GPU VRAM; actual 4B RAM peak and speed remain unmeasured.
+- Timing audit now carries each development evaluation source's process peak RSS, pre-load process RSS, and pre-load system available RAM into a separate `resource_measurements` report section. The speed-based budget candidates are unchanged; a fixture asserts this explicitly. This is resource context only, not peak system RAM or VRAM.
 
 ## 2026-12-06 Qwen3-4Bローカル評価のVRAMゲート
 

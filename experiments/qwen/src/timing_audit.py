@@ -133,6 +133,34 @@ def _require_one_environment(items,label):
     return first
 
 
+def _optional_bytes(value,name):
+    if value is None:
+        return None
+    if type(value)is not int or value<0:
+        raise ValueError(f"{name} must be a nonnegative integer byte count or null")
+    return value
+
+
+def _evaluation_memory_measurements(folder,summary,metrics):
+    before=summary.get("host_memory_before_model_load")
+    if before is not None and not isinstance(before,dict):
+        raise ValueError(f"evaluation preload memory snapshot is invalid: {folder}")
+    before=before or {}
+    before_process=before.get("process") or {}
+    if not isinstance(before_process,dict):
+        raise ValueError(f"evaluation preload process memory snapshot is invalid: {folder}")
+    measured=metrics.get("process_memory") or {}
+    if not isinstance(measured,dict):
+        raise ValueError(f"evaluation process memory measurement is invalid: {folder}")
+    return {"system_available_ram_before_model_load_bytes":_optional_bytes(
+                before.get("available_bytes"),"available RAM before model load"),
+            "process_rss_before_model_load_bytes":_optional_bytes(
+                before_process.get("rss_bytes"),"process RSS before model load"),
+            "process_peak_rss_bytes":_optional_bytes(
+                measured.get("peak_rss_bytes"),"process peak RSS"),
+            "process_memory_source":measured.get("source")}
+
+
 def _eval_sample(run_dir,min_generation_requests):
     folder,run,cfg,env=_base_run(run_dir,"eval")
     if run.get("split")!="dev":
@@ -310,6 +338,7 @@ def _eval_sample(run_dir,min_generation_requests):
     source=_source_record(folder,["run.json","config.json","status.json",
                                   "environment.json","summary.json",
                                   "resource_metrics.json","eval_items.jsonl"])
+    memory=_evaluation_memory_measurements(folder,summary,metrics)
     if batch_path is not None:
         source["batch_manifest"]={"path":str(batch_path.resolve()),"sha256":file_sha(batch_path)}
         source["batch_children"]=batch_child_sources
@@ -322,6 +351,7 @@ def _eval_sample(run_dir,min_generation_requests):
                                         else process_elapsed_seconds),
             "batch_preparation_seconds":batch_preparation_seconds,
             "batch_elapsed_seconds":batch_elapsed_seconds,
+            "resource_memory":memory,
             "environment":env,"model_config_identity":_model_config_identity(cfg),
             "evaluation_base_sha":evaluation_base_sha,
             "timing_config_identity":{**_timing_config_identity(cfg,"evaluation"),
@@ -363,6 +393,11 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100,
     training_overhead=max(item["setup_seconds"]+item["final_artifact_save_seconds"] for item in train)
     evaluation_overhead=max(item["process_overhead_seconds"] for item in evaluations)
     overhead_candidate=max(training_overhead,evaluation_overhead)
+    known_peak_rss=[item["resource_memory"]["process_peak_rss_bytes"] for item in evaluations
+                    if item["resource_memory"]["process_peak_rss_bytes"] is not None]
+    known_available_ram=[item["resource_memory"]["system_available_ram_before_model_load_bytes"]
+                         for item in evaluations
+                         if item["resource_memory"]["system_available_ram_before_model_load_bytes"] is not None]
     return {"schema":3,"scope":"development timing only; reads run artifacts, not model/data/test files",
             "environment_note":"training sources must match one another and evaluation sources must match one another; Colab training and local CUDA evaluation may use different environments",
             "evaluation_timing_note":"request p95/max use only length-eligible requests that actually generated; loop mean divides the complete measured loop (including length failures and JSONL writes) by generated requests, conservatively retaining overhead",
@@ -392,7 +427,14 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100,
                 "evaluation_batch_preparation_max_seconds":max(
                     item["batch_preparation_seconds"] for item in evaluations),
                 "evaluation_batch_elapsed_max_seconds":max(
-                    item["batch_elapsed_seconds"] for item in evaluations)},
+                    item["batch_elapsed_seconds"] for item in evaluations),
+                "evaluation_process_peak_rss_max_bytes":max(known_peak_rss) if known_peak_rss else None,
+                "evaluation_process_peak_rss_source_count":len(known_peak_rss),
+                "evaluation_system_available_ram_before_model_load_min_bytes":(
+                    min(known_available_ram) if known_available_ram else None)},
+            "resource_measurements":{"evaluation_sources":[
+                {"source":item["source"],"environment":item["environment"],
+                 **item["resource_memory"]} for item in evaluations]},
             "budget_candidates_without_safety_margin":{"train_step_seconds":train_candidate,
                 "eval_draw_seconds":eval_candidate,"training_job_overhead_seconds":training_overhead,
                 "evaluation_job_overhead_seconds":evaluation_overhead,

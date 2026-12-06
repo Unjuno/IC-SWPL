@@ -83,8 +83,13 @@ def test_audit_uses_development_measurements_and_hashes_sources(tmp_path):
     (evaluation/"run.json").write_text(json.dumps(eval_run),encoding="utf-8")
     request_seconds=[1.0+3.0*index/99 for index in range(100)]
     loop_seconds=250.0
-    write_eval_measurements(evaluation,request_seconds,loop_seconds)
-    write_json(evaluation/"resource_metrics.json",{"elapsed_seconds":250.1})
+    summary=write_eval_measurements(evaluation,request_seconds,loop_seconds)
+    summary["host_memory_before_model_load"]={"available_bytes":6_000_000_000,
+        "process":{"rss_bytes":1_000_000_000,"peak_rss_bytes":1_100_000_000}}
+    write_json(evaluation/"summary.json",summary)
+    write_json(evaluation/"resource_metrics.json",{"elapsed_seconds":250.1,
+        "process_memory":{"source":"/proc/self/status","rss_bytes":1_500_000_000,
+                          "peak_rss_bytes":8_500_000_000}})
     write_json(evaluation/"status.json",{"state":"complete"})
     # Training is measured on Colab; evaluation is measured on the local CUDA system.
     local_environment=environment("Local RTX", "2.6.0+cu124", "560.10")
@@ -112,6 +117,13 @@ def test_audit_uses_development_measurements_and_hashes_sources(tmp_path):
     assert "may use different environments" in report["environment_note"]
     assert report["measurements"]["evaluation_batch_preparation_max_seconds"]==13
     assert report["measurements"]["evaluation_batch_elapsed_max_seconds"]==253
+    assert report["measurements"]["evaluation_process_peak_rss_max_bytes"]==8_500_000_000
+    assert report["measurements"]["evaluation_process_peak_rss_source_count"]==1
+    assert report["measurements"]["evaluation_system_available_ram_before_model_load_min_bytes"]==6_000_000_000
+    memory=report["resource_measurements"]["evaluation_sources"][0]
+    assert memory["process_rss_before_model_load_bytes"]==1_000_000_000
+    assert memory["process_memory_source"]=="/proc/self/status"
+    assert report["budget_candidates_without_safety_margin"]["eval_draw_seconds"]==pytest.approx(3.85)
     assert report["measurements"]["evaluation_process_overhead_max_seconds"]==pytest.approx(49.9)
     assert report["review"]["required"] is True
     assert len(report["sources"]["evaluation"][0]["artifacts"]["eval_items.jsonl"]["sha256"])==64

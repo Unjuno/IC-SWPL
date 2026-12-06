@@ -353,7 +353,7 @@ python -m src.timing_audit \
   --out ${RUNS}/f3/timing_audit.json
 ~~~
 
-出力の`budget_candidates_without_safety_margin`は全source sampleの保守的候補であり自動採用値ではない。各dev eval sourceは実生成要求100件以上を要し、`evaluation_request_p95_max_seconds`は生成要求だけ、`evaluation_loop_mean_max_seconds`はlength failureやJSONL書込を含むloop秒を実生成要求数で割った値である。レポートの`report_sha256`、全source SHA、length failure数、選択理由、GPU runtime/Driveの余裕を人が確認し、`confirmation_budget.timing_source`にreport path+SHA objectを記録する。計画生成CLIはファイルSHA、モデル・実行条件との一致、各source sampleの最低数と候補値より大きな安全余裕があることを検査する。候補の最低条件を満たさない、環境/config/codeが混在、またはtest評価runが含まれる場合CLIは停止する。
+出力の`budget_candidates_without_safety_margin`は全source sampleの保守的候補であり自動採用値ではない。各dev eval sourceは実生成要求100件以上を要し、`evaluation_request_p95_max_seconds`は生成要求だけ、`evaluation_loop_mean_max_seconds`はlength failureやJSONL書込を含むloop秒を実生成要求数で割った値である。`resource_measurements.evaluation_sources`には各評価sourceのprocess peak RSS、ロード前のprocess RSS、ロード前のsystem available RAMを参考値として出す。これらはsourceごとの環境依存な資源測定であり、VRAMやsystem-wide peak RAMではない。時間候補・計算予算式には使わない。レポートの`report_sha256`、全source SHA、length failure数、選択理由、GPU runtime/Driveの余裕を人が確認し、`confirmation_budget.timing_source`にreport path+SHA objectを記録する。計画生成CLIはファイルSHA、モデル・実行条件との一致、各source sampleの最低数と候補値より大きな安全余裕があることを検査する。候補の最低条件を満たさない、環境/config/codeが混在、またはtest評価runが含まれる場合CLIは停止する。
 
 予算ガードは合計時間・単一ジョブ時間・指定時の料金を照合して超過見積もりを拒否する。成功表示はPASS_ESTIMATE_ONLYであり、GPUプロバイダの実行許可や実測保証ではない。計測出典の真実性と単価・請求条件は研究者のレビューが必要。設定・lock・コードをcommitし、train/devの監査を終了してから確認計画を生成する。計画hashは実行時に照合される。これは操作ミス防止であり、悪意あるローカル書換えに対するセキュリティ境界ではない。
 
