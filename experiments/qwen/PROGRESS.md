@@ -7,6 +7,13 @@
 - RUNBOOKに4Bローカル評価前の空きVRAM/他プロセス利用量、実モデルload・最小一要求・ピーク割当の受け入れゲートを追加。量子化、offload、dtype変更を無断で通常評価へ混ぜない手順も明記。
 - この更新ではGPU、Qwen重み、datasetにアクセスせず、評価・学習を起動していない。ローカルQwen CUDA実機検査とColab割当は未完了。次は、Colab専用runtimeの可用性変化後に新規scopeを承認し直すこと、または承認済みローカル評価枠でVRAMゲートを実測することが必要。
 
+## 2026-12-06 評価dtypeと学習provenanceの分離監査
+
+- `validate_checkpoint_bundle`はcheckpointの学習`config_sha`を評価configのcanonical hashと完全一致させる。`load_checkpoint`はQwenロード後にBF16学習時の`base_sha`と評価base model hashを完全一致させる。
+- そのためFP32感度分析は、dtypeを変えたconfigを渡すだけではモデルロード前に拒否される。config hashだけ迂回しても、FP32 base weightsのfingerprintが異なるためcheckpoint loadで拒否される。既存のCPU FP32 referenceはBF16学習controllerの実行経路ではない。
+- 妥当なprecision sensitivity実装では、学習config/checkpoint/base hashを元の証拠として独立検証しつつ、評価時dtype・評価base hashを別フィールドで追跡し、precisionごとのrun identityと同一条件の比較群を設ける必要がある。これは追加実装・試験が必要なため未実装。
+- RUNBOOKへこの拒否点と実装要件を明記した。今回もGPU/Colab/model/dataにアクセスせず、実験・テストは起動していない。
+
 ## 2026-12-06 Colab notebook clarification
 
 - `notebooks/01_setup.ipynb` now states at the top that Qwen computation runs in the hosted Colab runtime and the local CLI only provisions/mounts/forwards execution. It links the researcher to the runbook and warns against attaching an unrelated training runtime.
