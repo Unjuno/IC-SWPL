@@ -528,3 +528,8 @@
 
 - `04_confirmation.ipynb`が暗黙の既定値から旧0.6B用configを選ぶ事故を防ぐため、config選択環境変数・config SHAとmodel/tokenizer revision表示を要求する経路をfixtureで実行。
 - WSL `CUDA_VISIBLE_DEVICES=`、`pytest tests/test_colab_sync.py -q`: 33 passed / 2.75秒。開発データfixtureだけで候補計画JSONのSHA保存を確認し、公式testファイルを読まないことを確認。GPU・Qwen・Colab実行ではない。
+
+## 2026-12-06 Qwen3-4B CPU評価の取得前RAM gate
+
+- ローカル評価監査で、CUDA loaderにはraw-weight VRAM floorがある一方CPU側には取得前RAM下限がない点を修正。Linux `MemAvailable`がQwen3-4Bの選択評価dtypeの推定raw-weight floorを下回る場合は、model/tokenizer取得前に停止し`model_load_failure.json`へphase・floor・可用RAMを記録する。CPU FP32感度評価はBF16 source dtypeでなく評価側FP32 floor（16.12 GB）を照合する。
+- `pytest tests/test_guards.py -q`: 22 passed / 2.15秒。全suite `CUDA_VISIBLE_DEVICES= pytest -q tests`: 271 passed / 34.31秒。いずれもCPU/fixtureのみで、floor通過は実RAM fit保証ではない。Colab/Qwen/データ/CUDA実験なし。

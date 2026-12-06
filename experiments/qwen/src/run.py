@@ -492,12 +492,42 @@ def require_cuda_weight_memory_floor(torch, model_id, dtype, device):
     return record
 
 
-def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=None):
+def require_host_weight_memory_floor(model_id, dtype):
+    """Fail before Qwen3-4B download when available host RAM is below raw weights."""
+    if model_id != "Qwen/Qwen3-4B":
+        return None
+    dtype_bytes = {"bfloat16": 2, "float32": 4}
+    dtype_name = str(dtype).removeprefix("torch.")
+    if dtype_name not in dtype_bytes:
+        return None
+    memory = host_memory()
+    available = memory.get("available_bytes")
+    total = memory.get("total_bytes")
+    required = QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE * dtype_bytes[dtype_name]
+    record = {"parameter_count_upper_estimate": QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE,
+              "dtype": dtype_name, "required_weight_bytes_floor": required,
+              "available_host_memory_bytes": available, "total_host_memory_bytes": total,
+              "execution_fit_proven": False}
+    if type(available) is not int or available < required:
+        observed = "unavailable" if type(available) is not int else str(available)
+        error = RuntimeError(
+            f"Qwen3-4B {dtype_name} raw-weight floor is about {required} host bytes, but only "
+            f"{observed} are available (total {total}); refusing model download/load. "
+            "This floor is necessary, not sufficient, for CPU inference."
+        )
+        error.memory_floor = record
+        raise error
+    return record
+
+
+def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=None,
+               required_host_dtype=None):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device=torch.device(device_name)
     dtype=getattr(torch,cfg["sft_dtype"] if arm=="sft" else cfg["dtype"])
     weight_floor=None
+    host_weight_floor=None
     phase="device_preflight"
     try:
         if device.type=="cuda":
@@ -509,8 +539,13 @@ def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=Non
             weight_floor=require_cuda_weight_memory_floor(torch,cfg["model"]["id"],dtype,device)
             torch.cuda.synchronize(device)
             torch.cuda.reset_peak_memory_stats(device)
-        elif dtype!=torch.float32 and not (allow_cpu_bf16_staging and dtype==torch.bfloat16):
-            raise ValueError("CPU reference requires float32 configuration")
+        else:
+            if device.type=="cpu":
+                phase="weight_memory_preflight"
+                host_weight_floor=require_host_weight_memory_floor(
+                    cfg["model"]["id"], required_host_dtype or dtype)
+            if dtype!=torch.float32 and not (allow_cpu_bf16_staging and dtype==torch.bfloat16):
+                raise ValueError("CPU reference requires float32 configuration")
         phase="checkpoint_validation"
         local=local_checkpoint(cfg)
         phase="model_weights_load"
@@ -525,6 +560,8 @@ def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=Non
                 "peak_reserved_during_load_bytes":torch.cuda.max_memory_reserved(device),
                 "allocated_after_load_bytes":torch.cuda.memory_allocated(device),
                 "reserved_after_load_bytes":torch.cuda.memory_reserved(device)}
+        elif host_weight_floor is not None:
+            model._ic_swpl_model_load_memory=host_weight_floor
         phase="tokenizer_load"
         tok=AutoTokenizer.from_pretrained(cfg["tokenizer"]["id"],revision=cfg["tokenizer"]["revision"],trust_remote_code=False)
         phase="model_finalize"
@@ -539,7 +576,8 @@ def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=Non
             failure={"schema":1,"state":"failed","phase":phase,
                      "error_type":type(exc).__name__,"error":str(exc),
                      "model_id":cfg["model"]["id"],"dtype":str(dtype),
-                     "weight_memory_floor":(weight_floor or getattr(exc,"memory_floor",None))}
+                     "weight_memory_floor":(weight_floor or host_weight_floor
+                                             or getattr(exc,"memory_floor",None))}
             if device.type=="cuda":
                 try:
                     torch.cuda.synchronize(device)
@@ -2183,7 +2221,7 @@ def evaluate_shards(args,c):
         allow_staging=(str(args.device).startswith("cpu") and source_dtype=="bfloat16"
                        and evaluation_dtype=="float32")
         model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging,
-                                    artifact_dir=args.out)
+                                    artifact_dir=args.out,required_host_dtype=evaluation_dtype)
         sync(device)
         model_load_seconds=time.perf_counter()-model_load_started
         model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
@@ -2296,7 +2334,7 @@ def evaluate(args,c,out):
         allow_staging=(str(args.device).startswith("cpu") and source_dtype=="bfloat16"
                        and evaluation_dtype=="float32")
         model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging,
-                                    artifact_dir=out)
+                                    artifact_dir=out,required_host_dtype=evaluation_dtype)
         sync(device)
         model_load_seconds=time.perf_counter()-model_load_started
         model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)

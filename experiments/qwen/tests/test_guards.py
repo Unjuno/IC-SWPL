@@ -44,6 +44,37 @@ def test_qwen4b_cuda_weight_floor_fails_before_model_download(monkeypatch,tmp_pa
     assert failure["weight_memory_floor"]["total_vram_bytes"]==8_585_216_000
 
 
+def test_qwen4b_cpu_evaluation_floor_uses_requested_precision_before_download(monkeypatch, tmp_path):
+    import sys
+    import src.run as run
+
+    monkeypatch.setattr(run, "host_memory", lambda: {
+        "available_bytes": 12_000_000_000, "total_bytes": 24_000_000_000})
+    fake_torch = SimpleNamespace(device=lambda name: SimpleNamespace(type="cpu"),
+                                 bfloat16="bfloat16", float32="float32")
+    fake_loader = SimpleNamespace(from_pretrained=lambda *args, **kwargs: pytest.fail(
+        "weights must not be fetched below the requested FP32 floor"))
+    fake_transformers = SimpleNamespace(AutoModelForCausalLM=fake_loader,
+        AutoTokenizer=SimpleNamespace(from_pretrained=lambda *args, **kwargs: pytest.fail(
+            "tokenizer load follows the model memory check")))
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    monkeypatch.setitem(sys.modules, "transformers", fake_transformers)
+    cfg = {"model": {"id": "Qwen/Qwen3-4B", "revision": "pinned",
+                     "local_checkpoint": None, "local_manifest_sha": None},
+           "dtype": "bfloat16", "attention_backend": "sdpa",
+           "tokenizer": {"id": "Qwen/Qwen3-4B", "revision": "pinned"}}
+
+    with pytest.raises(RuntimeError, match="refusing model download/load"):
+        run.load_model(cfg, "cpu", "frozen", allow_cpu_bf16_staging=True,
+                       artifact_dir=tmp_path, required_host_dtype="float32")
+
+    failure = json.loads((tmp_path / "model_load_failure.json").read_text(encoding="utf-8"))
+    assert failure["phase"] == "weight_memory_preflight"
+    assert failure["weight_memory_floor"]["dtype"] == "float32"
+    assert failure["weight_memory_floor"]["required_weight_bytes_floor"] == 16_120_000_000
+    assert failure["weight_memory_floor"]["available_host_memory_bytes"] == 12_000_000_000
+
+
 def test_qwen4b_cuda_loader_records_load_peak_separately(monkeypatch):
     import sys
     import src.run as run
