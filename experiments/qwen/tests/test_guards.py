@@ -21,7 +21,7 @@ def test_qwen4b_cuda_weight_floor_fails_before_model_download(monkeypatch):
     fake_cuda=SimpleNamespace(is_available=lambda:True,is_bf16_supported=lambda:True,
                               mem_get_info=lambda device:(8_000_000_000,8_585_216_000))
     fake_torch=SimpleNamespace(device=lambda name:SimpleNamespace(type="cuda"),
-        bfloat16=object(),float32=object(),cuda=fake_cuda)
+        bfloat16="bfloat16",float32="float32",cuda=fake_cuda)
     fake_model_loader=SimpleNamespace(from_pretrained=lambda *args,**kwargs:pytest.fail(
         "model weights must not be fetched when the raw-weight floor cannot fit"))
     fake_transformers=SimpleNamespace(AutoModelForCausalLM=fake_model_loader,
@@ -36,6 +36,73 @@ def test_qwen4b_cuda_weight_floor_fails_before_model_download(monkeypatch):
 
     with pytest.raises(RuntimeError,match="refusing model download/load"):
         run.load_model(cfg,"cuda","frozen")
+
+
+def test_qwen4b_cuda_loader_records_load_peak_separately(monkeypatch):
+    import sys
+    import src.run as run
+
+    events=[]
+    fake_cuda=SimpleNamespace(is_available=lambda:True,is_bf16_supported=lambda:True,
+        mem_get_info=lambda device:(9_000_000_000,24_000_000_000),
+        synchronize=lambda device:events.append("synchronize"),
+        reset_peak_memory_stats=lambda device:events.append("reset_peak"),
+        max_memory_allocated=lambda device:8_500_000_000,
+        max_memory_reserved=lambda device:8_700_000_000,
+        memory_allocated=lambda device:8_100_000_000,
+        memory_reserved=lambda device:8_300_000_000)
+    fake_torch=SimpleNamespace(device=lambda name:SimpleNamespace(type="cuda"),
+        bfloat16="bfloat16",float32="float32",cuda=fake_cuda)
+    class FakeModel:
+        def __init__(self):
+            self.config=SimpleNamespace(use_cache=True)
+        def to(self,device): return self
+        def requires_grad_(self,value): return self
+        def eval(self): return self
+        def get_input_embeddings(self): return SimpleNamespace(num_embeddings=10)
+    model=FakeModel()
+    # Python special methods are resolved on the type, so provide a tiny real tokenizer fixture.
+    class FakeTokenizer:
+        eos_token_id=1
+        def __len__(self): return 10
+    fake_transformers=SimpleNamespace(
+        AutoModelForCausalLM=SimpleNamespace(from_pretrained=lambda *args,**kwargs:model),
+        AutoTokenizer=SimpleNamespace(from_pretrained=lambda *args,**kwargs:FakeTokenizer()))
+    monkeypatch.setitem(sys.modules,"torch",fake_torch)
+    monkeypatch.setitem(sys.modules,"transformers",fake_transformers)
+    cfg={"model":{"id":"Qwen/Qwen3-4B","revision":"pinned",
+                   "local_checkpoint":None,"local_manifest_sha":None},
+         "dtype":"bfloat16","attention_backend":"sdpa",
+         "tokenizer":{"id":"Qwen/Qwen3-4B","revision":"pinned"}}
+
+    run.load_model(cfg,"cuda","frozen")
+
+    assert events.index("reset_peak")<events.index("synchronize",1)
+    assert model._ic_swpl_model_load_memory=={
+        "parameter_count_upper_estimate":4_030_000_000,"dtype":"bfloat16",
+        "required_weight_bytes_floor":8_060_000_000,"free_vram_bytes":9_000_000_000,
+        "total_vram_bytes":24_000_000_000,"execution_fit_proven":False,
+        "peak_allocated_during_load_bytes":8_500_000_000,
+        "peak_reserved_during_load_bytes":8_700_000_000,
+        "allocated_after_load_bytes":8_100_000_000,
+        "reserved_after_load_bytes":8_300_000_000}
+
+
+def test_resource_metrics_preserves_model_load_peak_as_separate_record(tmp_path):
+    import src.run as run
+
+    load_memory={"peak_allocated_during_load_bytes":8_500_000_000,
+                 "allocated_after_load_bytes":8_100_000_000}
+    checkpoint_load_memory={"peak_allocated_during_load_bytes":8_600_000_000}
+    run.resource_end(SimpleNamespace(type="cpu"),time.perf_counter(),tmp_path,
+                     model_load_memory=load_memory,
+                     checkpoint_load_memory=checkpoint_load_memory)
+
+    record=json.loads((tmp_path/"resource_metrics.json").read_text(encoding="utf-8"))
+    assert record["model_load_memory"]==load_memory
+    assert record["checkpoint_load_memory"]==checkpoint_load_memory
+    assert record["peak_cuda_allocated_bytes"] is None
+    assert record["peak_cuda_reserved_bytes"] is None
 
 
 def timing_source(tmp_path,c):

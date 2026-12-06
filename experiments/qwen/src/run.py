@@ -494,12 +494,15 @@ def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False):
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device=torch.device(device_name)
     dtype=getattr(torch,cfg["sft_dtype"] if arm=="sft" else cfg["dtype"])
+    weight_floor=None
     if device.type=="cuda":
         if not torch.cuda.is_available():
             raise RuntimeError("CUDA unavailable")
         if dtype==torch.bfloat16 and not torch.cuda.is_bf16_supported():
             raise RuntimeError("BF16 unsupported")
-        require_cuda_weight_memory_floor(torch,cfg["model"]["id"],dtype,device)
+        weight_floor=require_cuda_weight_memory_floor(torch,cfg["model"]["id"],dtype,device)
+        torch.cuda.synchronize(device)
+        torch.cuda.reset_peak_memory_stats(device)
     elif dtype!=torch.float32 and not (allow_cpu_bf16_staging and dtype==torch.bfloat16):
         raise ValueError("CPU reference requires float32 configuration")
     local=local_checkpoint(cfg)
@@ -507,6 +510,13 @@ def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False):
               **({"revision":cfg["model"]["revision"]} if not local else {}),
               torch_dtype=dtype,attn_implementation=cfg["attention_backend"],trust_remote_code=False,
               use_safetensors=True).to(device)
+    if device.type=="cuda":
+        torch.cuda.synchronize(device)
+        model._ic_swpl_model_load_memory={**(weight_floor or {}),
+            "peak_allocated_during_load_bytes":torch.cuda.max_memory_allocated(device),
+            "peak_reserved_during_load_bytes":torch.cuda.max_memory_reserved(device),
+            "allocated_after_load_bytes":torch.cuda.memory_allocated(device),
+            "reserved_after_load_bytes":torch.cuda.memory_reserved(device)}
     tok=AutoTokenizer.from_pretrained(cfg["tokenizer"]["id"],revision=cfg["tokenizer"]["revision"],trust_remote_code=False)
     model.config.use_cache=False
     model.requires_grad_(False)
@@ -784,11 +794,14 @@ def resource_start(device):
     return time.perf_counter()
 
 
-def resource_end(device,start,out,timing_components=None):
+def resource_end(device,start,out,timing_components=None,model_load_memory=None,
+                 checkpoint_load_memory=None):
     import torch
     sync(device)
     d={"elapsed_seconds":time.perf_counter()-start,"peak_cuda_allocated_bytes":None,
-       "peak_cuda_reserved_bytes":None,"process_memory":process_memory()}
+       "peak_cuda_reserved_bytes":None,"model_load_memory":model_load_memory,
+       "checkpoint_load_memory":checkpoint_load_memory,
+       "process_memory":process_memory()}
     if timing_components is not None:
         samples=timing_components.get("optimizer_update_checkpoint_seconds_samples")
         updates=timing_components.get("optimizer_updates")
@@ -1380,6 +1393,7 @@ def train(args,c,out):
     seed_all(args.seed)
     rows=checked_rows(args.data,"train",c)
     model,tok,device=load_model(c,args.device,args.arm)
+    model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
     h=Harness(c,model,tok,device,args.arm)
     sync(device)
     cache_started=time.perf_counter()
@@ -1561,7 +1575,7 @@ def train(args,c,out):
     final_artifact_started=time.perf_counter()
     save_checkpoint(h,out,c,args.seed,base_sha)
     timing_components["final_artifact_save_seconds"]=time.perf_counter()-final_artifact_started
-    resource_end(device,start,out,timing_components)
+    resource_end(device,start,out,timing_components,model_load_memory)
 
 
 def profile_training(args,c,out):
@@ -1584,6 +1598,7 @@ def profile_training(args,c,out):
     train_data_load_seconds=time.perf_counter()-data_load_started
     model_load_started=time.perf_counter()
     model,tok,device=load_model(c,args.device,"swpl_corr")
+    model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
     sync(device)
     model_load_seconds=time.perf_counter()-model_load_started
     if device.type!="cuda":
@@ -1638,6 +1653,7 @@ def profile_training(args,c,out):
         "f1_summary_sha256":f1["summary_sha256"],"f1_base_sha":f1["base_sha"],
         "train_data_load_seconds":train_data_load_seconds,
         "model_load_seconds":model_load_seconds,
+        "model_load_memory":model_load_memory,
         "input_preparation_seconds":input_preparation_seconds,
         "prompt_condition_preparation_seconds":condition_preparation_seconds,
         "prompt_condition_cache_examples":len(eligible_conditions),
@@ -2133,6 +2149,7 @@ def evaluate_shards(args,c):
         model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging)
         sync(device)
         model_load_seconds=time.perf_counter()-model_load_started
+        model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
         base_hash_started=time.perf_counter()
         base_sha,evaluation_base_sha=prepare_evaluation_precision(model,source_dtype,evaluation_dtype)
         base_hash_seconds=time.perf_counter()-base_hash_started
@@ -2142,6 +2159,7 @@ def evaluate_shards(args,c):
         batch.update(dataset_validation_seconds=dataset_validation_seconds,
                      checkpoint_validation_seconds=checkpoint_validation_seconds,
                      model_load_seconds=model_load_seconds,base_hash_seconds=base_hash_seconds,
+                     model_load_memory=model_load_memory,
                      preparation_seconds=time.perf_counter()-batch_started,
                      base_sha=base_sha,evaluation_base_sha=evaluation_base_sha,
                      environment=environment_record)
@@ -2243,20 +2261,33 @@ def evaluate(args,c,out):
         model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging)
         sync(device)
         model_load_seconds=time.perf_counter()-model_load_started
+        model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
         base_hash_started=time.perf_counter()
         base_sha,evaluation_base_sha=prepare_evaluation_precision(model,source_dtype,evaluation_dtype)
         base_hash_seconds=time.perf_counter()-base_hash_started
     else:
         model,tok,device,evaluation_base_sha,host_memory_before_model_load=shared
         model_load_seconds=0.0
+        model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
         base_sha=getattr(args,"_shared_base_sha",None)
         base_hash_seconds=0.0
     h=Harness(c,model,tok,device,args.arm)
     del model
     checkpoint_load_seconds=0.0
+    checkpoint_load_memory=None
     if bundle is not None:
         checkpoint_load_started=time.perf_counter()
+        if device.type=="cuda":
+            sync(device)
+            torch.cuda.reset_peak_memory_stats(device)
         load_checkpoint(h,c,args,base_sha,bundle)
+        if device.type=="cuda":
+            sync(device)
+            checkpoint_load_memory={
+                "peak_allocated_during_load_bytes":torch.cuda.max_memory_allocated(device),
+                "peak_reserved_during_load_bytes":torch.cuda.max_memory_reserved(device),
+                "allocated_after_load_bytes":torch.cuda.memory_allocated(device),
+                "reserved_after_load_bytes":torch.cuda.memory_reserved(device)}
         checkpoint_load_seconds=time.perf_counter()-checkpoint_load_started
     artifact_sha=bundle["info"]["artifact_sha"] if bundle is not None else None
     model=h.model
@@ -2381,7 +2412,8 @@ def evaluate(args,c,out):
     summary["evaluation_total_seconds"]=time.perf_counter()-evaluation_started
     summary["timing_note"]="evaluation_request_timing includes all requests, including length failures that skip generation. generation_request_timing includes only requests that actually generated; use it with evaluation_loop_mean_seconds_per_generation_request for conservative timing review. Request timers are synchronized host wall time through scoring and include per-example tokenization/scorer preparation on draw 0, but exclude JSONL writes. evaluation_loop_seconds includes the full loop and JSONL close. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations."
     write_json(out/"summary.json",summary)
-    resource_end(device,start,out)
+    resource_end(device,start,out,model_load_memory=model_load_memory,
+                 checkpoint_load_memory=checkpoint_load_memory)
 
 
 def smoke(args,c,out):
@@ -2391,6 +2423,7 @@ def smoke(args,c,out):
     from .distribution import stats
     seed_all(args.seed)
     model,tok,device=load_model(c,args.device,"swpl_corr")
+    model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
     row={"prompt":"Answer only the number: 2+2?","reference":"4"}
     prompt,full,labels=ids_for(tok,row,device,True)
     h=Harness(c,model,tok,device,"swpl_corr")
@@ -2459,7 +2492,7 @@ def smoke(args,c,out):
                "controller_gradient_finite":True,
                "base_frozen":True,"base_sha":base_sha,"stats":stat,"rounding_audit":precision,
                "note":"smoke checks only; no optimizer or task evaluation"})
-    resource_end(device,start,out)
+    resource_end(device,start,out,model_load_memory=model_load_memory)
 
 
 def analyze(args,c,out):
