@@ -4,7 +4,7 @@
 
 - WSL `/mnt/d` のPython拡張読込でEIOが出たため、Git外の`D:\IC-SWPL-runtime`にWindows CPython 3.12.12のCPU環境を構築。Windows専用hash lock、再現用setupスクリプト、`cpu-windows` preflightを追加した。
 - lock同期45 packages、pip整合性、Windows RAM/プロセス使用量測定、preflight、関連7 testsがPASS。4B FP32重み単体の必要量を今回の空きRAMは上回るが、モデルload・生成の実測ではない。
-- Qwen・データの取得/読込、評価、Colab/GPU実行はなし。Windows用の逐次matrix runnerを追加し、関連9 testsがPASS（先行テストのfixture注入不具合2件は修正済み）。実Qwen workloadは未実行。ローカル評価速度・性能は未計測。詳細は`experiments/qwen/PROGRESS.md`。
+- Qwen・データの取得/読込、評価、Colab/GPU実行はなし。Windows用の逐次matrix runnerを追加し、関連9 testsがPASS（fixture依存注入の不具合は修正済み）。承認プレースホルダー付きbaseline matrixの計画JSON生成も確認。実Qwen workloadは未実行、ローカル評価速度・性能は未計測。詳細は`experiments/qwen/PROGRESS.md`。
 
 ## 2026-12-07 専用G4 runtime要求の記録
 
