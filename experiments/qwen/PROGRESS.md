@@ -6,6 +6,7 @@
 - Verified the local Windows CLI is 0.8.0 and WSL CLI is 0.8.1. Their credential/config stores are separate. RUNBOOK now directs identity checks and all CLI runtime operations to the pinned WSL/Linux CLI, with an optional PowerShell `wsl.exe -e ... whoami` entry that remains interactive in the same terminal. This prevents Windows auth state from being mistaken for WSL auth.
 - `tests/test_colab_sync.py`: 25 passed / 2.50s after running from the repository's WSL working directory. An initial invocation outside the repository failed 2 imports (`src` not found); rerun from the correct working directory passed. No CLI auth, runtime/session query, model/data access, or GPU operation occurred.
 - Current execution remains unapproved: the prior budget scope expired and the CLI identity is still unverified.
+- Current `configs/f3.minimum.json` offline planner: 10 optimizer updates, 40 training micro-forwards, 384 evaluation requests, and at most 12,288 generation forward calls. NLL extra forwards are 0. Time and compute-cost estimates are null because real per-update/request timing and provider quote are unavailable; no jobs were launched.
 
 ## 2026-12-06 repository and CLI recheck
 
