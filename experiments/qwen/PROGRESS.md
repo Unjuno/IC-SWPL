@@ -645,3 +645,8 @@
 
 - Windows D: CPU / Hub offlineで`test_resume.py`: 27 passed, 2 skipped / 35.17秒。両skipはWindowsの`terminate()`がPython SIGTERM handlerを通らないという明記済み理由。中断なし/再開後の人工モデル状態一致、optimizer・RNG・data-order/cursor・metrics prefix復元や破損checkpoint fallbackをfixtureで検査。実Qwen/CUDA/Colab Drive durabilityや強制VM終了後復旧を証明しない。
 - source監査で、resumeは同一config/base/data/code hashと有効世代sidecar、checkpoint内容、metrics log prefixを照合し、新しいrunと別途承認scopeを要求するbest-effort continuation。exact resumeを保証しない。停止前Notebook監査は元runtime終了確認を復旧時に要求する。
+
+## 2026-12-06 checkpoint watcher / approval ledger回帰監査
+
+- D: Windows CPU / Hub offlineで`test_checkpoint_monitor.py` + `test_approval_budget.py`: 27 passed / 20.86秒。独立restore監査不一致・未終端・latest generation mismatchではstop-safe証拠を作らず、予算ledgerの順序・reservation・run provenance不整合は拒否するfixtureを再確認。
+- watcherはCLI終了後に監査を行い、PASS後だけ`checkpoint_watch.json`を発行する。監査が失敗する場合はNotebook shutdown auditも停止を拒否しruntime保持する設計。Drive/Colab実耐久性やGPU jobは未検証。検査対象コードcommit `93650f783dece4d095ae294786965d005caf4f26`。

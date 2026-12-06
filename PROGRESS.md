@@ -896,3 +896,8 @@
 
 - `test_resume.py`: 27 passed, 2 skipped / 35.17秒（D: Windows CPU / Hub offline）。skip 2件はWindowsの`terminate()`がPython SIGTERM handlerを迂回するためのOS条件。小型人工モデルに対する更新境界再開のfixture証拠で、Qwen/CUDA/Drive exact resumeの保証ではない。
 - 再開元checkpoint SHA/sidecar、base/config/data/code provenance、optimizer/RNG/data order/cursor、metrics log prefixを照合し、新run・別scopeのbest-effort continuationに限定する実装/Notebook条件を再確認。現行HEAD `31f086c`、Colab/他sessionには接続していない。
+
+## 2026-12-06 checkpoint shutdown auditと承認ledger再検証
+
+- `test_checkpoint_monitor.py` + `test_approval_budget.py`: 27 passed / 20.86秒（D: Windows CPU / Hub offline）。独立restore監査や最新generationが不一致ならstop-safe証拠を出さないこと、ledgerの承認順・reservation・run provenance検査をfixtureで確認。
+- Colab Drive durabilityや実runtimeの停止挙動は未検証。検査対象コードcommit `93650f7`。
