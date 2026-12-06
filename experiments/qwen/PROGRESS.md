@@ -582,3 +582,9 @@
 - `CUDA_VISIBLE_DEVICES=`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`で、既存CPU環境からQwen実験suiteを実行。281 passed / 31.64秒。GPU不可視かつHub offlineを指定したfixture/unit testの結果で、Qwen重み・task dataset・CUDA統合の証拠ではない。
 - 現在の成果物確認ではQwen4B F1、profiling result、controller checkpointが見つからない。記録済みColab L4 allocationはprovider 503で未作成、旧4時間scopeも有効な新規実行許可として再利用しない。GPU実験は未開始。
 - CPU環境のHugging Face local-cache-only lookupで、f3.minimum.4b.jsonが固定するQwen/Qwen3-4B revisionのconfig・safetensors index/shard・tokenizer file計5種がすべて未cache（None）と確認。ネットワーク要求は行っていない。したがって現時点ではローカル4B評価も、model downloadと有効なcontroller checkpointが揃うまで起動できない。
+
+## 2026-12-06 20:26-20:47 JST: local Qwen 4B download stopped by host storage failure
+
+- Began retrieving the exact Qwen/Qwen3-4B revision configured by f3.minimum.4b.json into the WSL Hugging Face cache for local CPU evaluation. I incorrectly relied on free space reported inside the dynamic WSL filesystem and did not recheck host C: capacity before the multi-gigabyte download. Windows now reports C: free space = 0 bytes; Ubuntu ext4.vhdx on C: grew to 136,394,571,776 bytes. The download showed 13/13 files but failed at the final cache write with OSError EROFS. The cache contains incomplete model shards and is not a valid loadable snapshot.
+- WSL kernel log now records repeated read I/O errors on /dev/sdf; mount output includes errors=remount-ro. Existing WSL processes remain active. The download process is terminal. No model was loaded, no GPU used, and no local model evaluation occurred.
+- I have not stopped/restarted WSL or deleted the partial cache because other WSL/Colab sessions may be in use and the root filesystem has I/O errors. Recovery is gated on restoring host C: free space and then checking filesystem health before any further WSL writes. This storage failure was caused by my capacity-check error.
