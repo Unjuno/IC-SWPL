@@ -5,6 +5,11 @@
 - On the current implementation, `CUDA_VISIBLE_DEVICES=` WSL CPU run of `tests/test_resume.py`: 29 passed / 22.07 s. It includes continuous 19-update training compared with 7 updates + state restore + 12 updates for synthetic linear-model fixtures, plus checkpoint checksum, provenance, log-prefix recovery, RNG/order/cursor, optimizer-state and inference-weight restore checks.
 - This evidence is limited to CPU artificial models and checkpoint file semantics. It does not show Qwen3, CUDA, Colab Drive durability, or exact production mid-training resume; production continues to be described as best-effort update-boundary continuation.
 
+## Qwen3-4B workload plan regeneration check (2026-12-06 JST)
+
+- Re-ran `src.planning.workload` for `f3.minimum.4b.json` and `f3.4b.json`, then compared both complete JSON results and each config SHA-256 against `plans/qwen3-4b-static-plan.json`; both matched exactly. Minimum: 10 optimizer updates, 40 train micro-forwards, 384 dev scoring requests. Normal development: 1,500 optimizer updates, 24,000 train micro-forwards, 15,360 dev scoring requests, up to 491,520 generation forward calls.
+- Both plans correctly retain wall time and USD as `null` because no target-GPU timing/rate exists. Planner ran on CPU, with no model/data access, GPU, Colab request, scoring or experiment. These call counts and individual tensor bytes are workload accounting, not speed, peak-VRAM or fit measurements.
+
 ## CUDA architecture preflight gate (2026-12-06 JST)
 
 - Colab lock records Torch `2.14.1+cu130`. PyTorch v2.14.1 source lists CUDA 13.0 x86_64 targets `{sm_75, sm_80, sm_86, sm_90, sm_100, sm_120}`. The pinned wheel line statically includes G4/CC 12.0 code; this does not prove Colab installs that exact build or Qwen kernel integration.
