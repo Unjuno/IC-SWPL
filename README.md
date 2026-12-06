@@ -22,7 +22,7 @@
 
 ## Phase F 現在の状態（2026-12-06）
 
-- 最新HEADは`d8dad7cec96559434d340f78614f5cfaa40309d9`（GitHub mainへpush済み）。Qwen CPU/fixture suiteは255件PASS。実Qwen/CUDA/Colabの動作検査ではありません。
+- この状態記録の基準HEADは`d8dad7cec96559434d340f78614f5cfaa40309d9`（GitHub mainへpush済み）。Qwen CPU/fixture suiteは255件PASS。実Qwen/CUDA/Colabの動作検査ではありません。
 - WSL ADC `whoami`成功とaccount一致は最後に記録された検証であり、今回再照会していません。専用Qwen3-4B L4 allocation要求は拒否され、要求sessionは見つからずruntime未作成。別sessionには触れていません。拒否済み6時間scopeを再使用せず、現在は準備を続けており実験は起動していません。
 - 4BローカルCPU FP32感度評価経路を実装済み。WSL RAM snapshotは利用可能22.02 GiB、Linux filesystem空き845 GB、Windows C:空き5.9G。Qwen実ロード・推論速度・実評価・GPU profile・学習・独立確認は未実施です。
 - 再開条件と詳細な履歴は[GOAL.md](GOAL.md)・[PROGRESS.md](experiments/qwen/PROGRESS.md)、現行手順は[RUNBOOK](experiments/qwen/RUNBOOK.md)、未実施結果は[RESULTS](RESULTS.md)、既知制約は[LIMITATIONS](LIMITATIONS.md)を参照してください。

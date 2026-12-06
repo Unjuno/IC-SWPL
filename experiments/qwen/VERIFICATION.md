@@ -1,6 +1,6 @@
 # Phase F 準備検査記録
 
-## 現行snapshot（2026-12-06、HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
+## 現行snapshot（2026-12-06、文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
 
 `CUDA_VISIBLE_DEVICES=`を設定したWSL CPU/fixture suite: 255 passed / 28.76秒。`compileall` PASS。これは人工fixture中心のオフライン結果であり、Colab、Qwen重み、実験dataset、CUDA/GPU実機を検査していない。下記の古い件数・認証記録は各時点の履歴として保持する。
 

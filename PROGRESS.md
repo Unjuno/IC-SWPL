@@ -1,6 +1,6 @@
 # IC-SWPL Qwen移植 進捗
 
-## 現在の状態（2026-12-06、HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
+## 現在の状態（2026-12-06、文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
 
 - 作業treeはclean、`main`と`origin/main`は一致。Colab ADCの`whoami`成功と承認済みaccountとの一致は最後に記録された状態であり、このsnapshotでは再照会していない。専用Qwen3-4B L4作成要求は`Allocation refused (precondition failed)`、その要求名のstatusは`Session not found`で、IC-SWPL runtimeは未作成。別の学習sessionには触れていない。
 - 6時間scopeは失敗したallocation要求に使ったため、開始時刻・ledgerを再利用しない。GPU/Colab実験は起動していない。現在の継続指示に従い実験はまだ開始せず、最適化・再現性準備を続ける。

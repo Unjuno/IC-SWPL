@@ -1,8 +1,12 @@
 # Phase F 実行・停止手順（準備コードあり／本実験未実施）
 
+## 現行実行ゲート（2026-12-06）
+
+現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用6時間scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、指定sessionは`Session not found`だったため、開始時刻・ledgerを含め再利用しない。専用runtimeは存在せず、ユーザーの別学習sessionにはアクセスしない。再開には可用性変化、新しい明示的予算scopeと専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、事前固定したoptimization decisionを完了するまではモデル学習へ進まない。以下の日付付きscope設定は計画・履歴であって現在有効な承認ではない。
+
 **計算はGoogle Colab上で行います。** ローカル側のColab CLIは専用runtimeの作成、Drive mount、Notebook転送・実行を制御します。`colab exec -f notebooks/03_development.ipynb`はNotebookをColabのリモートkernelへ送り、ローカルPCでQwen学習を実行するコマンドではありません。GPU Controlは使いません。学習後artifactを使うtask評価はローカルで実行します。
 
-## 2026-12-06 Qwen3-4B大きめモデル開発scope
+## 履歴: 2026-12-06 Qwen3-4B大きめモデル開発scope
 
 研究者はWSL ADC経由でColab CLIへ認証済み（`colab --auth=adc whoami` exit 0、identityは画面で確認済み）、専用runtime上で約6時間の開発実験を実行するよう承認した。Notebook 03では新しい総壁時計上限21,600秒、F1 2,700秒、minimum/F3 train-only profile各1,800秒、minimum 10-update training 2,700秒、GPU job累積予約9,000秒を使う。残り11,700秒をruntime準備・4B重み/開発データ取得・overrunへ、別に900秒をcheckpoint監査・停止へ確保する。scopeの開始時刻は専用session作成要求の直前に取得し、Drive ledgerへ最初のdata/model/GPU operationより前に保存する。これは協調壁時計上限で、Google providerの課金hard capではない。Colab CLIからUSD/Compute Unitsの残高や単価を確定できないため、報告はruntime秒、GPU型番/VRAM、load・forward・optimizer・evaluation時間、ピークVRAM、実測されたCU/USD（取得可能な場合）を分け、取得できない費用は未計測と明記する。別の研究者sessionの列挙・照会・接続・停止は禁止。
 
@@ -380,7 +384,7 @@ python -m src.run analyze --config configs/f5.json --data ${RUNS}/data --input $
 - 学習・推論で同一の実効行列を使用し、生成終了まで再抽出なし。評価drawは別々に採点。gold answerを使うNLL forwardは生成後、同じ実効重みを用い、制御器を再呼出ししない。
 - prefill/decodeの同期付きforward時間、制御器時間、CUDA peak memory、回答token NLL、摂動の最初の例/課題の診断を保存。計測フックにはオーバーヘッドがある。FLOPsは対象linearと制御器のdense積和だけの解析推定であり、モデル全体の計算量ではない。
 - ベンチマーク性能、実用性、速度、VRAM、学習の収束、確率性固有の効果は未確認。CPU単体検査は実際のQwenの動作保証ではない。
-- 本実装の確認ガードは手動承認とローカルhash照合。専用L4実機のPython/Torch/CUDA provenanceとhash lock生成、Drive退避は確認済み。依存overlayは導入されたが、旧preflightのColab base全体`pip check`で停止。overlay-only検査とpreflight接続はコードへ反映済み、同runtimeでの修正版再実行が未完了。model weightsのload、CUDA forward/backward、F1、学習、checkpoint、実験結果は未取得。最新WSL CLI ADC認証はcredential欠落で、専用runtime statusも不明。GPU job開始前にADC認証を承認済みGoogle accountで回復し、専用sessionの状態・予算・修正済みsetup/preflightを確認する。
+- Colab runtimeでPython/Torch/CUDA provenanceとlockを生成しDrive退避した履歴がある。初回のColab base全体`pip check`は失敗し、overlay-only検査の修正版は同runtimeで未再実行。Qwen重みload、CUDA forward/backward、F1、学習、checkpoint、実験結果は未取得。最後に記録されたWSL CLI ADC `whoami`はexit 0で、研究者が承認accountとの一致を確認した（現時点での再照会はしていない）。専用L4要求は拒否され、IC-SWPL runtimeはない。次のGPU job前には同じ承認accountで認証を再確認し、新規scope・専用runtimeとsetup/preflightを照合する。
 
 ## 7. ファイル
 

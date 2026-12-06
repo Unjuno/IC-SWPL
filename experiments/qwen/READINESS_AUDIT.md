@@ -1,6 +1,6 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
-## 現行スナップショット（2026-12-06、repository HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
+## 現行スナップショット（2026-12-06、文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
 
 - 最新のQwen CPU/fixture suiteは255 passed / 28.76秒。`compileall`もPASS。Qwen重み・実験データ・CUDA/Colab runtimeにはアクセスしていない。
 - ADC `whoami`成功とaccount一致は最後に記録された検証で、このsnapshotでは再確認していない。専用L4 allocationは拒否、要求名statusは`Session not found`。既存の別学習sessionには触れていない。拒否済みscopeは再利用しない。

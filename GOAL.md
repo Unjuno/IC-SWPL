@@ -21,7 +21,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在の状態（2026-12-06）
 
-- 最新repo HEADは`d8dad7cec96559434d340f78614f5cfaa40309d9`で、mainへpush済み。Qwen CPU/fixture suiteは255 passedだが、実Qwen/CUDA/Colab処理は証明されていない。
+- この状態記録の基準HEADは`d8dad7cec96559434d340f78614f5cfaa40309d9`で、mainへpush済み。Qwen CPU/fixture suiteは255 passedだが、実Qwen/CUDA/Colab処理は証明されていない。
 - WSL ADC `whoami`成功と承認済みGoogle accountとの一致は、最後に記録された確認であり、今turnでは再照会していない。専用Qwen3-4B L4 allocationは`Allocation refused (precondition failed)`となり、要求名のstatusは`Session not found`。IC-SWPL runtimeは得られていない。既存の別sessionにはアクセスしない。
 - 失敗した要求に結び付く6時間scopeの開始時刻・ledgerは失効扱いで再利用しない。現在は実験開始を保留し、コード/最適化/実行準備を続ける。変更後コードでのF1・GPU profile、学習、生成、ローカル実モデル評価、独立確認は未実施。
 - 4BローカルFP32感度評価の実装はあるが、Qwen CPUロード/peak RAM/推論速度を測っていない。WSL RAM snapshotは合計23.47 GiB、利用可能22.02 GiB、Linux filesystem空き845 GB、C:空き5.9G。これはモデルを実ロードできる証拠ではなく、CPU job時間も未設定。
