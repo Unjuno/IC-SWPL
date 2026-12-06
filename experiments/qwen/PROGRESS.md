@@ -523,3 +523,8 @@
 ## 2026-12-06 post-commit suite確認
 
 - HEAD `8dd9991f874ca41dfdd61f314f00118383c8f41c`、WSL `CUDA_VISIBLE_DEVICES=`、`pytest -q tests`: 251 passed / 30.80秒。CPU/fixtureのみ。Colab runtime allocation blockerは継続し、Qwen/CUDA実機証拠ではない。
+
+## 2026-12-06 confirmation notebookの明示選択回帰検査
+
+- `04_confirmation.ipynb`が暗黙の既定値から旧0.6B用configを選ぶ事故を防ぐため、config選択環境変数・config SHAとmodel/tokenizer revision表示を要求する経路をfixtureで実行。
+- WSL `CUDA_VISIBLE_DEVICES=`、`pytest tests/test_colab_sync.py -q`: 33 passed / 2.75秒。開発データfixtureだけで候補計画JSONのSHA保存を確認し、公式testファイルを読まないことを確認。GPU・Qwen・Colab実行ではない。

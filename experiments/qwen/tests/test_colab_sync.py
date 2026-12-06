@@ -703,6 +703,44 @@ def test_confirmation_notebook_builds_only_a_train_dev_candidate_plan():
     assert "confirmation_approval.template.json" in "".join(notebook["cells"][2]["source"])
 
 
+def test_confirmation_notebook_writes_explicit_candidate_plan_offline(tmp_path, monkeypatch):
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/04_confirmation.ipynb").read_text(encoding="utf-8"))
+    code_cells = ["".join(cell.get("source", [])) for cell in notebook["cells"]
+                  if cell.get("cell_type") == "code"]
+    data = tmp_path / "train-dev"
+    data.mkdir()
+    for filename in ("manifest.json", "train.jsonl", "dev.jsonl"):
+        (data / filename).write_text("{}\n", encoding="utf-8")
+    plan_dir = tmp_path / "plans"
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("IC_SWPL_ROOT", str(repo))
+    monkeypatch.setenv("IC_SWPL_CONFIRMATION_CONFIG", "f5.template.json")
+    monkeypatch.setenv("IC_SWPL_CONFIRM_DATA", str(data))
+    monkeypatch.setenv("IC_SWPL_PLAN_DIR", str(plan_dir))
+    import src.run as run
+    config = {"stage": "confirm", "model": {"id": "fixture/model", "revision": "a" * 40},
+              "tokenizer": {"id": "fixture/tokenizer", "revision": "b" * 40}}
+    candidate = {"stage": "confirm", "seeds": [101, 102], "official_test_read": False}
+    monkeypatch.setattr(run, "require_clean_checkout", lambda: None)
+    monkeypatch.setattr(run, "git_head", lambda: "c" * 40)
+    monkeypatch.setattr(run, "read_config", lambda path: config)
+    monkeypatch.setattr(run, "plan_payload", lambda cfg, data: candidate)
+
+    scope = {"__name__": "__main__"}
+    exec(compile(code_cells[0], "04_confirmation_setup", "exec"), scope)
+    exec(compile(code_cells[1], "04_confirmation_plan", "exec"), scope)
+
+    from src.data import digest
+
+    expected_sha = digest(candidate)
+    plan = plan_dir / (expected_sha + ".json")
+    assert plan.is_file()
+    assert json.loads(plan.read_text(encoding="utf-8")) == candidate
+    assert scope["CFG"].name == "f5.template.json"
+    assert not (data / "test.jsonl").exists()
+
+
 def test_analysis_notebook_dev_preview_is_read_only_and_test_requires_plan(tmp_path):
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/05_analysis.ipynb").read_text(encoding="utf-8"))
