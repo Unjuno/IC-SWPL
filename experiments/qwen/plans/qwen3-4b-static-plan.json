@@ -1,0 +1,281 @@
+{
+  "schema": "ic-swpl-qwen3-4b-static-plan-v1",
+  "generated_from_commit": "3963b71e728d1255dcdbc7bb9089f545dcd5ce55",
+  "execution": "WSL CPU planner only; no model/data download, GPU, Colab runtime, or scoring",
+  "model": {
+    "id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "target": "model.layers.14.mlp.down_proj.weight",
+    "shape": [
+      2560,
+      9728
+    ],
+    "target_elements": 24903680,
+    "bf16_target_bytes": 49807360,
+    "fp32_target_bytes": 99614720,
+    "target_element_ratio_to_qwen3_0_6b": 7.916666666666667
+  },
+  "approved_scope_plan": {
+    "total_wall_seconds": 21600,
+    "gpu_job_deadline_seconds": 9000,
+    "setup_download_overrun_seconds": 11700,
+    "shutdown_audit_reserve_seconds": 900,
+    "jobs": {
+      "f1_smoke": 2700,
+      "minimum_profile": 1800,
+      "normal_f3_profile": 1800,
+      "minimum_10_update_train": 2700
+    }
+  },
+  "plans": {
+    "minimum": {
+      "config_file": "experiments/qwen/configs/f3.minimum.4b.json",
+      "config_sha256": "c197794296944c0106716150532151f61e366a2d38807cfc380b7fb12d7da12f",
+      "plan": {
+        "phase": "dev",
+        "examples_per_arm_seed": 64,
+        "seeds": [
+          101
+        ],
+        "arms": {
+          "frozen": {
+            "training_runs": 0,
+            "optimizer_updates": 0,
+            "training_micro_forwards": 0,
+            "eval_runs": 1,
+            "eval_processes": 1,
+            "eval_requests": 64,
+            "generation_forward_calls_upper": 2048,
+            "nll_extra_forwards_upper": 0
+          },
+          "swpl_corr": {
+            "training_runs": 1,
+            "optimizer_updates": 10,
+            "training_micro_forwards": 40,
+            "eval_runs": 1,
+            "eval_processes": 1,
+            "eval_requests": 128,
+            "generation_forward_calls_upper": 4096,
+            "nll_extra_forwards_upper": 0
+          },
+          "swpl_corr_ind_eval": {
+            "training_runs": 0,
+            "optimizer_updates": 0,
+            "training_micro_forwards": 0,
+            "eval_runs": 1,
+            "eval_processes": 1,
+            "eval_requests": 128,
+            "generation_forward_calls_upper": 4096,
+            "nll_extra_forwards_upper": 0
+          },
+          "swpl_corr_mean_eval": {
+            "training_runs": 0,
+            "optimizer_updates": 0,
+            "training_micro_forwards": 0,
+            "eval_runs": 1,
+            "eval_processes": 1,
+            "eval_requests": 64,
+            "generation_forward_calls_upper": 2048,
+            "nll_extra_forwards_upper": 0
+          }
+        },
+        "totals": {
+          "training_runs": 1,
+          "optimizer_updates": 10,
+          "training_micro_forwards": 40,
+          "eval_runs": 4,
+          "eval_processes": 4,
+          "eval_requests": 384,
+          "generation_forward_calls_upper": 12288,
+          "nll_extra_forwards_upper": 0
+        },
+        "estimated_serial_hours": null,
+        "eval_shards_per_arm_seed": 1,
+        "eval_shards_per_process": 1,
+        "max_eval_requests_per_shard": {
+          "frozen": 64,
+          "swpl_corr": 128,
+          "swpl_corr_ind_eval": 128,
+          "swpl_corr_mean_eval": 64
+        },
+        "max_eval_requests_per_process": {
+          "frozen": 64,
+          "swpl_corr": 128,
+          "swpl_corr_ind_eval": 128,
+          "swpl_corr_mean_eval": 64
+        },
+        "estimated_compute_usd": null,
+        "time_budget_check": "NOT_SPECIFIED",
+        "individual_tensor_bytes_not_peak": {
+          "target_fp32": 99614720,
+          "target_bf16": 49807360,
+          "chunk_features_fp32": 6553600,
+          "chunk_hidden_fp32": 4194304,
+          "chunk_logits_fp32": 3670016,
+          "full_coordinate_noise_fp32": 99614720
+        },
+        "notes": [
+          "Counts are planned upper bounds for eval calls; early EOS or length failures reduce actual calls.",
+          "Answer NLL extra forwards are disabled by compute_nll=False.",
+          "Times are user-supplied per optimizer update and per complete eval request, not measured here; the train-step rate should include per-update metrics fsync and checkpoint writes.",
+          "The workload formula has no separate model/data setup or final-artifact term; confirmation budgeting adds a user-supplied per-job overhead.",
+          "Scalar rates do not account for arm-specific speed or billing policy; they are not a provider quote.",
+          "Tensor sizes are individual allocations, not additive peak VRAM or a fit guarantee.",
+          "No jobs are launched. A timing estimate is not a provider quote or authorization."
+        ]
+      }
+    },
+    "normal_development": {
+      "config_file": "experiments/qwen/configs/f3.4b.json",
+      "config_sha256": "371adc03b3ece28a16da1a4002ccc67c3ddbd442f407108641a5c1dec35daec3",
+      "plan": {
+        "phase": "dev",
+        "examples_per_arm_seed": 256,
+        "seeds": [
+          101,
+          102,
+          103
+        ],
+        "arms": {
+          "frozen": {
+            "training_runs": 0,
+            "optimizer_updates": 0,
+            "training_micro_forwards": 0,
+            "eval_runs": 3,
+            "eval_processes": 3,
+            "eval_requests": 768,
+            "generation_forward_calls_upper": 24576,
+            "nll_extra_forwards_upper": 0
+          },
+          "swpl_corr": {
+            "training_runs": 3,
+            "optimizer_updates": 300,
+            "training_micro_forwards": 4800,
+            "eval_runs": 3,
+            "eval_processes": 3,
+            "eval_requests": 3072,
+            "generation_forward_calls_upper": 98304,
+            "nll_extra_forwards_upper": 0
+          },
+          "swpl_ind": {
+            "training_runs": 3,
+            "optimizer_updates": 300,
+            "training_micro_forwards": 4800,
+            "eval_runs": 3,
+            "eval_processes": 3,
+            "eval_requests": 3072,
+            "generation_forward_calls_upper": 98304,
+            "nll_extra_forwards_upper": 0
+          },
+          "swpl_static": {
+            "training_runs": 3,
+            "optimizer_updates": 300,
+            "training_micro_forwards": 4800,
+            "eval_runs": 3,
+            "eval_processes": 3,
+            "eval_requests": 3072,
+            "generation_forward_calls_upper": 98304,
+            "nll_extra_forwards_upper": 0
+          },
+          "det": {
+            "training_runs": 3,
+            "optimizer_updates": 300,
+            "training_micro_forwards": 4800,
+            "eval_runs": 3,
+            "eval_processes": 3,
+            "eval_requests": 768,
+            "generation_forward_calls_upper": 24576,
+            "nll_extra_forwards_upper": 0
+          },
+          "lora": {
+            "training_runs": 3,
+            "optimizer_updates": 300,
+            "training_micro_forwards": 4800,
+            "eval_runs": 3,
+            "eval_processes": 3,
+            "eval_requests": 768,
+            "generation_forward_calls_upper": 24576,
+            "nll_extra_forwards_upper": 0
+          },
+          "swpl_corr_ind_eval": {
+            "training_runs": 0,
+            "optimizer_updates": 0,
+            "training_micro_forwards": 0,
+            "eval_runs": 3,
+            "eval_processes": 3,
+            "eval_requests": 3072,
+            "generation_forward_calls_upper": 98304,
+            "nll_extra_forwards_upper": 0
+          },
+          "swpl_corr_mean_eval": {
+            "training_runs": 0,
+            "optimizer_updates": 0,
+            "training_micro_forwards": 0,
+            "eval_runs": 3,
+            "eval_processes": 3,
+            "eval_requests": 768,
+            "generation_forward_calls_upper": 24576,
+            "nll_extra_forwards_upper": 0
+          }
+        },
+        "totals": {
+          "training_runs": 15,
+          "optimizer_updates": 1500,
+          "training_micro_forwards": 24000,
+          "eval_runs": 24,
+          "eval_processes": 24,
+          "eval_requests": 15360,
+          "generation_forward_calls_upper": 491520,
+          "nll_extra_forwards_upper": 0
+        },
+        "estimated_serial_hours": null,
+        "eval_shards_per_arm_seed": 1,
+        "eval_shards_per_process": 1,
+        "max_eval_requests_per_shard": {
+          "frozen": 256,
+          "swpl_corr": 1024,
+          "swpl_ind": 1024,
+          "swpl_static": 1024,
+          "det": 256,
+          "lora": 256,
+          "swpl_corr_ind_eval": 1024,
+          "swpl_corr_mean_eval": 256
+        },
+        "max_eval_requests_per_process": {
+          "frozen": 256,
+          "swpl_corr": 1024,
+          "swpl_ind": 1024,
+          "swpl_static": 1024,
+          "det": 256,
+          "lora": 256,
+          "swpl_corr_ind_eval": 1024,
+          "swpl_corr_mean_eval": 256
+        },
+        "estimated_compute_usd": null,
+        "time_budget_check": "NOT_SPECIFIED",
+        "individual_tensor_bytes_not_peak": {
+          "target_fp32": 99614720,
+          "target_bf16": 49807360,
+          "chunk_features_fp32": 6553600,
+          "chunk_hidden_fp32": 4194304,
+          "chunk_logits_fp32": 3670016,
+          "full_coordinate_noise_fp32": 99614720
+        },
+        "notes": [
+          "Counts are planned upper bounds for eval calls; early EOS or length failures reduce actual calls.",
+          "Answer NLL extra forwards are disabled by compute_nll=False.",
+          "Times are user-supplied per optimizer update and per complete eval request, not measured here; the train-step rate should include per-update metrics fsync and checkpoint writes.",
+          "The workload formula has no separate model/data setup or final-artifact term; confirmation budgeting adds a user-supplied per-job overhead.",
+          "Scalar rates do not account for arm-specific speed or billing policy; they are not a provider quote.",
+          "Tensor sizes are individual allocations, not additive peak VRAM or a fit guarantee.",
+          "No jobs are launched. A timing estimate is not a provider quote or authorization."
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "No measured wall time, VRAM peak, USD, or Colab compute-unit use.",
+    "Tensor-byte fields are per individual tensor and are not additive peak-memory estimates or fit guarantees.",
+    "Normal-development plan is not included in the authorized six-hour GPU scope; its scoring requests are planned local development evaluation."
+  ]
+}

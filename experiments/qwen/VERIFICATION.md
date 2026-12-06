@@ -457,3 +457,10 @@
 - From WSL, authenticated CLI `colab --auth=adc whoami` returned exit 0; the researcher confirmed the account. Requested one new dedicated L4 session under the six-hour scope at Unix start `1796538858` / 2026-12-06 06:34:18 UTC.
 - Colab returned `Allocation refused (precondition failed)`. Read-only status for that exact newly requested session returned `Session not found`. This is evidence that the requested session was not created; no other session was enumerated or touched.
 - No GPU runtime, model/data download, CUDA call, experiment, evaluation, or checkpoint resulted. No accelerator fallback or retry was attempted. The run scope timestamp/reference is preserved as consumed and must not be reset/reused.
+
+
+## 2026-12-06 Qwen3-4B static workload plan
+
+- Ran `src.planning` offline for `f3.minimum.4b.json` and `f3.4b.json`, with CUDA hidden and no model/data access. Saved reports plus config SHA-256 and the explicit budget assumptions in `plans/qwen3-4b-static-plan.json`.
+- Minimum plan: 10 optimizer updates, 40 micro-forwards, 384 planned local development-scoring requests, generation upper bound 12,288. Normal development plan: 1,500 updates, 24,000 micro-forwards, 15,360 local dev requests, generation upper bound 491,520; it is excluded from the current six-hour GPU scope.
+- Target matrix: 24,903,680 coordinates (7.9167x the retained 0.6B target); target BF16 tensor 49,807,360 bytes; FP32 full-coordinate noise tensor 99,614,720 bytes. These are per-tensor sizes, not additive peak VRAM. Planner correctly leaves serial hours and USD null without measured rates.

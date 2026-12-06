@@ -34,3 +34,20 @@ def test_original_qwen3_06b_configs_remain_unchanged():
     assert config["model"]["id"] == "Qwen/Qwen3-0.6B"
     assert config["shape"] == [1024, 3072]
     assert config["steps"] == 10
+
+
+def test_static_qwen3_4b_plan_matches_configs_and_marks_unmeasured_rates():
+    plan_path = CONFIG_DIR.parent / "plans/qwen3-4b-static-plan.json"
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    assert plan["model"]["target_elements"] == 2560 * 9728
+    assert plan["model"]["target_element_ratio_to_qwen3_0_6b"] == 2560 * 9728 / (1024 * 3072)
+    minimum = plan["plans"]["minimum"]["plan"]
+    normal = plan["plans"]["normal_development"]["plan"]
+    assert minimum["totals"]["optimizer_updates"] == 10
+    assert minimum["totals"]["training_micro_forwards"] == 40
+    assert minimum["totals"]["eval_requests"] == 384
+    assert normal["totals"]["optimizer_updates"] == 1500
+    assert normal["totals"]["training_micro_forwards"] == 24000
+    assert normal["totals"]["eval_requests"] == 15360
+    assert plan["plans"]["minimum"]["plan"]["estimated_serial_hours"] is None
+    assert plan["plans"]["normal_development"]["plan"]["estimated_compute_usd"] is None

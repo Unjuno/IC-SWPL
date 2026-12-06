@@ -257,3 +257,9 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - WSL Colab CLI ADC `whoami` exit 0、研究者確認済みaccountで専用L4作成要求を一度実行。開始値 `1796538858`（06:34:18 UTC）、総scope 21,600秒。
 - CLIが`Allocation refused (precondition failed)`を返し、要求名だけのstatusは`Session not found`。所有runtimeはできていない。別sessionや他学習を列挙・操作せず、別acceleratorへのfallback/retryなし。
 - 結果としてGPU, Drive, Qwen/data, F1, profile, training, checkpoint, local model evalはいずれも未実施。scope start/referenceは再使用しない。次回は可用性変化と新しい明示scope承認を待つ。
+
+
+## 2026-12-06 4B workload plan refinement
+
+- `plans/qwen3-4b-static-plan.json`にminimumとnormal-development計画、config SHA、budget内訳を保存した。Qwen3-4Bのtarget matrixは24,903,680座標、0.6B targetの7.9167倍。target BF16 matrix単体49,807,360 bytes、FP32 full-coordinate noise単体99,614,720 bytes。これらはindividual tensor sizesで、peak VRAMやfit guaranteeではない。
+- Minimum計画: 10 updates、40 micro-forwards、384 local dev requests。Normal development: 1,500 updates、24,000 micro-forwards、15,360 local dev requests。Normal developmentは6h GPU scope外。時刻・USD・peak VRAMはnull、まだ一度も実測していない。

@@ -456,3 +456,9 @@
 - Colab CLI ADC `whoami` exit 0、研究者確認済みaccountで専用L4を一度要求。21,600秒scope開始 `1796538858`（06:34:18 UTC）、対象commit `a44df9ab35e2c05804a781966b2dda240aab2010`。
 - Colabは`Allocation refused (precondition failed)`。その要求名だけstatusを確認し`Session not found`。runtimeは作成されず、他session一覧/status/接続/停止、別GPUへの切替、再試行はしていない。
 - モデル/データ取得・GPU実機検査・profile・学習・評価・checkpointなし。旧scopeの開始時刻とreferenceは再利用禁止。再開条件はprovider availability変化と新scope承認。
+
+
+## 2026-12-06 静的workload scale estimate
+
+- `plans/qwen3-4b-static-plan.json`はminimum/normal configのplanner出力とconfig SHAを保存。target matrixは24,903,680要素、0.6B target比7.9167倍。BF16 target単体49,807,360 bytes、FP32 noise単体99,614,720 bytes。
+- Minimum計画は10 updates/40 micro-forwards/384 local dev scoring requests。通常開発は1,500 updates/24,000 micro-forwards/15,360 local dev scoring requestsで、6h GPU scopeに含まれない。時間・USD・peak VRAMは未測定。

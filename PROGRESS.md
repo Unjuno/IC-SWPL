@@ -791,3 +791,9 @@
 - WSL Colab CLI ADC `whoami`はexit 0。本人確認済みアカウントで、新規の専用L4 sessionを1回要求。scope開始 `1796538858`（06:34:18 UTC）、総上限21,600秒、job予約9,000秒、対象commit `a44df9ab35e2c05804a781966b2dda240aab2010`。
 - CLI応答は`Allocation refused (precondition failed)`。その要求名のみ`status`し`Session not found`を確認。runtimeは作成されていない。別sessionは一切列挙・照会・操作せず、T4/G4への切替や再試行もしていない。
 - GPU未割当のためモデル/データ取得、F1、profile、学習、評価、checkpointなし。開始済みscopeの時刻・referenceは再利用しない。provider availabilityが変わり、新しいscopeが承認されるまでColab実機工程を止める。
+
+## 2026-12-06 Qwen3-4B静的計画の詳細化
+
+- `experiments/qwen/plans/qwen3-4b-static-plan.json`へ、config hash付きのminimum/normal development planning outputと6時間scope内訳を保存。`src.planning`が再生成する要求数・tensor単位bytesを含める。
+- Qwen3-4B layer 14 targetは24,903,680座標、0.6Bの3,145,728座標に対して7.9167倍。BF16 target matrix単体は49,807,360 bytes、FP32 noise単体は99,614,720 bytes。ピークVRAM推定ではない。
+- Minimum: 10 updates / 40 micro-forwards / 384 local dev scoring requests。通常開発系列: 1,500 updates / 24,000 micro-forwards / 15,360 planned dev scoring requests。後者は6時間scope外。両系列とも所要時間・USD・peak VRAMは実測レートがないためnullのまま。
