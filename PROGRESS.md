@@ -746,3 +746,10 @@
 - minimum開発経路（Notebook承認/CLI handoff、checkpoint watcher、budget ledger、training guard）の関連4 suitesを再検査。Notebook説明と既存の明示的timestamp操作要件が一度不一致となったため文面を合わせ、最終 `pytest tests/test_colab_sync.py tests/test_checkpoint_monitor.py tests/test_approval_budget.py tests/test_guards.py -q`: 58 passed / 8.33秒。test条件は変更していない。Notebook JSON parse・`git diff --check` PASS。
 - 数値diagnosticを再検査: `pytest tests/test_readiness.py -q` 15 passed / 2.27秒。丸め前後の期待値差、BF16/FP32、微小摂動の消失、有限grid積分、層化座標抽出をCPU人工tensorで検査。Qwen実重み全座標の証明・CUDA動作・研究仮説の経験的証拠ではない。
 - 統計解析/比較provenance regressionをWSLで再実行: `pytest tests/test_core.py tests/test_provenance.py -q` 48 passed / 2.65秒。Satterthwaite crossed variance-components CI、FWER family aggregation、H-F1/H-F2/H-F3比較metadataなどのfixtures。実Qwen結果・公式test・独立確認試験ではない。
+
+## 2026-12-06 Colab CLI認証の再確認
+
+- WSL専用venvのColab CLI `whoami`をread-onlyで再実行。認証コード入力を要求するOAuth flowが表示されたため、コードは入力せず終了。現在のCLI identityは未確認のまま。
+- `sessions`、既存runtimeのstatus、Drive、GPU、モデル/データ、実験jobにはアクセスしていない。別学習sessionにも触れていない。
+- `01_setup.ipynb`は環境準備、Colab GPU上のモデル検査/profile/学習は`03_development.ipynb`、artifact受取後のtask評価はローカルという配置を再確認。ノートブックは開いているが、現在のruntime接続・セル実行を示す証拠はない。
+- 以前の14,400秒scopeは期限切れ。identity確認と新たな明示的計算予算承認が整うまで、専用runtime作成・GPU計算は開始しない。
