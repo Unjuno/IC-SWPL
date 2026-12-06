@@ -130,6 +130,7 @@ def test_environment_record_captures_free_and_total_gpu_memory(monkeypatch):
                                                          major=12, minor=0),
         mem_get_info=lambda _: (20_000_000_000, 24_000_000_000),
         is_bf16_supported=lambda: True,
+        get_arch_list=lambda: ["sm_120"],
     )
     fake_torch = SimpleNamespace(
         __version__="2.14.1+cu130", version=SimpleNamespace(cuda="13.0"), cuda=fake_cuda
@@ -144,6 +145,7 @@ def test_environment_record_captures_free_and_total_gpu_memory(monkeypatch):
     assert record["gpu_vram_bytes"] == 24_000_000_000
     assert record["gpu_vram_free_bytes"] == 20_000_000_000
     assert record["gpu_compute_capability"] == [12, 0]
+    assert record["cuda_arch_list"] == ["sm_120"]
     assert record["bf16_supported"] is True
 
 

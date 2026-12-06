@@ -29,7 +29,7 @@ def _environment_identity_from_record(env,label):
     packages=env.get("packages",{})
     identity={key:env.get(key) for key in
               ("python","platform","torch","cuda","device","gpu","vram_bytes",
-               "gpu_compute_capability","bf16_supported")}
+               "gpu_compute_capability","cuda_arch_list","bf16_supported")}
     identity["transformers"]=packages.get("transformers")
     identity["driver_version"]=None
     nvidia=env.get("nvidia_smi")

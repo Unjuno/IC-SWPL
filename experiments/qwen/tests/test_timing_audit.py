@@ -15,7 +15,7 @@ def test_eval_nll_setting_is_part_of_timing_identity():
 def environment(gpu="Fixture GPU",torch_version="2.6.0+cu124",driver="555.55"):
     return {"python":"3.12.3","platform":"Linux-test","torch":torch_version,
             "cuda":"12.4","device":"cuda:0","gpu":gpu,
-            "vram_bytes":8_000_000_000,"gpu_compute_capability":[8,9],"bf16_supported":True,
+            "vram_bytes":8_000_000_000,"gpu_compute_capability":[8,9],"cuda_arch_list":["sm_89"],"bf16_supported":True,
             "packages":{"transformers":"4.52.4"},
             "nvidia_smi":f"{gpu}, {driver}, 1000 MHz, 1000 MHz, 8000 MiB"}
 

@@ -233,6 +233,8 @@ python -m src.preflight --backend cuda
 python -m pytest -q tests
 ~~~
 
+CUDA preflightはモデル・データを読まず、検出GPUのcompute capabilityとTorch native arch listを照合し、2×2 FP32行列積とsynchronizeを実行する。architectureがTorch buildにない、またはkernel実行に失敗した場合はQwen/F1へ進まない。これはruntimeと基本kernelのゲートで、Qwen3/BF16/SDPA/KV cacheの受入検査を代替しない。G4候補では固定Torch `2.14.1+cu130`の静的source targetに`sm_120`が含まれることを確認したが、Colab runtimeでの実インストールとGPU実行は未確認。
+
 CPU参照はresolve/installの引数を`cpu`に置換する。GPU用とCPU用の依存lockは別。CPU lockのPyTorchはCPython 3.12/Linux x86_64の公式`2.6.0+cpu`wheel URLとSHA-256へ固定する。lock生成とinstallをWSL上で実行済みで、`pip check`、`src.preflight --backend cpu`、Qwen CPU suite 137 testsがPASSした（2026-12-05、Python 3.12.3）。このlockはCPU単体回帰用で、CUDAやQwen実機動作を証明しない。`requirements.in`はlocal-CUDA用の直接依存候補であり、生成済み完全hash lockではない。
 
 WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はvenvをLinux filesystemへ置く。setup scriptは`/mnt/c`上のlocal-CUDA venv installを拒否するため、`QWEN_VENV_DIR="$HOME/.venvs/ic-swpl-local-cuda" bash setup_env.sh install local-cuda`のように指定する。activate/preflightもそのLinux側venvから実行する。checkout内の`.venv-local-cuda`は使わない。2026-12-05の再検査では同ディレクトリのPyTorchが`2.6.0+cpu`だった一方、lockは`2.6.0+cu124`を要求していたため、lockの証拠と実際のvenvを別々に照合すること。

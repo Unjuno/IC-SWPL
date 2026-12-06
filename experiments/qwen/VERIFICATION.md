@@ -1,5 +1,11 @@
 # Phase F 準備検査記録
 
+## CUDA architecture preflight gate (2026-12-06 JST)
+
+- Colab lock records Torch `2.14.1+cu130`. PyTorch v2.14.1 source lists CUDA 13.0 x86_64 targets `{sm_75, sm_80, sm_86, sm_90, sm_100, sm_120}`. The pinned wheel line statically includes G4/CC 12.0 code; this does not prove Colab installs that exact build or Qwen kernel integration.
+- `src.preflight --backend cuda` now requires the detected architecture in `torch.cuda.get_arch_list()`, then executes and synchronizes a deterministic 2×2 FP32 matmul before model loading. Colab/runtime records preserve the architecture list, and profile/timing hardware identity checks compare it.
+- Targeted Windows CPU fixture suite: `python -m pytest tests/test_preflight_environment.py tests/test_guards.py tests/test_profiling.py tests/test_colab_sync.py tests/test_timing_audit.py -q` → 86 passed (61.63 s). The CUDA probe was mocked; it was not run on a GPU. No Colab session, model or dataset was started or fetched.
+
 ## 現行snapshot（2026-12-06、文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
 
 `CUDA_VISIBLE_DEVICES=`を設定したWSL CPU/fixture suite: 255 passed / 28.76秒。`compileall` PASS。これは人工fixture中心のオフライン結果であり、Colab、Qwen重み、実験dataset、CUDA/GPU実機を検査していない。下記の古い件数・認証記録は各時点の履歴として保持する。

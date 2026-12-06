@@ -380,6 +380,7 @@ def environment(device):
         capability=(getattr(p,"major",None),getattr(p,"minor",None))
         d.update(gpu=p.name,vram_bytes=p.total_memory,
                  gpu_compute_capability=(None if None in capability else list(capability)),
+                 cuda_arch_list=sorted(torch.cuda.get_arch_list()),
                  bf16_supported=torch.cuda.is_bf16_supported())
         try:
             d["nvidia_smi"]=subprocess.check_output(["nvidia-smi","--query-gpu=name,driver_version,clocks.sm,clocks.mem,memory.total","--format=csv,noheader"],text=True).strip()

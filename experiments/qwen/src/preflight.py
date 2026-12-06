@@ -9,6 +9,30 @@ import sys
 from .run import file_sha
 
 
+def cuda_compatibility_probe(torch, device_index=0):
+    """Fail closed unless this Torch build has native kernels for the GPU and can execute CUDA work."""
+    props = torch.cuda.get_device_properties(device_index)
+    capability = (int(props.major), int(props.minor))
+    expected_arch = f"sm_{capability[0]}{capability[1]}"
+    arch_list = sorted(torch.cuda.get_arch_list())
+    if expected_arch not in arch_list:
+        raise SystemExit(
+            f"PyTorch CUDA build lacks native {expected_arch} support; "
+            "do not start model loading or training"
+        )
+    try:
+        with torch.cuda.device(device_index):
+            left = torch.tensor([[1.0, 2.0], [3.0, 4.0]], device=f"cuda:{device_index}")
+            product = left @ left.T
+            torch.cuda.synchronize(device_index)
+            if not torch.equal(product, torch.tensor([[5.0, 11.0], [11.0, 25.0]],
+                                                       device=f"cuda:{device_index}")):
+                raise RuntimeError("CUDA matrix multiplication returned an unexpected result")
+    except Exception as exc:
+        raise SystemExit(f"basic CUDA kernel smoke failed: {type(exc).__name__}: {exc}") from exc
+    return expected_arch, arch_list
+
+
 def check_package_environment(backend, root):
     if backend == "cuda":
         subprocess.run(
@@ -69,7 +93,11 @@ def main():
     report={"packages":packages,"lock_sha256":file_sha(lock),"python":sys.version,"cuda":torch.version.cuda}
     if a.backend in {"cuda","local-cuda"}:
         props=torch.cuda.get_device_properties(0)
+        expected_arch, arch_list = cuda_compatibility_probe(torch)
         report.update(device=props.name,vram_bytes=props.total_memory,
+                      gpu_compute_capability=[int(props.major), int(props.minor)],
+                      cuda_arch_list=arch_list, native_cuda_arch=expected_arch,
+                      cuda_kernel_smoke="pass",
                       bf16_supported=torch.cuda.is_bf16_supported())
     print(json.dumps(report,indent=2))
 

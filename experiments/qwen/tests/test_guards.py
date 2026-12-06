@@ -262,7 +262,8 @@ def test_cli_environment_records_cuda_compute_capability(monkeypatch):
     props = SimpleNamespace(name="NVIDIA RTX PRO 6000 Blackwell", total_memory=96_000_000_000,
                             major=12, minor=0)
     fake_cuda = SimpleNamespace(is_available=lambda: True,
-        get_device_properties=lambda device: props, is_bf16_supported=lambda: True)
+        get_device_properties=lambda device: props, is_bf16_supported=lambda: True,
+        get_arch_list=lambda: ["sm_120"])
     fake_torch = SimpleNamespace(__version__="fixture", version=SimpleNamespace(cuda="13.0"),
                                   cuda=fake_cuda)
     monkeypatch.setitem(sys.modules, "torch", fake_torch)
@@ -272,6 +273,7 @@ def test_cli_environment_records_cuda_compute_capability(monkeypatch):
     record = run.environment(SimpleNamespace(type="cuda"))
 
     assert record["gpu_compute_capability"] == [12, 0]
+    assert record["cuda_arch_list"] == ["sm_120"]
 
 
 def timing_source(tmp_path,c):
