@@ -6,7 +6,7 @@
 
 > 実験前の計画更新: Notebook 03のminimum stageはF1→minimum profile→10-update trainingの7,200秒job予約。通常F3 profileはその完了とローカル評価レビュー後の別scopeへ延期し、後段の専用承認経路は未実装。guardrail・ledger・notebook同期のWindows CPU fixture検査は80 passed / 57.75秒。これはColab/GPU/Drive実行の証拠ではない。
 
-> 2026-12-07後段CLI準備: 通常F3 profileとseedごとの5-arm train ledger/command generatorを追加。profile+3 seed scopesの候補総上限は24時間、job予約12.5 GPU時間。これは静的scope算術であり未承認・未実測。SFT/通常ローカル評価と専用Notebookが未完成。
+> 2026-12-07後段CLI準備: 通常F3 profileとseedごとの5-arm train ledger/command generatorを追加。profile+3 seed scopesの候補総上限は24時間、job予約12.5 GPU時間。これは静的scope算術であり未承認・未実測。通常F3専用Notebook 06を追加したが静的検査のみで未実行。SFT/通常ローカル評価scopeは未完成。
 
 - WSL/host storage gate (read-only, 2026-12-06): C: had 262,283,264 bytes free (~250 MiB), while D: had 2,023,225,503,744 bytes free. WSL `df` showed 899,325,333,504 bytes available on `/`, `/home/user`, and `/tmp`, but CLI log creation failed with `EROFS`, and a cache traversal returned `EIO`. Treat WSL home/tmp as unwritable despite guest free-space output. The HF cache directory for the pinned Qwen3-4B revision totals 6,620,005,624 bytes and contains a 2,546,528,822-byte `.incomplete` blob; no complete snapshot or loadable model is verified. Cache contents were preserved. Do not download/continue the model or stop/move/compact WSL until storage is healthy and the researcher's other workload can remain uninterrupted.
 - 現行状態: 6時間Qwen3-4B scopeはL4割当拒否で失効し、現在の有効なGPU予算承認/IC-SWPL専用runtimeは確認されていない。scope値・開始値・ledgerは再利用しない。別学習sessionは照会しない。historical Colab枠21,600秒のGPU job予約は9,000秒、shutdown reserveは900秒、残るsetup/download/overrun allowanceは11,700秒（所要実測なし）。ローカル4評価の予約は別途10,800秒でColab runtime/CUには含まれない。GPU jobとローカル評価を逐次合算すると19,800秒で、shutdownを加えれば20,700秒。単一6時間end-to-end枠と解釈するとsetup等に残るのは900秒しかなく、成立根拠はない。旧scopeは失効し実行可能な時間見積もりではない。

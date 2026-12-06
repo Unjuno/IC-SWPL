@@ -1,3 +1,9 @@
+## 2026-12-08 normal-F3 Colab execution surface
+
+- Added `notebooks/06_normal_development.ipynb` as a separate, default-disabled Colab path. It records environment/config provenance, requires new stage-specific profile or single-seed approval, performs CUDA kernel preflight before data/model access, verifies train/dev data and dedup audit, profiles the normal Qwen3-4B shape, and generates five `src.matrix` commands for a reviewed profile decision.
+- Training remains behind a second explicit opt-in and uses the existing checkpoint watcher; the final cell requires the five expected arm outputs, CLI and watcher checkpoint records, independent restore audit, and approval-ledger review before it can report stop-safe. It never shuts down the Colab VM.
+- Notebook cells compile and static regression tests cover disabled defaults, stage budget arithmetic, preflight ordering, five watcher-wrapped arms, and shutdown audit. Colab, model/data downloads, GPU, and Drive durability have not been tested. Normal local evaluation scope and SFT scope remain unfinished.
+
 # IC-SWPL Qwen progress
 
 ## 2026-12-07 current gate (HEAD `c61bdfbc5588eeeb4ff0ec9bbe25f8bb6c75bfe3`)
@@ -18,7 +24,7 @@
 
 - Added independent approval-ledger scopes for normal-F3 profiling (`f1_smoke` → `f3_profile`) and one-seed primary training. Each seed scope permits exactly five ordered arms (`swpl_corr`, `swpl_ind`, `swpl_static`, `det`, `lora`), 100 updates/arm, and 2,700 seconds/arm. `src.matrix` emits watcher-wrapped commands bound to seed/arm/scope; the train guard requires the canonical Qwen3-4B full-development config with only the four reviewed profile settings changed. Existing minimum and legacy scope paths remain available.
 - The static deadline plan is substantial: profile plus three seed scopes = 86,400 seconds (24 hours) of total ceilings, including 45,000 seconds job reservations, 37,800 seconds setup/overrun allowances, and 3,600 seconds shutdown. This exceeds the historical six-hour scope and is neither approved nor measured. Full-model SFT and normal local evaluation are excluded pending their own memory/budget plan.
-- Focused Windows CPU/fixture guard, matrix, ledger, and Notebook suites: 82 passed / 50.15s. No Qwen model/data, CUDA, Colab runtime, or Drive operation. Dedicated normal-stage Notebook, SFT scope, local-normal-eval scope, and actual resource measurements remain outstanding.
+- Focused Windows CPU/fixture guard, matrix, ledger, and Notebook suites: 82 passed / 50.15s. No Qwen model/data, CUDA, Colab runtime, or Drive operation. SFT scope, local-normal-eval scope, actual resource measurements, and Colab execution remain outstanding.
 
 ## 2026-12-06 local evaluation readiness snapshot
 

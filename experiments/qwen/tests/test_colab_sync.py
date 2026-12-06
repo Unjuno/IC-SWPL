@@ -232,7 +232,7 @@ def test_colab_setup_avoids_ensurepip_and_pins_uv_in_an_isolated_target():
 
 def test_colab_notebooks_have_unique_valid_cell_ids():
     repo = Path(__file__).resolve().parents[3]
-    for notebook_path in sorted((repo / "notebooks").glob("0[1-5]_*.ipynb")):
+    for notebook_path in sorted((repo / "notebooks").glob("0[1-6]_*.ipynb")):
         notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
         ids = [cell.get("id") for cell in notebook["cells"]]
         assert all(isinstance(cell_id, str) and 1 <= len(cell_id) <= 64 and
@@ -240,6 +240,30 @@ def test_colab_notebooks_have_unique_valid_cell_ids():
                    for cell_id in ids), notebook_path
         assert len(ids) == len(set(ids)), notebook_path
 
+
+def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/06_normal_development.ipynb").read_text(encoding="utf-8"))
+    cells = notebook["cells"]
+    code = ["".join(cell.get("source", [])) for cell in cells if cell.get("cell_type") == "code"]
+    for index, source in enumerate(code):
+        compile(source, f"06_normal_development_cell_{index}", "exec")
+    joined = "\n".join(code)
+    assert "'approved':False" in joined
+    assert "RUN_PROFILE=False" in joined and "RUN_NORMAL_TRAINING=False" in joined
+    assert "normal_f3_profile" in joined and "normal_f3_seed_{SEED}" in joined
+    assert "job_budget_seconds':4500 if STAGE=='profile' else 13500" in joined
+    assert "--cuda-kernel-smoke" in joined
+    profile = next(source for source in code if "normal-cuda-kernel-" in source)
+    assert profile.index("--cuda-kernel-smoke") < profile.index("src.run','data'")
+    train = next(source for source in code if "from src.matrix import commands" in source)
+    assert "arms=['swpl_corr','swpl_ind','swpl_static','det','lora']" in train
+    assert "if len(generated)!=5" in train and "src.checkpoint_watch" in train
+    execute = next(source for source in code if "if RUN_NORMAL_TRAINING:" in source)
+    assert "subprocess.run(shlex.split(command),cwd=Q,check=False)" in execute
+    audit = code[-1]
+    assert "audit_training_checkpoint" in audit
+    assert "checkpoint_watch.json" in audit and "audit_approval_budget" in audit
 
 def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_cap():
     repo = Path(__file__).resolve().parents[3]

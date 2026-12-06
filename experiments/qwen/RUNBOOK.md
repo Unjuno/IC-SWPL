@@ -6,7 +6,7 @@ Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1
 
 最小profileの手動決定では、選択結果に含まれる4項目（`chunk`, `recompute`, `optimizer_backend`, `attention_backend`）すべてを最適化configへ反映する。baseline値を一部残すとtrain CLIのprofile decision照合で拒否される。
 
-通常F3用CLI/台帳は追加済みだが、専用Notebook実行面、SFT scope、通常dev評価scopeは未完成。seed別のarm順とbudget候補は[`NORMAL_DEVELOPMENT_PLAN.md`](NORMAL_DEVELOPMENT_PLAN.md)に固定記録した。実行コマンドの作成・GPU起動に使う前に、後段Notebookとこれらの未完了ゲートを整える。
+通常F3用の独立Notebookは[`../../notebooks/06_normal_development.ipynb`](../../notebooks/06_normal_development.ipynb)。profileとseed別学習scopeを分け、既定OFF、CUDA preflight、`src.matrix`/`src.checkpoint_watch`、停止前監査を備える。静的検査のみでColabでは未実行。SFT scopeと通常devローカル評価scopeは未完成で、通常F3全体を実行可能とは扱わない。候補順序と予算算術は[`NORMAL_DEVELOPMENT_PLAN.md`](NORMAL_DEVELOPMENT_PLAN.md)。
 
 ## 現行実行ゲート（2026-12-06）
 

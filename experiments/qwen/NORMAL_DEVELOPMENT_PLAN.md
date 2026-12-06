@@ -37,9 +37,9 @@ Across Stage A and three seed scopes, the candidate ceilings sum to 86,400 s (24
 ## Remaining work before this stage can run
 
 - Repair WSL storage/write health and recover a complete, hash-verified pinned model cache or fetch it in the approved Colab setup stage.
-- Add a disabled Notebook 03 normal-F3 path for its separate profile scope and one-seed training scopes; keep its approval references/ledgers distinct from the minimum-development scope.
+- `notebooks/06_normal_development.ipynb` now provides a disabled profile and per-seed path with separate ledgers, CUDA preflight, watcher-wrapped train commands, and a pre-shutdown audit. It is statically compiled/tested only; Colab execution remains unverified.
 - Define the full SFT training/memory gate and normal local-evaluation budget/ledger.
 - Obtain a new dedicated GPU/runtime approval covering the chosen stage(s), actual GPU, runtime ceiling, and cost/CU ceiling. The historical refused L4 scope is expired.
 - Measure the F1, profile, training, checkpoint I/O, setup/download, and local evaluation times/peak memory. Replace these static reservations only after evidence and review.
 
-No GPU/model/data operation has been started by this planning change.
+No GPU/model/data operation has been started by this planning change or by Notebook 06 preparation.

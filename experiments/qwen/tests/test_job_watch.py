@@ -77,30 +77,28 @@ def test_watched_command_requires_positive_integer_deadline(tmp_path):
                     log_path=tmp_path/"job.log",deadline_seconds=1.5)
 
 
-def test_development_notebook_routes_smoke_and_profiles_through_watcher():
-    notebook=Path(__file__).resolve().parents[3]/"notebooks"/"03_development.ipynb"
-    cells=json.loads(notebook.read_text(encoding="utf-8"))["cells"]
+def test_development_notebooks_route_each_profile_stage_through_watcher():
+    repo=Path(__file__).resolve().parents[3]/"notebooks"
+    minimum=json.loads((repo/"03_development.ipynb").read_text(encoding="utf-8"))["cells"]
+    minimum_sources=["".join(cell.get("source",[])) for cell in minimum if cell.get("cell_type")=="code"]
     by_marker={}
-    for cell in cells:
-        source="".join(cell.get("source",[]))
-        if cell.get("cell_type")!="code":
-            continue
-        if "--approval-job" in source or "gpu_approval_cli_args(\"f1_smoke\")" in source:
-            if "f1_smoke" in source:
-                by_marker["f1"]=source
-            if "minimum_profile" in source:
-                by_marker["minimum_profile"]=source
-            if "f3_profile" in source:
-                by_marker["f3_profile"]=source
-    assert set(by_marker)=={"f1","minimum_profile","f3_profile"}
+    for source in minimum_sources:
+        if "--approval-job" in source or 'gpu_approval_cli_args("f1_smoke")' in source:
+            if "f1_smoke" in source: by_marker["f1"]=source
+            if "minimum_profile" in source: by_marker["minimum_profile"]=source
+    assert set(by_marker)=={"f1","minimum_profile"}
     assert all("run_approval_job(" in source for source in by_marker.values())
-    # F1 may run only the tiny, separately approved CUDA compatibility smoke
-    # before model loading; the actual smoke/train/profile CLI jobs stay watched.
-    assert by_marker["f1"].count("subprocess.run(") == 1
+    assert by_marker["f1"].count("subprocess.run(")==1
     assert "--cuda-kernel-smoke" in by_marker["f1"]
     assert "timeout=preflight_timeout" in by_marker["f1"]
-    assert "preflight_timeout=int(scope[\"available_setup_seconds\"])" in by_marker["f1"]
+    assert 'preflight_timeout=int(scope["available_setup_seconds"])' in by_marker["f1"]
     assert "subprocess.run(" not in by_marker["minimum_profile"]
-    assert "subprocess.run(" not in by_marker["f3_profile"]
-    assert "verify_watched_job(" in "".join(cells[4].get("source",[]))
-    assert "verify_watched_job(" in "".join(cells[11].get("source",[]))
+    assert any("verify_watched_job(" in source and "minimum_profile" in source for source in minimum_sources)
+    assert any("checkpoint_audit_targets" in source and "checkpoint_watch.json" in source for source in minimum_sources)
+
+    normal=json.loads((repo/"06_normal_development.ipynb").read_text(encoding="utf-8"))["cells"]
+    normal_sources=["".join(cell.get("source",[])) for cell in normal if cell.get("cell_type")=="code"]
+    profile=next(source for source in normal_sources if "profile_cmd=[" in source)
+    assert "watched_cli('f3_profile',profile_cmd,1800" in profile
+    assert "f3_profile" in "".join(normal_sources)
+    assert "verify_watched_job(watch,log,deadline_seconds=deadline)" in "".join(normal_sources)
