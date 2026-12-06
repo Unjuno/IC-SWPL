@@ -1,0 +1,9 @@
+# Windows CPU evaluation environment; isolated from Colab and the WSL CUDA stack.
+--index-url https://download.pytorch.org/whl/cpu
+--extra-index-url https://pypi.org/simple
+torch==2.6.0
+transformers==4.52.4
+datasets==3.6.0
+numpy==2.3.5
+safetensors==0.6.2
+pytest==8.3.5

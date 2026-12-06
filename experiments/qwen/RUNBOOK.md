@@ -38,6 +38,8 @@ minimum開発のplannerはローカル評価4 processに各2,700秒、計10,800�
 
 ## 1. 環境（実行開始時）
 
+Windows CPU evaluation is available as a local sensitivity-analysis environment, separate from Colab training and the Linux CPU reference. Use `setup_env_windows.ps1` with an external NTFS runtime root; it verifies `requirements-cpu-windows.lock` and runs `src.preflight --backend cpu-windows`. This setup does not download model/data or execute evaluation. The matrix command executor remains POSIX-oriented, so do not treat the Windows package preflight as end-to-end evaluation readiness.
+
 リポジトリをcloneし、commitを記録する。Linux x86_64 / Python 3.11 / CUDA 12.4互換ドライバ / BF16対応GPUは従来の候補環境。ColabではランタイムPython・PyTorch CUDA buildが変わり得るため、実際の環境を先に記録し、その環境でlockを解決する。候補pinが互換でない場合は、ColabのPythonに合うPyTorch/Transformers組合せを検討して別lock・別commitとして固定し、Qwen統合を再検査する。24 GiBは候補であって保証値ではない。ディスク空き容量も確認する（フルSFTモデル保存は別予算）。下記は将来の明示的な実行手順。
 
 2026-12-05時点の公式runtime FAQにはpast version 2026.10（Ubuntu 24.04.5、Python 3.13.18、PyTorch 2.11.0）が掲載されている一方、Colab release notesでは2026年9月にPython 3.12 runtimeへの更新が案内されている。CLIの公開 `colab new` optionsにはpast runtime version選択がないため、CLIが割り当てた実際のruntimeを記録し、そのruntime内でlockを生成する。GPU backend freezeの参照値は `torch==2.11.0+cu130` だが、対象runtimeで実測するまでは使えると仮定しない。Colab用 `requirements.lock` は `requirements-colab.in` overlayをhash固定し、venvはsystem-site-packagesからColab runtimeのCUDA PyTorchを継承する。`requirements.lock.python.txt` はABI minor、`requirements.lock.runtime.txt` はlock作成時のPython/OS/Torch/CUDA buildを記録する。installとpreflightはPython minorおよびTorch/CUDA buildを照合する。Colab実機で依存install・pip check・preflightが通るまでは互換性未確認とする。CUDA非対応の別環境向け候補は `requirements.in`。CPU referenceは別lock。

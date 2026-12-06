@@ -48,7 +48,7 @@ def check_package_environment(backend, root):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--backend",choices=["cpu","cuda","local-cuda"],required=True)
+    p.add_argument("--backend",choices=["cpu","cpu-windows","cuda","local-cuda"],required=True)
     p.add_argument("--cuda-kernel-smoke", action="store_true",
                    help="execute and synchronize a tiny CUDA operation; use only inside a freshly approved GPU scope")
     a=p.parse_args()
@@ -56,17 +56,21 @@ def main():
         p.error("--cuda-kernel-smoke requires a CUDA backend")
     root=Path(__file__).resolve().parents[1]
     lock_name={"cuda":"requirements.lock","cpu":"requirements-cpu.lock",
+               "cpu-windows":"requirements-cpu-windows.lock",
                "local-cuda":"requirements-local-cuda.lock"}[a.backend]
     lock=root/lock_name
     if not lock.is_file():
         raise SystemExit("unresolved hash lock: run setup_env.sh resolve then install in target environment")
-    if platform.machine()!="x86_64" or platform.system()!="Linux":
-        raise SystemExit("target lock requires Linux x86_64")
+    expected_system="Windows" if a.backend=="cpu-windows" else "Linux"
+    if platform.machine() not in {"x86_64","AMD64"} or platform.system()!=expected_system:
+        raise SystemExit(f"target lock requires {expected_system} x86_64")
     runtime_name={"cuda":"requirements.lock.runtime.txt","cpu":"requirements-cpu.lock.runtime.txt",
+                  "cpu-windows":"requirements-cpu-windows.lock.runtime.txt",
                   "local-cuda":"requirements-local-cuda.lock.runtime.txt"}[a.backend]
     runtime=root/runtime_name
     runtime_text=runtime.read_text(encoding="utf-8") if runtime.is_file() else ""
     python_name={"cuda":"requirements.lock.python.txt","cpu":"requirements-cpu.lock.python.txt",
+                 "cpu-windows":"requirements-cpu-windows.lock.python.txt",
                  "local-cuda":"requirements-local-cuda.lock.python.txt"}[a.backend]
     python_record=root/python_name
     current_python=f"{sys.version_info.major}.{sys.version_info.minor}"
@@ -91,9 +95,11 @@ def main():
             raise SystemExit("local CUDA reference requires torch 2.6.0+cu124")
         if recorded.get("torch")!=torch.__version__ or recorded.get("torch_cuda_build")!=str(torch.version.cuda):
             raise SystemExit("PyTorch/CUDA differs from runtime lock record")
-    elif packages["torch"]!="2.6.0+cpu":
+    elif a.backend=="cpu" and packages["torch"]!="2.6.0+cpu":
         raise SystemExit("CPU reference requires torch 2.6.0+cpu")
-    if a.backend=="cpu" and (torch.version.cuda is not None or torch.cuda.is_available()):
+    elif a.backend=="cpu-windows" and packages["torch"]!="2.6.0":
+        raise SystemExit("Windows CPU reference requires torch 2.6.0")
+    if a.backend in {"cpu","cpu-windows"} and (torch.version.cuda is not None or torch.cuda.is_available()):
         raise SystemExit("CPU reference environment must not expose CUDA")
     check_package_environment(a.backend, root)
     report={"packages":packages,"lock_sha256":file_sha(lock),"python":sys.version,"cuda":torch.version.cuda}

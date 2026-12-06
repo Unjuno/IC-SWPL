@@ -1,3 +1,11 @@
+# 2026-12-07 Windows CPU local-evaluation environment
+
+- WSL `/mnt/d` imports failed with EIO, so created an isolated Windows CPython 3.12.12 CPU environment on `D:\IC-SWPL-runtime` (outside Git and HF cache). Added a Windows-specific hash lock for Torch 2.6.0 CPU, Transformers 4.52.4, datasets 3.6.0, NumPy 2.3.5, safetensors 0.6.2 and pytest 8.3.5; pip 25.3 is pinned separately as installer tooling.
+- `uv pip sync --require-hashes` installed 45 locked packages; `uv pip check` passed. `src.preflight --backend cpu-windows` passed and recorded 2.6.0+cpu, no CUDA build, package versions and lock SHA. No Qwen checkpoint or benchmark data was fetched or loaded, and no evaluation ran.
+- Local RAM observed via Windows API: 68,542,832,640 bytes total, 28,454,440,960 available; process working-set APIs returned values. The 4B FP32 weight floor is ~16.12 GB, so it clears the necessary raw-weight floor at this snapshot only; peak load/generation fit and performance are unmeasured.
+- Added `setup_env_windows.ps1`, `requirements-cpu-windows.in/.lock`, Python ABI and runtime provenance. Added Windows RAM/process memory collection and a `cpu-windows` preflight backend.
+- Focused Windows tests: 7 passed; `git diff --check` passed. Re-running `setup_env_windows.ps1` reproduced dependency sync and `cpu-windows` preflight. Windows matrix commands remain POSIX-formatted, so end-to-end approved local evaluation is still not ready from native PowerShell; no run was translated or executed. Colab G4 allocation is still refused; no GPU runtime exists.
+
 ## 2026-12-08 normal-F3 Colab execution surface
 
 - Added `notebooks/06_normal_development.ipynb` as a separate, default-disabled Colab path. It records environment/config provenance, requires new stage-specific profile or single-seed approval, performs CUDA kernel preflight before data/model access, verifies train/dev data and dedup audit, profiles the normal Qwen3-4B shape, and generates five `src.matrix` commands for a reviewed profile decision.

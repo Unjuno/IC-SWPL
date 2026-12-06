@@ -445,7 +445,41 @@ def environment(device):
 
 
 def process_memory():
-    """Return current and lifetime high-water RSS from Linux /proc, in bytes."""
+    """Return current and lifetime high-water RSS where the OS exposes it."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                            ("PeakWorkingSetSize", ctypes.c_size_t),
+                            ("WorkingSetSize", ctypes.c_size_t),
+                            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                            ("PagefileUsage", ctypes.c_size_t),
+                            ("PeakPagefileUsage", ctypes.c_size_t)]
+
+            counters = PROCESS_MEMORY_COUNTERS()
+            counters.cb = ctypes.sizeof(counters)
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            psapi = ctypes.WinDLL("psapi", use_last_error=True)
+            kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+            psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE,
+                                                   ctypes.POINTER(PROCESS_MEMORY_COUNTERS),
+                                                   wintypes.DWORD]
+            psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+            ok = psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(),
+                                            ctypes.byref(counters), counters.cb)
+            if not ok:
+                raise OSError(ctypes.get_last_error(), "GetProcessMemoryInfo failed")
+            return {"source": "Windows GetProcessMemoryInfo",
+                    "rss_bytes": int(counters.WorkingSetSize),
+                    "peak_rss_bytes": int(counters.PeakWorkingSetSize)}
+        except (AttributeError, OSError, TypeError, ValueError):
+            return {"source": "unavailable", "rss_bytes": None, "peak_rss_bytes": None}
     try:
         fields={}
         with open("/proc/self/status",encoding="ascii") as stream:
@@ -462,7 +496,35 @@ def process_memory():
 
 
 def host_memory():
-    """Return Linux host RAM and process RSS snapshots before model load."""
+    """Return host RAM and process RSS snapshots before model load."""
+    if os.name == "nt":
+        process = process_memory()
+        try:
+            import ctypes
+
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+            status = MEMORYSTATUSEX()
+            status.dwLength = ctypes.sizeof(status)
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.GlobalMemoryStatusEx.argtypes = [ctypes.POINTER(MEMORYSTATUSEX)]
+            kernel32.GlobalMemoryStatusEx.restype = ctypes.c_bool
+            if not kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                raise OSError(ctypes.get_last_error(), "GlobalMemoryStatusEx failed")
+            return {"source": "Windows GlobalMemoryStatusEx",
+                    "total_bytes": int(status.ullTotalPhys),
+                    "available_bytes": int(status.ullAvailPhys), "process": process}
+        except (AttributeError, OSError, TypeError, ValueError):
+            return {"source": "unavailable", "total_bytes": None,
+                    "available_bytes": None, "process": process}
     try:
         fields={}
         with open("/proc/meminfo",encoding="ascii") as stream:

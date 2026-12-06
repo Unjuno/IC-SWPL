@@ -17,6 +17,12 @@ The fixed Qwen baseline runs once at seed 101. Each trained seed (101, 102, 103)
 5. Extract each handoff using `extract_handoff(archive, manifest, new_destination)` from `notebooks/_qwen_handoff.py`. It verifies archive manifest hashes, rejects a reused destination, writes to a sibling temporary tree, rechecks file sizes and SHA-256 values, then atomically publishes the destination. Preserve the archive and manifest as source evidence.
 6. Inspect local CPU, RAM, disk, Python and package versions; verify adequate memory for CPU FP32 loading and capture a small real-model inference timing before fixing deadlines. These checks may download nothing and must not start the full evaluation.
 
+### Windows CPU environment
+
+The repository also has a hash-locked Windows CPU environment for local evaluation. It is suitable for CPU FP32 sensitivity evaluation and does not provide CUDA. Keep the virtual environment, HF cache, handoff, ledger and outputs outside the repository on a healthy NTFS volume. From PowerShell, run `experiments/qwen/setup_env_windows.ps1 -RuntimeRoot <absolute-path-outside-repository>`; the script installs managed CPython 3.12.12, syncs the Windows lock with hashes, pins pip 25.3 as installer tooling, then runs the `cpu-windows` preflight. `requirements-cpu-windows.lock.runtime.txt` records the environment used to verify this path.
+
+Windows RAM and process working-set measurements use `GlobalMemoryStatusEx` and `GetProcessMemoryInfo`. The raw-weight check remains only a necessary condition and does not promise model-load or generation fit. Windows CPU preflight was exercised without downloading Qwen or a dataset. The matrix currently prints POSIX command lines; the approved Windows run path still needs an execution-wrapper that preserves argument boundaries and ledger order before it can be called end-to-end ready. Until that wrapper is implemented and exercised on fixtures, use the documented Linux/WSL command path only when its filesystem is healthy.
+
 ## Establishing the evaluation budget
 
 Do not reuse expired GPU/Colab approvals or guessed local durations. First run only the single frozen-baseline job under a fresh local evaluation approval with CPU FP32 and a cooperative deadline chosen from an actual timing pilot. A 2,700-second deadline is only the current lower guard, not an observed safe duration. Record elapsed time, peak host memory where available, model-cache state, and output length.
@@ -42,5 +48,6 @@ Run one job at a time in ledger order. Each `src.run eval` invocation independen
 - Normal local evaluation code and handoff extraction have CPU/fixture coverage, but no Qwen3-4B local load or generation has been performed.
 - CPU FP32 load peak memory, generations per second, reliable deadline, total completion time, and host cost are unknown.
 - The previous WSL report recorded insufficient C: free space and filesystem/cache errors. Recheck current storage and cache integrity before any approval request.
+- The Windows CPU package environment and preflight now pass, but model loading/generation and the Windows matrix execution wrapper remain unverified.
 - Notebook-to-local artifact transfer, local filesystem durability, and practical 4B inference have not been exercised end-to-end.
 - This development evaluation only informs F1-F3. It does not establish H-F4, and it is not independent confirmation or a test-set result.

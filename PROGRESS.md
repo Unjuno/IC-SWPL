@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-07 Windows CPUローカル評価環境
+
+- WSL `/mnt/d` のPython拡張読込でEIOが出たため、Git外の`D:\IC-SWPL-runtime`にWindows CPython 3.12.12のCPU環境を構築。Windows専用hash lock、再現用setupスクリプト、`cpu-windows` preflightを追加した。
+- lock同期45 packages、pip整合性、Windows RAM/プロセス使用量測定、preflight、関連7 testsがPASS。4B FP32重み単体の必要量を今回の空きRAMは上回るが、モデルload・生成の実測ではない。
+- Qwen・データの取得/読込、評価、Colab/GPU実行はなし。PowerShell向けmatrix実行ラッパーが未整備のため、エンドツーエンドのローカル評価準備完了とは扱わない。詳細は`experiments/qwen/PROGRESS.md`。
+
 ## 2026-12-07 専用G4 runtime要求の記録
 
 - 研究者が以前承認した6時間総上限を使い、Qwen3-4BのF1 smoke + 通常形状profileのため、G4専用runtimeを一度だけ要求。GPU job上限は2,700 + 1,800秒、停止監査900秒、setup/download/overrun枠16,200秒。承認とattempt記録はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`。
