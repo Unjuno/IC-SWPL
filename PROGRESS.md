@@ -755,3 +755,4 @@
 - 以前の14,400秒scopeは期限切れ。identity確認と新たな明示的計算予算承認が整うまで、専用runtime作成・GPU計算は開始しない。
 - 学習前profileの現行回帰をWSL local-CUDA venv上で再実行: `pytest tests/test_profiling.py -q` 16 passed / 31.09秒。候補網羅、反復順、選択条件、profile結果とdecisionのprovenance拘束をCPU fixtureで確認。Qwen/CUDA profile、速度、VRAMは未測定。
 - 現HEAD `a5f03c6`のQwen全テストを同WSL venvで再実行: `pytest tests -q` 247 passed / 109.50秒。単体/fixture suiteの結果であり、Colab、Qwen実重み、実GPU kernel、Drive永続化や仮説検証を示さない。
+- 同じ現時点のローカル評価preflightは以前のPASS記録を再現しなかった。`pip check`はPASSだが、`src.preflight --backend local-cuda`は`CUDA unavailable`でFAIL。WSL venvの実値はPython 3.12.3、`torch 2.6.0+cpu`、`torch.version.cuda=None`であり、追跡lock/runtime provenanceが要求する`torch 2.6.0+cu124`と不一致。`nvidia-smi`はWSLに存在しない。GPU名・プロセス一覧・他sessionは調べておらず、環境を変更していない。このためlocal real-Qwen evaluationも現時点では実行可能と判定できない。原因候補はWSL環境/venv差だが未確定。
