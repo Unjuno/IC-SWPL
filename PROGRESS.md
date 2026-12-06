@@ -2,7 +2,8 @@
 
 ## 2026-12-06 現状の再照合
 
-- 直近の実装監査基準は`e5623f5c748db6355b11bad7d54d18a0d93a99a0`。Colab lock三点はGit管理済みだが、初回のColab全体`pip check`失敗後に実装したoverlay-only修正はColab実機で未再検証。現runtimeとのprovenance一致も未確認。
+- 直近の実装監査基準は`e5623f5c748db6355b11bad7d54d18a0d93a99a0`、最新記録commit/HEADは`9c490caf5b8168f477a0ba2ac0b4361025f2e99d`（origin/main一致）。Colab lock三点はGit管理済みだが、初回のColab全体`pip check`失敗後に実装したoverlay-only修正はColab実機で未再検証。現runtimeとのprovenance一致も未確認。
+- 2026-12-06のread-only Windows CLI `whoami`もidentity未確認のままauthorization-code入力待ちとなり中断。コード入力・credential保存なし。sessions/runtime statusは照会していない。
 - 247件PASSは実装commit `e5623f5`でのWSL CPU/fixture suite。Qwen/CUDA F1、profile、学習、ローカル実モデル評価、独立確認の実施証拠ではない。
 - 今回WSL上のColab CLI `whoami`をread-onlyで試みたところ、OS keyring integration moduleがなくauthorization-code promptで中断した。code入力・credential保存・session照会は行っておらず、identity未確認。旧4時間計算scopeは期限切れとして記録され、新しい明示承認なしにGPU/CUを使用しない。別学習sessionへ接続・照会・停止しない。
 - 確認testアクセス用のSHA拘束承認sidecarを実装済みだが、研究者承認記録は未作成で、公式testデータは未取得・未閲覧。ローカル評価matrixはhandoff checkpointの主要artifactがないと評価コマンドを生成しない。
