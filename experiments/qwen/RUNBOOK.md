@@ -96,6 +96,12 @@ Colabでcontrollerを学習した後、03_development Notebook末尾のhandoff c
 
 評価では学習時のGit commitへ戻し、そのcommitに含まれる`verify_handoff`でarchiveと各memberのSHA-256を検査する。manifestのcommitは未検証入力なので40桁hexとして検査してcheckoutにのみ使い、handoff verifierでarchive/manifestを検証した後にmanifest記録commitと実際のHEADが同じことを確認する。検証前にarchiveを展開しない。`controller.safetensors`だけではCLIのprovenance検査を通らない。評価側は同一clean commit・config・model/tokenizer revision・data manifestを使い、ローカルCUDAがtrained dtypeを扱えるか先にpreflightする。CPU FP32などdtypeを変える場合は、config hashと評価比較条件を分けて事前に固定する。公式testは確認計画承認前にローカルでも取得・閲覧しない。
 
+### Qwen3-4Bローカル評価のVRAM受け入れゲート
+
+Qwen3-4Bの公称約4.02BパラメータをBF16で常駐させるだけでも、重みの理論下限は約8.05 GB（約7.50 GiB）である。既存のWSL検査記録にあるRTX 4060の総VRAMは8,585,216,000 bytes（約8.00 GiB）。したがって重みだけで総容量の大部分を占め、CUDA context、KV cache、activation、logits、controller、一時tensor用の余白は約0.5 GiB未満になる可能性がある。これは実測ピークでもロード可否の証明でもない。Qwen3-4Bの本番評価前に、ローカル評価環境で空きVRAM・他プロセス利用量を記録し、実際のモデルロード、最小設定の一要求、ピーク割当を実測する。評価中に他のローカル学習を止めたり変更したりしない。
+
+`f0.4b.json`等のBF16条件でロードが通らない場合、4bit/8bit量子化、offload、またはCPU FP32へ黙って切り替えない。重み量子化は実効基準重みと摂動経路を変え、CPU FP32はdtypeと有限精度条件を変えるためである。その場合はGPUメモリ制約を記録して評価を止め、同一条件の公正な比較を保てる別の承認済み評価計画を固定する。dtypeを変える感度分析を行う場合も、config/checkpoint provenanceを保ちながら条件差が明示される実装と別比較系列を先に用意する。現状の`load_model`はCPUでFP32以外を拒否し、チェックポイント読込は学習config provenanceを検証するため、単に`--device cpu`へ変えるだけではBF16学習runの代替評価にならない。
+
 `eval`はQwenをロードする前にcontroller/SFT artifact checksum、完了状態、train-run/config/code/seed provenance、profile結果とdecisionのhash・完全性・training-code SHA・選択設定とeval configの一致、およびローカルtrain/devファイル本体のmanifest hashを検査する。基準Qwen全重みhashはモデルロード後に照合する。summaryではevaluation setup、split/checkpoint検査、model load、base hash、checkpoint load、評価全体の秒数を分けて記録する。`eval-shards`ではsplit検査と読み込みをbatchで一度だけ行い、batch manifestにその時間、model/base hash準備時間、全shard処理を含むbatch wall timeを残す。
 
 開発評価はWSL/Linux上で次のように準備する。handoffの`.zip`と`.manifest.json`を`$HANDOFF`に配置した後、manifestが指すGit commitをcheckoutし、そのrevisionのverifierで完全性を確認する。repository clone、venv、handoff、model cache、評価成果物をWSL Linux filesystemに置く。既定の`compute_nll=false`は主指標の生成・採点だけを行い、各要求に対する追加のteacher-forced full-sequence forwardを省く。token NLLを副次指標として必要な計画では全arm共通に`compute_nll=true`を固定する。この設定は各drawで追加forwardを実行し、評価時間・VRAM/計算量に影響するため、条件間で混在させない。設定はconfigとrun provenanceに記録され、timing auditの評価条件照合にも含まれる。以下の検証・展開だけではQwenをロードせず、評価CLIを実行しない。

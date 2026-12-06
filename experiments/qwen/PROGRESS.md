@@ -1,5 +1,12 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 Qwen3-4Bローカル評価のVRAMゲート
+
+- ソース監査で`src.run.load_model`を確認。CPU評価はFP32 configのみ許可され、Qwen評価では基準モデル全体をロードする。チェックポイント読込も学習config/provenanceを検査するため、BF16学習成果物を`--device cpu`へ変えるだけでは妥当な代替にならない。
+- Qwen3-4B約4.02BパラメータのBF16重み理論量は約8.05 GB（約7.50 GiB）。既存のWSL検査記録のRTX 4060は8,585,216,000 bytes（約8.00 GiB）。この比較は重み単体の概算で、ロード可能性・ピークVRAMの実測ではない。
+- RUNBOOKに4Bローカル評価前の空きVRAM/他プロセス利用量、実モデルload・最小一要求・ピーク割当の受け入れゲートを追加。量子化、offload、dtype変更を無断で通常評価へ混ぜない手順も明記。
+- この更新ではGPU、Qwen重み、datasetにアクセスせず、評価・学習を起動していない。ローカルQwen CUDA実機検査とColab割当は未完了。次は、Colab専用runtimeの可用性変化後に新規scopeを承認し直すこと、または承認済みローカル評価枠でVRAMゲートを実測することが必要。
+
 ## 2026-12-06 Colab notebook clarification
 
 - `notebooks/01_setup.ipynb` now states at the top that Qwen computation runs in the hosted Colab runtime and the local CLI only provisions/mounts/forwards execution. It links the researcher to the runbook and warns against attaching an unrelated training runtime.
