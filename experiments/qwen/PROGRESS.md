@@ -14,6 +14,7 @@
 - eval run/summary/batch manifestとanalysis/timing auditが評価dtype/base fingerprintを保持・照合するよう変更。CPU人工線形層fixtureでtraining/evaluation hashの分離とBF16値のFP32往復一致を確認する検査を追加。
 - 最終Qwen offline CPU/fixture suite: 255 passed（28.76s）、`compileall`もPASS。4B model RAM需要は重みだけで約16.1 GB、実際のQwen CPU load、RAM余白、推論速度は未計測。したがって実測または承認根拠なしにCPU実験の時間scopeは作らない。GPU/Colab/model/dataへの実アクセスは行っていない。
 - 変更は`src/run.py`を含むため`training_code_sha()`も変わる。学習前にはこのコード版でF1とprofileをやり直し、最適化decisionをcommitし直す必要がある。過去のprofileがこの実装を承認した証拠にはならない。
+- WSL資源の読み取り専用snapshot: `/proc/meminfo` MemTotal 24,612,496 KiB（23.47 GiB / 25.20 GB）、MemAvailable 23,084,360 KiB（22.02 GiB / 23.64 GB）。WSL Linux filesystemは845 GB空き、Windows C: volumeは`df -h`表示5.9G空き。FP32の4B重み理論量はmemory snapshot内に収まるが、runtime/activation余白、BF16→FP32 load時peak、Qwen推論速度・実ロード可否は未確認。model cacheと大容量handoffをWindows volumeへ置かない。
 
 ## 2026-12-06 Colab notebook clarification
 
