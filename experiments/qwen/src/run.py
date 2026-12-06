@@ -202,9 +202,11 @@ def guard(c,args):
                 and args.max_job_seconds>=2700)
             exact_minimum=exact_minimum or precision_sensitivity
             stage_matches={**stage_matches,**{name:exact_minimum for name in stage_to_arm}}
-        if (scope_kind not in {"development","minimum_train_resume","local_minimum_dev_eval"}
+        if (scope_kind not in {"development","minimum_development","minimum_train_resume","local_minimum_dev_eval"}
                 or (scope_kind=="minimum_train_resume"
                     and (args.command!="train" or approval_job!="minimum_train"))
+                or (scope_kind=="minimum_development"
+                    and approval_job not in {"f1_smoke","minimum_profile","minimum_train"})
                 or (scope_kind=="local_minimum_dev_eval" and not protected_dev_eval)
                 or (protected_dev_eval and scope_kind!="local_minimum_dev_eval")):
             raise ValueError("approval scope kind does not permit this GPU job")
@@ -2765,7 +2767,7 @@ def main():
             a.add_argument("--approved-command-budget-seconds",type=int,required=required)
             a.add_argument("--approval-ledger",required=required)
             a.add_argument("--approval-scope-started-unix-seconds",type=int,required=required)
-            a.add_argument("--approval-scope-kind",choices=("development","minimum_train_resume","local_minimum_dev_eval"),
+            a.add_argument("--approval-scope-kind",choices=("development","minimum_development","minimum_train_resume","local_minimum_dev_eval"),
                            default="development")
             a.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train",
                            "dev_eval_frozen","dev_eval_swpl_corr","dev_eval_swpl_corr_ind_eval","dev_eval_swpl_corr_mean_eval"),required=command!="eval")

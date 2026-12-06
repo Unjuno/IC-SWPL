@@ -48,6 +48,26 @@ def test_six_hour_scope_leaves_setup_and_shutdown_reservations(tmp_path,monkeypa
     assert scope["available_setup_seconds"]==11_700
 
 
+def test_minimum_development_scope_reserves_only_minimum_path(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    now=1_800_000_000
+    monkeypatch.setattr(budget.time,"time",lambda:now)
+    ledger=tmp_path/"minimum-development.json"
+    scope=initialize_scope(ledger,approval_reference="minimum-stage",
+        total_seconds=21_600,command_budget_seconds=7_200,
+        scope_kind="minimum_development",started_unix_seconds=now)
+    assert scope["remaining_job_reservations_seconds"]==7_200
+    assert scope["available_setup_seconds"]==13_500
+    with pytest.raises(ValueError,match="out of order"):
+        reserve(ledger,approval_reference="minimum-stage",total_seconds=21_600,
+            command_budget_seconds=7_200,reservation_seconds=1_800,
+            scope_started_unix_seconds=scope["scope_started_unix_seconds"],
+            command="profile",approval_job="f3_profile",run_path=tmp_path/"normal-profile",
+            scope_kind="minimum_development")
+    assert budget.JOB_SEQUENCES["minimum_development"]==(
+        "f1_smoke","minimum_profile","minimum_train")
+
+
 def test_scope_refuses_job_without_time_for_reserved_shutdown(tmp_path,monkeypatch):
     import src.approval_budget as budget
     ledger=tmp_path/"approval.json"

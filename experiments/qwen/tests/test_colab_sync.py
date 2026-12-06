@@ -280,7 +280,7 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert '"approved": False' in setup
     assert '"reference": ""' in setup
     assert '"max_total_runtime_seconds": 21600' in setup
-    assert '"approved_command_budget_seconds": 9000' in setup
+    assert '"approved_command_budget_seconds": 7200' in setup
     assert '"scope_started_unix_seconds": None' in setup
     assert 'if type(ceiling) is not int or ceiling not in {14400, 21600}:' in setup
     assert '"--approval-reference"' in setup and '"--approved-total-runtime-seconds"' in setup
@@ -289,11 +289,11 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert '"--approval-job"' in setup
     assert 'RUNS/"approval_ledgers"' in setup
     expected = "require_gpu_execution_approval()"
-    for index in (3, 6, 8, 10):
+    for index in (3, 6, 8):
         source = "".join(cells[index]["source"])
         assert expected in source
-        if index in (3, 8, 10):
-            stage={3:"f1_smoke",8:"minimum_profile",10:"f3_profile"}[index]
+        if index in (3, 8):
+            stage={3:"f1_smoke",8:"minimum_profile"}[index]
             assert f'*gpu_approval_cli_args("{stage}")' in source
             assert "run_approval_job(" in source
             assert "'-u','-m','src.run'" in source
@@ -309,18 +309,20 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     data_cell="".join(cells[6]["source"])
     assert "DATA_ATTEMPT='01'" in setup_paths
     assert "minimum_data_{RUN_TAG}_attempt{DATA_ATTEMPT}" in setup_paths
-    assert "f3_data_{RUN_TAG}_attempt{DATA_ATTEMPT}" in setup_paths
+    assert '"minimum_development"' in setup
+    assert '"--approval-scope-kind", "minimum_development"' in setup
+    assert "f3_profile" not in setup
     assert "dedup_audit.json" in data_cell
     assert "Malformed train/dev dedup audit" in data_cell
     assert "increment DATA_ATTEMPT" in data_cell
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
     assert "Capture the Unix start timestamp immediately before requesting that session" in markdown
-    assert "11,700 seconds cover runtime setup, model/data download, preparation and overruns; 900 seconds are reserved" in markdown
-    assert "900 seconds are reserved for checkpoint audit and orderly shutdown" in markdown
+    assert "13,500 seconds for runtime setup, model/data download, preparation and overruns, plus 900 seconds" in markdown
+    assert "plus 900 seconds for checkpoint audit and orderly shutdown" in markdown
     assert "ledger charges each job at least its reserved deadline" in markdown
     assert "denies retries" in markdown
-    train_matrix = "".join(cells[14]["source"])
+    train_matrix = "".join(cells[12]["source"])
     resume_preview = next("".join(cell["source"]) for cell in cells
                           if cell["cell_type"] == "code" and
                           "def checkpoint_generations" in "".join(cell["source"]))
@@ -336,13 +338,14 @@ def test_development_notebook_profile_workload_matches_current_profile():
                       if cell.get("cell_type") == "code")
     markdown = "\n".join(source for cell, source in zip(notebook["cells"], sources)
                          if cell.get("cell_type") == "markdown")
-    assert code.count("'--max-seconds','1800'") == 2
+    assert code.count("'--max-seconds','1800'") == 1
     assert "'--max-seconds','900'" not in code
-    assert "16 train-only candidates, one warmup update and two measured updates per candidate: at most 48 optimizer updates per profile" in markdown
-    assert "at most 960 micro-forwards" in markdown
-    assert "3,600 seconds combined" in markdown
-    assert "2,700-second cooperative deadline" in markdown
-    assert "9,000 seconds (150 minutes)" in markdown
+    assert "16 candidates, one warmup and two measured updates per candidate: at most 48 optimizer updates" in markdown
+    assert "192 micro-forwards" in markdown
+    assert "normal-F3 profile is deliberately deferred" in markdown
+    assert "F1 adds 2,700 seconds and the minimum training run adds 2,700 seconds" in markdown
+    assert "7,200 seconds of reserved jobs (120 minutes)" in markdown
+    assert "setting chunk, recompute, optimizer_backend and attention_backend" in markdown
     train_matrix = next("".join(cell.get("source", [])) for cell in notebook["cells"]
                         if cell["cell_type"] == "code" and
                         "validate_profile_decision(profile,decision)" in "".join(cell.get("source", [])))
@@ -414,10 +417,10 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
     assert "requires a passed `checkpoint_audit.json`" in handoff_markdown
     assert "If verification raises an error, keep the runtime" in audit_markdown
     assert "audit_training_checkpoint(audit_path)" in audit_code
-    assert "recover_interrupted_approval_job" in "".join(cells[19].get("source",[]))
-    assert "status==\"failed\"" in "".join(cells[19].get("source",[]))
+    assert "recover_interrupted_approval_job" in "".join(cells[17].get("source",[]))
+    assert "status==\"failed\"" in "".join(cells[17].get("source",[]))
     assert "allow_running" not in audit_code
-    resume_code="".join(cells[19].get("source",[]))
+    resume_code="".join(cells[17].get("source",[]))
     assert resume_code.index("resume_cli_args=resume_gpu_approval_cli_args") < resume_code.index("recover_interrupted_approval_job")
     assert '"--execute"' in resume_code and "subprocess" not in resume_code
     assert "audit_approval_budget(ledger_path" in audit_code
@@ -433,7 +436,7 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
 def test_nontraining_failures_do_not_request_training_checkpoint_audit():
     repo=Path(__file__).resolve().parents[3]
     notebook=json.loads((repo/"notebooks/03_development.ipynb").read_text(encoding="utf-8"))
-    for index in (2,7,9):
+    for index in (2,7):
         source="".join(notebook["cells"][index].get("source",[]))
         assert "checkpoint audit" not in source.lower() or "do not apply" in source.lower() or "do not call" in source.lower()
         assert "approval ledger" in source

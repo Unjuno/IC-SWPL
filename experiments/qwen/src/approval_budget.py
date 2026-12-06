@@ -14,6 +14,8 @@ JOB_SEQUENCE = ("f1_smoke", "minimum_profile", "f3_profile", "minimum_train")
 LOCAL_MINIMUM_EVAL_SEQUENCE = ("dev_eval_frozen", "dev_eval_swpl_corr",
                                "dev_eval_swpl_corr_ind_eval", "dev_eval_swpl_corr_mean_eval")
 JOB_SEQUENCES = {"development": JOB_SEQUENCE,
+                 # Establish minimum-run viability before spending on the normal profile.
+                 "minimum_development": ("f1_smoke", "minimum_profile", "minimum_train"),
                  "minimum_train_resume": ("minimum_train",),
                  "local_minimum_dev_eval": LOCAL_MINIMUM_EVAL_SEQUENCE}
 JOB_COMMANDS = {"f1_smoke": "smoke", "minimum_profile": "profile",

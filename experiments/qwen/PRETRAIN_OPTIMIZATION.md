@@ -2,6 +2,14 @@
 
 更新日: 2026-12-06 JST
 
+## 2026-12-07 実行順の最適化（準備のみ）
+
+最初のGPU scopeから通常F3用profileを外し、minimum開発scopeを`f1_smoke → minimum_profile → minimum_train`に分割した。従来案は最小runを確認する前に、16候補×（warmup 1 + 計測2）のF3 profileを追加で予約していた。これは最大48 optimizer updates / 768 micro-forwards / 1,800 GPU秒の協調deadlineであり、10-update経路の成立確認には不要。新stageの予約はF1 2,700秒 + minimum profile 1,800秒 + minimum train 2,700秒 = 7,200秒。歴史上の21,600秒総上限を仮に再申請する場合、setup/download/overrun枠は11,700秒から13,500秒へ増える（shutdown reserve 900秒）。これは新しい予算承認ではない。
+
+`src.approval_budget`に専用の`minimum_development` job sequenceを追加し、`src.run`とNotebook 03で`f3_profile`をこのscopeから拒否する。Notebookはminimum用train/dev dataだけを取得し、minimum profileの選定記録にはchunk/recomputeに加えて、profile validatorが照合する`optimizer_backend`と`attention_backend`もconfigへ反映する。通常F3 profileはminimum artifactのレビューとローカル評価後、別途承認された段階に延期する。通常F3向けprofile結果をminimum configへ流用しない。
+
+この変更は計算予定の段階化であり、GPU利用の承認・取得、実時間削減、Colab挙動を示さない。guardrail、承認ledgerとNotebook同期のWindows CPU/fixture検査は80 passed / 57.75秒。これはscope sequenceとNotebook構造の検査で、CUDA/Drive動作は未確認。
+
 ## 目的と境界
 
 本学習・本生成を始める前に、研究仮説や学習データを変更せず、主対象のQwen3-4B（固定revision `1cfa9a7208912126459214e8b04321603b3df60c`、layer 14 `mlp.down_proj`）の学習経路について実測時間とピークVRAMを測り、計算実装設定を選ぶ。従来の0.6B向け静的検査・CPU回帰は候補を絞る根拠に限り、4B最適設定や速度/VRAMの実機証拠へ外挿しない。公式test分割・ベンチマーク採点・seed/alpha/LR/支持範囲の探索は行わない。最適化結果だけでモデル性能の優劣を結論しない。
