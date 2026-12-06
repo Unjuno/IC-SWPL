@@ -54,9 +54,18 @@ def workload(cfg, arms=None, seeds=None, test_examples=None, train_step_seconds=
     totals = {field: sum(v[field] for v in counts.values()) for field in next(iter(counts.values()))}
     missing = (totals["optimizer_updates"] and train_step_seconds is None) or (totals["eval_requests"] and eval_draw_seconds is None)
     hours = None if missing else (totals["optimizer_updates"] * (train_step_seconds or 0) + totals["eval_requests"] * (eval_draw_seconds or 0)) / 3600
+    job_limit=cfg.get("max_job_seconds")
+    if job_limit is not None and (type(job_limit) is not int or job_limit<=0):
+        raise ValueError("max_job_seconds must be a positive integer")
+    deadline_reservations={
+        "max_job_seconds_each":job_limit,
+        "training_job_reservation_seconds":None if job_limit is None else totals["training_runs"]*job_limit,
+        "evaluation_process_reservation_seconds":None if job_limit is None else totals["eval_processes"]*job_limit,
+    }
     chunk = min(m, cfg["chunk"])
     estimate = {"phase": cfg["stage"], "examples_per_arm_seed": n, "seeds": seeds,
                 "arms": counts, "totals": totals, "estimated_serial_hours": hours,
+                "cooperative_deadline_reservations":deadline_reservations,
                 "eval_shards_per_arm_seed": shards,
                 "eval_shards_per_process": shards_per_process,
                 "max_eval_requests_per_shard": {a: math.ceil(n / shards) * (cfg["draws"] if a in STOCHASTIC else 1) for a in arms},
@@ -72,6 +81,7 @@ def workload(cfg, arms=None, seeds=None, test_examples=None, train_step_seconds=
                           f"Answer NLL extra forwards are {'included' if compute_nll else 'disabled'} by compute_nll={compute_nll}.",
                           "Times are user-supplied per optimizer update and per complete eval request, not measured here; the train-step rate should include per-update metrics fsync and checkpoint writes.",
                           "The workload formula has no separate model/data setup or final-artifact term; confirmation budgeting adds a user-supplied per-job overhead.",
+                          "Cooperative deadline reservations multiply configured per-job limits; they are budget guardrails, not measured runtime, provider hard stops, or a single combined GPU/local cost.",
                           "Scalar rates do not account for arm-specific speed or billing policy; they are not a provider quote.",
                           "Tensor sizes are individual allocations, not additive peak VRAM or a fit guarantee.",
                           "No jobs are launched. A timing estimate is not a provider quote or authorization."]}

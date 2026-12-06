@@ -306,7 +306,7 @@ dev生成はtrain/devだけを要求する（公式testの採点・利用なし�
 
 ## 4. 開発試験 F3（追加承認後）
 
-通常F3 trainingとそのdev evaluationは、期限切れの2026-12-05 scopeに含まれなかった。現行ledger stage `minimum_train` は10-update minimum config専用。通常F3を始める際は、測定したminimum実験の資源/性能と新しい明示承認budgetをレビューし、Notebook/guardへ通常F3用stage・deadline・ledger sequenceを実装してCPU検証・commitした後に実行する。
+通常F3 trainingとそのdev evaluationは、期限切れのscopeにも現行ledger stageにも含まれない。offline plannerは通常F3を15 training runs・1,500 optimizer updates、現行`max_job_seconds=2700`を全runへ適用した協調deadline予約をtrainingだけで40,500秒（11.25時間）と算出する。dev評価は24 processes・15,360 requestsで、同じ設定値の予約総量は18時間だが、これはColabではなく別途承認するローカル評価のjob上限である。minimum評価の4 processesは3時間分の予約となる。F1+二本のprofile+minimum trainingのGPU job予約9,000秒を想定した過去の6時間scope候補に通常F3は収まらない。これらは計画上の協調上限であり実測時間・課金時間・provider hard stopではない。通常F3を始める際は、minimum実験の実測からarm別deadlineを再設計し、新しい明示予算とjob sequenceをレビューしてNotebook/guardへ実装・CPU検証・commitする。実測がない間にdeadlineを短縮して予算内に見せない。
 
 まず1方式・1seedのみ。実際の時間/VRAMを見て次の計算予算を決める。
 

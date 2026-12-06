@@ -153,7 +153,7 @@ def configuration(stage="dev"):
 
 
 def test_minimal_workload_and_budget():
-    cfg = configuration()
+    cfg = {**configuration(), "max_job_seconds":2700}
     result = workload(cfg, PRIMARY, [101], train_step_seconds=2, eval_draw_seconds=.5, hourly_usd=1, max_hours=.01)
     assert result["totals"]["optimizer_updates"] == 10
     assert result["totals"]["training_micro_forwards"] == 40
@@ -168,8 +168,15 @@ def test_minimal_workload_and_budget():
     assert any("included by compute_nll=True" in note for note in nll_result["notes"])
     assert result["time_budget_check"] == "OVER_ESTIMATE"
     assert result["estimated_serial_hours"] == pytest.approx(212 / 3600)
+    assert result["cooperative_deadline_reservations"]=={
+        "max_job_seconds_each":2700,
+        "training_job_reservation_seconds":2700,
+        "evaluation_process_reservation_seconds":10800}
+    assert any("not measured runtime" in note for note in result["notes"])
     assert any("per-update metrics fsync and checkpoint writes" in note for note in result["notes"])
     assert any("per-job overhead" in note for note in result["notes"])
+    with pytest.raises(ValueError,match="max_job_seconds"):
+        workload({**cfg,"max_job_seconds":0},PRIMARY,[101])
 
 
 def test_confirm_count_without_opening_data():
@@ -182,6 +189,7 @@ def test_confirm_count_without_opening_data():
     assert result["totals"]["training_micro_forwards"] == 320000
     assert result["time_budget_check"] == "UNCERTAIN"
     assert result["estimated_serial_hours"] is None
+    assert result["cooperative_deadline_reservations"]["training_job_reservation_seconds"] is None
     with pytest.raises(ValueError):
         workload(c, PRIMARY, [0, 0], test_examples=2491)
 

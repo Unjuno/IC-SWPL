@@ -7,8 +7,8 @@
 
 ## Qwen3-4B workload plan regeneration check (2026-12-06 JST)
 
-- Re-ran `src.planning.workload` for `f3.minimum.4b.json` and `f3.4b.json`, then compared both complete JSON results and each config SHA-256 against `plans/qwen3-4b-static-plan.json`; both matched exactly. Minimum: 10 optimizer updates, 40 train micro-forwards, 384 dev scoring requests. Normal development: 1,500 optimizer updates, 24,000 train micro-forwards, 15,360 dev scoring requests, up to 491,520 generation forward calls.
-- Both plans correctly retain wall time and USD as `null` because no target-GPU timing/rate exists. Planner ran on CPU, with no model/data access, GPU, Colab request, scoring or experiment. These call counts and individual tensor bytes are workload accounting, not speed, peak-VRAM or fit measurements.
+- Re-ran `src.planning.workload` for `f3.minimum.4b.json` and `f3.4b.json`, then compared both complete JSON results and each config SHA-256 against `plans/qwen3-4b-static-plan.json`; both matched exactly. Minimum: 10 optimizer updates, 40 train micro-forwards, 384 dev scoring requests, and 2,700 seconds reserved for its single training job plus 10,800 seconds for four local evaluation processes. Normal development: 1,500 optimizer updates, 24,000 train micro-forwards, 15,360 dev scoring requests, up to 491,520 generation forward calls, 40,500 seconds reserved across 15 training jobs plus 64,800 seconds across 24 local evaluation processes.
+- Both plans correctly retain wall time and USD as `null` because no target-GPU timing/rate exists. Planner ran on CPU, with no model/data access, GPU, Colab request, scoring or experiment. Deadline totals are conservative configured reservations, not measured runtime, provider hard stops, one combined GPU/local cost, speed, peak-VRAM or fit measurements.
 
 ## CUDA architecture preflight initial implementation (2026-12-06 JST; superseded below)
 
