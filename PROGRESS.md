@@ -871,3 +871,8 @@
 
 - `src.planning --config configs/f3.minimum.4b.json`をD: CPU環境で実行。1 training run、10 optimizer updates、40 micro-forwards、4 eval processes、384 eval requests、最大12,288 generation forwards。各jobのcooperative deadlineは2,700秒、training予約2,700秒、eval予約合計10,800秒。推定wall timeとUSDはnullで維持。
 - これは実測・4B fit・Colab利用可能性の根拠ではない。GitHub main/checkoutは状態文書変更前の`a968839`で一致していた。GPU実験は起動していない。
+
+## 2026-12-06 データ/test分割ゲートの再検証
+
+- revision固定dev prepareがtrain/validationだけを呼び、公式test artifactを生成しないこと、test取得CLIにconfirmation plan/approval SHA gateがあること、exact overlapを黙って除外せず停止することをコード監査。
+- `test_data_preparation.py` + `test_guards.py`: 30 passed / 5.25秒（D: Windows CPU, Hub offline）。dataset APIは合成fixture化し、公式testへアクセスしていない。実Colab/データソースとの挙動は未確認。

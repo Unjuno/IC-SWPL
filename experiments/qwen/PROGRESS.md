@@ -619,3 +619,8 @@
 - GitHub mainとD: checkoutは`a9688394ce18ea80bbe87b4ae65459d78d17c715`で一致。最新変更は状態文書のみで、直近コードcommit `dba64a15eff9b1925f9d1911025717df492618e1`の全Qwen suite 281 passed / 3 skipped、handoff 25 passedを有効な検査証拠として保持する。
 - `src.planning`を`configs/f3.minimum.4b.json`でオフライン実行し、1 training run・10 updates・40 micro-forwards、4 evaluation processes・384 requests・最大12,288 generation forwards、各process deadline 2,700秒（training reserve 2,700秒、評価reserve合計10,800秒）を再照合。経過時間・USDはnullのまま。これは静的計数で、性能・fit・予算承認ではない。
 - 4B独立確認configは未作成。公式test予定数等を使う確認計画と予算は、開発実測と研究者承認なしに固定・実行しない。新しいColab実験は起動せず、GPU/他session/WSLにもアクセスしていない。
+
+## 2026-12-06 データ分割・公式testアクセスゲート再監査
+
+- `src/data.py`のprepare経路を確認。developmentではrevision固定のtrain/validationのみを読んでtrain/devを分け、test artifactを生成しない。exact normalized prompt重複は黙って除外せず、dedup監査を残してtest保存を拒否する。公式test prepareはCLI側でconfirmation plan/approval SHAを検証してからのみ実行可能で、task別予定件数と総数も取得・保存前に照合する。
+- Windows CPU / Hub offline環境で`test_data_preparation.py`と`test_guards.py`: 30 passed / 5.25秒。Dataset呼出しは合成fixtureに置換され、公式データは取得・閲覧していない。GitHub mainと作業ツリーは開始時点で`4bad906399f9d5ef78cf6fcc052aaf01e0dbf1b6`一致。GPU/Colab/WSL/他sessionにはアクセスなし。
