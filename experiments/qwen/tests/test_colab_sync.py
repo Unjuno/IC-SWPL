@@ -261,9 +261,11 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "if len(generated)!=5" in train and "src.checkpoint_watch" in train
     execute = next(source for source in code if "if RUN_NORMAL_TRAINING:" in source)
     assert "subprocess.run(shlex.split(command),cwd=Q,check=False)" in execute
-    audit = code[-1]
-    assert "audit_training_checkpoint" in audit
+    audit = next(source for source in code if "audit_training_checkpoint" in source)
     assert "checkpoint_watch.json" in audit and "audit_approval_budget" in audit
+    handoff = code[-1]
+    assert "pack_handoff" in handoff and "verify_handoff" in handoff
+    assert "official test data" in "\n".join("".join(cell.get("source", [])) for cell in cells if cell["cell_type"] == "markdown")
 
 def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_cap():
     repo = Path(__file__).resolve().parents[3]

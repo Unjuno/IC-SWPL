@@ -1,7 +1,7 @@
 ## 2026-12-08 normal-F3 Colab execution surface
 
 - Added `notebooks/06_normal_development.ipynb` as a separate, default-disabled Colab path. It records environment/config provenance, requires new stage-specific profile or single-seed approval, performs CUDA kernel preflight before data/model access, verifies train/dev data and dedup audit, profiles the normal Qwen3-4B shape, and generates five `src.matrix` commands for a reviewed profile decision.
-- Training remains behind a second explicit opt-in and uses the existing checkpoint watcher; the final cell requires the five expected arm outputs, CLI and watcher checkpoint records, independent restore audit, and approval-ledger review before it can report stop-safe. It never shuts down the Colab VM.
+- Training remains behind a second explicit opt-in and uses the existing checkpoint watcher; the final cell requires the five expected arm outputs, CLI and watcher checkpoint records, independent restore audit, and approval-ledger review before it can report stop-safe. It then packages and verifies each arm with its data/provenance for local scoring. It never shuts down the Colab VM.
 - Notebook cells compile and static regression tests cover disabled defaults, stage budget arithmetic, preflight ordering, five watcher-wrapped arms, and shutdown audit. Colab, model/data downloads, GPU, and Drive durability have not been tested. Normal local evaluation scope and SFT scope remain unfinished.
 
 # IC-SWPL Qwen progress
