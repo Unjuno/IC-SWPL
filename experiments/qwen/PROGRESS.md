@@ -576,3 +576,8 @@
 - 既存の隔離CPU環境（Python 3.12.3、torch 2.6.0+cpu、transformers 4.52.4、CUDA無効）を利用。workspace上のQwen matrix CLIから、BF16/CUDA経路とCPU/FP32感度分析経路の評価コマンドをそれぞれ4本生成できた。両方とも固定・相関IC-SWPL・独立化・期待重みの順で、CPU経路には3600秒のジョブ期限とfloat32指定が入る。
 - 合成チェックポイント形式のfixture、存在しないデータパス、明示的なdry-run用承認文字列で実施。CLIはジョブ未起動の表示と終了コード0を返したが、生成コマンドは一つも実行していない。モデル・データ・GPU・Colab sessionにはアクセスしていない。確認できたのはコマンド生成のみで、実験承認、データやチェックポイントの妥当性、処理速度、モデル動作は未確認。
 - CPU lockのオフライン導入では固定PyTorch wheelがcacheになく失敗。既存のCPU環境を見つけたため、ネットワーク導入は完了前に中断し、今回作成した空の一時venvを削除した。プロジェクト依存関係と追跡対象ファイルへの変更はない。
+
+## 2026-12-06 20:21 JST: CPU-only regression gate
+
+- `CUDA_VISIBLE_DEVICES=`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`で、既存CPU環境からQwen実験suiteを実行。281 passed / 31.64秒。GPU不可視かつHub offlineを指定したfixture/unit testの結果で、Qwen重み・task dataset・CUDA統合の証拠ではない。
+- 現在の成果物確認ではQwen4B F1、profiling result、controller checkpointが見つからない。記録済みColab L4 allocationはprovider 503で未作成、旧4時間scopeも有効な新規実行許可として再利用しない。GPU実験は未開始。
