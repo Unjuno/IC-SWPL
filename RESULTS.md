@@ -4,6 +4,15 @@
 
 ## 現在の記録
 
+### 2026-12-13 CPU合成比較依存診断
+
+| 条件 | null CI被覆 | 2比較FWER（Wilson MC 95%） | 解釈 |
+|---|---:|---:|---|
+| 独立生成null比較 | 96.4% (94.4–97.7%) | 6.8% (4.9–9.4%) | synthetic sensitivity |
+| 同じproposal結果を再利用 | 96.6% (94.6–97.9%) | 3.2% (2.0–5.1%) | synthetic shared-arm sensitivity |
+
+20 seed、task例数1,319/1,172、16 draws、±8pp task effect offset、500 simulation×100 bootstrap、97.5% CI。FWER区間はいずれも名目5%を含む。共有armのBernoulli DGPは実Qwen比較の残差構造にfitしておらず、2点差も乱数系列を対応させた推定ではない。統計的有効性・FWER保証・Qwen結果の根拠ではなく、結論UNCERTAIN。provenance付きrawは`experiments/qwen/results/shared_target_family_*.json`、詳細は`experiments/qwen/PROTOCOL.md`と`VERIFICATION.md`。
+
 | 項目 | 状態 | 根拠・理由 |
 |---|---|---|
 | Colab runtime / 実環境lock | 一部記録あり・再現ゲート未達 | Colab L4で生成したdependency/runtime lock三点はGit管理済み（Python 3.13.16 / Torch 2.14.1+cu130）。初回の全環境`pip check`はbase package競合で失敗。overlay-only修正後のColab再実行と現在runtimeとのprovenance一致は未確認。 |

@@ -146,7 +146,13 @@ uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方
 
 確認候補形状（20 seed、task例数1319/1172、16 draws）で、平均真効果0/5/7.5%を保ち、2 taskの効果を反対方向へ±4/±8/±16ポイントずらした。各offset 250 simulation、各区間100 bootstrap、97.5% CI、family size 2。平均nullのCI被覆率は96.4–97.2%、Wilson 95% MC区間は約93.3–98.6%。独立に生成した2 null comparisonのFWER推定は6.8–7.2%、Wilson区間は約4.3–11.1%で全て名目5%をまたぐ。真の平均効果5%で現行PASS率は52.0–54.4%（Wilson区間下限約45.8–48.2%）、7.5%では3条件とも250/250だが、この限定DGPの結果である。
 
-この解析はtask効果の大きさに対する粗い感度診断で、20 seedの妥当性を決めない。family比較は独立生成であり、実際のH-F2/H-F3が同一`swpl_corr`群を共有する依存構造を直接模擬していない（Bonferroniの上限自体は比較依存を仮定しない）。欠損shardは校正せず、現行analyzerが欠損/不完全shardを拒否しUNCERTAINにする。250反復のMonte Carlo幅、Qwen由来分散なし、正式な統計レビュー未実施のため、統計判定は引き続きUNCERTAIN。集計は[`results/task_effect_offset_sensitivity_summary.json`](results/task_effect_offset_sensitivity_summary.json)、rawは同summary内に列挙した3 JSON。
+この解析はtask効果の大きさに対する粗い感度診断で、20 seedの妥当性を決めない。欠損shardは校正せず、現行analyzerが欠損/不完全shardを拒否しUNCERTAINにする。250反復のMonte Carlo幅、Qwen由来分散なし、正式な統計レビュー未実施のため、統計判定は引き続きUNCERTAIN。集計は[`results/task_effect_offset_sensitivity_summary.json`](results/task_effect_offset_sensitivity_summary.json)、rawは同summary内に列挙した3 JSON。
+
+#### H-F2/H-F3共有arm依存の合成感度検査（2026-12-13 CPU）
+
+同じnull DGP（20 seed、task例数1319/1172、16 draws、task効果offset ±8ポイント）で500 simulation×100 bootstrap、97.5% CIを実行した。独立比較familyでFWERは34/500=6.8%（Wilson MC 95%区間4.9–9.4%）、95%区間のnull被覆は482/500=96.4%（94.4–97.7%）。同じ提案armの結果を両比較へ再利用するfamilyでは、FWERは16/500=3.2%（2.0–5.1%）、同familyのnull被覆は483/500=96.6%（94.6–97.9%）。共有armでは比較間相関が出る合成設計となる。2 runの解析コードSHAは一致し、raw記録にコマンド・seed・環境・commit・dirty状態を保存した。
+
+この2条件のMonte Carlo区間は名目5%を含む。DGPは、実Qwenで得る比較ごとの対応構造や効果・残差分散を推定したものではない。Bonferroni補正の誤差率上界は比較依存を仮定しないため、この診断は上界の証明ではなく、有限simulationでFWER実装をストレス確認する目的に限る。統計レビュー、他の相関/異質性条件、Qwen由来分散と実データ校正は未実施。結論はUNCERTAIN。rawは[`results/shared_target_family_independent.json`](results/shared_target_family_independent.json)と[`results/shared_target_family_shared_target.json`](results/shared_target_family_shared_target.json)。
 
 ## 6. 限界
 

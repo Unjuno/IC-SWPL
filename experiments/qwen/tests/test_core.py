@@ -10,7 +10,8 @@ from src.distribution import (Controller, BoundLinear, bounded_cast, copula_unif
 from src.data import (make_row, numeric, score, prepare_scorer, digest, sample_rows,
                       validate_split, write_json, read_json)
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile, summarize
-from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
+from src.calibrate import (_wilson, calibrate as run_calibration, simulate_pair,
+                           simulate_shared_target_null_family)
 from src import run as run_module
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
@@ -766,6 +767,30 @@ def test_calibrator_estimates_two_comparison_family_false_exclusion():
     assert scenario["familywise_null_exclusion_rate"] >= scenario["ci_excludes_zero_rate"]
     assert scenario["familywise_null_exclusion_rate"] >= scenario["all_null_comparisons_exclude_zero_rate"]
     assert scenario["familywise_null_exclusion_mc_wilson95"] is not None
+
+
+def test_calibrator_shared_target_family_reuses_proposal_outcomes():
+    pairs=simulate_shared_target_null_family(
+        4,[12,10],3,np.random.default_rng(918),effect_heterogeneity=True,
+        task_effect_offset=.08)
+    assert len(pairs)==2
+    assert pairs[0][0] is pairs[1][0]
+    assert pairs[0][1] is not pairs[1][1]
+    result=run_calibration(seeds=4,examples=[12,10],draws=3,simulation_reps=20,
+        bootstrap_reps=100,simulation_seed=919,effect_heterogeneity=True,
+        task_effect_offset=.08,effects=(0,),confidences=(.975,),mc_modes=(False,),
+        family_size=2,family_dependence="shared_target")
+    scenario=result["scenarios"][0]
+    assert scenario["family_dependence"]=="shared_target"
+    assert 0<=scenario["shared_target_familywise_null_exclusion_rate"]<=1
+    assert scenario["shared_target_familywise_null_exclusion_mc_wilson95"] is not None
+
+
+def test_shared_target_calibration_requires_two_comparison_family():
+    with pytest.raises(ValueError,match="simulation sizes"):
+        run_calibration(seeds=2,examples=[3,3],draws=2,simulation_reps=2,
+            bootstrap_reps=100,effects=(0,),confidences=(.975,),mc_modes=(False,),
+            family_size=3,family_dependence="shared_target")
 
 
 def test_calibrator_fwer_counts_any_null_rejection_not_only_joint_rejection(monkeypatch):

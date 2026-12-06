@@ -1,5 +1,15 @@
 # IC-SWPL Qwen移植 進捗
 
+## 最新の作業確認（2026-12-13 JST、校正起点 `eb84342f58d132789d8b8fbd89d76e31498366f1`）
+
+### H-F2/H-F3共有arm依存の合成感度検査
+
+- `src.calibrate`へ共有proposal armを再利用する2比較null-family DGPを追加。既定の独立比較経路は維持。候補確認形状（20 seed、task例数1319/1172、16 draws、task効果offset ±8pp）、500 simulation×100 bootstrap、97.5% CIで各run約230秒/350秒。
+- 独立生成familyはFWER 34/500=6.8%（Wilson MC 95% 4.9–9.4%）、共有target familyは16/500=3.2%（2.0–5.1%）。95% CI null被覆は96.4%/96.6%。両FWER MC区間が5%を含み、DGPも実Qwen残差構造に未適合のため統計判定はUNCERTAIN。2点差は同seedでも乱数消費が異なる未対応比較であり、依存の因果効果と解釈しない。Bonferroni上界の証明ではない。
+- raw JSONは`experiments/qwen/results/shared_target_family_independent.json`および`shared_target_family_shared_target.json`。commit `eb84342`、worktree dirty=true、同一source SHA・CLI・Python/NumPy/OS・実行時間を各rawに保存。focused tests 5 passed、compileall PASS。文書追記後に全suiteを再検証する。
+- Qwen/benchmark/公式test/Colab/GPU/学習/評価にはアクセスしていない。実機検査・プロファイル・最小学習・ローカル評価のゲートは引き続き未達。
+- 検証: `tests/test_core.py`は50 passed/8.22秒（新規family回帰を含む）。`compileall`と`git diff --check`もPASS。全suiteは75%まで進んだが、Windows process integration fixtureで長時間停滞したため中断。運用subsetも`test_checkpoint_monitor`の最終CLI subprocess audit fixtureで長時間停滞し、通過していた最初の7件以外を完了扱いにしない。`core+provenance`合同suiteもWindows停止fixtureの影響が疑われ途中中断。したがって全suite PASSとは報告しない。
+
 ## 最新の作業確認（2026-12-12 JST、校正起点 `9c8874fec3ee6e3fe87ce8e7952f08174d2e8256`）
 
 ### 合成task効果異質性の感度校正
