@@ -88,7 +88,10 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
     run, data = make_handoff_inputs(tmp_path)
     (run / "training_state.pt").write_bytes(b"optimizer-state-must-stay-on-drive")
     (run / "training_state.pt.sha256").write_text("placeholder", encoding="ascii")
-    (run / "train_metrics.jsonl").write_text('{"step":1}\n', encoding="utf-8")
+    # Preserve the exact LF-terminated bytes bound by checkpoint_audit.json
+    # on Windows as well as POSIX; text-mode newline translation changes the
+    # audited byte offset on Windows.
+    (run / "train_metrics.jsonl").write_bytes(b'{"step":1}\n')
     packed = pack_handoff(run, data, tmp_path / "out", "swpl_corr_101")
     verified = verify_handoff(packed["archive"], packed["manifest"])
     assert verified["verified"] is True

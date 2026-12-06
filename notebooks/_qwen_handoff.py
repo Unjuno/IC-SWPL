@@ -208,7 +208,9 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
                       ("arm", "seed", "git_commit", "code_tree_sha", "config_sha","base_sha")},
               "entries": entries}
         Path(manifest_tmp_name).write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-        with Path(manifest_tmp_name).open("rb") as handle:
+        # Windows requires a write-capable descriptor for fsync; keep the
+        # durability barrier explicit on every supported local platform.
+        with Path(manifest_tmp_name).open("r+b") as handle:
             os.fsync(handle.fileno())
         os.replace(archive_tmp_name, archive)
         archive_published = True
