@@ -21,7 +21,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在の状態（2026-12-06）
 
-- CUDA smoke authorization修正後のCPU/fixture suiteは279 passed / 32.32秒、offline planner budget拡張後の全suiteは279 passed / 28.97秒（いずれもCUDA不可視）。以降、認証/計画状態・READMEを同期し、変更はGitHub `main`へpush済み・worktree clean。Qwen重み・データ取得、CUDA演算、Colab runtime、学習・生成・評価は未実施。
+- CUDA smoke authorization修正後はCPU/fixture suite 279 tests PASSだった。今回、ローカル評価deadline/provenance修正後の現行全suiteは281 passed / 31.69秒、`compileall`と`git diff --check`もPASS（CUDA不可視）。このsuiteはCPU/fixtureのみで、Qwen実機統合を示さない。Qwen重み・データ取得、CUDA演算、Colab runtime、学習・生成・評価は未実施。
 - WSL Colab CLI `google-colab-cli==0.8.1`の`colab --auth=adc whoami`を読み取り専用で再確認し、ADCが有効で`cloud-platform`/`colaboratory`scopeを持つことを確認。emailは記録しない。この確認はCLI認証のみで、runtime接続やGPU割当を示さない。別学習sessionの保護のためsession一覧/statusは照会しない。
 - 専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`でruntime未作成。結び付いた約6時間scope・開始時刻・ledgerは再利用しない。次のColab GPU実行には新規scopeの明示承認と専用runtimeが必要。ADC確認後もruntime作成要求は行っていない。
 - `src.preflight --backend cuda`の既定動作はmetadata/architecture照合のみでCUDA演算なし。kernel smokeは明示flagでのみ実行し、Notebook 03のF1が新規承認scopeを確認して残りsetup時間内に実行する。Notebook 01/02はGPU計算をしない。関連40 testsおよび全279 CPU/fixture testsはPASS。実機Colab/GPU証拠はない。

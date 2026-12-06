@@ -1,5 +1,11 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
+## 最新実行準備スナップショット（2026-12-06、実験未起動）
+
+- WSL local evaluation pathを再監査し、CPU FP32 extended-deadline reservationの固定2700秒不整合、dev eval approval provenance欠落、RUNBOOKの不存在training config参照を修正。ローカルCPU全suiteは281 passed / 31.69秒、compileallとdiff check PASS。
+- `local_minimum_dev_eval` scopeでは全4 armへ同じjob deadlineを保存し、完了runの`run.json`/`environment.json`/`summary.json`でCPU・FP32・deadlineを照合する。deadlineの実測値はなく、scope自体の新規研究者承認が必要。
+- WSL hardware snapshotは[`results/local_eval_readiness_2026-12-06.json`](results/local_eval_readiness_2026-12-06.json)を参照。Qwen3-4B未取得、checkpoint未着、GPU/Colab実機処理・学習・評価なし。これはCPU fixture検証で、local real-model CPU/GPU統合の合格を意味しない。
+
 ## 後続スナップショット追記（2026-12-06）
 
 - 固定WSL CLI `google-colab-cli==0.8.1`のversion/new helpをread-only確認。GPU request choicesはT4/L4/G4/H100/A100、利用可能性はColab tierによる。Google Cloud G4 familyはNVIDIA RTX PRO 6000 Blackwellを採用し、Google Cloud machine shapesのGPU memoryは12/24/48/96 GB。Colab G4割当がどのshapeを使うか、アカウントの権利、料金、runtime CUDA/PyTorch適合は未確認。

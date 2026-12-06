@@ -834,6 +834,7 @@ def initialize_run(args,c):
     write_json(out/"run.json",{"command":args.command,"arm":getattr(args,"arm",None),"seed":getattr(args,"seed",None),
          "split":getattr(args,"split",None),"config_sha":digest(c),"git_commit":git_head(),
          "code_tree_sha":code_tree_sha(),"confirmation_sha":args.confirm_plan_sha,
+         "device":getattr(args,"device",None),
          "confirmation_approval":getattr(args,"_confirmation_approval",None),
          "checkpoint":getattr(args,"checkpoint",None),
          "evaluation_dtype":(resolved_evaluation_dtype(c,args) if args.command in {"eval","eval-shards"}
@@ -851,7 +852,9 @@ def initialize_run(args,c):
              "approval_job":getattr(args,"approval_job",None),
              "ledger_path":str(Path(args.approval_ledger).resolve()) if getattr(args,"approval_ledger",None) else None,
              "ledger_entry_id":getattr(args,"_approval_ledger_entry_id",None)}
-             if getattr(args,"command",None) in {"smoke","profile","train"} else None),
+             if (getattr(args,"command",None) in {"smoke","profile","train"}
+                 or (getattr(args,"command",None)=="eval" and getattr(args,"split",None)=="dev"))
+             else None),
          "optimization":optimization})
     if getattr(args,"data",None) and (Path(args.data)/"manifest.json").is_file():
         write_json(out/"data_manifest.json",read_json(Path(args.data)/"manifest.json"))
@@ -2821,7 +2824,8 @@ def main():
                 total_seconds=args.approved_total_runtime_seconds,
                 command_budget_seconds=args.approved_command_budget_seconds,
                 scope_kind=args.approval_scope_kind,
-                started_unix_seconds=args.approval_scope_started_unix_seconds)
+                started_unix_seconds=args.approval_scope_started_unix_seconds,
+                local_eval_job_seconds=resolved_evaluation_job_seconds(c,args))
         args._scope_deadline_unix_seconds=(args.approval_scope_started_unix_seconds
             +args.approved_total_runtime_seconds-SHUTDOWN_RESERVE_SECONDS)
         remaining_scope=args._scope_deadline_unix_seconds-time.time()

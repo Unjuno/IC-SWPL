@@ -89,7 +89,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
         if (approved_command_budget_seconds<planned_seconds
                 or approved_total_runtime_seconds<planned_seconds+900+1800
                 or approved_command_budget_seconds+900>approved_total_runtime_seconds):
-            raise ValueError("approved local evaluation budget must cover four 45-minute jobs, shutdown audit, and 30 minutes setup margin")
+            raise ValueError("approved local evaluation budget must cover all four job deadlines, shutdown audit, and 30 minutes setup margin")
     if phase=="all" and c["stage"]!="confirm":
         raise ValueError("training and local evaluation require separate approval scopes; select --phase train or --phase eval")
     if (phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in arms)

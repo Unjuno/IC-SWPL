@@ -44,12 +44,31 @@ def _validate_limits(approval_reference, total_seconds, command_budget_seconds):
         raise ValueError("approved command budget must leave the fixed shutdown reserve")
 
 
+def _scope_job_seconds(scope_kind, local_eval_job_seconds=None):
+    if scope_kind == "local_minimum_dev_eval":
+        seconds = 2700 if local_eval_job_seconds is None else local_eval_job_seconds
+        if type(seconds) is not int or seconds < 2700:
+            raise ValueError("local evaluation job reservation must be at least 2700 seconds")
+        return seconds
+    if local_eval_job_seconds is not None:
+        raise ValueError("extended local evaluation reservation requires its dedicated scope")
+    return None
+
+
+def _reservation_for(scope_kind, stage, local_eval_job_seconds=None):
+    if scope_kind == "local_minimum_dev_eval":
+        return _scope_job_seconds(scope_kind, local_eval_job_seconds)
+    return JOB_RESERVATIONS[stage]
+
+
 def initialize_scope(path, *, approval_reference, total_seconds, command_budget_seconds,
-                     scope_kind="development", started_unix_seconds=None):
+                     scope_kind="development", started_unix_seconds=None,
+                     local_eval_job_seconds=None):
     """Persist one non-resettable wall-clock scope before data/model/GPU operations."""
     _validate_limits(approval_reference, total_seconds, command_budget_seconds)
     if scope_kind not in JOB_SEQUENCES:
         raise ValueError("unknown approved job sequence")
+    local_eval_job_seconds = _scope_job_seconds(scope_kind, local_eval_job_seconds)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     lock = path.with_name(path.name + ".lock")
@@ -62,6 +81,10 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
         os.fsync(descriptor)
         if path.exists():
             record = _read(path, approval_reference, total_seconds, command_budget_seconds,scope_kind)
+            persisted_job_seconds=record.get("local_eval_job_seconds",
+                2700 if scope_kind=="local_minimum_dev_eval" else None)
+            if persisted_job_seconds!=local_eval_job_seconds:
+                raise ValueError("local evaluation job deadline differs from the persisted approval scope")
             started = record.get("scope_started_unix_seconds")
             if type(started) is not int or started <= 0:
                 raise ValueError("approval scope start is missing; do not reset the approved clock")
@@ -78,6 +101,7 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
                 "approved_total_runtime_seconds": total_seconds,
                 "approved_command_budget_seconds": command_budget_seconds,
                 "scope_kind":scope_kind,
+                "local_eval_job_seconds":local_eval_job_seconds,
                 "scope_started_unix_seconds": started,
                 "entries": []}
             _write(path, record)
@@ -85,7 +109,7 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
         deadline = started + total_seconds - SHUTDOWN_RESERVE_SECONDS
         remaining = deadline - now
         sequence=JOB_SEQUENCES[record["scope_kind"]]
-        remaining_jobs = sum(JOB_RESERVATIONS[stage]
+        remaining_jobs = sum(_reservation_for(scope_kind,stage,local_eval_job_seconds)
                              for stage in sequence[len(record["entries"]):])
         available_setup = remaining - remaining_jobs
         if available_setup < 0:
@@ -122,6 +146,10 @@ def _read(path, reference, total_seconds, command_budget_seconds, scope_kind):
                      or record["scope_started_unix_seconds"] <= 0))
             or not isinstance(record.get("entries"), list)):
         raise ValueError("approval budget ledger provenance/schema mismatch")
+    local_seconds=record.get("local_eval_job_seconds",
+        2700 if scope_kind=="local_minimum_dev_eval" else None)
+    if local_seconds!=_scope_job_seconds(scope_kind,local_seconds):
+        raise ValueError("approval budget ledger local evaluation deadline is malformed")
     for entry in record["entries"]:
         if (not isinstance(entry, dict) or entry.get("status") not in {"running", "complete", "failed"}
                 or type(entry.get("charged_seconds")) is not int
@@ -167,8 +195,6 @@ def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
         raise ValueError("approved job reservation exceeds its runtime budget")
     if approval_job not in JOB_COMMANDS or JOB_COMMANDS[approval_job]!=command:
         raise ValueError("approval job does not match the command")
-    if reservation_seconds!=JOB_RESERVATIONS[approval_job]:
-        raise ValueError("job deadline differs from the fixed approved scope")
     lock = path.with_name(path.name + ".lock")
     try:
         descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -189,7 +215,12 @@ def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
         sequence=JOB_SEQUENCES[scope_kind]
         if next_index>=len(sequence) or approval_job!=sequence[next_index]:
             raise ValueError("job is out of order or retries are not included in this approval")
-        remaining_job_reservations=sum(JOB_RESERVATIONS[stage]
+        local_seconds=record.get("local_eval_job_seconds",
+            2700 if scope_kind=="local_minimum_dev_eval" else None)
+        expected_reservation=_reservation_for(scope_kind,approval_job,local_seconds)
+        if reservation_seconds!=expected_reservation:
+            raise ValueError("job deadline differs from the persisted approval scope")
+        remaining_job_reservations=sum(_reservation_for(scope_kind,stage,local_seconds)
                                        for stage in sequence[next_index:])
         if int(time.time()) + remaining_job_reservations > scope_deadline:
             raise ValueError("not enough approved wall-clock time remains for this and all later jobs plus shutdown reserve")
@@ -202,6 +233,7 @@ def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
         record["entries"].append({"id": entry_id, "command": str(command),
             "approval_job": approval_job,
             "scope_kind":scope_kind,
+            "local_eval_job_seconds":local_seconds,
             "run_path": str(Path(run_path).resolve()), "reserved_seconds": reservation_seconds,
             "charged_seconds": reservation_seconds, "actual_seconds": None,
             "status": "running", "started_unix_seconds": int(time.time())})
@@ -233,6 +265,10 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
     scope_kind=record.get("scope_kind")
     if scope_kind not in JOB_SEQUENCES:
         raise ValueError("approval budget ledger has an unknown job sequence")
+    local_seconds=record.get("local_eval_job_seconds",
+        2700 if scope_kind=="local_minimum_dev_eval" else None)
+    if local_seconds!=_scope_job_seconds(scope_kind,local_seconds):
+        raise ValueError("approval budget ledger local evaluation deadline is malformed")
     sequence=JOB_SEQUENCES[scope_kind]
     entries=record["entries"]
     if not entries or len(entries)>len(sequence):
@@ -249,9 +285,11 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
     failed=[]
     for entry in entries:
         stage=entry["approval_job"]
+        expected_reservation=_reservation_for(scope_kind,stage,local_seconds)
         if (entry.get("command")!=JOB_COMMANDS[stage]
                 or entry.get("scope_kind")!=scope_kind
-                or entry.get("reserved_seconds")!=JOB_RESERVATIONS[stage]
+                or entry.get("local_eval_job_seconds",local_seconds)!=local_seconds
+                or entry.get("reserved_seconds")!=expected_reservation
                 or entry.get("status") not in {"complete","failed"}
                 or type(entry.get("charged_seconds")) is not int
                 or type(entry.get("actual_seconds")) is not int
@@ -271,6 +309,19 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
             status=json.loads(status_file.read_text(encoding="utf-8"))
         except (OSError,UnicodeError,json.JSONDecodeError) as exc:
             raise ValueError("approved job run metadata/status is missing or unreadable") from exc
+        if (expected_reservation>JOB_RESERVATIONS[stage]
+                and (run.get("command")!="eval" or run.get("device")!="cpu"
+                     or run.get("evaluation_dtype")!="float32"
+                     or run.get("job_deadline_seconds")!=expected_reservation)):
+            raise ValueError("extended evaluation reservation lacks CPU FP32 run provenance")
+        if expected_reservation>JOB_RESERVATIONS[stage] and status.get("state")=="complete":
+            try:
+                environment=json.loads((run_path/"environment.json").read_text(encoding="utf-8"))
+                summary=json.loads((run_path/"summary.json").read_text(encoding="utf-8"))
+            except (OSError,UnicodeError,json.JSONDecodeError) as exc:
+                raise ValueError("completed extended evaluation lacks environment/summary evidence") from exc
+            if environment.get("device")!="cpu" or summary.get("evaluation_dtype")!="float32":
+                raise ValueError("completed extended evaluation artifacts do not confirm CPU FP32")
         approval=run.get("execution_approval")
         if (run.get("command")!=entry["command"] or status.get("state")!=entry["status"]
                 or not isinstance(approval,dict)
@@ -306,8 +357,10 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
             "scope_overrun_seconds":total_overrun,
             "total_scope_exceeded":total_overrun>0,
             "shutdown_reserve_seconds":SHUTDOWN_RESERVE_SECONDS,
+            "local_eval_job_seconds":local_seconds,
             "remaining_job_reservations_seconds":sum(
-                JOB_RESERVATIONS[stage] for stage in sequence[len(entries):]),
+                _reservation_for(scope_kind,stage,local_seconds)
+                for stage in sequence[len(entries):]),
             "jobs":[{key:entry[key] for key in ("approval_job","command","status",
                 "reserved_seconds","actual_seconds","charged_seconds","run_path")} for entry in entries],
             "failed_jobs":failed}

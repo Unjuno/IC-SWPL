@@ -490,6 +490,13 @@
 - Closed a direct CLI gap: `eval --split dev --execute` previously bypassed the durable researcher approval ledger. The CLI and dry-run matrix now accept only the fixed seed-101 minimum four-arm, one-shard development evaluation in a dedicated `local_minimum_dev_eval` scope. Each 2,700-second job is reserved in order; retries, unsupported development shards, and other conditions fail closed. Confirmation test plan/hash handling remains separate.
 - `pytest tests -q`: 225 passed in 26.62 seconds on the WSL local-CUDA Python environment. Added direct fixtures for all four accepted local eval stages, rejection of CPU/incorrect command conditions, ordered ledger reservations, and a complete terminal ledger audit (`tests/test_approval_budget.py`: 16 passed in 0.90 seconds). These tests use CPU fixtures and synthetic ledgers only; no pretrained Qwen load/forward/generation, Colab session, or Drive operation occurred.
 
+## 2026-12-06 local evaluation deadline and provenance repair
+
+- Source audit found the documented CPU FP32 sensitivity override accepted per-job limits above 2,700 s, but `approval_budget.reserve()` still required the fixed 2,700 s reservation. Thus any extended CPU job failed before evaluation. The local evaluation scope now persists one `local_eval_job_seconds` value across all four ordered arms, includes it in remaining wall-clock reservations, checks it against each ledger entry, and rejects changing the deadline after scope creation.
+- Completed extended jobs are audited against `run.json` (CPU device, FP32 evaluation dtype, exact job deadline), `environment.json` (CPU device), `summary.json` (FP32 evaluation dtype), plus the existing terminal status and approval-ledger identity. Dev eval `run.json` now writes its approval reference/stage/ledger path/entry; these fields had been omitted, making terminal ledger audit fail. The test uses an extended 3,600-second synthetic job; this is a schema/fixture check, not a measured runtime or recommended budget.
+- RUNBOOK had pointed to nonexistent `configs/f3.minimum.optimized.json`. Local instructions now select the exact `checkpoint/config.json` packaged in the checksum-verified handoff, avoiding config drift.
+- Current WSL CPU-only Qwen suite: 281 passed / 31.69 s. `compileall` and `git diff --check` passed. No model/data acquisition, CUDA operation, Colab runtime, training, or evaluation was performed. WSL CPU performance and the required per-job duration remain unmeasured.
+
 
 - Re-ran the full suite on code HEAD `9a99c11`: `pytest tests -q`, 225 passed in 27.73 seconds. The Notebook F1/profile/minimum-training sequence was cross-checked against the fixed CLI reservation stages. No Colab, pretrained Qwen, or CUDA model operation was run.
 

@@ -6,6 +6,13 @@
 - The observed free VRAM is below the configured BF16 weight-only floor, so the local GPU cannot currently load this model under the reviewed path. CPU FP32 is a candidate sensitivity route because available RAM is above its approximate 16.08 GB weight floor, but model load/cast peak, inference rate and total local minimum-eval duration remain unmeasured; no model was downloaded or loaded.
 - Static path review confirms controller conditioning uses prompt token embeddings only, one effective weight is bound once for the complete generation call, and optional target NLL is computed after generation under that same binding. `CUDA_VISIBLE_DEVICES=` WSL CPU/fixture tests for core, handoff, checkpoint monitor and notebook synchronization: 114 passed / 8.11 s. This is not Qwen or CUDA integration evidence. No other GPU process/session was inspected.
 
+## 2026-12-06 local evaluation gate repair
+
+- Replaced the nonexistent `configs/f3.minimum.optimized.json` local evaluation path with the checksum-verified handoff's `checkpoint/config.json`, so local evaluation uses the exact committed training config.
+- Fixed an executable defect in the CPU FP32 sensitivity path: `--evaluation-job-seconds >2700` was accepted by CLI/matrix guards, but the sequential approval ledger enforced a hardcoded 2700-second reservation and would reject the run. The scope now persists one common per-arm deadline, incorporates it into all remaining wall-clock reservations, and rejects changing it mid-scope. Audit binds any extended reservation to run.json evidence for `device=cpu`, `evaluation_dtype=float32`, and the exact job deadline.
+- Fixed dev evaluation provenance omitted from `run.json`; local evaluation ledger audits now have the required approval reference, stage, ledger entry/path and deadline evidence.
+- WSL CPU-only full Qwen suite: 281 passed / 31.69 s; `compileall` and `git diff --check` pass. These are CPU/fixture checks only; no Qwen model/data, GPU, training or evaluation was run. CPU timing remains unknown and any runtime/budget still needs fresh researcher approval.
+
 ## 2026-12-06 4B setup provenance and pre-F1 memory gate
 
 - Removed the confirmation Notebook's implicit `configs/f5.json` selection, which belonged to the legacy 0.6B series. It now requires an explicit config filename under `configs/`, displays model/tokenizer IDs/revisions and config SHA, and still reads only train/dev. Fixed the missing `json` import used when writing the candidate plan. The 4B confirmation config remains intentionally pending development results and pre-registration.

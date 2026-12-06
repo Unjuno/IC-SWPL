@@ -156,12 +156,13 @@ DATA="$HANDOFF/unpacked/data"
 CHECKPOINT="$HANDOFF/unpacked/checkpoint"
 RUNS="$HOME/IC-SWPL-runs"
 # 学習時の最適化済みconfigをそのまま指定する。FP32 runでも同じ名前へ選択済みFP32内容をcommitする。
-CONFIG=configs/f3.minimum.optimized.json
+# checksum-verified handoff contains the exact config used to train this checkpoint.
+CONFIG="$CHECKPOINT/config.json"
 mkdir -p "$RUNS/local-eval"
 "$PY" -m src.preflight --backend local-cuda
 ~~~
 
-以上は受取・commit確認・checksum検証・展開・環境preflightだけで、Qwenをロードせず評価もしない。実際の評価は、学習artifactの確認とローカルGPU時間の承認後、次の別コマンドで実行する。この開発評価は`dev`のみを対象にする。最低条件のdev評価は64例/arm・計384 generation requestsで、実際のQwen生成経路を使う最初のローカル生成・資源pilotでもある。`eval_items.jsonl`の`controller_seconds`, `generation_seconds`, `evaluation_request_seconds`、`summary.json`のrequest timing/setup、`resource_metrics.json`のpeak CUDA memoryを確認する。これは小標本の動作/性能診断であり、確定的な速度推定や確認試験の予算値ではない。結果をレビューし、必要なコード最適化をdev splitで再検証してから、大規模生成/評価や公式testへ進む。confirmation plan/code/config/seed/compute ceilingの固定と承認まではtest dataを含むdata rootを作らず、ローカルにも取得しない。
+以上は受取・commit確認・checksum検証・展開・環境preflightだけで、Qwenをロードせず評価もしない。実際の評価は、学習artifactの確認と評価deviceに応じたlocal budget承認後、次の別コマンドで実行する。この開発評価は`dev`のみを対象にする。最低条件のdev評価は64例/arm・計384 generation requestsで、実際のQwen生成経路を使う最初のローカル生成・資源pilotでもある。`eval_items.jsonl`の`controller_seconds`, `generation_seconds`, `evaluation_request_seconds`、`summary.json`のrequest timing/setup、`resource_metrics.json`のpeak CUDA memoryまたはCPU process peak RSSを確認する。これは小標本の動作/性能診断であり、確定的な速度推定や確認試験の予算値ではない。結果をレビューし、必要なコード最適化をdev splitで再検証してから、大規模生成/評価や公式testへ進む。confirmation plan/code/config/seed/compute ceilingの固定と承認まではtest dataを含むdata rootを作らず、ローカルにも取得しない。
 
 ~~~bash
 cd "$HOME/IC-SWPL-local-eval/experiments/qwen"
@@ -170,7 +171,8 @@ HANDOFF="$HOME/IC-SWPL-handoff"
 DATA="$HANDOFF/unpacked/data"
 CHECKPOINT="$HANDOFF/unpacked/checkpoint"
 RUNS="$HOME/IC-SWPL-runs"
-CONFIG=configs/f3.minimum.optimized.json
+# Use the exact 4B training config packaged with the verified handoff.
+CONFIG="$CHECKPOINT/config.json"
 # これは別途承認を得た後にのみ設定する。期限切れColab scope/ledgerは再利用しない。
 APPROVAL_REFERENCE='<新しい研究者承認の記録>'
 APPROVED_TOTAL_RUNTIME_SECONDS=13500
@@ -189,7 +191,7 @@ mkdir -p "$RUNS/local-eval"
   --approval-job dev_eval_frozen
 ~~~
 
-ローカルdev評価CLIはseed 101の最低条件に限り、固定順序の4ジョブ（frozen、相関摂動、同一周辺分布の独立化、期待重み）を専用の永続approval ledgerへ予約する。各jobは最大2,700秒、累積job budgetは最低10,800秒。固定shutdown audit reserve 900秒と最低30分の準備余裕を含むscopeを新たに研究者が承認する。上の13500/10800秒は最小時間例の計算値であって承認ではなく、承認referenceと開始時刻の実値に置き換えるまでCLIを起動しない。各コマンドのapproval stageはmatrixがarmに対応させて表示する。途中失敗時はledgerが停止し、同scopeのretryを許可しない。devのsharded evalは未対応でfail closed。公式test評価は別の事前登録plan/hashゲートを使う。4つの出力がそろった後、結果解析に進む前に同じledgerを監査し、4 jobのterminal provenanceが全てcompleteであることを確認する。
+ローカルdev評価CLIはseed 101の最低条件に限り、固定順序の4ジョブ（frozen、相関摂動、同一周辺分布の独立化、期待重み）を専用の永続approval ledgerへ予約する。BF16 local-CUDA主条件は各job最大2,700秒、累積job budget最低10,800秒。CPU FP32感度条件では、別途承認された`--evaluation-job-seconds`を4 job全てに同じ値で適用できる（最低2,700秒）。必要command budgetは4×job秒、total scopeは4×job秒+固定shutdown audit reserve 900秒+最低30分の準備余裕。たとえばjob=3,600秒なら最低command budget=14,400秒、total=17,100秒だが、これは計算例であって実測・推奨deadline・承認ではない。現在CPU速度は未計測なので、値を決めるには専用のdev pilot実測が必要。最初のjob開始時にdeadlineをledgerへ固定し、途中で変更した場合は拒否する。各run.jsonにCPU/FP32/device/deadlineを保存し、ledger auditで照合する。通常BF16条件は従来通り2,700秒固定。上の13500/10800秒は通常条件の最小時間例であって承認ではなく、承認referenceと開始時刻の実値に置き換えるまでCLIを起動しない。各コマンドのapproval stageはmatrixがarmに対応させて表示する。途中失敗時はledgerが停止し、同scopeのretryを許可しない。devのsharded evalは未対応でfail closed。公式test評価は別の事前登録plan/hashゲートを使う。4つの出力がそろった後、結果解析に進む前に同じledgerを監査し、4 jobのterminal provenanceが全てcompleteであることを確認する。
 
 
 ~~~bash

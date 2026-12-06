@@ -166,6 +166,96 @@ def test_local_minimum_eval_scope_enforces_four_ordered_eval_reservations(tmp_pa
             scope_kind="local_minimum_dev_eval")
 
 
+def test_local_cpu_fp32_eval_deadline_is_persisted_and_audited(tmp_path):
+    ledger=tmp_path/"local-cpu-eval.json"
+    reference="approved-local-cpu-sensitivity"
+    total=17_100
+    command_budget=14_400
+    scope=initialize_scope(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget,scope_kind="local_minimum_dev_eval",
+        local_eval_job_seconds=3_600)
+    assert scope["remaining_job_reservations_seconds"]==14_400
+    assert scope["available_setup_seconds"]==1_800
+    with pytest.raises(ValueError,match="differs from the persisted approval scope"):
+        initialize_scope(ledger,approval_reference=reference,total_seconds=total,
+            command_budget_seconds=command_budget,scope_kind="local_minimum_dev_eval",
+            local_eval_job_seconds=5_400)
+    stages=("dev_eval_frozen","dev_eval_swpl_corr",
+            "dev_eval_swpl_corr_ind_eval","dev_eval_swpl_corr_mean_eval")
+    run_paths=[]
+    for index,stage in enumerate(stages):
+        run_path=tmp_path/f"cpu-eval-{index}"
+        entry=reserve(ledger,approval_reference=reference,total_seconds=total,
+            command_budget_seconds=command_budget,reservation_seconds=3_600,
+            scope_started_unix_seconds=scope["scope_started_unix_seconds"],
+            command="eval",approval_job=stage,run_path=run_path,
+            scope_kind="local_minimum_dev_eval")
+        run_path.mkdir()
+        write_json(run_path/"run.json",{"command":"eval","device":"cpu",
+            "evaluation_dtype":"float32","job_deadline_seconds":3_600,
+            "execution_approval":{"reference":reference,
+                "approved_total_runtime_seconds":total,
+                "approved_command_budget_seconds":command_budget,
+                "scope_kind":"local_minimum_dev_eval",
+                "scope_started_unix_seconds":scope["scope_started_unix_seconds"],
+                "approval_job":stage,"ledger_path":str(ledger.resolve()),
+                "ledger_entry_id":entry}})
+        write_json(run_path/"status.json",{"state":"complete"})
+        write_json(run_path/"environment.json",{"device":"cpu"})
+        write_json(run_path/"summary.json",{"evaluation_dtype":"float32"})
+        finish(ledger,entry_id=entry,elapsed_seconds=10,succeeded=True)
+        run_paths.append(run_path)
+    report=audit(ledger,approval_reference=reference,total_seconds=total,
+                 command_budget_seconds=command_budget)
+    assert report["local_eval_job_seconds"]==3_600
+    assert report["charged_seconds"]==14_400
+    assert report["remaining_job_reservations_seconds"]==0
+    run=json.loads((run_paths[1]/"run.json").read_text())
+    run["device"]="cuda"
+    write_json(run_paths[1]/"run.json",run)
+    with pytest.raises(ValueError,match="CPU FP32 run provenance"):
+        audit(ledger,approval_reference=reference,total_seconds=total,
+              command_budget_seconds=command_budget)
+
+
+def test_local_cpu_fp32_eval_cli_reserves_extended_deadline(tmp_path,monkeypatch):
+    import sys
+    import src.run as run
+    config=Path(__file__).resolve().parents[1]/"configs/f3.minimum.4b.json"
+    reference="approved-local-cpu-cli"
+    total=17_100
+    command_budget=14_400
+    ledger=tmp_path/"scope.json"
+    scope=initialize_scope(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget,scope_kind="local_minimum_dev_eval",
+        local_eval_job_seconds=3_600)
+    output=tmp_path/"eval-frozen"
+    monkeypatch.setattr(run,"require_clean_checkout",lambda:"a"*40)
+    def fake_evaluate(args,c,out):
+        write_json(out/"environment.json",{"device":"cpu"})
+        write_json(out/"summary.json",{"evaluation_dtype":"float32"})
+    monkeypatch.setattr(run,"evaluate",fake_evaluate)
+    monkeypatch.setattr(sys,"argv",["qwen-run","eval","--config",str(config),
+        "--data",str(tmp_path/"development-data"),"--split","dev","--seed","101",
+        "--arm","frozen","--device","cpu","--out",str(output),
+        "--evaluation-dtype","float32","--max-job-seconds","3600",
+        "--approval-reference",reference,"--approved-total-runtime-seconds",str(total),
+        "--approved-command-budget-seconds",str(command_budget),"--approval-ledger",str(ledger),
+        "--approval-scope-started-unix-seconds",str(scope["scope_started_unix_seconds"]),
+        "--approval-scope-kind","local_minimum_dev_eval",
+        "--approval-job","dev_eval_frozen","--execute"])
+    run.main()
+    record=json.loads(ledger.read_text(encoding="utf-8"))
+    run_record=json.loads((output/"run.json").read_text(encoding="utf-8"))
+    assert record["entries"][0]["reserved_seconds"]==3_600
+    assert run_record["device"]=="cpu"
+    assert run_record["evaluation_dtype"]=="float32"
+    assert run_record["job_deadline_seconds"]==3_600
+    report=audit(ledger,approval_reference=reference,total_seconds=total,
+                 command_budget_seconds=command_budget)
+    assert report["charged_seconds"]==3_600
+
+
 def test_local_minimum_eval_scope_rejects_non_eval_and_out_of_order_jobs(tmp_path):
     ledger=tmp_path/"local-eval.json"
     reference="approved-local-evaluation"
