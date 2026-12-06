@@ -439,3 +439,8 @@
 ## 2026-12-06 independent handoff model/data identity validation
 
 - Handoff verifier cross-checks the run/config/checkpoint hash, selected optimization profile/decision/config tuple, pinned model and tokenizer revisions, dataset revisions/counts, run/data manifests, and actual controller/SFT artifact bytes. Handoff/timing suites: 28 passed in 0.66 seconds; full WSL suite: 228 passed in 28.30 seconds. Tests use synthetic artifacts only; no external data/model or GPU was accessed.
+
+## 2026-12-06 current HEAD CPU/fixture recheck
+
+- At commit `adfa0fd2937765e3337c15b3ce4a4f249d0f7822`, ran `CUDA_VISIBLE_DEVICES= /home/user/.venvs/ic-swpl-local-cuda/bin/python -m pytest -q tests` from WSL against the current checkout: 247 passed in 32.77 seconds.
+- CUDA was hidden for the command. This verifies the offline CPU/fixture suite only; it does not establish Qwen weight loading, CUDA integration, Colab/Drive behavior, performance/VRAM, training, or model quality. No model or dataset was downloaded and no GPU session was requested.

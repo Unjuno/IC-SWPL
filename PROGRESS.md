@@ -772,3 +772,8 @@
 - 固定Colab CLI 0.8.1の`colab --auth=adc whoami`を実行し、終了コード0を確認。identity出力はプライバシーのため取得結果に表示しなかったため、以前承認済みaccountとの一致はGPU操作前に要確認。
 - gcloudのquota project未設定warningはlogin失敗ではない。Google Cloud projectへのquota/billing帰属を変える`set-quota-project`は実行していない。後続APIがquota/API enable errorを返した場合にのみ、研究者が指定するprojectと権限を確認する。
 - session列挙/status、専用runtime要求、GPU・モデル/データ取得、学習、評価、他学習session操作は行っていない。期限切れの14,400秒scopeは再利用しない。新しい明示的計算予算承認とidentity照合が揃うまでGPU計算を開始しない。
+
+## 2026-12-06 現HEADのoffline suite再確認
+
+- commit `adfa0fd2937765e3337c15b3ce4a4f249d0f7822`でWSLの固定local-CUDA venvから`CUDA_VISIBLE_DEVICES= python -m pytest -q tests`を実行し、247件PASS / 32.77秒。CUDA可視性は無効化し、モデル・データ取得もGPU操作も行っていない。
+- この結果はCPU/fixture regressionのみ。Colab runtime/Drive、Qwen実重みのloadやCUDA forward/backward、VRAM・速度profile、学習・ローカル実モデル評価のゲートは未達のまま。
