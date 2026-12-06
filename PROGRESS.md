@@ -901,3 +901,8 @@
 
 - `test_checkpoint_monitor.py` + `test_approval_budget.py`: 27 passed / 20.86秒（D: Windows CPU / Hub offline）。独立restore監査や最新generationが不一致ならstop-safe証拠を出さないこと、ledgerの承認順・reservation・run provenance検査をfixtureで確認。
 - Colab Drive durabilityや実runtimeの停止挙動は未検証。検査対象コードcommit `93650f7`。
+
+## 2026-12-06 有限精度診断の人工fixture検査
+
+- `test_readiness.py`: 15 passed / 4.23秒（D: Windows CPU / Hub offline）。BF16/FP32丸め期待値差、rounded-mean path交絡、quadrature解像度、層化座標選択をsynthetic条件で検査。
+- 実モデル時は128座標のsample診断で、24.9M座標全体の保証やQwen上のH-F3帰属証明ではない。CUDA/Qwen測定と統計レビューは未実施。

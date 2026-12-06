@@ -650,3 +650,8 @@
 
 - D: Windows CPU / Hub offlineで`test_checkpoint_monitor.py` + `test_approval_budget.py`: 27 passed / 20.86秒。独立restore監査不一致・未終端・latest generation mismatchではstop-safe証拠を作らず、予算ledgerの順序・reservation・run provenance不整合は拒否するfixtureを再確認。
 - watcherはCLI終了後に監査を行い、PASS後だけ`checkpoint_watch.json`を発行する。監査が失敗する場合はNotebook shutdown auditも停止を拒否しruntime保持する設計。Drive/Colab実耐久性やGPU jobは未検証。検査対象コードcommit `93650f783dece4d095ae294786965d005caf4f26`。
+
+## 2026-12-06 有限精度診断fixture再検査
+
+- D: Windows CPU / Hub offlineで`test_readiness.py`: 15 passed / 4.23秒。midpoint quadratureによる丸め後分布平均と理想期待摂動/rounded-mean pathの差、grid refinement、BF16/FP32条件、row-stratified coordinate samplingを人工fixtureで再確認。
+- 実Qwen診断は各行列128座標の層化sampleと有限grid quadratureで、全24.9M座標の誤差上界ではない。F1は値を記録するがこのfixtureだけでBF16の因果交絡は解決しない。GPU/Qwen実測・統計レビューは残る。
