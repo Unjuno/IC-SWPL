@@ -477,53 +477,84 @@ def require_cuda_weight_memory_floor(torch, model_id, dtype, device):
         return None
     free,total=torch.cuda.mem_get_info(device)
     required=QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE*dtype_bytes[dtype]
+    record={"parameter_count_upper_estimate":QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE,
+            "dtype":str(dtype),"required_weight_bytes_floor":required,
+            "free_vram_bytes":free,"total_vram_bytes":total,
+            "execution_fit_proven":False}
     if free<required:
-        raise RuntimeError(
+        error=RuntimeError(
             f"Qwen3-4B {dtype} raw-weight floor is about {required} bytes, but only "
             f"{free} GPU bytes are free (total {total}); refusing model download/load. "
             "This floor is necessary, not sufficient, for inference or training."
         )
-    return {"parameter_count_upper_estimate":QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE,
-            "dtype":str(dtype),"required_weight_bytes_floor":required,
-            "free_vram_bytes":free,"total_vram_bytes":total,
-            "execution_fit_proven":False}
+        error.memory_floor=record
+        raise error
+    return record
 
 
-def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False):
+def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=None):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device=torch.device(device_name)
     dtype=getattr(torch,cfg["sft_dtype"] if arm=="sft" else cfg["dtype"])
     weight_floor=None
-    if device.type=="cuda":
-        if not torch.cuda.is_available():
-            raise RuntimeError("CUDA unavailable")
-        if dtype==torch.bfloat16 and not torch.cuda.is_bf16_supported():
-            raise RuntimeError("BF16 unsupported")
-        weight_floor=require_cuda_weight_memory_floor(torch,cfg["model"]["id"],dtype,device)
-        torch.cuda.synchronize(device)
-        torch.cuda.reset_peak_memory_stats(device)
-    elif dtype!=torch.float32 and not (allow_cpu_bf16_staging and dtype==torch.bfloat16):
-        raise ValueError("CPU reference requires float32 configuration")
-    local=local_checkpoint(cfg)
-    model=AutoModelForCausalLM.from_pretrained(str(local) if local else cfg["model"]["id"],
-              **({"revision":cfg["model"]["revision"]} if not local else {}),
-              torch_dtype=dtype,attn_implementation=cfg["attention_backend"],trust_remote_code=False,
-              use_safetensors=True).to(device)
-    if device.type=="cuda":
-        torch.cuda.synchronize(device)
-        model._ic_swpl_model_load_memory={**(weight_floor or {}),
-            "peak_allocated_during_load_bytes":torch.cuda.max_memory_allocated(device),
-            "peak_reserved_during_load_bytes":torch.cuda.max_memory_reserved(device),
-            "allocated_after_load_bytes":torch.cuda.memory_allocated(device),
-            "reserved_after_load_bytes":torch.cuda.memory_reserved(device)}
-    tok=AutoTokenizer.from_pretrained(cfg["tokenizer"]["id"],revision=cfg["tokenizer"]["revision"],trust_remote_code=False)
-    model.config.use_cache=False
-    model.requires_grad_(False)
-    model.eval()
-    if tok.eos_token_id is None or len(tok)>model.get_input_embeddings().num_embeddings:
-        raise ValueError("incompatible tokenizer")
-    return model,tok,device
+    phase="device_preflight"
+    try:
+        if device.type=="cuda":
+            if not torch.cuda.is_available():
+                raise RuntimeError("CUDA unavailable")
+            if dtype==torch.bfloat16 and not torch.cuda.is_bf16_supported():
+                raise RuntimeError("BF16 unsupported")
+            phase="weight_memory_preflight"
+            weight_floor=require_cuda_weight_memory_floor(torch,cfg["model"]["id"],dtype,device)
+            torch.cuda.synchronize(device)
+            torch.cuda.reset_peak_memory_stats(device)
+        elif dtype!=torch.float32 and not (allow_cpu_bf16_staging and dtype==torch.bfloat16):
+            raise ValueError("CPU reference requires float32 configuration")
+        phase="checkpoint_validation"
+        local=local_checkpoint(cfg)
+        phase="model_weights_load"
+        model=AutoModelForCausalLM.from_pretrained(str(local) if local else cfg["model"]["id"],
+                  **({"revision":cfg["model"]["revision"]} if not local else {}),
+                  torch_dtype=dtype,attn_implementation=cfg["attention_backend"],trust_remote_code=False,
+                  use_safetensors=True).to(device)
+        if device.type=="cuda":
+            torch.cuda.synchronize(device)
+            model._ic_swpl_model_load_memory={**(weight_floor or {}),
+                "peak_allocated_during_load_bytes":torch.cuda.max_memory_allocated(device),
+                "peak_reserved_during_load_bytes":torch.cuda.max_memory_reserved(device),
+                "allocated_after_load_bytes":torch.cuda.memory_allocated(device),
+                "reserved_after_load_bytes":torch.cuda.memory_reserved(device)}
+        phase="tokenizer_load"
+        tok=AutoTokenizer.from_pretrained(cfg["tokenizer"]["id"],revision=cfg["tokenizer"]["revision"],trust_remote_code=False)
+        phase="model_finalize"
+        model.config.use_cache=False
+        model.requires_grad_(False)
+        model.eval()
+        if tok.eos_token_id is None or len(tok)>model.get_input_embeddings().num_embeddings:
+            raise ValueError("incompatible tokenizer")
+        return model,tok,device
+    except Exception as exc:
+        if artifact_dir is not None:
+            failure={"schema":1,"state":"failed","phase":phase,
+                     "error_type":type(exc).__name__,"error":str(exc),
+                     "model_id":cfg["model"]["id"],"dtype":str(dtype),
+                     "weight_memory_floor":(weight_floor or getattr(exc,"memory_floor",None))}
+            if device.type=="cuda":
+                try:
+                    torch.cuda.synchronize(device)
+                    free,total=torch.cuda.mem_get_info(device)
+                    failure["cuda_memory_after_failure"]={
+                        "free_vram_bytes":free,"total_vram_bytes":total,
+                        "allocated_bytes":torch.cuda.memory_allocated(device),
+                        "reserved_bytes":torch.cuda.memory_reserved(device),
+                        "peak_allocated_bytes":torch.cuda.max_memory_allocated(device),
+                        "peak_reserved_bytes":torch.cuda.max_memory_reserved(device)}
+                except Exception as memory_exc:
+                    failure["cuda_memory_capture_error"]=(type(memory_exc).__name__+
+                                                           ": "+str(memory_exc))
+            write_json(Path(artifact_dir)/"model_load_failure.json",failure)
+        raise
 
 
 def prepare_evaluation_precision(model,training_dtype,evaluation_dtype):
@@ -1392,7 +1423,7 @@ def train(args,c,out):
     setup_started=time.perf_counter()
     seed_all(args.seed)
     rows=checked_rows(args.data,"train",c)
-    model,tok,device=load_model(c,args.device,args.arm)
+    model,tok,device=load_model(c,args.device,args.arm,artifact_dir=out)
     model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
     h=Harness(c,model,tok,device,args.arm)
     sync(device)
@@ -1597,7 +1628,7 @@ def profile_training(args,c,out):
     rows=checked_rows(args.data,"train",c)
     train_data_load_seconds=time.perf_counter()-data_load_started
     model_load_started=time.perf_counter()
-    model,tok,device=load_model(c,args.device,"swpl_corr")
+    model,tok,device=load_model(c,args.device,"swpl_corr",artifact_dir=out)
     model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
     sync(device)
     model_load_seconds=time.perf_counter()-model_load_started
@@ -2146,7 +2177,8 @@ def evaluate_shards(args,c):
         source_dtype=c["sft_dtype"] if args.arm=="sft" else c["dtype"]
         allow_staging=(str(args.device).startswith("cpu") and source_dtype=="bfloat16"
                        and evaluation_dtype=="float32")
-        model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging)
+        model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging,
+                                    artifact_dir=args.out)
         sync(device)
         model_load_seconds=time.perf_counter()-model_load_started
         model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
@@ -2258,7 +2290,8 @@ def evaluate(args,c,out):
         source_dtype=c["sft_dtype"] if args.arm=="sft" else c["dtype"]
         allow_staging=(str(args.device).startswith("cpu") and source_dtype=="bfloat16"
                        and evaluation_dtype=="float32")
-        model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging)
+        model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging,
+                                    artifact_dir=out)
         sync(device)
         model_load_seconds=time.perf_counter()-model_load_started
         model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
@@ -2422,7 +2455,7 @@ def smoke(args,c,out):
     from types import SimpleNamespace
     from .distribution import stats
     seed_all(args.seed)
-    model,tok,device=load_model(c,args.device,"swpl_corr")
+    model,tok,device=load_model(c,args.device,"swpl_corr",artifact_dir=out)
     model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
     row={"prompt":"Answer only the number: 2+2?","reference":"4"}
     prompt,full,labels=ids_for(tok,row,device,True)

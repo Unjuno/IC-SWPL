@@ -14,7 +14,7 @@ APPROVAL_BUDGET={"approved_command_budget_seconds":9000,"approval_ledger":"runs/
                 "approval_scope_started_unix_seconds":int(time.time())}
 
 
-def test_qwen4b_cuda_weight_floor_fails_before_model_download(monkeypatch):
+def test_qwen4b_cuda_weight_floor_fails_before_model_download(monkeypatch,tmp_path):
     import sys
     import src.run as run
 
@@ -35,7 +35,13 @@ def test_qwen4b_cuda_weight_floor_fails_before_model_download(monkeypatch):
          "tokenizer":{"id":"Qwen/Qwen3-4B","revision":"pinned"}}
 
     with pytest.raises(RuntimeError,match="refusing model download/load"):
-        run.load_model(cfg,"cuda","frozen")
+        run.load_model(cfg,"cuda","frozen",artifact_dir=tmp_path)
+
+    failure=json.loads((tmp_path/"model_load_failure.json").read_text(encoding="utf-8"))
+    assert failure["state"]=="failed"
+    assert failure["phase"]=="weight_memory_preflight"
+    assert failure["weight_memory_floor"]["free_vram_bytes"]==8_000_000_000
+    assert failure["weight_memory_floor"]["total_vram_bytes"]==8_585_216_000
 
 
 def test_qwen4b_cuda_loader_records_load_peak_separately(monkeypatch):
@@ -86,6 +92,41 @@ def test_qwen4b_cuda_loader_records_load_peak_separately(monkeypatch):
         "peak_reserved_during_load_bytes":8_700_000_000,
         "allocated_after_load_bytes":8_100_000_000,
         "reserved_after_load_bytes":8_300_000_000}
+
+
+def test_qwen4b_model_load_failure_persists_peak_and_error(monkeypatch,tmp_path):
+    import sys
+    import src.run as run
+
+    fake_cuda=SimpleNamespace(is_available=lambda:True,is_bf16_supported=lambda:True,
+        mem_get_info=lambda device:(9_000_000_000,24_000_000_000),
+        synchronize=lambda device:None,reset_peak_memory_stats=lambda device:None,
+        max_memory_allocated=lambda device:23_000_000_000,
+        max_memory_reserved=lambda device:23_500_000_000,
+        memory_allocated=lambda device:7_500_000_000,
+        memory_reserved=lambda device:8_000_000_000)
+    fake_torch=SimpleNamespace(device=lambda name:SimpleNamespace(type="cuda"),
+        bfloat16="bfloat16",float32="float32",cuda=fake_cuda)
+    def fail_load(*args,**kwargs):
+        raise RuntimeError("CUDA out of memory during model placement")
+    fake_transformers=SimpleNamespace(
+        AutoModelForCausalLM=SimpleNamespace(from_pretrained=fail_load),
+        AutoTokenizer=SimpleNamespace(from_pretrained=lambda *args,**kwargs:pytest.fail(
+            "tokenizer load must not follow a failed model load")))
+    monkeypatch.setitem(sys.modules,"torch",fake_torch)
+    monkeypatch.setitem(sys.modules,"transformers",fake_transformers)
+    cfg={"model":{"id":"Qwen/Qwen3-4B","revision":"pinned",
+                   "local_checkpoint":None,"local_manifest_sha":None},
+         "dtype":"bfloat16","attention_backend":"sdpa",
+         "tokenizer":{"id":"Qwen/Qwen3-4B","revision":"pinned"}}
+
+    with pytest.raises(RuntimeError,match="out of memory"):
+        run.load_model(cfg,"cuda","frozen",artifact_dir=tmp_path)
+
+    failure=json.loads((tmp_path/"model_load_failure.json").read_text(encoding="utf-8"))
+    assert failure["phase"]=="model_weights_load"
+    assert failure["cuda_memory_after_failure"]["peak_allocated_bytes"]==23_000_000_000
+    assert failure["weight_memory_floor"]["execution_fit_proven"] is False
 
 
 def test_resource_metrics_preserves_model_load_peak_as_separate_record(tmp_path):

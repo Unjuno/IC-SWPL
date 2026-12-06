@@ -11,7 +11,8 @@
 - 横断監査でRUNBOOKの手動F1/profile例にも0.6B configが残っていたため、4B BF16/FP32 configへ統一。PRETRAIN_OPTIMIZATIONの4B index/token/condition-cache静的容量説明も4B target shape・hidden sizeへ修正。Qwen3-4B用confirmation configはまだ無く、現行f5は0.6B専用と明記し流用を禁止。
 - ローカル評価CLIの共通Qwen3-4B loaderにも、モデル取得前にdtype別weight-only floorをfree VRAMへ照合する処理を追加。下限不足時は必要/free/total bytesを示して終了し、model/tokenizer loadを開始しない。下限通過も実行可能性を保証しない。
 - `resource_metrics.json`へmodel load専用のVRAM記録を追加。loaderはload前にpeak counterをresetし、free/total・load中peak allocated/reserved・load後のallocated/reservedを保存。controller/SFT checkpoint loadも別ピークとして、学習/推論区間のpeakと区別する。profile入力とeval batchも記録する。
-- WSL CPU-only回帰: `test_colab_sync.py` + `test_preflight_environment.py` 33 passed / 2.91秒、`test_guards.py` 19 passed / 1.97秒。全Qwen suiteは最新コードで266 passed / 32.24秒。VRAM floor fail-closed、load-time peak capture、resource artifact保存をfixtureで確認。Colab/GPU/モデル/データの実操作なし。
+- model-load failureは`model_load_failure.json`へphase、例外、floor refusalの構造化free/total、load途中で取得できるCUDA peakを原子的に保存する。OOM/load失敗後も調査用resource証拠をrun directoryに残す。
+- WSL CPU-only回帰: `test_guards.py` 20 passed / 2.08秒、全Qwen suiteは最新コードで267 passed / 33.92秒。floor refusal・load-time peak・OOM時診断ファイルとresource artifact保存をfixtureで確認。Colab/GPU/モデル/データの実操作なし。
 - 停止前checkpoint経路をWSL CPU-onlyで回帰確認。`test_checkpoint_monitor.py`, `test_checkpoint_preflight.py`, `test_resume.py`: 43 passed / 26.53秒。Notebook/CLI/独立復元監査とfailed-runの限定fixtureであり、Colab Drive耐久性・Qwen/CUDA復元を示さない。独立Notebook停止監査を含む`test_colab_sync.py`: 25 passed / 2.71秒。全て`CUDA_VISIBLE_DEVICES=`で実行。
 - この監査開始時点のHEADと`origin/main`は`4b3fcb17f67fd95c4d4b45346b8ba14838c070b4`で一致しcleanだった。今回の差分はWSL CPU-only対象33 testsが3.07秒でPASSし、`git diff --check`もPASS。GPU実機F1/profile・学習・ローカル実モデル評価・独立確認は未実施で、結果も取得していない。
 
