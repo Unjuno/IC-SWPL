@@ -2,6 +2,8 @@
 
 ## 最新の作業確認（2026-12-06 JST）
 
+- 現行WSLの`google-colab-cli==0.8.1`から`colab --auth=adc whoami`を読み取り専用で再確認。ADC認証は有効で、`cloud-platform`/`colaboratory`を含むscopeあり（メール・client audienceは記録しない）。これはColab runtime接続やGPU割当の証拠ではない。別学習を保護するためsession一覧/statusは照会せず、新規runtimeも要求していない。
+- Qwen3-4Bの静的plannerをCPUで再実行。minimumは10 optimizer updates / 40 train micro-forwards / 384評価要求 / 最大12,288 generation forward calls。通常F3は15 train runs / 1,500 updates / 24,000 micro-forwards / 15,360評価要求 / 最大491,520 forward calls。どちらも実測時間/USDはnull。現在の承認job sequenceはminimum 1 runだけを許可し、F3通常学習には新しいjob sequenceと別途予算審査が必要。GPU/モデル/データ/Colab runtimeにはアクセスしていない。
 - **CUDA preflightの承認ゲートを修正:** 直前の実装ではNotebook 01/02から`src.preflight --backend cuda`を呼び、既定で2×2 CUDA matmulを実行する経路が残っていた。今回これを検出し、preflight既定値をmetadata/architecture照合のみへ変更。kernel smokeは明示flag必須とし、Notebook 01/02から除去、Notebook 03のF1開始前に新規予算承認を確認して残りsetup時間内でのみ実行・Drive記録する。学習/profileは引き続き`src.checkpoint_watch`経由。関連40 tests、WSL CPU/fixture全279 tests、`git diff --check`がPASS。GPU/Colab/model/dataは未使用。
 - 研究仮説と実装経路を再監査。Qwen3-4Bの対象`model.layers.14.mlp.down_proj.weight`（24,903,680座標）に対して、prompt-only制御器が分布を生成し、相関付きの一回抽出で作る実効重みを線形層へbindする構造を確認。生成区間で固定する設計と、独立化・期待値対照も実装にある。これはコード監査であり、実Qwen動作や研究仮説の支持を示さない。
 - 研究者が確認したWSL上のColab CLI `colab --auth=adc whoami`をread-only実行し、ADC認証と`cloud-platform`/`colaboratory`を含む必要scopeを確認。メールアドレスとcredential情報は記録しない。session一覧・status、runtime割当、GPU/CU、モデル/データ取得、実験コマンドは実行していない。

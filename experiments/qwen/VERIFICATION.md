@@ -23,6 +23,12 @@
 - Targeted CPU/fixture tests for the preflight and Notebook paths passed: 40 passed. The full WSL CPU/fixture suite then passed: 279 passed in 32.32 s. An outdated watcher regression assertion was narrowed to permit only the separately approved, time-bounded F1 preflight command; training/profile commands remain watcher-only.
 - No CUDA operation, Colab session, model or dataset was started or fetched during this correction.
 
+## Current Colab CLI authentication and 4B workload audit (2026-12-06 JST)
+
+- Read-only `colab --auth=adc whoami` in the configured WSL venv succeeded. ADC was valid at observation time and included `cloud-platform` and `colaboratory` scopes. The email and client audience are intentionally not stored. This confirms CLI authentication only; no Colab runtime/session or GPU allocation was inspected or requested.
+- Re-ran the offline planner against current Qwen3-4B configs with CUDA hidden. Minimum: 10 optimizer updates, 40 train micro-forwards, 384 evaluation requests, upper bound 12,288 generation forwards. Normal F3: 15 train runs, 1,500 optimizer updates, 24,000 micro-forwards, 15,360 evaluation requests, upper bound 491,520 generation forwards. Time and USD remain null without measured throughput and a provider rate.
+- The current approval ledger sequence and `src.matrix` deliberately allow only one seed-101 `swpl_corr` 10-update training run after F1 and both profiles. Normal F3 training is blocked until a reviewed job sequence/deadline and a new explicit compute budget are implemented and approved; this distinction is documented in RUNBOOK. No model, data, GPU or runtime was accessed.
+
 ## 現行snapshot（2026-12-06、文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
 
 `CUDA_VISIBLE_DEVICES=`を設定したWSL CPU/fixture suite: 255 passed / 28.76秒。`compileall` PASS。これは人工fixture中心のオフライン結果であり、Colab、Qwen重み、実験dataset、CUDA/GPU実機を検査していない。下記の古い件数・認証記録は各時点の履歴として保持する。
