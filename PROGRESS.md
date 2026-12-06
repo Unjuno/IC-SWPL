@@ -866,3 +866,8 @@
 - Static review found `profile_training()` read `input_preparation_seconds` with `+=` before any assignment, so the GPU-only profile would fail after F1 with `UnboundLocalError`. Removed the redundant addition; the existing start-to-finish timer already covers tokenization, condition caching and device staging.
 - Added a CPU AST regression asserting the timing local is assigned before its first read. Profile/readiness tests: 31 passed; full Windows CPU/fixture suite: 279 passed, 3 skipped / 128.63 s. CUDA remained unavailable and Hub was offline. No Qwen model, task data, Colab or GPU experiment was run.
 - Static analysis no longer reports this unbound local; one pre-existing unused-import warning remains. GPU profile and actual timing/VRAM remain unmeasured.
+
+## 2026-12-06 静的minimum workloadの最新再照合
+
+- `src.planning --config configs/f3.minimum.4b.json`をD: CPU環境で実行。1 training run、10 optimizer updates、40 micro-forwards、4 eval processes、384 eval requests、最大12,288 generation forwards。各jobのcooperative deadlineは2,700秒、training予約2,700秒、eval予約合計10,800秒。推定wall timeとUSDはnullで維持。
+- これは実測・4B fit・Colab利用可能性の根拠ではない。GitHub main/checkoutは状態文書変更前の`a968839`で一致していた。GPU実験は起動していない。

@@ -608,8 +608,14 @@
 - Added a CPU AST regression for assignment-before-read. `test_profiling.py`: 17 passed; profile + readiness suites: 31 passed; full CPU/fixture suite: 279 passed, 3 skipped / 128.63 s. Environment: Windows Python 3.11.9 / Torch 2.6.0+cpu, CUDA unavailable, Hub offline. Static analysis reports no remaining unbound local in `src/run.py`; one existing unused import warning remains.
 - No Qwen/model/data download, F1, CUDA, Colab profile or training occurred. Actual profile speed/VRAM and Colab runtime integration remain unknown. Fix and test are prepared for commit after final diff checks.
 
-## 2026-12-06 12:45 UTC: handoffにwatcher独立復元監査を含める
+## 2026-12-06 12:41 UTC: handoffにwatcher独立復元監査を含める
 
 - 現行Notebook停止監査はCLI `checkpoint_audit.json`とwatcher `checkpoint_watch.json`のPASSおよび新しい独立restore auditとのfield一致を要求していたが、local-evaluation packer/verifierはCLI側だけを梱包・照合していた。この証拠経路の抜けを修正。
 - 新規handoff manifest schema 2はwatcher JSONを必須・checksum対象とし、独立restore auditのterminal status、step、generation/hash、metrics prefix、artifact等の主要fieldをCLI auditと照合する。既存schema 1 handoffは引き続き検証可能。RUNBOOKに互換性と新しい要件を記載。
 - D:のWindows Python 3.11.9 / Torch 2.6.0+cpu / Hub offline / CUDA非表示環境で全Qwen suite: 281 passed, 3 skipped / 120.40秒。handoff単体suite、compileall、diff checkは別途記録する。これはsynthetic CPU fixture証拠で、Colab/Drive durability、Qwen/CUDA実機、学習・推論は未検証。
+
+## 2026-12-06 12:41 UTC: 最新状態・minimum workloadの再照合
+
+- GitHub mainとD: checkoutは`a9688394ce18ea80bbe87b4ae65459d78d17c715`で一致。最新変更は状態文書のみで、直近コードcommit `dba64a15eff9b1925f9d1911025717df492618e1`の全Qwen suite 281 passed / 3 skipped、handoff 25 passedを有効な検査証拠として保持する。
+- `src.planning`を`configs/f3.minimum.4b.json`でオフライン実行し、1 training run・10 updates・40 micro-forwards、4 evaluation processes・384 requests・最大12,288 generation forwards、各process deadline 2,700秒（training reserve 2,700秒、評価reserve合計10,800秒）を再照合。経過時間・USDはnullのまま。これは静的計数で、性能・fit・予算承認ではない。
+- 4B独立確認configは未作成。公式test予定数等を使う確認計画と予算は、開発実測と研究者承認なしに固定・実行しない。新しいColab実験は起動せず、GPU/他session/WSLにもアクセスしていない。
