@@ -5,7 +5,7 @@
 ### 合成task効果異質性の感度校正
 
 - 追加CPU校正: 20 seed、候補task例数1319/1172、16 draws、250 simulation×100 bootstrap、97.5% CI、task効果反対offset ±4/±8/±16ポイント。null被覆96.4–97.2%、FWER点推定6.8–7.2%、Wilson MC 95% CIは約4.3–11.1%で5%をまたぐ。平均真効果5%で現行PASS 52.0–54.4%、7.5%では各250/250。このDGPの感度のみで統計的保証・Qwen性能・seed妥当性を示さない。
-- 2比較は独立生成で実H-F2/H-F3の共有swpl_corr依存を模擬しない。Bonferroni自体は比較依存に対して上界を保つ。missing shardsはsimulationしておらず、本番analyzerは欠損を拒否してUNCERTAIN。後2 raw runは先行出力存在のためworktree dirtyフラグtrueだが、3成果のexecutable source SHAは一致。summary/rawは`experiments/qwen/results/task_effect_offset_sensitivity_summary.json`と同ディレクトリ3 JSON。
+- summary/rawはcommit `1afc2d1`でGitHub mainへpush。2比較は独立生成で実H-F2/H-F3の共有swpl_corr依存を模擬しない。Bonferroni自体は比較依存に対して上界を保つ。missing shardsはsimulationしておらず、本番analyzerは欠損を拒否してUNCERTAIN。後2 raw runは先行出力存在のためworktree dirtyフラグtrueだが、3成果のexecutable source SHAは一致。summary/rawは`experiments/qwen/results/task_effect_offset_sensitivity_summary.json`と同ディレクトリ3 JSON。
 - 統計レビュー・Qwen由来分散・実測計算予算はなお不足。確認seed候補20は未確定。Qwen/公式データ/Colab/GPUには触れていない。
 
 ## 2026-12-06 確認判定seed床とbudget監査

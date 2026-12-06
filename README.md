@@ -22,7 +22,7 @@
 
 ## Phase F 現在の状態（2026-12-06）
 
-- 現行GitHub mainは`3b075ce1a9086f4b03f0caa46bfdcf4480689297`。コード検証起点`de35241c0c3ac8091791030090d321ad44f2bd67`からの変更を含むWindows CPU / Hub offline / CUDA不可視の全Qwen suiteは282 passed / 3 skipped (167.41秒)、compileall PASS。CPU fixture証拠でQwen/CUDA/Colab動作を保証しない。
+- 現行GitHub mainは`3b075ce1a9086f4b03f0caa46bfdcf4480689297`。感度校正起点は`9c8874fec3ee6e3fe87ce8e7952f08174d2e8256`。コード検証起点`de35241c0c3ac8091791030090d321ad44f2bd67`からの変更を含むWindows CPU / Hub offline / CUDA不可視の全Qwen suiteは282 passed / 3 skipped (167.41秒)、compileall PASS。CPU fixture証拠でQwen/CUDA/Colab動作を保証しない。
 - `test_data_preparation` + `test_guards`: 30 passed; `test_profiling` + `test_colab_sync`: 52 passed; `test_resume`: 27 passed/2 Windows skip; `test_checkpoint_monitor` + `test_approval_budget`: 27 passed; `test_readiness`: 15 passed; `test_core` + `test_provenance`: 53 passed。すべてCPU/人工fixture。
 - L4専用runtime要求は拒否され、失効した6時間scopeは再利用しない。最新作業でColabや別sessionに接続していない。新しいGPU実験には新scopeと専用runtimeが必要。Colab lock静的整合性は確認済みだが、現runtime install/preflightは未確認。
 - Qwen3-4BのF1・profile・学習、ローカル実モデル評価、独立確認は未実施。H-F1〜H-F3はUNCERTAIN（未実施）。統計合成校正もFWER推定5.4%、MC区間4.2–7.0%で名目5%をまたぎUNCERTAIN。速度・VRAM・費用の実測はない。現在の再開条件は[GOAL.md](GOAL.md)・[PROGRESS.md](PROGRESS.md)、手順は[RUNBOOK](experiments/qwen/RUNBOOK.md)、結果台帳は[RESULTS](RESULTS.md)、制約は[LIMITATIONS](LIMITATIONS.md)を参照。

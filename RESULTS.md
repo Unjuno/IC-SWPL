@@ -1,6 +1,6 @@
 # IC-SWPL Qwen移植実験結果
 
-状態: 実機実験前の結果台帳。現行GitHub mainは`588940924dbe52eab23541c05fd22657ab58762d`。コード検証・変更commitは`3b075ce1a9086f4b03f0caa46bfdcf4480689297`。Windows CPU / Hub offline / CUDA不可視の全Qwen suiteは282 passed / 3 skipped / 167.41秒、compileall PASS。追加の対象suiteはデータ/guard 30 passed、profile/Colab sync 52 passed、resume 27 passed/2 Windows skip、checkpoint/approval 27 passed、precision 15 passed、analysis/provenance 53 passed。いずれもCPU/fixtureで、Qwen実機の結果や仮説判定ではない。歴代snapshotは履歴として保持する。Colab runtime・F1・profile・学習・ローカル実モデル評価・独立確認は未実施。実験開始後は失敗・欠損・不利な結果を含めraw artifactとcommitに結び付けて追記する。
+状態: 実機実験前の結果台帳。現行GitHub mainは`1afc2d10e039e544cf958e3ce1c14fb1b2e30bf9`。コード検証・変更commitは`3b075ce1a9086f4b03f0caa46bfdcf4480689297`。Windows CPU / Hub offline / CUDA不可視の全Qwen suiteは282 passed / 3 skipped / 167.41秒、compileall PASS。追加の対象suiteはデータ/guard 30 passed、profile/Colab sync 52 passed、resume 27 passed/2 Windows skip、checkpoint/approval 27 passed、precision 15 passed、analysis/provenance 53 passed。いずれもCPU/fixtureで、Qwen実機の結果や仮説判定ではない。歴代snapshotは履歴として保持する。Colab runtime・F1・profile・学習・ローカル実モデル評価・独立確認は未実施。実験開始後は失敗・欠損・不利な結果を含めraw artifactとcommitに結び付けて追記する。
 
 ## 現在の記録
 
