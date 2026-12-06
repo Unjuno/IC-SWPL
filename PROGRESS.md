@@ -4,7 +4,7 @@
 
 - 作業treeはclean、`main`と`origin/main`は一致。Colab ADCの`whoami`成功と承認済みaccountとの一致は最後に記録された状態であり、このsnapshotでは再照会していない。専用Qwen3-4B L4作成要求は`Allocation refused (precondition failed)`、その要求名のstatusは`Session not found`で、IC-SWPL runtimeは未作成。別の学習sessionには触れていない。
 - 6時間scopeは失敗したallocation要求に使ったため、開始時刻・ledgerを再利用しない。GPU/Colab実験は起動していない。現在の継続指示に従い実験はまだ開始せず、最適化・再現性準備を続ける。
-- HEAD時点のQwen CPU/fixture suiteは255 passed / 28.76秒、`compileall` PASS。これはQwen実機/CUDA検査ではない。 ソース監査では、評価controllerへpromptだけを渡し、1 drawの有効重みを生成から後続NLLまで固定、採点は生成後に行うことを確認。Qwen重み・実験datasetの取得、F1、GPU profile、学習、実モデルlocal evaluation、独立確認はいずれも未実施。変更後の`training_code_sha()`に対するF1/profile/decisionを新たに作る必要がある。
+- HEAD時点のQwen CPU/fixture suiteは255 passed / 28.76秒、`compileall` PASS。これはQwen実機/CUDA検査ではない。ソース監査では、評価controllerへpromptだけを渡し、1 drawの有効重みを生成から後続NLLまで固定、採点は生成後に行うことを確認。Qwen重み・実験datasetの取得、F1、GPU profile、学習、実モデルlocal evaluation、独立確認はいずれも未実施。変更後の`training_code_sha()`に対するF1/profile/decisionを新たに作る必要がある。
 - Qwen3-4B pinned configとColab Notebookを保持。4B static planの6時間枠を過去の割当拒否・再利用不可と明示した。BF16学習checkpointをtraining provenance検証後にCPU FP32へ変換する、別条件の感度評価経路を追加した。WSL snapshotはRAM合計23.47 GiB/利用可能22.02 GiB、Linux filesystem空き845 GB、C:空き5.9G。これだけではQwen load/activation余白/速度を保証しない。CPU速度は未測定のためCPU評価job budgetも未設定。
 - GitHub mainへ反映済み。実験の再開には可用性変化、新しい計算scope、Colab runtime、現行コード版でのF1/profileが必要。より大規模な学習・確認試験はその後に別途予算を固定する。
 
@@ -812,3 +812,4 @@
 ## 2026-12-06 post-commit offline suite
 
 - commit `8dd9991f874ca41dfdd61f314f00118383c8f41c`でWSL固定local-CUDA venvから`CUDA_VISIBLE_DEVICES= python -m pytest -q tests`を実行。251 passed / 30.80秒。GPUを不可視にしたCPU/fixture試験で、実Qwen/CUDA/Colab動作は検証していない。
+
