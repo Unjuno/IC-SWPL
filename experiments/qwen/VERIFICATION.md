@@ -4,6 +4,12 @@
 
 `CUDA_VISIBLE_DEVICES=`を設定したWSL CPU/fixture suite: 255 passed / 28.76秒。`compileall` PASS。これは人工fixture中心のオフライン結果であり、Colab、Qwen重み、実験dataset、CUDA/GPU実機を検査していない。下記の古い件数・認証記録は各時点の履歴として保持する。
 
+## 2026-12-06 推論時重み固定のsource audit
+
+- `src.run.evaluate`は各evaluation drawで`Harness.effective(prompt, rng)`を一度呼び、answer/reference/labelsを渡さない。続く`h.bind(eff)` contextは自己回帰`generate_wall_timed`全体と、任意の生成後NLL forwardまでを覆う。`score_answer(answer)`はcontext終了後に実行され、重み生成へ結果を戻さない。
+- `Harness.effective`はcontrollerをprompt condition・固定base weight・事前定義arm/mode・seed RNGだけで呼び出す。`BoundLinear`はcontext内のeffective tensorをQwen対象層の各forwardで使う。runtime trace validatorはbind count=1、複数forward、同一tensor objectを検査する。
+- 既存`test_generation_keeps_one_effective_weight_across_all_forwards`と`test_generation_weight_trace_requires_one_bind_and_same_tensor_for_multiple_forwards`は人工autoregressive model上のfixture契約である。これはこのturnで再実行しておらず、またQwen3の実モデル/CUDA/KV cache統合を証明しない。実機F1の受け入れゲートは引き続き未達。
+
 ## 停止前checkpoint監査（2026-12-05 JST）
 
 - `audit_training_checkpoint`は終端状態のみを受け付け、Git/config/code/data provenance、最新checksum-valid世代、pickle payload内のcontroller/optimizer/RNG/data cursor、checkpointが記録したmetrics log prefixのoffset/SHAを検査する。complete runでは最終controllerまたはSFT model manifestとファイルchecksumも検査する。
