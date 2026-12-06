@@ -8,8 +8,8 @@
 
 ## 2026-12-07 学習経路の追加最適化
 
-- IC-SWPLの凍結target matrixのFP32 conversionとRMS再計算をmicro-forward間で再利用し、optimizer diagnosticsのloss/norm host転送を1回へまとめた。キャッシュはtensor version等で無効化し、checkpoint形式には影響しない。
-- 人工モデルの値一致・cache invalidation・diagnostic・chunk/recompute関連4 testsとcompileallがPASS。約99.6 MBの追加FP32 cacheをVRAM profileで計測する必要があり、GPU実測前の速度改善主張はしていない。Colab G4割当と実験は未着手。
+- IC-SWPLの凍結target matrixのFP32 conversionを座標正規化とbounded roundingで再利用し、RMS再計算をmicro-forward間で省略。optimizer diagnosticsのloss/norm host転送も1回へまとめた。キャッシュはtensor version等で無効化し、checkpoint形式に影響しない。
+- 人工モデルの値一致・bounded-cast一致・cache invalidation・diagnostic・chunk/recompute関連6 testsとcompileallがPASS。約99.6 MBの追加FP32 cacheをVRAM profileで計測する必要があり、GPU実測前の速度改善主張はしていない。Colab G4割当と実験は未着手。
 
 ## 2026-12-07 専用G4 runtime要求の記録
 

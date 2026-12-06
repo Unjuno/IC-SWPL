@@ -8,8 +8,8 @@
 
 ## 2026-12-07 repeated frozen-weight preparation optimization
 
-- Code inspection found each IC-SWPL micro-forward reconverted the unchanged 24,903,680-element Qwen3-4B base matrix to FP32 and recomputed its RMS. Added a controller-local cache keyed by storage pointer, tensor version, device, dtype and shape; it invalidates on mutation/replacement and is excluded from checkpoints. FP32 cache adds about 99.6 MB for the 4B target matrix and must be included in real VRAM profile results.
-- Combined loss/gradient diagnostic readback into one stacked host transfer per optimizer update. Fake/CPU exact-output and invalidation tests passed with the existing chunk/recompute equivalence checks: 4 passed; compileall passed.
+- Code inspection found each IC-SWPL micro-forward reconverted the unchanged 24,903,680-element Qwen3-4B base matrix to FP32 for coordinate normalization and bounded rounding, and recomputed its RMS. Added a controller-local cache keyed by storage pointer, tensor version, device, dtype and shape; it invalidates on mutation/replacement and is excluded from checkpoints. FP32 cache adds about 99.6 MB for the 4B target matrix and must be included in real VRAM profile results.
+- Combined loss/gradient diagnostic readback into one stacked host transfer per optimizer update. Fake/CPU exact-output, bounded-cast equivalence and invalidation tests passed with the existing chunk/recompute equivalence checks: 6 passed; compileall passed.
 - This is a code-path optimization hypothesis, not measured speedup. No Qwen/benchmark data or GPU was used. Current commit requires fresh code-matched F1/profile before any training.
 
 ## 2026-12-08 normal-F3 Colab execution surface

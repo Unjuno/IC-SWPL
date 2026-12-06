@@ -162,6 +162,16 @@ def test_cached_base_flat_matches_recomputed_values_and_invalidates_on_mutation(
     assert torch.allclose(updated_norm,base.detach().float().square().mean().sqrt())
 
 
+def test_bounded_cast_reuses_cached_fp32_reference_without_changing_output():
+    base=torch.linspace(-.4,.4,28).reshape(4,7).to(torch.bfloat16)
+    delta=torch.linspace(-.03,.03,28).reshape(4,7)
+    expected=bounded_cast(base,delta,.02)
+    actual=bounded_cast(base,delta,.02,reference=base.detach().float())
+    assert torch.equal(actual,expected)
+    with pytest.raises(ValueError,match="cached cast reference"):
+        bounded_cast(base,delta,.02,reference=base.float().reshape(2,14))
+
+
 def test_update_diagnostics_transfer_loss_and_gradient_as_host_values():
     from src.run import update_diagnostic_values
     losses=[torch.tensor(2.,requires_grad=True),torch.tensor(4.,requires_grad=True)]

@@ -31,12 +31,16 @@ def copula_uniform(e, b, g):
     return (0.5 * (1 + torch.erf(e / math.sqrt(2)))).clamp(0, 1)
 
 
-def bounded_cast(base, delta, cap):
+def bounded_cast(base, delta, cap, *, reference=None):
     """Conservative rounding: if dtype rounding crosses the cap, retain W0."""
     if cap == 0:
         return base
     compute_dtype = torch.float64 if base.dtype == torch.float64 else torch.float32
-    reference = base.to(compute_dtype)
+    if reference is None:
+        reference = base.to(compute_dtype)
+    elif (reference.shape!=base.shape or reference.device!=base.device
+          or reference.dtype!=compute_dtype):
+        raise ValueError("cached cast reference shape, device, or dtype mismatch")
     value = (reference + delta.to(compute_dtype)).to(base.dtype)
     return torch.where((value.to(compute_dtype) - reference).abs() <= cap, value, base)
 
@@ -83,6 +87,14 @@ class Controller(nn.Module):
             self._base_flat_cache_norm=norm
             self._base_flat_cache_key=key
         return self._base_flat_cache,self._base_flat_cache_norm
+
+    def _cached_base_reference(self,base):
+        if base.dtype==torch.float64 or self._base_flat_cache is None:
+            return None
+        key=(base.data_ptr(),base._version,base.device,base.dtype,tuple(base.shape))
+        if self._base_flat_cache_key!=key:
+            return None
+        return self._base_flat_cache.view_as(base)
 
     def _parameters_for(self, h, ix, w, cap):
         features = torch.cat((h.expand(ix.numel(), -1), self.row(ix // self.cols),
@@ -140,7 +152,8 @@ class Controller(nn.Module):
         return torch.cat(parts).reshape_as(base)
 
     def effective(self, base, h, cap, rng, mode="corr", static=False, recompute=True):
-        return bounded_cast(base, self.delta(base, h, cap, rng, mode, static, recompute), cap)
+        delta=self.delta(base,h,cap,rng,mode,static,recompute)
+        return bounded_cast(base,delta,cap,reference=self._cached_base_reference(base))
 
 
 class LowRank(nn.Module):
