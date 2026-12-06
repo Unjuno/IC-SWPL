@@ -753,3 +753,4 @@
 - `sessions`、既存runtimeのstatus、Drive、GPU、モデル/データ、実験jobにはアクセスしていない。別学習sessionにも触れていない。
 - `01_setup.ipynb`は環境準備、Colab GPU上のモデル検査/profile/学習は`03_development.ipynb`、artifact受取後のtask評価はローカルという配置を再確認。ノートブックは開いているが、現在のruntime接続・セル実行を示す証拠はない。
 - 以前の14,400秒scopeは期限切れ。identity確認と新たな明示的計算予算承認が整うまで、専用runtime作成・GPU計算は開始しない。
+- 学習前profileの現行回帰をWSL local-CUDA venv上で再実行: `pytest tests/test_profiling.py -q` 16 passed / 31.09秒。候補網羅、反復順、選択条件、profile結果とdecisionのprovenance拘束をCPU fixtureで確認。Qwen/CUDA profile、速度、VRAMは未測定。
