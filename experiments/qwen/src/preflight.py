@@ -9,8 +9,8 @@ import sys
 from .run import file_sha
 
 
-def cuda_compatibility_probe(torch, device_index=0):
-    """Fail closed unless this Torch build has native kernels for the GPU and can execute CUDA work."""
+def cuda_compatibility_probe(torch, device_index=0, *, run_kernel_smoke=False):
+    """Check native architecture support; run a CUDA kernel only when explicitly approved."""
     props = torch.cuda.get_device_properties(device_index)
     capability = (int(props.major), int(props.minor))
     expected_arch = f"sm_{capability[0]}{capability[1]}"
@@ -20,6 +20,8 @@ def cuda_compatibility_probe(torch, device_index=0):
             f"PyTorch CUDA build lacks native {expected_arch} support; "
             "do not start model loading or training"
         )
+    if not run_kernel_smoke:
+        return expected_arch, arch_list, "not_run"
     try:
         with torch.cuda.device(device_index):
             left = torch.tensor([[1.0, 2.0], [3.0, 4.0]], device=f"cuda:{device_index}")
@@ -30,7 +32,7 @@ def cuda_compatibility_probe(torch, device_index=0):
                 raise RuntimeError("CUDA matrix multiplication returned an unexpected result")
     except Exception as exc:
         raise SystemExit(f"basic CUDA kernel smoke failed: {type(exc).__name__}: {exc}") from exc
-    return expected_arch, arch_list
+    return expected_arch, arch_list, "pass"
 
 
 def check_package_environment(backend, root):
@@ -47,7 +49,11 @@ def check_package_environment(backend, root):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--backend",choices=["cpu","cuda","local-cuda"],required=True)
+    p.add_argument("--cuda-kernel-smoke", action="store_true",
+                   help="execute and synchronize a tiny CUDA operation; use only inside a freshly approved GPU scope")
     a=p.parse_args()
+    if a.cuda_kernel_smoke and a.backend=="cpu":
+        p.error("--cuda-kernel-smoke requires a CUDA backend")
     root=Path(__file__).resolve().parents[1]
     lock_name={"cuda":"requirements.lock","cpu":"requirements-cpu.lock",
                "local-cuda":"requirements-local-cuda.lock"}[a.backend]
@@ -93,11 +99,12 @@ def main():
     report={"packages":packages,"lock_sha256":file_sha(lock),"python":sys.version,"cuda":torch.version.cuda}
     if a.backend in {"cuda","local-cuda"}:
         props=torch.cuda.get_device_properties(0)
-        expected_arch, arch_list = cuda_compatibility_probe(torch)
+        expected_arch, arch_list, kernel_smoke = cuda_compatibility_probe(
+            torch, run_kernel_smoke=a.cuda_kernel_smoke)
         report.update(device=props.name,vram_bytes=props.total_memory,
                       gpu_compute_capability=[int(props.major), int(props.minor)],
                       cuda_arch_list=arch_list, native_cuda_arch=expected_arch,
-                      cuda_kernel_smoke="pass",
+                      cuda_kernel_smoke=kernel_smoke,
                       bf16_supported=torch.cuda.is_bf16_supported())
     print(json.dumps(report,indent=2))
 

@@ -94,6 +94,13 @@ def test_development_notebook_routes_smoke_and_profiles_through_watcher():
                 by_marker["f3_profile"]=source
     assert set(by_marker)=={"f1","minimum_profile","f3_profile"}
     assert all("run_approval_job(" in source for source in by_marker.values())
-    assert all("subprocess.run(" not in source for source in by_marker.values())
+    # F1 may run only the tiny, separately approved CUDA compatibility smoke
+    # before model loading; the actual smoke/train/profile CLI jobs stay watched.
+    assert by_marker["f1"].count("subprocess.run(") == 1
+    assert "--cuda-kernel-smoke" in by_marker["f1"]
+    assert "timeout=preflight_timeout" in by_marker["f1"]
+    assert "preflight_timeout=int(scope[\"available_setup_seconds\"])" in by_marker["f1"]
+    assert "subprocess.run(" not in by_marker["minimum_profile"]
+    assert "subprocess.run(" not in by_marker["f3_profile"]
     assert "verify_watched_job(" in "".join(cells[4].get("source",[]))
     assert "verify_watched_job(" in "".join(cells[11].get("source",[]))

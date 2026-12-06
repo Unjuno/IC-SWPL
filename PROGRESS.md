@@ -2,6 +2,7 @@
 
 ## 最新の作業確認（2026-12-06 JST）
 
+- **CUDA preflightの承認ゲートを修正:** 直前の実装ではNotebook 01/02から`src.preflight --backend cuda`を呼び、既定で2×2 CUDA matmulを実行する経路が残っていた。今回これを検出し、preflight既定値をmetadata/architecture照合のみへ変更。kernel smokeは明示flag必須とし、Notebook 01/02から除去、Notebook 03のF1開始前に新規予算承認を確認して残りsetup時間内でのみ実行・Drive記録する。学習/profileは引き続き`src.checkpoint_watch`経由。関連40 tests、WSL CPU/fixture全279 tests、`git diff --check`がPASS。GPU/Colab/model/dataは未使用。
 - 研究仮説と実装経路を再監査。Qwen3-4Bの対象`model.layers.14.mlp.down_proj.weight`（24,903,680座標）に対して、prompt-only制御器が分布を生成し、相関付きの一回抽出で作る実効重みを線形層へbindする構造を確認。生成区間で固定する設計と、独立化・期待値対照も実装にある。これはコード監査であり、実Qwen動作や研究仮説の支持を示さない。
 - 研究者が確認したWSL上のColab CLI `colab --auth=adc whoami`をread-only実行し、ADC認証と`cloud-platform`/`colaboratory`を含む必要scopeを確認。メールアドレスとcredential情報は記録しない。session一覧・status、runtime割当、GPU/CU、モデル/データ取得、実験コマンドは実行していない。
 - 同じWSL CLIの`--help`をread-only確認。`colab new --gpu`のCLI候補はT4/L4/G4/H100/A100で、利用可能性は契約tierにより異なるとCLI自身が示す。`colab exec -f`は既存session上でのNotebook実行。従ってL4の前回`Allocation refused (precondition failed)`は要求が拒否された証拠であり、CLIがT4非対応・全GPU取得不能という証拠ではない。候補の実利用可能性はsession一覧や新規割当を行わず未確認のままにする。

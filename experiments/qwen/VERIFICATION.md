@@ -10,11 +10,18 @@
 - Re-ran `src.planning.workload` for `f3.minimum.4b.json` and `f3.4b.json`, then compared both complete JSON results and each config SHA-256 against `plans/qwen3-4b-static-plan.json`; both matched exactly. Minimum: 10 optimizer updates, 40 train micro-forwards, 384 dev scoring requests. Normal development: 1,500 optimizer updates, 24,000 train micro-forwards, 15,360 dev scoring requests, up to 491,520 generation forward calls.
 - Both plans correctly retain wall time and USD as `null` because no target-GPU timing/rate exists. Planner ran on CPU, with no model/data access, GPU, Colab request, scoring or experiment. These call counts and individual tensor bytes are workload accounting, not speed, peak-VRAM or fit measurements.
 
-## CUDA architecture preflight gate (2026-12-06 JST)
+## CUDA architecture preflight initial implementation (2026-12-06 JST; superseded below)
 
 - Colab lock records Torch `2.14.1+cu130`. PyTorch v2.14.1 source lists CUDA 13.0 x86_64 targets `{sm_75, sm_80, sm_86, sm_90, sm_100, sm_120}`. The pinned wheel line statically includes G4/CC 12.0 code; this does not prove Colab installs that exact build or Qwen kernel integration.
-- `src.preflight --backend cuda` now requires the detected architecture in `torch.cuda.get_arch_list()`, then executes and synchronizes a deterministic 2×2 FP32 matmul before model loading. Colab/runtime records preserve the architecture list, and profile/timing hardware identity checks compare it.
+- The initial implementation required the detected architecture in `torch.cuda.get_arch_list()` and executed a deterministic 2×2 FP32 matmul. A later authorization audit found that setup/validation notebooks reached this kernel without a fresh GPU budget gate; the behavior and notebook paths were corrected in the section below.
 - Targeted Windows CPU fixture suite: `python -m pytest tests/test_preflight_environment.py tests/test_guards.py tests/test_profiling.py tests/test_colab_sync.py tests/test_timing_audit.py -q` → 86 passed (61.63 s). The CUDA probe was mocked; it was not run on a GPU. No Colab session, model or dataset was started or fetched.
+
+## CUDA smoke authorization correction (2026-12-06 JST)
+
+- Default `src.preflight --backend cuda` now checks device and compiled architecture metadata only and reports `cuda_kernel_smoke: not_run`. Kernel execution requires the explicit `--cuda-kernel-smoke` flag.
+- Notebooks 01_setup and 02_validation no longer request CUDA or run a CUDA kernel. Notebook 03 runs the tiny smoke only in F1 after a fresh GPU approval check, caps it by the remaining approved setup time, writes its output and runtime report to Drive, and stops F1 on failure or timeout. Training and profile commands remain routed through `src.checkpoint_watch`.
+- Targeted CPU/fixture tests for the preflight and Notebook paths passed: 40 passed. The full WSL CPU/fixture suite then passed: 279 passed in 32.32 s. An outdated watcher regression assertion was narrowed to permit only the separately approved, time-bounded F1 preflight command; training/profile commands remain watcher-only.
+- No CUDA operation, Colab session, model or dataset was started or fetched during this correction.
 
 ## 現行snapshot（2026-12-06、文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
 

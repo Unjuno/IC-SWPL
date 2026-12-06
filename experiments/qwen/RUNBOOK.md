@@ -233,7 +233,7 @@ python -m src.preflight --backend cuda
 python -m pytest -q tests
 ~~~
 
-CUDA preflightはモデル・データを読まず、検出GPUのcompute capabilityとTorch native arch listを照合し、2×2 FP32行列積とsynchronizeを実行する。architectureがTorch buildにない、またはkernel実行に失敗した場合はQwen/F1へ進まない。これはruntimeと基本kernelのゲートで、Qwen3/BF16/SDPA/KV cacheの受入検査を代替しない。G4候補では固定Torch `2.14.1+cu130`の静的source targetに`sm_120`が含まれることを確認したが、Colab runtimeでの実インストールとGPU実行は未確認。
+`src.preflight --backend cuda`の既定動作はruntime/device属性とTorch native architectureを照合し、CUDA演算は実行しない。小さな2×2 FP32 matmulとsynchronizeを行う`--cuda-kernel-smoke`は明示opt-inで、GPU計算として扱う。Notebook 01/02からは実行せず、新しいGPU予算scopeが開始した後にNotebook 03のF1セルが残りsetup budget内で一度だけ実行し、stdout/stderr・status・runtime reportをDriveへ保存する。architecture不足、失敗、timeout時はF1を開始せず、そのscopeを停止する。これは基本kernelのゲートで、Qwen3/BF16/SDPA/KV cacheの受入検査を代替しない。G4候補では固定Torch `2.14.1+cu130`の静的source targetに`sm_120`が含まれることを確認したが、Colab runtimeでの実インストールとGPU実行は未確認。
 
 CPU参照はresolve/installの引数を`cpu`に置換する。GPU用とCPU用の依存lockは別。CPU lockのPyTorchはCPython 3.12/Linux x86_64の公式`2.6.0+cpu`wheel URLとSHA-256へ固定する。lock生成とinstallをWSL上で実行済みで、`pip check`、`src.preflight --backend cpu`、Qwen CPU suite 137 testsがPASSした（2026-12-05、Python 3.12.3）。このlockはCPU単体回帰用で、CUDAやQwen実機動作を証明しない。`requirements.in`はlocal-CUDA用の直接依存候補であり、生成済み完全hash lockではない。
 

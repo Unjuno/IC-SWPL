@@ -41,6 +41,29 @@ def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
     compile(refresh_cells[0], "01_setup_lock_refresh", "exec")
 
 
+def test_cuda_kernel_smoke_is_not_run_before_approval():
+    repo=Path(__file__).resolve().parents[3]
+    setup=json.loads((repo/"notebooks/01_setup.ipynb").read_text(encoding="utf-8"))
+    validation=json.loads((repo/"notebooks/02_validation.ipynb").read_text(encoding="utf-8"))
+    development=json.loads((repo/"notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    setup_code="\n".join("".join(cell.get("source",[])) for cell in setup["cells"]
+                          if cell.get("cell_type")=="code")
+    validation_code="\n".join("".join(cell.get("source",[])) for cell in validation["cells"]
+                               if cell.get("cell_type")=="code")
+    assert "--cuda-kernel-smoke" not in setup_code
+    assert "--cuda-kernel-smoke" not in validation_code
+    assert "src.preflight" not in validation_code
+    assert "CUDA_VISIBLE_DEVICES=" in validation_code
+    f1_code="".join(development["cells"][3].get("source",[]))
+    assert f1_code.index("require_gpu_execution_approval()") < f1_code.index("--cuda-kernel-smoke")
+    assert f1_code.index("--cuda-kernel-smoke") < f1_code.index("run_approval_job(")
+    assert 'scope["available_setup_seconds"]' in f1_code
+    assert "write_json(preflight_path,preflight_record)" in f1_code
+    assert 'preflight_report.get("cuda_kernel_smoke")!="pass"' in f1_code
+    assert "A preflight artifact already exists for this approval" in f1_code
+    compile(f1_code,"03_approved_f1_preflight","exec")
+
+
 def test_development_environment_provenance_matches_selected_4b_precision_config():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
@@ -77,6 +100,7 @@ def test_offline_validation_planner_targets_primary_4b_minimum_config():
     code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
                      if cell.get("cell_type") == "code")
     assert "src.planning --config configs/f3.minimum.4b.json" in code
+    assert "src.preflight" not in code
 
 
 def test_gpu_weight_memory_floor_rejects_impossible_fp32_t4_before_model_load():
@@ -273,7 +297,11 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
             assert f'*gpu_approval_cli_args("{stage}")' in source
             assert "run_approval_job(" in source
             assert "'-u','-m','src.run'" in source
-            assert "subprocess.run(" not in source
+            if index==3:
+                assert source.count("subprocess.run(")==1
+                assert source.index("subprocess.run(preflight_command") < source.index("run_approval_job(")
+            else:
+                assert "subprocess.run(" not in source
         else:
             operation = source.find("subprocess.run(")
             assert operation >= 0 and source.find(expected) < operation

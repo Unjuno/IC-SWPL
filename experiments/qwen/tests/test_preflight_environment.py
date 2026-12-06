@@ -35,10 +35,31 @@ class FakeTorch:
         return True
 
 
-def test_cuda_probe_requires_native_device_arch_and_runs_smoke():
-    arch, arch_list = preflight.cuda_compatibility_probe(FakeTorch())
+def test_cuda_probe_reports_native_device_arch_without_running_kernel():
+    torch = FakeTorch()
+    torch.cuda.smoke_calls = 0
+    arch, arch_list, smoke = preflight.cuda_compatibility_probe(torch)
     assert arch == "sm_120"
     assert arch_list == ["sm_120", "sm_75"]
+    assert smoke == "not_run"
+    assert torch.cuda.smoke_calls == 0
+
+
+def test_cuda_probe_runs_kernel_only_when_explicitly_requested():
+    torch = FakeTorch()
+    torch.cuda.smoke_calls = 0
+    original_tensor = torch.tensor
+
+    def tensor(value, device):
+        torch.cuda.smoke_calls += 1
+        return original_tensor(value, device)
+
+    torch.tensor = tensor
+    arch, arch_list, smoke = preflight.cuda_compatibility_probe(torch, run_kernel_smoke=True)
+    assert arch == "sm_120"
+    assert arch_list == ["sm_120", "sm_75"]
+    assert smoke == "pass"
+    assert torch.cuda.smoke_calls == 2
 
 
 def test_cuda_probe_fails_closed_without_native_device_arch():
