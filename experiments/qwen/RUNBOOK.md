@@ -208,7 +208,7 @@ WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はve
 
 **2026-12-05 20:55 UTC status:** 専用L4 runtimeでColab Python/Torch/CUDA provenanceとhash lockを生成し、Driveへ保存した。lock三ファイルと環境JSONはcommit `643899b`に回収済み。実環境でoverlay installとTorch/Transformers class import、CUDA available checkまでは確認したが、preflightがColab baseの任意パッケージ競合を理由に停止した。`setup_env.sh check cuda`とCUDA preflightのoverlay-only修正はcommit `643899b`に含むが、実Colabでの再確認は未実施。モデル重みload/forward・学習・checkpointはない。最新の`colab --auth=adc whoami`はNo valid default credentialsを返し、runtime statusは未確認。完了済みColab Drive authorizationとは別にADC authorizationが必要で、そのscope承認は保留中。承認済み14,400秒窓は2026-12-05 18:29:19 UTC開始で、20:55 UTC時点の残余は約94分、2.5時間のGPU sequenceを収容できない。窓の起点・計算予算をreset/extendしない。専用runtimeの状態を確認できない間は停止しない。
 
-**2026-12-06 CLI再確認:** Windows CLIと隔離WSL CLI 0.8.1のADC `whoami`はいずれもdefault credentialsなし。Windows CLIのOAuth2 code flowは入力前に中断され、identity未確認。以前の14,400秒scopeは期限切れであり、その開始時刻をreset/extendしない。新しい明示的GPU時間・費用承認と本人確認が完了するまで、runtime作成、モデル/データ取得、GPU計算を開始しない。別研究者sessionは引き続き照会・操作しない。
+**2026-12-06 CLI再確認:** Windows CLIのOAuth2 code flowは入力前に中断され、identity未確認。WSL CLI 0.8.1の`whoami`はOS keyring用`keyrings` moduleがなくOAuth authorization-code入力を要求したため、コード入力前に中断した。WSL側もidentity未確認。`sessions`/runtime statusや他研究者sessionは照会・操作していない。以前の14,400秒scopeは期限切れであり、その開始時刻をreset/extendしない。新しい明示的GPU時間・費用承認と本人確認が完了するまで、runtime作成、モデル/データ取得、GPU計算を開始しない。
 
 ## 2. 初回GPU動作検査 F1（承認後のみ）
 

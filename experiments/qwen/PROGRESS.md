@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 pretraining evidence gate and CLI status
+
+- `src.matrix` now validates profile/decision files before printing any training command: full profile schema/decision evidence, current training-code hash, train-manifest hash, profile environment record, training-relevant config keys, configured seed, and selected optimization settings must agree. This keeps the generator fail-closed before the CLI's independent pre-model-load GPU guard.
+- Synthetic profile/data fixture drives the matrix path only. WSL full CPU/fixture suite: 247 passed / 26.76s; related guard/handoff suite: 37 passed. No Qwen, dataset, Colab runtime, Drive, or GPU operation.
+- WSL Colab CLI 0.8.1 `whoami` did not find its OS keyring integration and stopped at an authorization-code prompt; no code was supplied or credential saved. Identity remains unverified.
+
 ## 2026-12-06 local-evaluation handoff gate
 
 - `src.matrix` local minimum dev-evaluation planning now requires the selected handoff checkpoint directory to exist and contain `checkpoint.json` and `controller.safetensors`; a typo or missing unpack step fails before emitting four GPU commands. The CLI still performs full provenance/checksum validation before model loading.

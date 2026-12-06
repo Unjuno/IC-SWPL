@@ -1,11 +1,11 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
-## 2026-12-06 現行状態（実装commit `1502f2a`、2026-12-06監査時点）
+## 2026-12-06 現行状態（実装commit `e5623f5`、2026-12-06監査時点）
 
-- 実装commit `1502f2a`はGitHub mainへpush済み。確認用testアクセスの研究者承認sidecarを実装済み。承認記録自体は未作成。testデータは読んでいない。
+- 実装commit `e5623f5`はGitHub mainへpush済み。確認用testアクセスの研究者承認sidecarを実装済み。承認記録自体は未作成。testデータは読んでいない。
 - Git管理されたColab dependency/runtime lock三点は存在する。ただし前回Colabの全環境`pip check`はbase package競合で失敗し、overlay-only checkへ変更後のColab再実行と新runtime provenance一致は未確認。よってColab環境再現ゲートは未達。
 - WSL Python 3.12.3 / PyTorch 2.6.0+cu124 / Transformers 4.52.4で最終全suite 247 passed。これはCPU/fixture検査であり、Qwen重みのload、CUDA forward/backward、F1、profile、学習、ローカル実モデル生成・評価の証拠ではない。
-- 最新に記録されたColab ADC/OAuth確認は未認証・identity未確定であり、その後の状態は照会していない。ユーザーの別学習sessionや現runtimeには接続・照会・停止していない。
+- 今回WSLのColab CLI `whoami`を起動したが、OS keyring integration moduleがなくauthorization-code promptで中断した。code入力・credential保存なし。Colab identity/session一覧は未確認で、別runtimeには触れていない。ユーザーの別学習sessionや現runtimeには接続・照会・停止していない。
 - 2026-12-05起点の4時間計算scopeは期限切れとして記録されている。GPU/CUを使う実行には新しい明示承認が必要。既存プロフィールは測定設計で、最適条件は未選択。実機検査と結果がないためQwen移植の仮説はUNCERTAIN。ローカル評価matrixはhandoff checkpointの主要artifactが存在しない場合にコマンド生成を拒否する。
 
 ## 2026-12-06 現行差分の追記
