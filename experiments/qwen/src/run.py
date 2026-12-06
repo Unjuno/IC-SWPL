@@ -1702,7 +1702,6 @@ def profile_training(args,c,out):
                                           PROMPT_CONDITION_BATCH_SIZE)
     sync(device)
     condition_preparation_seconds=time.perf_counter()-condition_started
-    input_preparation_seconds+=condition_preparation_seconds
     fixed_conditions=[eligible_conditions[index] for index in fixed_indices]
     condition_cache_bytes=sum(t.numel()*t.element_size() for t in eligible_conditions)
     token_stage_started=time.perf_counter()
@@ -1713,6 +1712,7 @@ def profile_training(args,c,out):
     sync(device)
     token_cache_stage_seconds=time.perf_counter()-token_stage_started
     fixed=[staged_eligible[index] for index in fixed_indices]
+    # This interval includes row tokenization, condition caching, and device staging.
     input_preparation_seconds=time.perf_counter()-preparation_started
 
     layer=model.model.layers[c["layer"]].mlp

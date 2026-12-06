@@ -1,4 +1,7 @@
+import ast
+import inspect
 import json
+import textwrap
 
 import pytest
 import torch
@@ -9,6 +12,7 @@ from src.profiling import (ATTENTION_BACKENDS, COMPUTE_VARIANTS, PROFILE_SAMPLIN
                            validate_profile_decision)
 from src.data import digest
 from src.run import make_adamw
+import src.run as run_module
 
 
 def test_profile_variants_cover_compute_and_adamw_backend_candidates():
@@ -19,6 +23,21 @@ def test_profile_variants_cover_compute_and_adamw_backend_candidates():
     assert PROFILE_VARIANTS == tuple((chunk, recompute, backend, attention)
         for chunk, recompute in COMPUTE_VARIANTS for backend in ("default", "fused")
         for attention in ATTENTION_BACKENDS)
+
+
+def test_cuda_profile_preparation_timer_is_assigned_before_first_read():
+    # The profile command is CUDA-only, so protect this basic control-flow
+    # invariant on CPU without loading Qwen or requiring a GPU.
+    source=textwrap.dedent(inspect.getsource(run_module.profile_training))
+    tree=ast.parse(source)
+    stores=[node.lineno for node in ast.walk(tree)
+            if isinstance(node,ast.Name) and node.id=="input_preparation_seconds"
+            and isinstance(node.ctx,ast.Store)]
+    loads=[node.lineno for node in ast.walk(tree)
+           if isinstance(node,ast.Name) and node.id=="input_preparation_seconds"
+           and isinstance(node.ctx,ast.Load)]
+    assert stores and loads
+    assert min(stores)<min(loads)
 
 
 def test_profile_schema_rejects_artifacts_with_the_old_mask_buffer_layout():

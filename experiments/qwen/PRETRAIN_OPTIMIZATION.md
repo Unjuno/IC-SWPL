@@ -140,3 +140,9 @@ F1→profile接続の再監査で、profile結果の`profile_config`がF1照合�
 ## 2026-12-06 学習コマンド生成ゲート
 
 `src.matrix`でtrain/all commandを作る場合、profile JSONとoptimization decision JSONの存在に加えて、profile/decisionのschema・hash・モデル/データ/設定/seed・現在のtraining code SHA・profile計測時commitとの関係・選択されたchunk/recompute/optimizer/attentionの一致を検証する。profileの`environment.json`とtrain manifestのSHA一致も必須。CPU suiteのsynthetic profile fixtureで拒否/受理経路を検査した（全suite247件PASS、implementation commit `e5623f5`）。これはprofile測定を実施した証拠ではない。実測profile、最適化候補選択、Qwen本学習は未実施であり、最適条件が確定したとは扱わない。
+
+## 2026-12-06 オフラインprofile経路監査
+
+- `profile_training()`をGPU実行前に読み直したところ、profile入力準備時間を集計する`input_preparation_seconds += ...`が初期代入より前にあり、F1後のprofileが必ず`UnboundLocalError`で停止する欠陥を発見。重複する加算を削除し、tokenize開始からcondition cacheとdevice staging完了までの既存elapsed計測を唯一の総準備時間として記録するよう修正した。
+- CUDA専用経路をCPUで走らせずに守るため、profile関数のASTを検査し、`input_preparation_seconds`の初期代入が最初のreadより先にあることを回帰テストへ追加。関連profile suite 17 passed、全suite 279 passed / 128.63秒（Windows Python 3.11.9 / Torch 2.6.0+cpu、CUDA不可視・Hub offline）。実Qwen、CUDA、Colab profileの実動作は未検証。
+- `src/run.py`の静的解析でこのunbound-local問題がなくなったことを確認。既存unused import警告が1件残る。F1/profileは未実施で、実機性能設定・所要時間・ピークVRAMは未測定。

@@ -855,3 +855,9 @@
 - Verified GitHub main at `4114af667fcd405d05baa562e236d7d8f02d5880`, then used a separate D: clone because C: had only about 20 MB free; the C: checkout and WSL were left untouched. D: environment: Python 3.11.9, CPU Torch 2.6.0+cpu, Transformers 4.52.4, Datasets 3.6.0, NumPy 2.3.5, safetensors 0.6.2, pytest 8.3.5. `pip check` and Qwen3 architecture import passed.
 - The initial full Windows CPU/fixture suite had 265 passed, 3 skipped, 13 failures, all in handoff tests. Twelve exposed `os.fsync` on a read-only descriptor failing on Windows; one test fixture's text-mode newline conversion changed the metrics byte offset. Fixed the handoff manifest sync descriptor and made the fixture write exact LF bytes. Handoff suite: 23 passed; full suite: 278 passed, 3 skipped / 142.52 s. `compileall`, `git diff --check`, and `pip check` passed.
 - Fix committed and pushed as `f68cbffe781b4ae85c28c3533d1f96b3e4703286`. CPU fixture evidence only; Colab/Linux Drive durability, Qwen/CUDA integration, training and inference remain unverified. No model/data download or GPU job occurred. C: remains nearly full; no WSL interaction.
+
+## 2026-12-06 offline profile-path audit
+
+- Static review found `profile_training()` read `input_preparation_seconds` with `+=` before any assignment, so the GPU-only profile would fail after F1 with `UnboundLocalError`. Removed the redundant addition; the existing start-to-finish timer already covers tokenization, condition caching and device staging.
+- Added a CPU AST regression asserting the timing local is assigned before its first read. Profile/readiness tests: 31 passed; full Windows CPU/fixture suite: 279 passed, 3 skipped / 128.63 s. CUDA remained unavailable and Hub was offline. No Qwen model, task data, Colab or GPU experiment was run.
+- Static analysis no longer reports this unbound local; one pre-existing unused-import warning remains. GPU profile and actual timing/VRAM remain unmeasured.
