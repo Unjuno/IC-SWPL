@@ -75,6 +75,50 @@ def test_qwen4b_cpu_evaluation_floor_uses_requested_precision_before_download(mo
     assert failure["weight_memory_floor"]["available_host_memory_bytes"] == 12_000_000_000
 
 
+def test_qwen4b_cpu_floor_records_target_dtype_without_claiming_fit(monkeypatch):
+    import sys
+    import src.run as run
+
+    monkeypatch.setattr(run, "host_memory", lambda: {
+        "available_bytes": 24_000_000_000, "total_bytes": 25_000_000_000})
+    fake_torch = SimpleNamespace(device=lambda name: SimpleNamespace(type="cpu"),
+                                 bfloat16="bfloat16", float32="float32")
+    class FakeModel:
+        def __init__(self):
+            self.config = SimpleNamespace(use_cache=True)
+        def to(self, device): return self
+        def requires_grad_(self, value): return self
+        def eval(self): return self
+        def get_input_embeddings(self): return SimpleNamespace(num_embeddings=10)
+    class FakeTokenizer:
+        eos_token_id = 1
+        def __len__(self): return 10
+    model = FakeModel()
+    load_calls = []
+    def load_model_fixture(*args, **kwargs):
+        load_calls.append(kwargs)
+        return model
+    model_load = SimpleNamespace(from_pretrained=load_model_fixture)
+    tokenizer_load = SimpleNamespace(from_pretrained=lambda *args, **kwargs: FakeTokenizer())
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    monkeypatch.setitem(sys.modules, "transformers", SimpleNamespace(
+        AutoModelForCausalLM=model_load, AutoTokenizer=tokenizer_load))
+    cfg = {"model": {"id": "Qwen/Qwen3-4B", "revision": "pinned",
+                     "local_checkpoint": None, "local_manifest_sha": None},
+           "dtype": "bfloat16", "attention_backend": "sdpa",
+           "tokenizer": {"id": "Qwen/Qwen3-4B", "revision": "pinned"}}
+
+    run.load_model(cfg, "cpu", "frozen", allow_cpu_bf16_staging=True,
+                   required_host_dtype="float32")
+
+    assert load_calls[0]["torch_dtype"] == "bfloat16"
+    assert model._ic_swpl_model_load_memory == {
+        "parameter_count_upper_estimate": 4_030_000_000, "dtype": "float32",
+        "required_weight_bytes_floor": 16_120_000_000,
+        "available_host_memory_bytes": 24_000_000_000,
+        "total_host_memory_bytes": 25_000_000_000, "execution_fit_proven": False}
+
+
 def test_qwen4b_cuda_loader_records_load_peak_separately(monkeypatch):
     import sys
     import src.run as run
