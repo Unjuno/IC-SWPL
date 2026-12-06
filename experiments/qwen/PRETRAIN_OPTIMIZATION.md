@@ -10,6 +10,8 @@
 
 この変更は計算予定の段階化であり、GPU利用の承認・取得、実時間削減、Colab挙動を示さない。guardrail、承認ledgerとNotebook同期のWindows CPU/fixture検査は80 passed / 57.75秒。これはscope sequenceとNotebook構造の検査で、CUDA/Drive動作は未確認。
 
+通常F3の候補scope・計算上限・未実装ゲートは[`NORMAL_DEVELOPMENT_PLAN.md`](NORMAL_DEVELOPMENT_PLAN.md)。通常shapeはminimum profileと別に実測し、seedごとに5 train armsを15 jobで処理するため、profile込みで計24時間の候補総上限となる（実測・承認なし）。
+
 ## 目的と境界
 
 本学習・本生成を始める前に、研究仮説や学習データを変更せず、主対象のQwen3-4B（固定revision `1cfa9a7208912126459214e8b04321603b3df60c`、layer 14 `mlp.down_proj`）の学習経路について実測時間とピークVRAMを測り、計算実装設定を選ぶ。従来の0.6B向け静的検査・CPU回帰は候補を絞る根拠に限り、4B最適設定や速度/VRAMの実機証拠へ外挿しない。公式test分割・ベンチマーク採点・seed/alpha/LR/支持範囲の探索は行わない。最適化結果だけでモデル性能の優劣を結論しない。

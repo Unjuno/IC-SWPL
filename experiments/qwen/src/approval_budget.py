@@ -16,6 +16,8 @@ LOCAL_MINIMUM_EVAL_SEQUENCE = ("dev_eval_frozen", "dev_eval_swpl_corr",
 JOB_SEQUENCES = {"development": JOB_SEQUENCE,
                  # Establish minimum-run viability before spending on the normal profile.
                  "minimum_development": ("f1_smoke", "minimum_profile", "minimum_train"),
+                 # Profile the normal shape separately, then authorize one seed per bounded scope.
+                 "normal_f3_profile": ("f1_smoke", "f3_profile"),
                  "minimum_train_resume": ("minimum_train",),
                  "local_minimum_dev_eval": LOCAL_MINIMUM_EVAL_SEQUENCE}
 JOB_COMMANDS = {"f1_smoke": "smoke", "minimum_profile": "profile",
@@ -28,6 +30,15 @@ JOB_RESERVATIONS = {"f1_smoke": 2700, "minimum_profile": 1800,
                     "dev_eval_frozen": 2700, "dev_eval_swpl_corr": 2700,
                     "dev_eval_swpl_corr_ind_eval": 2700,
                     "dev_eval_swpl_corr_mean_eval": 2700}
+NORMAL_F3_ARMS = ("swpl_corr", "swpl_ind", "swpl_static", "det", "lora")
+NORMAL_F3_SEEDS = (101, 102, 103)
+for _seed in NORMAL_F3_SEEDS:
+    _scope = f"normal_f3_seed_{_seed}"
+    _jobs = tuple(f"normal_f3_train_{_arm}_{_seed}" for _arm in NORMAL_F3_ARMS)
+    JOB_SEQUENCES[_scope] = _jobs
+    for _job in _jobs:
+        JOB_COMMANDS[_job] = "train"
+        JOB_RESERVATIONS[_job] = 2700
 
 
 def _reference_sha(reference):

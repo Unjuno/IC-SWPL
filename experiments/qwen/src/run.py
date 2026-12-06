@@ -131,6 +131,20 @@ def read_config(path):
     return c
 
 
+def normal_f3_config_match(config, *, allow_profiled_settings=False):
+    """Require the pinned full-development config, allowing only measured profile knobs to vary."""
+    root=Path(__file__).resolve().parents[1]/"configs"
+    mutable={"chunk","recompute","optimizer_backend","attention_backend"}
+    for name in ("f3.4b.json","f3.fp32.4b.json"):
+        baseline=read_config(root/name)
+        if set(config)!=set(baseline):
+            continue
+        if all(key in mutable and allow_profiled_settings
+               or config[key]==value for key,value in baseline.items()):
+            return True
+    return False
+
+
 def plan_payload(c,data):
     budget=confirmation_budget(c)
     m=read_json(Path(data)/"manifest.json")
@@ -177,11 +191,18 @@ def guard(c,args):
             "minimum_profile":args.command=="profile" and c.get("steps")==10
                 and c.get("grad_accum")==4 and getattr(args,"max_seconds",None)==1800,
             "f3_profile":args.command=="profile" and c.get("steps")==100
-                and c.get("grad_accum")==16 and getattr(args,"max_seconds",None)==1800,
+                and c.get("grad_accum")==16 and getattr(args,"max_seconds",None)==1800
+                and normal_f3_config_match(c),
             "minimum_train":args.command=="train" and c.get("steps")==10
                 and c.get("grad_accum")==4 and getattr(args,"arm",None)=="swpl_corr"
                 and getattr(args,"seed",None)==101,
         }
+        if args.command=="train" and c.get("stage")=="dev" and c.get("steps")==100 and c.get("grad_accum")==16:
+            arm=getattr(args,"arm",None)
+            seed=getattr(args,"seed",None)
+            normal_stage=f"normal_f3_train_{arm}_{seed}"
+            stage_matches[normal_stage]=(arm in {"swpl_corr","swpl_ind","swpl_static","det","lora"}
+                and seed in {101,102,103} and normal_f3_config_match(c,allow_profiled_settings=True))
         if protected_dev_eval:
             expected_arms=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"]
             stage_to_arm={"dev_eval_frozen":"frozen","dev_eval_swpl_corr":"swpl_corr",
@@ -202,11 +223,12 @@ def guard(c,args):
                 and args.max_job_seconds>=2700)
             exact_minimum=exact_minimum or precision_sensitivity
             stage_matches={**stage_matches,**{name:exact_minimum for name in stage_to_arm}}
-        if (scope_kind not in {"development","minimum_development","minimum_train_resume","local_minimum_dev_eval"}
+        from .approval_budget import JOB_SEQUENCES
+        if (scope_kind not in JOB_SEQUENCES
+                or approval_job not in JOB_SEQUENCES.get(scope_kind,())
                 or (scope_kind=="minimum_train_resume"
-                    and (args.command!="train" or approval_job!="minimum_train"))
-                or (scope_kind=="minimum_development"
-                    and approval_job not in {"f1_smoke","minimum_profile","minimum_train"})
+                    and args.command!="train")
+                or (scope_kind.startswith("normal_f3_seed_") and args.command!="train")
                 or (scope_kind=="local_minimum_dev_eval" and not protected_dev_eval)
                 or (protected_dev_eval and scope_kind!="local_minimum_dev_eval")):
             raise ValueError("approval scope kind does not permit this GPU job")
@@ -2741,6 +2763,7 @@ def install_training_sigterm_handler():
 
 
 def main():
+    from .approval_budget import JOB_COMMANDS, JOB_SEQUENCES
     process_started=time.perf_counter()
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
@@ -2767,10 +2790,8 @@ def main():
             a.add_argument("--approved-command-budget-seconds",type=int,required=required)
             a.add_argument("--approval-ledger",required=required)
             a.add_argument("--approval-scope-started-unix-seconds",type=int,required=required)
-            a.add_argument("--approval-scope-kind",choices=("development","minimum_development","minimum_train_resume","local_minimum_dev_eval"),
-                           default="development")
-            a.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train",
-                           "dev_eval_frozen","dev_eval_swpl_corr","dev_eval_swpl_corr_ind_eval","dev_eval_swpl_corr_mean_eval"),required=command!="eval")
+            a.add_argument("--approval-scope-kind",choices=tuple(JOB_SEQUENCES),default="development")
+            a.add_argument("--approval-job",choices=tuple(JOB_COMMANDS),required=command!="eval")
         if command in {"train","eval","eval-shards"}:
             a.add_argument("--arm",choices=sorted(TRAIN_ARMS if command=="train" else EVAL_ARMS),required=True)
         if command=="eval":

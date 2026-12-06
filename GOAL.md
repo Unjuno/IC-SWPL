@@ -26,6 +26,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 - 現在のWSL状態は書き込み不能（homeで`EROFS`、cache走査で`EIO`）。直近のWindows読み取り専用照会ではC:空き259,895,296 bytes（約248 MiB）、D:空き約2.02 TB。 pinned Qwen3-4B cacheには不完全blobが残るが、有効な完全snapshot/loadable modelは確認できない。再取得・削除・WSL停止はしていない。まずホストC:の余裕とWSL filesystem健全性を回復し、容量を再確認してからcache復旧を判断する。
 - このHEADではCPU/fixture準備成果と実験手順を保持。F1、GPU profile、10-update開発run、Qwen実モデルのローカル評価はいずれも未実施。測定済みの4B性能・費用・VRAM値はない。過去の日付付き記述はそのsnapshot時点の記録であり、現在値は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)と[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)を参照。
 - 実験前の計算順を整理し、minimum 10-update経路に不要な通常F3 profileを初回scopeから分離した。最初の候補sequenceはF1→minimum profile→minimum train（予約7,200秒）で、F3 profileはminimum artifactとローカル評価の確認後に別承認する。これは計画上のjob予約であって利用実績・新規承認ではない。profile decisionにはchunk/recomputeに加えてAdamW・attention設定もすべて反映する。
+- 後段の通常F3 profile scopeと3 seed分のwatcher付きtrain command/ledger sequenceをCLIに実装した。profile+3 seed scopesの静的総上限候補は24時間（job予約12.5 GPU時間）で、旧6時間scopeでは賄えない。専用Notebook、通常ローカル評価scope、SFT別系列、予算承認、実機計測は未完。
 
 ## 現在の状態（2026-12-06）
 

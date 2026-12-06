@@ -6,6 +6,8 @@ Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1
 
 最小profileの手動決定では、選択結果に含まれる4項目（`chunk`, `recompute`, `optimizer_backend`, `attention_backend`）すべてを最適化configへ反映する。baseline値を一部残すとtrain CLIのprofile decision照合で拒否される。
 
+通常F3用CLI/台帳は追加済みだが、専用Notebook実行面、SFT scope、通常dev評価scopeは未完成。seed別のarm順とbudget候補は[`NORMAL_DEVELOPMENT_PLAN.md`](NORMAL_DEVELOPMENT_PLAN.md)に固定記録した。実行コマンドの作成・GPU起動に使う前に、後段Notebookとこれらの未完了ゲートを整える。
+
 ## 現行実行ゲート（2026-12-06）
 
 現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用21,600秒scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、runtimeは作成されず、scope/開始時刻/ledgerは失効・再利用禁止。現在有効なGPU予算承認やIC-SWPL専用runtimeがあるという証拠はない。ユーザーの別学習sessionにはアクセスしない。さらに、最新read-only checkでC:空きが約250 MiB、WSL home/tmp書込みがEROFS、Qwen3-4B cache走査がEIO、2.55 GB `.incomplete` blobが確認された。WSL/VHDXの停止・移動・圧縮やmodel downloadを行わず、他の研究者作業を妨げないstorage recovery後にCLI/authを再確認する。再開には新しい明示的な予算scopeと、その承認に合う専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、実測budget review、事前固定したoptimization decisionを完了するまでは学習へ進まない。以下の日付付きscope設定は履歴または計画であり、現在有効な承認ではない。

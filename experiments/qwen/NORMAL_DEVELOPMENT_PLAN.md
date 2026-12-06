@@ -1,0 +1,45 @@
+# Qwen3-4B normal-development execution plan
+
+Status: prepared but not approved or executed. All numbers below are cooperative job deadlines and scope ceilings, not observed duration, provider-enforced limits, or price quotes.
+
+## Research boundary
+
+This stage uses pinned Qwen3-4B and its train/dev splits. The input-conditioned controller is trained against the frozen pretrained base. Each input gets one effective-weight draw held fixed for its full generation. Main development arms are correlated IC-SWPL, its independent and expected-weight controls, deterministic input-conditioned correction, and LoRA. No answer-conditioned selection, best-of-N, voting, or official test data is used.
+
+The ordinary full-model SFT arm is a separate series and is not included in the controller-profile sequence below. Its optimizer-memory feasibility and budget require a separate preflight/approval. Local normal-development evaluation is also not covered by the current minimum-only local evaluation scope and needs a dedicated job plan before these runs.
+
+## Stage A — profile the normal training shape
+
+Use `normal_f3_profile` ledger order: `f1_smoke` (2,700 s), then `f3_profile` (1,800 s). Both use the exact pinned normal config (BF16 or explicit FP32) and the same runtime identity. The normal profile compares the measured chunk/recompute, AdamW, and attention candidates at `grad_accum=16` and `max_tokens=512`; do not reuse the minimum-profile result.
+
+Candidate scope arithmetic:
+
+- Total ceiling: 21,600 s (6 h).
+- Job reservations: 4,500 s (75 min).
+- Setup, model/data preparation, and overrun allowance: 16,200 s (4.5 h).
+- Shutdown reserve: 900 s (15 min).
+
+After profile review, commit the selected four settings and the hash-bound decision. Training requires a clean checkout after that commit.
+
+## Stage B — primary training, one seed per scope
+
+The `normal_f3_seed_101`, `_102`, and `_103` ledgers each allow the five trainable primary arms in fixed order: `swpl_corr`, `swpl_ind`, `swpl_static`, `det`, `lora`. Each is one 100-update run with a 2,700 s cooperative deadline, executed through `src.checkpoint_watch`. One scope reserves 13,500 s of job deadlines and requires exactly one seed. The matrix generator refuses mixed seeds, missing arms, noncanonical normal configs, or a config whose four profile choices do not match the reviewed decision.
+
+Per-seed candidate scope:
+
+- Total ceiling: 21,600 s (6 h).
+- Job reservations: 13,500 s (3 h 45 min).
+- Setup, model/data preparation, and overrun allowance: 7,200 s (2 h).
+- Shutdown reserve: 900 s (15 min).
+
+Across Stage A and three seed scopes, the candidate ceilings sum to 86,400 s (24 h): 45,000 s of cooperative job reservations, 37,800 s of setup/overrun allowances, and 3,600 s of shutdown reserves. This is materially larger than the former six-hour allocation and requires a new budget decision. It is not evidence that runs will fit or that the provider will allocate the GPU.
+
+## Remaining work before this stage can run
+
+- Repair WSL storage/write health and recover a complete, hash-verified pinned model cache or fetch it in the approved Colab setup stage.
+- Add a disabled Notebook 03 normal-F3 path for its separate profile scope and one-seed training scopes; keep its approval references/ledgers distinct from the minimum-development scope.
+- Define the full SFT training/memory gate and normal local-evaluation budget/ledger.
+- Obtain a new dedicated GPU/runtime approval covering the chosen stage(s), actual GPU, runtime ceiling, and cost/CU ceiling. The historical refused L4 scope is expired.
+- Measure the F1, profile, training, checkpoint I/O, setup/download, and local evaluation times/peak memory. Replace these static reservations only after evidence and review.
+
+No GPU/model/data operation has been started by this planning change.

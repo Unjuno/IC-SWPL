@@ -4,7 +4,7 @@ import shlex
 import sys
 from pathlib import Path
 from .run import (read_config, read_json, TRAIN_ARMS, git_head,
-                  training_code_sha, training_data_sha)
+                  normal_f3_config_match, training_code_sha, training_data_sha)
 from .guardrails import positive
 
 
@@ -51,7 +51,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
              approved_total_runtime_seconds=None,approved_command_budget_seconds=None,
              approval_ledger=None,approval_job=None,approval_scope_started_unix_seconds=None,
              controller_checkpoint=None,confirmation_approval=None,evaluation_dtype=None,
-             evaluation_job_seconds=None):
+             evaluation_job_seconds=None,approval_scope_kind="development"):
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
     if evaluation_dtype is not None and (phase!="eval" or c["stage"]!="dev"
@@ -98,9 +98,26 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     training_jobs=(len(seeds)*sum(arm in TRAIN_ARMS for arm in arms)
                    if phase in {"all","train"} else 0)
     if training_jobs:
-        if (approval_job!="minimum_train" or c.get("steps")!=10 or c.get("grad_accum")!=4
-                or list(seeds)!=[101] or [arm for arm in arms if arm in TRAIN_ARMS]!=["swpl_corr"]):
-            raise ValueError("this approval permits only the seed-101 10-update minimum swpl_corr training job")
+        if approval_scope_kind in {"development","minimum_development"}:
+            if (approval_job!="minimum_train" or c.get("steps")!=10 or c.get("grad_accum")!=4
+                    or list(seeds)!=[101] or [arm for arm in arms if arm in TRAIN_ARMS]!=["swpl_corr"]):
+                raise ValueError("minimum-development approval permits only seed-101 10-update swpl_corr training")
+        elif approval_scope_kind.startswith("normal_f3_seed_"):
+            from .approval_budget import NORMAL_F3_ARMS
+            try:
+                scope_seed=int(approval_scope_kind.rsplit("_",1)[1])
+            except ValueError as exc:
+                raise ValueError("normal-F3 training scope must identify one configured seed") from exc
+            if (approval_job!="normal_f3_train" or c.get("stage")!="dev"
+                    or c.get("steps")!=100 or c.get("grad_accum")!=16
+                    or list(seeds)!=[scope_seed] or scope_seed not in c.get("seeds",[])
+                    or [arm for arm in arms if arm in TRAIN_ARMS]!=list(NORMAL_F3_ARMS)
+                    or not normal_f3_config_match(c,allow_profiled_settings=True)):
+                raise ValueError("normal-F3 seed scope requires the five predeclared train arms for exactly one seed")
+            if approved_total_runtime_seconds!=21_600 or approved_command_budget_seconds!=13_500:
+                raise ValueError("normal-F3 seed scope is fixed at 21,600 total and 13,500 cooperative job seconds")
+        else:
+            raise ValueError("training approval scope kind is not a supported training sequence")
         if not isinstance(approval_reference,str) or not approval_reference.strip():
             raise ValueError("training commands require a researcher approval reference")
         if type(approved_total_runtime_seconds) is not int or approved_total_runtime_seconds<=0:
@@ -143,12 +160,15 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                     if profile_results and optimization_decision:
                         train_args=["--profile-results",profile_results,
                                     "--optimization-decision",optimization_decision]
+                    stage_job=(f"normal_f3_train_{arm}_{seed}"
+                               if approval_scope_kind.startswith("normal_f3_seed_") else approval_job)
                     train_args += ["--approval-reference",approval_reference,
                                    "--approved-total-runtime-seconds",str(approved_total_runtime_seconds),
                                    "--approved-command-budget-seconds",str(approved_command_budget_seconds),
                                    "--approval-ledger",str(approval_ledger),
                                    "--approval-scope-started-unix-seconds",str(approval_scope_started_unix_seconds),
-                                   "--approval-job",approval_job]
+                                   "--approval-scope-kind",approval_scope_kind,
+                                   "--approval-job",stage_job]
                     run_dir=f"{out}/train/{arm}_{seed}"
                     training=[sys.executable,"-m","src.run","train","--config",config,"--data",data,
                               "--seed",str(seed),"--arm",arm,"--device",device,
@@ -223,7 +243,11 @@ def main():
     p.add_argument("--approval-ledger",help="persistent ledger shared by all jobs under this approval")
     p.add_argument("--approval-scope-started-unix-seconds",type=int,
                    help="non-resettable persisted start of the approved wall-clock scope")
-    p.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train","dev_eval_frozen"),
+    p.add_argument("--approval-scope-kind",choices=("development","minimum_development","normal_f3_profile",
+                   "normal_f3_seed_101","normal_f3_seed_102","normal_f3_seed_103","local_minimum_dev_eval"),
+                   default="development")
+    p.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train",
+                   "normal_f3_train","dev_eval_frozen"),
                    help="approved job stage (development evaluation uses the first stage)")
     a=p.parse_args()
     c=read_config(a.config)
@@ -256,7 +280,7 @@ def main():
                         a.approved_total_runtime_seconds,a.approved_command_budget_seconds,
                         a.approval_ledger,a.approval_job,a.approval_scope_started_unix_seconds,
                         a.controller_checkpoint,a.confirmation_approval,a.evaluation_dtype,
-                        a.evaluation_job_seconds):
+                        a.evaluation_job_seconds,a.approval_scope_kind):
         print(shlex.join(cmd))
 
 

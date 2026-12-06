@@ -423,6 +423,36 @@ def test_config_and_matrix(tmp_path):
             matrix.main()
 
 
+def test_normal_f3_matrix_emits_bounded_per_seed_jobs(tmp_path):
+    from src.approval_budget import NORMAL_F3_ARMS
+    c=read_config(CONFIG/"f3.4b.json")
+    c["chunk"]=32768
+    data_dir=tmp_path/"normal-data";data_dir.mkdir()
+    manifest={"source":{"fixture":"normal-f3-matrix"},"files":{"train":"e"*64}}
+    write_json(data_dir/"manifest.json",manifest)
+    profile_path,decision_path=write_matrix_profile_evidence(tmp_path,c,manifest)
+    generated=list(commands(c,"configs/f3.optimized.json",str(data_dir),"runs/f3","cuda",
+        seeds=[101],phase="train",profile_results=str(profile_path),
+        optimization_decision=str(decision_path),approval_reference="normal-seed-101",
+        approved_total_runtime_seconds=21_600,approved_command_budget_seconds=13_500,
+        approval_ledger="runs/normal-101.json",approval_job="normal_f3_train",
+        approval_scope_started_unix_seconds=1_800_000_000,
+        approval_scope_kind="normal_f3_seed_101"))
+    assert len(generated)==len(NORMAL_F3_ARMS)==5
+    assert [cmd[cmd.index("--approval-job")+1] for cmd in generated]==[
+        f"normal_f3_train_{arm}_101" for arm in NORMAL_F3_ARMS]
+    assert all(cmd[cmd.index("--approval-scope-kind")+1]=="normal_f3_seed_101"
+               and "src.checkpoint_watch" in cmd for cmd in generated)
+    with pytest.raises(ValueError,match="exactly one seed"):
+        list(commands(c,"configs/f3.optimized.json",str(data_dir),"runs/f3","cuda",
+            seeds=[101,102],phase="train",profile_results=str(profile_path),
+            optimization_decision=str(decision_path),approval_reference="normal-seed-101",
+            approved_total_runtime_seconds=21_600,approved_command_budget_seconds=13_500,
+            approval_ledger="runs/normal-101.json",approval_job="normal_f3_train",
+            approval_scope_started_unix_seconds=1_800_000_000,
+            approval_scope_kind="normal_f3_seed_101"))
+
+
 def test_local_eval_matrix_requires_existing_handoff_checkpoint(tmp_path):
     c=read_config(CONFIG/"f3.minimum.json")
     args=dict(arms=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"],

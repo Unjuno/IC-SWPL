@@ -68,6 +68,18 @@ def test_minimum_development_scope_reserves_only_minimum_path(tmp_path,monkeypat
         "f1_smoke","minimum_profile","minimum_train")
 
 
+def test_normal_f3_profile_and_seed_scopes_have_bounded_reservations():
+    from src.approval_budget import JOB_RESERVATIONS, JOB_SEQUENCES, NORMAL_F3_ARMS, NORMAL_F3_SEEDS
+    assert JOB_SEQUENCES["normal_f3_profile"]==("f1_smoke","f3_profile")
+    assert sum(JOB_RESERVATIONS[job] for job in JOB_SEQUENCES["normal_f3_profile"])==4_500
+    for seed in NORMAL_F3_SEEDS:
+        scope=f"normal_f3_seed_{seed}"
+        jobs=JOB_SEQUENCES[scope]
+        assert jobs==tuple(f"normal_f3_train_{arm}_{seed}" for arm in NORMAL_F3_ARMS)
+        assert len(jobs)==5
+        assert sum(JOB_RESERVATIONS[job] for job in jobs)==13_500
+
+
 def test_scope_refuses_job_without_time_for_reserved_shutdown(tmp_path,monkeypatch):
     import src.approval_budget as budget
     ledger=tmp_path/"approval.json"
@@ -186,7 +198,9 @@ def test_local_minimum_eval_scope_enforces_four_ordered_eval_reservations(tmp_pa
             scope_kind="local_minimum_dev_eval")
 
 
-def test_local_cpu_fp32_eval_deadline_is_persisted_and_audited(tmp_path):
+def test_local_cpu_fp32_eval_deadline_is_persisted_and_audited(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    monkeypatch.setattr(budget.time,"time",lambda:1_800_000_000)
     ledger=tmp_path/"local-cpu-eval.json"
     reference="approved-local-cpu-sensitivity"
     total=17_100
