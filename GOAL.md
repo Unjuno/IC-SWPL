@@ -19,14 +19,14 @@
 
 Colab環境再現、実装・実機の妥当性検査、中断後の再開可能性、公正な対照比較、事前固定した独立確認、適切な不確かさ解析、証拠に基づく結論と第三者向け再現手順を揃える。仮説否定でも研究工程は完了し得る。GPU・予算・権限が不足した場合は完了とせず、BLOCKEDまたはUNCERTAINと理由・再開条件を記録する。
 
-## 最新状態（2026-12-07、HEAD `c61bdfbc5588eeeb4ff0ec9bbe25f8bb6c75bfe3`）
+## 最新状態（2026-12-08、HEAD `df193fd5b42c401ab2045d4b6a0b4636277cd3c6`）
 
 - 研究仮説の中心は、入力文脈から実際のモデル重みに対する確率分布を生成し、入力ごとに一度だけ実効重みを抽出して自己回帰生成中は固定すること。比較は固定モデル、周辺分布を保った相関除去、同一生成器の期待重みなどと分け、正解依存選択・best-of-N・投票を使わない。F1は移植上の有用性、F2は重み間依存、F3は確率性固有の寄与を問う。いずれも実機結果がなくUNCERTAINであり、理論的な成功を前提にしない。
 - 大きめのモデルで予算・速度・VRAMの実測を行う開発対象はQwen3-4B。だが、Colab GPU実行は未開始で、旧L4割当拒否に結び付いた6時間scopeは失効済み。新しいGPU実行には新規scope承認と専用runtimeが必要。既存ユーザーsessionには触れない。
 - 現在のWSL状態は書き込み不能（homeで`EROFS`、cache走査で`EIO`）。直近のWindows読み取り専用照会ではC:空き259,895,296 bytes（約248 MiB）、D:空き約2.02 TB。 pinned Qwen3-4B cacheには不完全blobが残るが、有効な完全snapshot/loadable modelは確認できない。再取得・削除・WSL停止はしていない。まずホストC:の余裕とWSL filesystem健全性を回復し、容量を再確認してからcache復旧を判断する。
-- このHEADではCPU/fixture準備成果と実験手順を保持。F1、GPU profile、10-update開発run、Qwen実モデルのローカル評価はいずれも未実施。測定済みの4B性能・費用・VRAM値はない。過去の日付付き記述はそのsnapshot時点の記録であり、現在値は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)と[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)を参照。
+- このHEADではCPU/fixture準備成果と実験手順を保持。F1、GPU profile、10-update開発run、Qwen実モデルのローカル評価はいずれも未実施。測定済みの4B性能・費用・VRAM値はない。通常F3用Notebook 06を既定OFFで追加し、profile/seed別scope、CUDA preflight、watcher経由の学習、停止前checkpoint監査を実装したが、Colab実行は未確認。通常devローカル評価scopeとSFT系列は未完成。過去の日付付き記述はそのsnapshot時点の記録であり、現在値は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)と[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)を参照。
 - 実験前の計算順を整理し、minimum 10-update経路に不要な通常F3 profileを初回scopeから分離した。最初の候補sequenceはF1→minimum profile→minimum train（予約7,200秒）で、F3 profileはminimum artifactとローカル評価の確認後に別承認する。これは計画上のjob予約であって利用実績・新規承認ではない。profile decisionにはchunk/recomputeに加えてAdamW・attention設定もすべて反映する。
-- 後段の通常F3 profile scopeと3 seed分のwatcher付きtrain command/ledger sequenceをCLIに実装した。profile+3 seed scopesの静的総上限候補は24時間（job予約12.5 GPU時間）で、旧6時間scopeでは賄えない。専用Notebook、通常ローカル評価scope、SFT別系列、予算承認、実機計測は未完。
+- 後段の通常F3 profile scopeと3 seed分のwatcher付きtrain command/ledger sequenceをCLIに実装した。Notebook 06はprofile+seedごとの段階実行と監査を接続するが静的検査のみ。profile+3 seed scopesの静的総上限候補は24時間（job予約12.5 GPU時間）で、旧6時間scopeでは賄えない。通常ローカル評価scope、SFT別系列、予算承認、Colab実機計測は未完。
 
 ## 現在の状態（2026-12-06）
 

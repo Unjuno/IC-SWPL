@@ -6,7 +6,7 @@
 
 # IC-SWPL Qwen progress
 
-## 2026-12-07 current gate (HEAD `c61bdfbc5588eeeb4ff0ec9bbe25f8bb6c75bfe3`)
+## 2026-12-07 current gate snapshot (HEAD `c61bdfbc5588eeeb4ff0ec9bbe25f8bb6c75bfe3`)
 
 - Research target remains Qwen3-4B to measure practical runtime, VRAM, and budget at a larger scale. The method samples one input-conditioned distribution over actual target weights per input, then holds that effective weight fixed for the whole autoregressive generation. F1/F2/F3 require distinct fixed, decorrelated, and expected-weight controls; no answer-conditioned selection, best-of-N, or voting. No Qwen result supports a hypothesis judgment yet.
 - Read-only Windows volume check: C: 259,895,296 bytes free (~248 MiB); D: 2,023,219,228,672 bytes free. WSL home still has the recorded `EROFS` write failure and cache traversal `EIO`; its guest-reported free capacity is not usable evidence. The pinned 4B cache has an incomplete blob and no verified complete/loadable snapshot. No retry, deletion, WSL shutdown, or Colab session operation was performed.
@@ -17,7 +17,7 @@
 
 - Source audit found Notebook 03 and the `development` ledger required the normal-F3 profile before the minimum 10-update training, even though the minimum train command consumes only the minimum profile. That extra profile has 16 candidates × (one warmup + two measured updates), up to 48 optimizer updates / 768 micro-forwards and a separate 1,800-second cooperative reservation. This delayed the viability check without supplying evidence needed by it.
 - Added a `minimum_development` approval sequence (`f1_smoke` → `minimum_profile` → `minimum_train`) and CLI scope guard. Its proposed job reservations are 7,200 seconds; under the former 21,600-second total ceiling, setup/download/overrun reserve increases from 11,700 to 13,500 seconds, with 900 seconds still reserved for shutdown. No scope has been approved or started.
-- Notebook 03 now retrieves only minimum train/dev data in this stage; it no longer spends the first-stage budget on normal-F3 profiling. The normal profile remains a required separate optimization before normal F3 training, after reviewing minimum artifacts and local evaluation; its dedicated later-stage approval workflow still needs implementation. The minimum profile decision instructions now apply all four measured axes (`chunk`, `recompute`, `optimizer_backend`, `attention_backend`) so the optimized config can satisfy the train CLI's exact decision check.
+- Notebook 03 now retrieves only minimum train/dev data in this stage; it no longer spends the first-stage budget on normal-F3 profiling. The normal profile remains a required separate optimization before normal F3 training, after reviewing minimum artifacts and local evaluation; its dedicated later-stage approval workflow is implemented in Notebook 06, but not executed. The minimum profile decision instructions now apply all four measured axes (`chunk`, `recompute`, `optimizer_backend`, `attention_backend`) so the optimized config can satisfy the train CLI's exact decision check.
 - This is an execution-plan/code-path change, not a measured speedup. Final targeted Windows CPU/fixture suites for guardrails, approval accounting, and Colab Notebook sync passed: 80 passed / 57.75s. No Qwen model, task data, Colab runtime, or GPU was used; CUDA/Drive behavior remains unverified.
 
 ## 2026-12-07 normal-F3 budgeted CLI preparation
