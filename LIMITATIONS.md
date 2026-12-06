@@ -4,6 +4,7 @@
 
 ## 現時点の証拠範囲
 
+- 2026-12-07: pinned Qwen3-4B snapshotの3 shard中、2 shardだけが存在し、2.55 GBの不完全blobが残る。Colab CLI 0.8.1/ADCで研究者承認済みの専用G4 requestを一度送ったがbackendはHTTP 503、固有session statusは`Session not found`。Colab runtime・GPU実験は開始されていない。原因はcapacityまたは初回Terms of Service acceptanceの可能性があり、まだ切り分けられていない。GPU性能・費用・model fitの観測値ではない。
 - ColabのCUDA runtimeでQwenをloadした実機検査、F1 smoke、train-only profile、controller学習、Qwen生成評価はまだ実行していない。Colab L4で生成したdependency/runtime lock三点はGit管理されているが、初回の全環境`pip check`はbase package競合で失敗し、overlay-only修正後のColab再検査と現在runtimeとのprovenance一致は未確認。実験用Qwen checkpoint、Qwen実機計測の速度/VRAM値は存在しない。
 - WSL CPU/人工fixtureのfull suiteは257件PASS（source相当commit `214eec5`、33.60秒、CUDA不可視）、最新のattention/profile targeted testsは20件PASS。これらはColab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、Qwen生成挙動の実証ではない。
 - したがって、移植可能性、性能向上、重み間協調、確率性固有の寄与についてPASS/FAILの結論を出せない。Qwen3-4Bは0.6B pilotとは別の未実施開発系列であり、現時点の経験的判定はすべて未実施またはUNCERTAINである。

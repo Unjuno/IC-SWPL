@@ -1,5 +1,12 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-07 専用G4 runtime要求の記録
+
+- 研究者が以前承認した6時間総上限を使い、Qwen3-4BのF1 smoke + 通常形状profileのため、G4専用runtimeを一度だけ要求。GPU job上限は2,700 + 1,800秒、停止監査900秒、setup/download/overrun枠16,200秒。承認とattempt記録はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`。
+- Google Colab backendはHTTP 503を返し、要求したsession固有名の個別statusも`Session not found`。runtimeは作成されず、GPU/モデル/データ処理は開始していない。CLIが挙げた原因候補はGPU capacity不足または初回Terms acceptance。session一覧は照会していない。
+- G4 scopeは失敗として保持し、空き状況または利用規約状態の変化が確認できるまで再要求・別GPUへのfallbackをしない。Qwen実機の性能・VRAM・費用値は未取得。
+- CLI 0.8.1/ADC認証は有効。WSL homeのread-only障害は残るが、CLI stateを`/dev/shm`上の一時HOMEに置くと`new --help`まで動作した。固定したColab CLI command flowはこの設定でbackendまで到達した。
+
 ## 2026-12-06 historical budget arithmetic correction
 
 - Audit found the prior six-hour note added F1/profile/minimum training plus four local-evaluation reservations as 18,900 seconds; the components are 9,000 seconds of Colab GPU job deadlines and 10,800 seconds of separate local-evaluation deadlines, totaling 19,800 seconds if serialized. Added a regression asserting these exact sums and separating the local evaluation reservation from Colab runtime/CU.

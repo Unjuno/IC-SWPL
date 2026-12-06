@@ -22,12 +22,12 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 ## 最新状態（2026-12-07）
 
 - 中心仮説は、入力文脈から実際のモデル重みに対する確率分布を生成し、入力ごとに一度だけ実効重みを抽出して自己回帰生成中は固定すること。固定モデル、周辺分布を保った相関除去、同一生成器の期待重みを分けて比較する。正解依存選択・best-of-N・投票は禁止。F1（移植上の有用性）、F2（重み間依存）、F3（確率性固有の寄与）は実機結果がなくUNCERTAIN。
-- 大きめのモデルで予算・速度・VRAMを測る開発対象はQwen3-4B、revision `1cfa9a7208912126459214e8b04321603b3df60c`。Colab GPU実験は未開始。過去の約6時間scopeは専用L4割当拒否でruntime未作成となり失効。現在の新scopeと専用runtimeは未確保。別学習sessionには触れない。
+- 大きめのモデルで予算・速度・VRAMを測る開発対象はQwen3-4B、revision `1cfa9a7208912126459214e8b04321603b3df60c`。2026-12-07、研究者承認済み6時間上限内で専用G4 profile runtimeを一度要求したが、backendはHTTP 503を返し、固有sessionのstatusは`Session not found`。runtime未作成・GPU実行なし。今回のscopeは失敗として保存し、空き状況の変化前に同じG4要求を再試行しない。別学習sessionには触れない。
 - 2026-12-07の診断ではC:空き0.13 GiB、D:空き1,894.48 GiBでWindows volume healthはHealthy。WSL Linux領域は838 GiB空きと報告するがread-onlyで、`/tmp`への書込みは`EROFS`。D: mountへの短命write/read/delete probeは成功。WSL停止・移動・圧縮・既存cache削除は行っていない。
 - 固定Qwen revisionのHF snapshotは3 model shard中2つだけ存在し、`model-00002-of-00003.safetensors`が欠落。2,546,528,822-byte `.incomplete` blobがあるが、cacheはロード可能ではない。model download、load、generationは未実施。
-- Colab CLI 0.8.1とADC認証は有効。通常WSL HOMEがread-onlyのため、CLI既定のlog作成で起動に失敗する。CLI HOMEをD:上の`/mnt/d/IC-SWPL-runtime/colab-cli-home`へ分離し、元のADC JSONを読み取り指定すると`version`と`whoami`がexit 0。identity値は記録していない。session一覧/status/作成やGPU操作は実施していない。
+- Colab CLI 0.8.1とADC認証は有効。WSL HOMEはread-only、D:上のCLI HOMEではsettings SQLite lockがEIOになるが、`/dev/shm`上の一時HOMEで`new --help`とG4作成要求がbackendまで到達した。個別statusでsessionなしを確認し、他session一覧は参照していない。要求と承認予算はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`に保存。
 - `notebooks/06_normal_development.ipynb`は通常F3のprofileとseed別trainingを既定OFFで備える。通常devのCPU FP32 local evaluation scopeと安全なhandoff抽出も追加済み。全CPU/fixture suite（Transformers依存1ファイルと既存のアクセス不能pytest一時パスを除外）は290 passed / 3 skipped。Qwen/Colab実機統合は未確認。
-- 完了条件は未達。実機F1、GPU profile、10-update development run、正常開発、ローカル実モデル評価、事前固定された独立確認、解析・報告が必要。以前の計算承認を再利用せず、新しいGPU scopeを確定してから専用runtimeで進める。状態の根拠と再開条件は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)、[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)、[`experiments/qwen/RUNBOOK.md`](experiments/qwen/RUNBOOK.md)を参照。
+- 完了条件は未達。実機F1、GPU profile、10-update development run、通常開発、ローカル実モデル評価、事前固定された独立確認、解析・報告が必要。今回の6時間G4 scopeはHTTP 503によるallocation refusalとして保存し、再利用しない。Colab側のTerms/capacity変化を確認してから、新しい承認scopeで再開する。状態の根拠と再開条件は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)、[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)、[`experiments/qwen/RUNBOOK.md`](experiments/qwen/RUNBOOK.md)を参照。
 
 ## 現在の状態（2026-12-06）
 

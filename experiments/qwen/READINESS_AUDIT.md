@@ -1,6 +1,13 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
-## 最新実行準備スナップショット（2026-12-06、実験未起動）
+## 最新実行準備スナップショット（2026-12-07）
+
+> CLI 0.8.1/ADC認証を確認し、研究者承認済みの6時間上限内でG4を一度要求。Colab backendはHTTP 503を返し、要求した固有sessionへのstatusは`Session not found`。runtime未作成、GPU実験なし。scopeと要求記録はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`に保持し、同じscopeを再利用しない。CLIの既定WSL HOMEはread-only。`/dev/shm` HOMEではCLIがbackendまで到達した。別sessionは列挙していない。
+
+- 2026-12-07 storage/cache: C: 0.13 GiB free、D: 1,894.48 GiB free（Windows volume health Healthy）。WSL `/tmp`は`EROFS`。D: temporary write/read/deleteは成功。pinned Qwen3-4B snapshotのindexは3 shardを参照し、shard 1 (3,957,900,840 bytes)と3 (99,630,640 bytes)のみ存在。shard 2は欠落、2,546,528,822-byte `.incomplete` blobがある。cacheはloadableでない。download/loadは未実施。
+- 次の実行条件: HTTP 503原因（Colab利用規約またはcapacity）の解消を研究者が確認し、新scope承認後、専用runtimeを一度要求する。同じGPUへの反復request、無承認fallback、session一覧照会は行わない。
+
+## 2026-12-06実行準備スナップショット（履歴）
 
 > 2026-12-07追記: 上記は当時のsnapshot。直近のWindows読み取り専用照会ではC:空き259,895,296 bytes、D:空き2,023,219,228,672 bytes。WSL homeの`EROFS`とHF cache走査の`EIO`は未解消と記録されており、4B cache内の不完全blobから完全snapshot/loadabilityを推定しない。GPU/Colab実験は未起動。詳細な継続条件は[`PROGRESS.md`](PROGRESS.md)の2026-12-07節。
 

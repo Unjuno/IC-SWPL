@@ -14,7 +14,7 @@ Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1
 
 現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用21,600秒scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、runtimeは作成されず、scope/開始時刻/ledgerは失効・再利用禁止。既存の別学習sessionにはアクセスしない。2026-12-07確認ではC:空き0.13 GiB、D:空き1,894.48 GiB。WSL Linux rootは838 GiB空き表示でもread-only mountで、`/tmp`書込みは`EROFS`。Qwen3-4Bの固定revision snapshotは3 shard中2つのみ有効で、2.55 GBの不完全shard blobがあるためロード可能ではない。WSL/VHDXの停止・移動・圧縮やmodel downloadは行っていない。
 
-Colab CLI認証は有効。通常のWSL HOMEはread-onlyのため、CLIは`~/.config/colab-cli/colab.log`の作成で失敗する。ADC credentialは元の`/home/user/.config/gcloud/application_default_credentials.json`から読み取り、CLI HOMEをD:上の`/mnt/d/IC-SWPL-runtime/colab-cli-home`へ分けると、固定CLI 0.8.1の`--auth=adc version`と`whoami`がともにexit 0になった。identity値は記録していない。これは認証確認のみで、session一覧・status・作成・GPU実行は行っていない。次のColab実験には新しい明示的な予算scopeと、その承認に合う専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、実測budget review、事前固定したoptimization decisionを完了するまでは学習へ進まない。以下の日付付きscope設定は履歴または計画であり、現在有効な承認ではない。
+Colab CLI認証は有効。通常のWSL HOMEはread-onlyのため、CLIは`~/.config/colab-cli/colab.log`の作成で失敗する。D:上HOMEでは`version`と`whoami`は通るが、CLI state storeのSQLite lockで`new --help`がEIOになった。`/dev/shm`上の一時HOMEなら`new --help`が通り、後続の一度のG4作成要求はColab backendまで到達した。ADC credentialは元の`/home/user/.config/gcloud/application_default_credentials.json`から読み取る。2026-12-07のG4要求はHTTP 503で拒否され、要求した固有sessionの個別statusは`Session not found`。新runtimeは作成されていない。scope記録はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`に保持し、再利用しない。Colabの他session一覧・個別statusは照会していない。G4再試行やGPU fallbackは、Colab側の利用可能性変化が確認でき、研究者が新scopeを承認するまで行わない。以下の日付付きscope設定は履歴または計画であり、現在有効な承認ではない。
 
 再開時のGPU候補はL4だけに固定しない。固定CLI 0.8.1のread-only helpはT4/L4/G4/H100/A100を受け付けると示す。今回の4B向けにはG4が有力候補で、Google CloudのG4 full-GPU shapeはRTX PRO 6000 Blackwell 96 GB、fractional shapesは12/24/48 GBを提供する。Colab上で実際にどのshapeが割り当たるか、利用権・費用は未確認である。Colab UIのG4選択表示は実行可能性の証拠ではない。新scope承認時に候補GPU・CU/費用上限を明記し、専用runtime作成後に`nvidia-smi`とTorchで実機名・VRAM・dtype supportを検査してからF1へ進む。拒否済みscopeを使ったG4要求、利用可否調査目的のsession一覧照会、無承認GPU fallbackは行わない。仕様根拠は[PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md#gpu候補の実装適格性)。
 
@@ -97,19 +97,20 @@ Colab runtimeのPython minorまたはbase Torch/CUDA buildが既存lockと異な
 
 `01_setup.ipynb`の「Explicitly refresh locks after a runtime mismatch」cellは既定OFF。install cellがPython/Torch/CUDA provenance mismatchで止まった場合に限ってONにすると、helperが既存三点をDriveへcopyし、各fileのSHAを再読照合してからColab clone内の三点だけを削除する。archiveまたは再読照合が失敗した場合は元lockを残して停止する。その後setup cellをrerunしてlockをresolve/installし、検査後にDriveへ保管、ローカルでreview/commit/pushする。通常の依存check失敗ではlock refreshを使わず、原因を調査する。partial lock setまたは残った`.uploading` folderは手動で保全・確認し、自動削除しない。
 
-認証にはWSL/Linux側Colab CLIのOAuth2、または事前設定済みADCを使う。WSL homeがread-onlyのときはCLI起動時のlog作成が`EROFS`で失敗する。2026-12-07に確認した環境では、以下のようにCLIの`HOME`とlogだけをD:へ分け、ADC credentialは既存の読み取り専用ファイルから読むと`version`・`whoami`がexit 0になった。個人メールアドレスやcredential内容は保存・表示・記録しない。
+認証にはWSL/Linux側Colab CLIのOAuth2、または事前設定済みADCを使う。WSL homeがread-onlyのときはCLI起動時のlog作成が`EROFS`で失敗する。2026-12-07に確認した環境では、CLIの`HOME`を`/dev/shm`上へ置き、ADC credentialは既存の読み取り専用ファイルから読むと`new --help`および実際のG4要求が動作した。個人メールアドレスやcredential内容は保存・表示・記録しない。`/dev/shm`は揮発領域なので、WSL終了後にCLI設定/ログを保持しない。承認・要求記録はGit外のD:へ保存する。
 
 ```bash
-mkdir -p /mnt/d/IC-SWPL-runtime/colab-cli-home
-HOME=/mnt/d/IC-SWPL-runtime/colab-cli-home \
+CLI_HOME=/dev/shm/ic-swpl-colab-cli
+mkdir -p "$CLI_HOME"
+HOME="$CLI_HOME" \
 GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_default_credentials.json \
 /home/user/.venvs/ic-swpl-colab-cli/bin/colab --auth=adc version
-HOME=/mnt/d/IC-SWPL-runtime/colab-cli-home \
+HOME="$CLI_HOME" \
 GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_default_credentials.json \
 /home/user/.venvs/ic-swpl-colab-cli/bin/colab --auth=adc whoami
 ```
 
-このD:上HOMEはCLI log用で、ADCファイルやOAuth codeの複製先にしない。CLIが表示するGoogle URLをブラウザーで開き、認証コードはチャットやGitへ貼らず、同じterminalの入力promptへ直接入力する。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。研究者本人の同意後、WSL側`whoami`出力のaccountを確認する。確認済みの承認アカウントと一致しない場合やidentityを取得できない場合はsessionを作成しない。別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない。新規sessionの作成がallocation refusalになった場合、可用性が変わるまで再試行しない。認証はGPU session作成や計算予算承認とは別条件。
+この一時HOMEはCLIのlog/settings用で、ADCファイルやOAuth codeの複製先にしない。CLIが表示するGoogle URLをブラウザーで開き、認証コードはチャットやGitへ貼らず、同じterminalの入力promptへ直接入力する。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。研究者本人の同意後、WSL側`whoami`出力のaccountを確認する。確認済みの承認アカウントと一致しない場合やidentityを取得できない場合はsessionを作成しない。別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない。新規sessionの作成がallocation refusalになった場合、可用性が変わるまで再試行しない。認証はGPU session作成や計算予算承認とは別条件。
 
 新たなscopeが明示承認された場合のみ、`date +%s`の開始値をNotebook 03承認dictへ入力し、**専用runtime作成要求の直前**から新規承認の総時間を数える。期限切れscopeの開始値・ledgerを再利用しない。scope開始値はDrive上のapproval ledgerへ最初のdata/model/GPU operationより先に永続化される。Notebook/CLI再実行でも開始時刻はリセットされず、残り時間から後続jobの全予約と900秒のcheckpoint監査/shutdown reserveを差し引く。setup/data prepには残った余裕だけを使い、時間が足りなければ次jobを拒否する。これは協調deadlineでありGoogle provider hard-stopではない。`src.checkpoint_watch`も学習プロセスを監視・協調終了するだけでColab sessionを停止しない。Notebook停止前監査と成果物確認が成功した後に限り、研究者が自分で作成した専用sessionを`colab stop -s <専用session名>`で明示停止する。監査エラー時は停止せず、承認scopeの総時間上限前に停止操作を完了する。`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。Notebook/CLIを閉じても処理が続く可能性があるため、実行中に確認する場合も自分が作成した専用sessionの状態だけを照会し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 
