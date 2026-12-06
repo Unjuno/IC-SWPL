@@ -14,6 +14,39 @@ import sys
 REPO_URL = "https://github.com/Unjuno/IC-SWPL.git"
 EXPECTED_HANDOFF = "0d149df4063adb6cdfffd3af96b493834c73b3f4"
 ROOT = Path(os.environ.get("IC_SWPL_ROOT", "/content/IC-SWPL"))
+QWEN3_4B_PARAMETER_COUNT_ESTIMATE = 4_030_000_000
+
+
+def require_gpu_weight_memory_floor(environment, parameter_count, dtypes):
+    """Reject a run when estimated raw model weights exceed currently free GPU VRAM.
+
+    Passing this necessary weight-only floor does not imply enough memory for
+    CUDA context, activations, KV cache, logits, or IC-SWPL tensors.
+    """
+    if not isinstance(environment, dict) or environment.get("cuda_available") is not True:
+        raise RuntimeError("Qwen3-4B requires an available CUDA GPU")
+    if type(parameter_count) is not int or parameter_count <= 0:
+        raise ValueError("parameter_count must be a positive integer estimate")
+    dtype_bytes = {"bfloat16": 2, "float32": 4}
+    dtypes = tuple(dtypes)
+    if not dtypes or any(dtype not in dtype_bytes for dtype in dtypes):
+        raise ValueError("weight memory floor requires supported float32/bfloat16 dtypes")
+    available = environment.get("gpu_vram_free_bytes")
+    if type(available) is not int or available <= 0:
+        raise RuntimeError("free CUDA device VRAM is unavailable")
+    required = parameter_count * max(dtype_bytes[dtype] for dtype in dtypes)
+    if available < required:
+        raise RuntimeError(
+            f"free GPU VRAM ({available} bytes) is below the estimated weight-only "
+            f"floor ({required} bytes for {parameter_count} parameters and {dtypes}); "
+            "no model or dataset was loaded. Passing this floor is not sufficient "
+            "evidence that F1 fits."
+        )
+    return {"parameter_count_estimate": parameter_count, "dtypes": list(dtypes),
+            "required_weight_bytes_floor": required, "gpu_vram_free_bytes": available,
+            "gpu_vram_total_bytes": environment.get("gpu_vram_bytes"),
+            "headroom_above_weight_floor_bytes": available - required,
+            "weight_floor_passed": True, "execution_fit_proven": False}
 
 
 def run(args, *, cwd=ROOT, check=True):
@@ -213,6 +246,7 @@ def environment_record(config_path=None):
         "cuda_available": torch.cuda.is_available(),
         "gpu": None,
         "gpu_vram_bytes": None,
+        "gpu_vram_free_bytes": None,
         "bf16_supported": False,
         "nvidia_smi": driver,
         "cpu_logical_count": os.cpu_count(),
@@ -229,7 +263,9 @@ def environment_record(config_path=None):
             record["packages"][name] = None
     if torch.cuda.is_available():
         props = torch.cuda.get_device_properties(0)
+        free_vram, _ = torch.cuda.mem_get_info(0)
         record.update(gpu=props.name, gpu_vram_bytes=props.total_memory,
+                      gpu_vram_free_bytes=free_vram,
                       bf16_supported=torch.cuda.is_bf16_supported())
     if config_path:
         cfg_path = Path(config_path)

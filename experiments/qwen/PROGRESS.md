@@ -1,5 +1,12 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 4B setup provenance and pre-F1 memory gate
+
+- Fixed the 4B experiment notebooks recording the legacy 0.6B model/data revisions: setup lock provenance now references `f3.minimum.4b.json`; the offline planner uses the 4B minimum config; development chooses BF16/FP32 from current hardware, then records the selected 4B precision config.
+- `environment_record` now records total and currently free GPU VRAM separately. Before F1/model/data access, development setup computes the weight-only VRAM floor for all F1 arm dtypes, including the FP32 SFT control, from a conservative 4.03B parameter upper estimate (above the model's rounded ~4.02B figure); it stops if current free VRAM is below that floor. Passing is explicitly not treated as proof that activations or F1 fit.
+- Aligned the manual RUNBOOK F1/profile/planner commands and PRETRAIN_OPTIMIZATION static memory examples with the 4B target. Explicitly marked the existing F5 config as 0.6B-only; a 4B confirmation config is not yet implemented and must be fixed after development review before test access.
+- WSL CPU-only tests: `test_colab_sync.py` + `test_preflight_environment.py`, 33 passed / 3.07s. These cover notebook JSON/source syntax, selected config provenance, memory-floor arithmetic, and fail-closed behavior. No Colab runtime, GPU allocation, model, dataset, training, generation, or evaluation was used.
+
 ## 2026-12-06 GPU eligibility and checkpoint-gate audit
 
 - Static device eligibility review: Colab CLI 0.8.1 accepts T4, but the current Qwen3-4B BF16 F1 path rejects a device without BF16. T4 is compute capability 7.5 and has 16 GB; BF16 is unsupported there, while the alternate FP32 model weights alone are estimated at 16.08 GB. Current Qwen3-4B F1/profile are therefore not eligible on T4 without a separately implemented and reviewed precision path. No T4 runtime was requested. Sources: NVIDIA [T4 specs](https://www.nvidia.com/en-us/data-center/tesla-t4/), [compute capability table](https://developer.nvidia.com/cuda/gpus), and [CUDA feature table](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html).

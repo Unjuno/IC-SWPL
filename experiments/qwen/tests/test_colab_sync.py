@@ -3,6 +3,7 @@ import subprocess
 import json
 import os
 import sys
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,7 @@ def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
     assert "colab drivemount -s <your-dedicated-session>" in code
     assert "does not select a past runtime version" in markdown
     assert "resolve the overlay lock in that exact runtime" in markdown
+    assert "experiments/qwen/configs/f3.minimum.4b.json" in code
     refresh_cells = ["".join(cell.get("source", [])) for cell in notebook["cells"]
                      if cell.get("cell_type") == "code" and
                      "PREPARE_RUNTIME_LOCK_REFRESH" in "".join(cell.get("source", []))]
@@ -37,6 +39,86 @@ def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
     assert "PREPARE_RUNTIME_LOCK_REFRESH = False" in refresh_cells[0]
     assert "archive_and_remove_lock_set" in refresh_cells[0]
     compile(refresh_cells[0], "01_setup_lock_refresh", "exec")
+
+
+def test_development_environment_provenance_matches_selected_4b_precision_config():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                     if cell.get("cell_type") == "code")
+    assert "RUNTIME=environment_record()" in code
+    assert "if RUNTIME['bf16_supported']:" in code
+    assert "ENV=environment_record(CFG_MIN)" in code
+    assert "F1_WEIGHT_FLOOR=require_gpu_weight_memory_floor" in code
+    assert "F1_DTYPES=[SMOKE_CONFIG['dtype']]" in code
+    assert "environment_record(Q/'configs/f3.minimum.json')" not in code
+    setup_cell = next("".join(cell.get("source", [])) for cell in notebook["cells"]
+                      if cell.get("cell_type") == "code" and
+                      "RUNTIME=environment_record()" in "".join(cell.get("source", [])))
+    compile(setup_cell, "03_development_setup", "exec")
+
+
+def test_offline_validation_planner_targets_primary_4b_minimum_config():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/02_validation.ipynb").read_text(encoding="utf-8"))
+    code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                     if cell.get("cell_type") == "code")
+    assert "src.planning --config configs/f3.minimum.4b.json" in code
+
+
+def test_gpu_weight_memory_floor_rejects_impossible_fp32_t4_before_model_load():
+    with pytest.raises(RuntimeError, match="below the estimated weight-only floor"):
+        colab_utils.require_gpu_weight_memory_floor(
+            {"cuda_available": True, "gpu_vram_bytes": 16_000_000_000,
+             "gpu_vram_free_bytes": 16_000_000_000},
+            colab_utils.QWEN3_4B_PARAMETER_COUNT_ESTIMATE,
+            ["bfloat16", "float32"],
+        )
+
+
+def test_gpu_weight_memory_floor_pass_is_not_misreported_as_execution_fit():
+    result = colab_utils.require_gpu_weight_memory_floor(
+        {"cuda_available": True, "gpu_vram_bytes": 24_000_000_000,
+         "gpu_vram_free_bytes": 20_000_000_000},
+        colab_utils.QWEN3_4B_PARAMETER_COUNT_ESTIMATE,
+        ["bfloat16", "float32"],
+    )
+    assert result["required_weight_bytes_floor"] == 16_120_000_000
+    assert result["headroom_above_weight_floor_bytes"] == 3_880_000_000
+    assert result["weight_floor_passed"] is True
+    assert result["execution_fit_proven"] is False
+
+
+def test_gpu_weight_memory_floor_uses_free_not_total_vram():
+    with pytest.raises(RuntimeError, match="free GPU VRAM"):
+        colab_utils.require_gpu_weight_memory_floor(
+            {"cuda_available": True, "gpu_vram_bytes": 24_000_000_000,
+             "gpu_vram_free_bytes": 15_000_000_000},
+            colab_utils.QWEN3_4B_PARAMETER_COUNT_ESTIMATE,
+            ["float32"],
+        )
+
+
+def test_environment_record_captures_free_and_total_gpu_memory(monkeypatch):
+    fake_cuda = SimpleNamespace(
+        is_available=lambda: True,
+        get_device_properties=lambda _: SimpleNamespace(name="Fixture GPU", total_memory=24_000_000_000),
+        mem_get_info=lambda _: (20_000_000_000, 24_000_000_000),
+        is_bf16_supported=lambda: True,
+    )
+    fake_torch = SimpleNamespace(
+        __version__="2.14.1+cu130", version=SimpleNamespace(cuda="13.0"), cuda=fake_cuda
+    )
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    monkeypatch.setattr(colab_utils.subprocess, "check_output",
+                        lambda *args, **kwargs: "Fixture GPU, 600.00, 24576 MiB")
+
+    record = colab_utils.environment_record()
+
+    assert record["gpu"] == "Fixture GPU"
+    assert record["gpu_vram_bytes"] == 24_000_000_000
+    assert record["gpu_vram_free_bytes"] == 20_000_000_000
+    assert record["bf16_supported"] is True
 
 
 def test_archive_and_remove_lock_set_verifies_complete_drive_copy_first(tmp_path):

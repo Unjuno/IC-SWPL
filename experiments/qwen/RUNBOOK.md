@@ -6,6 +6,8 @@
 
 CLIのGPU候補表示はQwen3-4B実験の適格性を保証しない。T4はCUDA compute capability 7.5でBF16非対応、現行BF16 F1はロード時に拒否される。FP32条件も重みだけで概算16.08 GBを要し、公称16 GB VRAMを超えるため、現行4B実験にT4をfallback指定しない。根拠と例外条件は[PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md#gpu候補の実装適格性)を参照。T4で別精度（例: FP16）を実験する場合は、そのdtypeの実装、独立config、数値検証、予算承認を先に整える。
 
+03_development setupはF1開始前に選択した4B configとGPUの総/free VRAMを記録し、smokeに含まれる最大dtype（現行configではFP32 SFT controlを含む）の推定重み下限をfree VRAMが下回れば停止する。通過しても実行可能性は証明しないため、F1の実load/forwardとprofileを完了するまで学習に進まない。
+
 **計算はGoogle Colab上で行います。** ローカル側のColab CLIは専用runtimeの作成、Drive mount、Notebook転送・実行を制御します。`colab exec -f notebooks/03_development.ipynb`はNotebookをColabのリモートkernelへ送り、ローカルPCでQwen学習を実行するコマンドではありません。GPU Controlは使いません。学習後artifactを使うtask評価はローカルで実行します。
 
 ## 履歴: 2026-12-06 Qwen3-4B大きめモデル開発scope
@@ -238,36 +240,38 @@ WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はve
 
 ## 2. 初回GPU動作検査 F1（承認後のみ）
 
-`configs/f0.json`はCLI deadline 2,700秒。F1と二本のprofileはdeadline設定だけで最大6,300秒（105分）を見込む。これはhard capや費用見積ではない。Colab起動・data preparation・取得/読込・deadline overrunを含む総runtimeと費用上限を別途決める。
+Qwen3-4BのF1 configは`configs/f0.4b.json`（BF16対応GPU）または`configs/f0.fp32.4b.json`（BF16非対応かつweight-only floorを満たすGPU）で、CLI deadlineは2,700秒。F1と二本のprofileはdeadline設定だけで最大6,300秒（105分）を見込む。これはhard capや費用見積ではない。Colab起動・data preparation・取得/読込・deadline overrunを含む総runtimeと費用上限を別途決める。
 
 以下の`${APPROVAL_REFERENCE}`、`${APPROVED_TOTAL_RUNTIME_SECONDS}`、`${APPROVED_COMMAND_BUDGET_SECONDS}`、`${APPROVAL_LEDGER}`は、今後の新しい明示承認とDrive上の新規ledgerへ対応させる。2026-12-05のscope（14,400秒総上限・9,000秒GPU job累積枠）は期限切れであり、値・開始時刻・reference・ledgerを再利用しない。Notebook 03の現行ガードは旧14,400秒と新21,600秒の総上限を認識し、CPU suiteで新scopeの予算算術を検査した。2026-12-06に研究者が21,600秒の開発scopeを明示承認した。新しいscopeの実験は専用session要求後に開始し、旧reference・ledger・start timeは再利用しない。`${APPROVAL_JOB}`は実行順に`f1_smoke`、`minimum_profile`、`f3_profile`、`minimum_train`を指定する。CLIはjob開始前に各協調deadlineを予約し、完了/失敗後に予約時間と実測時間の大きい方を計上する。失敗job後はこの承認scopeを停止し、残りjobも開始しない。
 
 ~~~bash
-python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job f1_smoke --out ${RUNS}/f0/smoke --execute
+SMOKE_CONFIG=configs/f0.4b.json
+# BF16非対応の場合は、setupが示すfree VRAM floorを満たすことを確認してから次に切替。
+# SMOKE_CONFIG=configs/f0.fp32.4b.json
+python -m src.run smoke --config ${SMOKE_CONFIG} --seed 101 --device cuda --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job f1_smoke --out ${RUNS}/f0/smoke --execute
 ~~~
 
 このコマンドは実際のQwenを取得し、ゼロ摂動一致・KV cache有無のgreedy列と各step raw logits・cached/uncached各forwardでの実効重みobject固定と一回bind・丸め後摂動上限・制御器勾配・基準凍結を調べる。smoke生成では最低2 tokenを強制し、対象linearの各forwardで同じW_eff objectが使われたことを確認してsummaryへ記録する。logitの最大絶対差/RMS差とtop1 marginも保存し、token/weight不一致・非有限値は停止する。backend共通のlogit許容差は置かず、実測を統計的にレビューしてF4計画を固定する。optimizer updateなし。異常はstatus.jsonに記録して停止。残りのT01-T15はIMPLEMENTATION.mdと照合し、必要な実機検査を補う。ここを通過するまではF3を実行しない。
 
 ## 3. 開発用データと固定モデル評価 F2
 
-**初回は最小開発構成 f3.minimum.json を推奨する。** 次の計数コマンドはモデル・データ・GPUにアクセスせず、現在実行してよい。
+**現行の4B主系列では最小開発構成 f3.minimum.4b.json を使用する。** BF16非対応でもweight-only floorを通る場合は、明示FP32 config `f3.minimum.fp32.4b.json`を使う。旧`f3.minimum.json`/`f3.json`は0.6B系列であり、この4B手順へ流用しない。次の4B計数コマンドはモデル・データ・GPUにアクセスせず、現在実行してよい。
 
 ~~~bash
-python -m src.planning --config configs/f3.minimum.json
-python -m src.planning --config configs/f3.json
-python -m src.planning --config configs/f5.template.json --test-examples 2491
+python -m src.planning --config configs/f3.minimum.4b.json
+python -m src.planning --config configs/f3.4b.json
 ~~~
 
 次のCLI例はすべて`experiments/qwen`をworking directoryとして実行する。ノートブック03の生成セルは`Q`へ移動し、matrix commandを出力する。実際の実行はF1成功後に別途承認する。最小構成は学習10更新、勾配累積4、1 seed、各課題train 128/dev 32、2抽出、主要4方式。合計40学習micro forward・384評価要求。小規模動作・時間・メモリ検査用であり研究上の有効性判定には使わない。
 
 ~~~bash
 # 承認後のみ。最小データは通常F3と別ディレクトリ。
-# preflightのBF16結果に合わせ、FP32なら最低条件・F3の両方で明示的にFP32 configを選ぶ。
-MIN_CONFIG=configs/f3.minimum.json
-F3_CONFIG=configs/f3.json
+# 4B preflightのBF16結果に合わせ、FP32なら両方で明示的FP32 configを選ぶ。
+MIN_CONFIG=configs/f3.minimum.4b.json
+F3_CONFIG=configs/f3.4b.json
 # FP32条件の場合は上記2行を次へ置き換える。
-# MIN_CONFIG=configs/f3.minimum.fp32.json
-# F3_CONFIG=configs/f3.fp32.json
+# MIN_CONFIG=configs/f3.minimum.fp32.4b.json
+# F3_CONFIG=configs/f3.fp32.4b.json
 python -m src.run data --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --split dev --execute
 # F1 PASS後、最小条件と通常F3条件のprofileを、同じclean commit・同じF1受け入れrunの下で続けて実施する。
 # 各profileは16候補×(warmup 1 + 計測2)=最大48 optimizer updates。grad_accum=4/16なので両方で最大960 micro-forwards。
@@ -326,6 +330,8 @@ python -m src.run analyze --config configs/f3.optimized.json --data ${RUNS}/data
 matrixの既定は通常SFTを除外。既に完了したrunは上書き不可なので、一覧から除く。設定変更（alpha=0.01,0.10、FP32、更新数など）はコピーした別config/別run IDとして保存し、同一群に混ぜない。通常SFTは明示的に arm=sft で実行する（FP32学習候補、独立予算、評価は他群と同じcfg dtype）。保存済みSFTモデルを共通基準にする場合、新規configのmodel.local_checkpointにSFT run directory、model.local_manifest_shaにmodel_manifest.jsonのcanonical SHA（src.data.digest）を設定し、以後は別系列として全群を同一基準から開始する。Baseモデルを使うならmodel revisionをBase用に別途固定、tokenizer revisionを別途固定。F-C共同学習・多層摂動は未実装の拡張段階。
 
 ## 5. 独立確認 F4/F5
+
+**Qwen3-4B用の独立確認設定は未作成です。** 現在の`f5.template.json`/`f5.json`と下記コマンドは旧0.6B系列用なので4Bへ流用しないでください。4B開発結果のレビュー後、モデル・データrevision、比較、seed、draw数、解析、予算を固定した新configと計画を作り、研究者承認を得るまで公式testを取得・閲覧しません。
 
 開発終了後、f5.template.jsonをf5.jsonにコピーし、結果を見ずに選んだ20seed・主比較・摂動幅・学習量・評価draw数・予算を確定。**テンプレートのconfirmation_budget=nullは意図的な実行禁止状態**。計画生成前に、開発実測に基づく保守的な値を以下のフィールドへ記入する（仮値で確認試験を開始しない）。
 
