@@ -553,7 +553,12 @@ def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=Non
                 except Exception as memory_exc:
                     failure["cuda_memory_capture_error"]=(type(memory_exc).__name__+
                                                            ": "+str(memory_exc))
-            write_json(Path(artifact_dir)/"model_load_failure.json",failure)
+            try:
+                write_json(Path(artifact_dir)/"model_load_failure.json",failure)
+            except Exception as diagnostic_exc:
+                if hasattr(exc,"add_note"):
+                    exc.add_note("model_load_failure.json could not be persisted: "+
+                                 type(diagnostic_exc).__name__+": "+str(diagnostic_exc))
         raise
 
 

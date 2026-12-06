@@ -129,6 +129,39 @@ def test_qwen4b_model_load_failure_persists_peak_and_error(monkeypatch,tmp_path)
     assert failure["weight_memory_floor"]["execution_fit_proven"] is False
 
 
+def test_model_load_diagnostic_write_failure_does_not_mask_original_error(monkeypatch,tmp_path):
+    import sys
+    import src.run as run
+
+    fake_cuda=SimpleNamespace(is_available=lambda:True,is_bf16_supported=lambda:True,
+        mem_get_info=lambda device:(9_000_000_000,24_000_000_000),
+        synchronize=lambda device:None,reset_peak_memory_stats=lambda device:None,
+        max_memory_allocated=lambda device:8_500_000_000,
+        max_memory_reserved=lambda device:8_700_000_000,
+        memory_allocated=lambda device:8_100_000_000,
+        memory_reserved=lambda device:8_300_000_000)
+    fake_torch=SimpleNamespace(device=lambda name:SimpleNamespace(type="cuda"),
+        bfloat16="bfloat16",float32="float32",cuda=fake_cuda)
+    def fail_load(*args,**kwargs):
+        raise RuntimeError("original CUDA out of memory")
+    fake_transformers=SimpleNamespace(
+        AutoModelForCausalLM=SimpleNamespace(from_pretrained=fail_load),
+        AutoTokenizer=SimpleNamespace(from_pretrained=lambda *args,**kwargs:None))
+    def fail_diagnostic(*args,**kwargs):
+        raise OSError("Drive disconnected")
+    monkeypatch.setitem(sys.modules,"torch",fake_torch)
+    monkeypatch.setitem(sys.modules,"transformers",fake_transformers)
+    monkeypatch.setattr(run,"write_json",fail_diagnostic)
+    cfg={"model":{"id":"Qwen/Qwen3-4B","revision":"pinned",
+                   "local_checkpoint":None,"local_manifest_sha":None},
+         "dtype":"bfloat16","attention_backend":"sdpa",
+         "tokenizer":{"id":"Qwen/Qwen3-4B","revision":"pinned"}}
+
+    with pytest.raises(RuntimeError,match="original CUDA out of memory") as caught:
+        run.load_model(cfg,"cuda","frozen",artifact_dir=tmp_path)
+    assert any("Drive disconnected" in note for note in getattr(caught.value,"__notes__",[]))
+
+
 def test_resource_metrics_preserves_model_load_peak_as_separate_record(tmp_path):
     import src.run as run
 
