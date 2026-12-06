@@ -775,5 +775,5 @@
 
 ## 2026-12-06 現HEADのoffline suite再確認
 
-- commit `adfa0fd2937765e3337c15b3ce4a4f249d0f7822`でWSLの固定local-CUDA venvから`CUDA_VISIBLE_DEVICES= python -m pytest -q tests`を実行し、247件PASS / 32.77秒。CUDA可視性は無効化し、モデル・データ取得もGPU操作も行っていない。
+- commit `e78796d0fe14568f660f7c4ab1207520550b7f0b`でWSLの固定local-CUDA venvから`CUDA_VISIBLE_DEVICES= python -m pytest -q tests`を実行し、247件PASS / 32.77秒。CUDA可視性は無効化し、モデル・データ取得もGPU操作も行っていない。
 - この結果はCPU/fixture regressionのみ。Colab runtime/Drive、Qwen実重みのloadやCUDA forward/backward、VRAM・速度profile、学習・ローカル実モデル評価のゲートは未達のまま。

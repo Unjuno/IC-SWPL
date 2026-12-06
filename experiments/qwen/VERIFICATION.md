@@ -442,5 +442,5 @@
 
 ## 2026-12-06 current HEAD CPU/fixture recheck
 
-- At commit `adfa0fd2937765e3337c15b3ce4a4f249d0f7822`, ran `CUDA_VISIBLE_DEVICES= /home/user/.venvs/ic-swpl-local-cuda/bin/python -m pytest -q tests` from WSL against the current checkout: 247 passed in 32.77 seconds.
+- At commit `e78796d0fe14568f660f7c4ab1207520550b7f0b`, ran `CUDA_VISIBLE_DEVICES= /home/user/.venvs/ic-swpl-local-cuda/bin/python -m pytest -q tests` from WSL against the current checkout: 247 passed in 32.77 seconds.
 - CUDA was hidden for the command. This verifies the offline CPU/fixture suite only; it does not establish Qwen weight loading, CUDA integration, Colab/Drive behavior, performance/VRAM, training, or model quality. No model or dataset was downloaded and no GPU session was requested.
