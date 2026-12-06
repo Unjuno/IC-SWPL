@@ -6,6 +6,10 @@
 
 本書は数理・実装契約と実機受け入れ基準である。Qwen/CUDA統合と実機性能は未検証だが、CPU単体検査を含む初期実装は存在する。対象は実重みへの直接摂動。LoRAや有限候補の選択を主方式に置き換えない。原案全体をGaussian copula等の特定分布族に限定しない。
 
+## 適用モデル系列とshape
+
+数理仕様の下記0.6B寸法は既存初期系列の例であり、全Qwen系列に共通するshapeではない。研究者の大規模モデル予算・性能測定用にQwen3-4Bを別の未実施開発系列として追加した。4Bはmodel/tokenizer revision `1cfa9a7208912126459214e8b04321603b3df60c` ([公式config](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json))、対象`model.layers.14.mlp.down_proj.weight`、shape `[2560, 9728]`、座標数`m=24,903,680`。0.6Bの`[1024,3072]`・3,145,728座標の記憶量・計算量を4Bへ流用してはならない。対応する実験configは`configs/*4b.json`でrevisionとtarget shapeを照合し、実行時にもモデルからshapeをassertする。4B実機load・CUDA動作・VRAM/速度は未検証である。
+
 ## 1. 数理仕様
 
 記号表（全てSI単位1。モデル内部の無次元数値）:
@@ -14,9 +18,9 @@
 |---|---|---|
 | x | prompt token列（回答を除く） | 整数ベクトル |
 | h | 凍結した入力表現から得る制御器入力 | 実ベクトル |
-| W0 | 初期基準行列 | 実行列、1024×3072 |
+| W0 | 初期基準行列 | 実行列。0.6B例は1024×3072、4B開発系列は2560×9728 |
 | j | 行列要素の座標 | 1..m、整数 |
-| m | 行列要素数 | 正整数、3145728 |
+| m | 行列要素数 | 正整数。0.6B例は3,145,728、4B開発系列は24,903,680 |
 | alpha | 最大相対摂動幅 | 実数、0..1 |
 | a | 固定絶対摂動上限 | a=alpha×RMS(W0)、非負実数 |
 | q_j,k | 8区間分位点の第k節点 | k=0..8、-a..aの実数、単調 |
@@ -53,11 +57,11 @@ prompt-only表現: 凍結したtoken embeddingのattention mask付き平均（�
 
 生成器: 入力表現を16次元に射影し、対象行列の行・列の学習可能埋め込み（各4次元）と初期重み値のRMS正規化を共有MLPに入力する。例: 25→16→(10+d)、d=4。実装時のshape: 16+4+4+1=25。各座標の10 logitsと4相関係数を出力する。入力情報を共有しても座標ごとに分布を持つ。生成器係数・バッファは実測し、各対照群の容量を記録。明示的な全重み別パラメータ表、別モデル候補の保管は用いない。初期化は支持が狭く中心が0に近い設定を候補とし、ゼロ摂動そのものは別のalpha=0で厳密検査。飽和・勾配消失・過小/過大分散をdevで測る。
 
-3M座標に対する中間テンソルは大きい。行または座標chunk（例65536座標）ごとに分布を生成してW_effを組み立て、必要ならactivation checkpointingで逆伝播時の再計算を行う。chunk分割で乱数系列を変えないようseedと座標対応を固定する。chunk化だけで学習時activationメモリが削減されるとは限らないので、ピークVRAMを測る。OOM時は停止し、chunk/対象範囲の変更は新しい開発条件として記録。固定した確認条件を黙って変更しない。
+数百万〜数千万座標に対する中間テンソルは大きい（4B対象は24,903,680座標）。行または座標chunk（例65536座標）ごとに分布を生成してW_effを組み立て、必要ならactivation checkpointingで逆伝播時の再計算を行う。chunk分割で乱数系列を変えないようseedと座標対応を固定する。chunk化だけで学習時activationメモリが削減されるとは限らないので、ピークVRAMを測る。OOM時は停止し、chunk/対象範囲の変更は新しい開発条件として記録。固定した確認条件を黙って変更しない。
 
 ## 3. Qwenへの組み込み
 
-- PyTorch eager + Transformers SDPAを初期backendとする。Qwen3-0.6Bの対象パスとshapeを実行時に確認。
+- PyTorch eager + Transformers SDPAを初期backendとする。Qwen3-0.6BまたはQwen3-4Bの系列に対応するpinned configに従って対象パスとshapeを実行時に確認する。0.6B例の寸法を4Bへ流用しない。
 - 基準モデルの全parametersをrequires_grad=Falseとし、optimizerへ制御器だけを渡す。model.eval()とcontroller.train()を独立に設定。eval()は勾配停止ではない。
 - 実効重みをtorch.nn.functional.linearまたはtorch.func.functional_callで適用する。推論時の固定contextも同じ実効重みを参照する。Parameterの.dataへのin-place代入、detachしたコピーへの代入、学習時のモデル全体へのtorch.no_grad()は禁止（勾配切断・基準破壊を防ぐ）。事後の基準hash一致を検証する。tie_word_embeddingsは変更しない。
 - 学習: 1 promptずつ実効重みを一回抽出し、prompt+targetの全forwardで同一行列を使用。prompt部分のlabelsは-100、targetとEOSのみに損失を与える。use_cache=False。FP32の制御器へ逆伝播し、勾配累積後にupdateする。
