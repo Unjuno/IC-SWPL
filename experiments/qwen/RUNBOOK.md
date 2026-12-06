@@ -38,7 +38,7 @@ minimum開発のplannerはローカル評価4 processに各2,700秒、計10,800�
 
 ## 1. 環境（実行開始時）
 
-Windows CPU evaluation is available as a local sensitivity-analysis environment, separate from Colab training and the Linux CPU reference. Use `setup_env_windows.ps1` with an external NTFS runtime root; it verifies `requirements-cpu-windows.lock` and runs `src.preflight --backend cpu-windows`. This setup does not download model/data or execute evaluation. The matrix command executor remains POSIX-oriented, so do not treat the Windows package preflight as end-to-end evaluation readiness.
+Windows CPU evaluation is available as a local sensitivity-analysis environment, separate from Colab training and the Linux CPU reference. Use `setup_env_windows.ps1` with an external NTFS runtime root; it verifies `requirements-cpu-windows.lock` and runs `src.preflight --backend cpu-windows`. This setup does not download model/data or execute evaluation. Once a separate local evaluation scope is approved and ledgered, invoke its exact reviewed matrix options using `python -m src.matrix_runner --execute -- <matrix options>`; the runner executes JSON argv commands sequentially without shell quoting. The runner has fixture coverage only, and no Qwen workload has been executed on Windows.
 
 リポジトリをcloneし、commitを記録する。Linux x86_64 / Python 3.11 / CUDA 12.4互換ドライバ / BF16対応GPUは従来の候補環境。ColabではランタイムPython・PyTorch CUDA buildが変わり得るため、実際の環境を先に記録し、その環境でlockを解決する。候補pinが互換でない場合は、ColabのPythonに合うPyTorch/Transformers組合せを検討して別lock・別commitとして固定し、Qwen統合を再検査する。24 GiBは候補であって保証値ではない。ディスク空き容量も確認する（フルSFTモデル保存は別予算）。下記は将来の明示的な実行手順。
 

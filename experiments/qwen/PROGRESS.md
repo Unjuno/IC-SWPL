@@ -4,7 +4,7 @@
 - `uv pip sync --require-hashes` installed 45 locked packages; `uv pip check` passed. `src.preflight --backend cpu-windows` passed and recorded 2.6.0+cpu, no CUDA build, package versions and lock SHA. No Qwen checkpoint or benchmark data was fetched or loaded, and no evaluation ran.
 - Local RAM observed via Windows API: 68,542,832,640 bytes total, 28,454,440,960 available; process working-set APIs returned values. The 4B FP32 weight floor is ~16.12 GB, so it clears the necessary raw-weight floor at this snapshot only; peak load/generation fit and performance are unmeasured.
 - Added `setup_env_windows.ps1`, `requirements-cpu-windows.in/.lock`, Python ABI and runtime provenance. Added Windows RAM/process memory collection and a `cpu-windows` preflight backend.
-- Focused Windows tests: 7 passed; `git diff --check` passed. Re-running `setup_env_windows.ps1` reproduced dependency sync and `cpu-windows` preflight. Windows matrix commands remain POSIX-formatted, so end-to-end approved local evaluation is still not ready from native PowerShell; no run was translated or executed. Colab G4 allocation is still refused; no GPU runtime exists.
+- Focused Windows tests: 9 passed after fixing a test-injection binding issue; the broader related set also passed 43 with 2 initial runner-fixture failures that were fixed. `git diff --check` passed. Re-running `setup_env_windows.ps1` reproduced dependency sync and `cpu-windows` preflight. Native argv matrix runner has fixture coverage only and has not executed a Qwen workload. Colab G4 allocation is still refused; no GPU runtime exists.
 
 ## 2026-12-08 normal-F3 Colab execution surface
 

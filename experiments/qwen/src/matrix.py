@@ -1,5 +1,6 @@
 """Print future run commands only. This script never launches experiments."""
 import argparse
+import json
 import shlex
 import sys
 from pathlib import Path
@@ -307,6 +308,8 @@ def main():
                    default="development")
     p.add_argument("--approval-job",choices=tuple(JOB_COMMANDS)+("normal_f3_train",),
                    help="approved job stage (development evaluation uses the first stage)")
+    p.add_argument("--format",choices=("shell","json"),default="shell",
+                   help="render commands for review or as argv arrays for a platform-native runner")
     a=p.parse_args()
     c=read_config(a.config)
     checkpoint_map={}
@@ -317,7 +320,8 @@ def main():
         if not arm or not path or arm in checkpoint_map:
             p.error("--controller-checkpoint-map contains an empty or duplicate arm/path")
         checkpoint_map[arm]=path
-    print("# Review commands and resource budget before manual execution. No jobs launched.")
+    if a.format=="shell":
+        print("# Review commands and resource budget before manual execution. No jobs launched.")
     if a.phase in {"all","train"} and bool(a.profile_results)!=bool(a.optimization_decision):
         p.error("--profile-results and --optimization-decision must be provided together")
     selected_arms=a.arms or [arm for arm in c["arms"] if arm!="sft"]
@@ -359,15 +363,19 @@ def main():
             p.error("local minimum development evaluation requires its four-job scope, approval, ledger and one controller checkpoint")
     if a.phase in {"all","train","eval"} and c["stage"]=="confirm" and not a.confirmation_approval:
         p.error("confirmation jobs require a researcher-approved plan sidecar")
-    for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
+    planned=list(commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
                         a.phase,a.profile_results,a.optimization_decision,a.approval_reference,
                         a.approved_total_runtime_seconds,a.approved_command_budget_seconds,
                         a.approval_ledger,a.approval_job,a.approval_scope_started_unix_seconds,
                         a.controller_checkpoint,a.confirmation_approval,a.evaluation_dtype,
                         a.evaluation_job_seconds,a.approval_scope_kind,
                         controller_checkpoints=checkpoint_map or None,
-                        local_setup_allowance_seconds=a.local_setup_allowance_seconds):
-        print(shlex.join(cmd))
+                        local_setup_allowance_seconds=a.local_setup_allowance_seconds))
+    if a.format=="json":
+        print(json.dumps(planned,ensure_ascii=False))
+    else:
+        for cmd in planned:
+            print(shlex.join(cmd))
 
 
 if __name__=="__main__":
