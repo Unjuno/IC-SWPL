@@ -2,6 +2,9 @@
 
 ## 2026-12-06 4B setup provenance and pre-F1 memory gate
 
+- Removed the confirmation Notebook's implicit `configs/f5.json` selection, which belonged to the legacy 0.6B series. It now requires an explicit config filename under `configs/`, displays model/tokenizer IDs/revisions and config SHA, and still reads only train/dev. Fixed the missing `json` import used when writing the candidate plan. The 4B confirmation config remains intentionally pending development results and pre-registration.
+- WSL CPU-only `test_colab_sync.py`: 32 passed / 2.69s; all confirmation Notebook code cells compile and the explicit config guard is asserted. No test split or model/data was read.
+
 - Added the same fail-before-download raw-weight VRAM floor to the shared Qwen3-4B CLI model loader. Local evaluation now stops with required/free/total byte evidence if the selected dtype's estimated weights alone exceed current free VRAM; passing remains necessary, not sufficient. A regression fixture asserts model and tokenizer loaders are never called below the floor.
 - Model loading now resets CUDA peak counters immediately before `from_pretrained(...).to(device)` and records pre-load free/total VRAM, load-time peak allocated/reserved memory, and post-load allocated/reserved memory separately from the later training/evaluation peak. Controller/SFT checkpoint loading has its own peak record. Data flows to `resource_metrics.json`, F1 smoke/train, profile inputs, and eval batch artifacts.
 - Failed model loads write `model_load_failure.json` with the failing phase, exception, structured preflight floor where available, and CUDA memory state/peaks when the runtime can still report them. This preserves evidence after an OOM instead of relying only on a console traceback.

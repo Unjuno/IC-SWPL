@@ -333,6 +333,8 @@ matrixの既定は通常SFTを除外。既に完了したrunは上書き不可�
 
 **Qwen3-4B用の独立確認設定は未作成です。** 現在の`f5.template.json`/`f5.json`と下記コマンドは旧0.6B系列用なので4Bへ流用しないでください。4B開発結果のレビュー後、モデル・データrevision、比較、seed、draw数、解析、予算を固定した新configと計画を作り、研究者承認を得るまで公式testを取得・閲覧しません。
 
+`04_confirmation.ipynb`に既定configはなく、ローカル環境変数`IC_SWPL_CONFIRMATION_CONFIG`へ`experiments/qwen/configs/`内の明示config filenameを設定する。旧0.6Bの確認を行う場合のみ`f5.json`を指定し、4Bでは開発終了後にレビュー・commitした新configを指定する。Notebookはplan候補にmodel/tokenizer ID・revisionとconfig SHAを表示する。
+
 開発終了後、f5.template.jsonをf5.jsonにコピーし、結果を見ずに選んだ20seed・主比較・摂動幅・学習量・評価draw数・予算を確定。**テンプレートのconfirmation_budget=nullは意図的な実行禁止状態**。計画生成前に、開発実測に基づく保守的な値を以下のフィールドへ記入する（仮値で確認試験を開始しない）。
 
 | 設定 | 意味 |

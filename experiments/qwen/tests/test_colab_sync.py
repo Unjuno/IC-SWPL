@@ -686,7 +686,14 @@ def test_confirmation_notebook_builds_only_a_train_dev_candidate_plan():
     code_cells=["".join(cell.get("source",[])) for cell in notebook["cells"]
                 if cell.get("cell_type")=="code"]
     code="\n".join(code_cells)
+    assert "import json, os, sys" in code_cells[0]
     assert "plan_payload(cfg,DATA)" in code
+    assert 'CONFIG_NAME=os.environ.get("IC_SWPL_CONFIRMATION_CONFIG","").strip()' in code
+    assert "no legacy default is selected" in code
+    assert 'CFG=Q/"configs/f5.json"' not in code
+    assert '"confirmation_model":cfg["model"]' in code
+    for index,cell_code in enumerate(code_cells):
+        compile(cell_code,f"04_confirmation_cell_{index}","exec")
     assert "require_clean_checkout()" in code
     assert "candidate_sha=digest(candidate)" in code
     assert 'PLAN.open("x"' in code

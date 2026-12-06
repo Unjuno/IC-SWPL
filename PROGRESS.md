@@ -15,6 +15,7 @@
 - model-load failureは`model_load_failure.json`へphase、例外、floor refusalの構造化free/total、load途中で取得できるCUDA peakを原子的に保存する。OOM/load失敗後も調査用resource証拠をrun directoryに残す。
 - 診断artifact書込みがDrive障害等で失敗しても、元のmodel-load例外を保持し、保存失敗は例外noteに添える。回帰fixtureはOOMを主例外として保持することを確認。
 - WSL CPU-only回帰: `test_guards.py` 21 passed / 1.90秒、全Qwen suiteは最新コードで269 passed / 31.45秒。VRAM floor refusal・load-time peak・OOM時診断artifactと診断書込み失敗時の元例外保持をfixtureで確認。Colab/GPU/モデル/データの実操作なし。
+- 独立確認Notebookに旧0.6Bの`f5.json`既定値が残っていたため、`IC_SWPL_CONFIRMATION_CONFIG`による明示選択へ変更。選択configはconfigs/配下へ制限し、plan候補にmodel/tokenizer ID・revisionとconfig SHAを表示する。候補JSON保存時の未import `json`も修正。4B確認configは開発後に固定するため現時点では作成していない。WSL CPU-only `test_colab_sync.py`: 32 passed / 2.69秒。全code cell構文と明示選択ルールを検査、test splitアクセスなし。
 - 停止前checkpoint経路をWSL CPU-onlyで回帰確認。`test_checkpoint_monitor.py`, `test_checkpoint_preflight.py`, `test_resume.py`: 43 passed / 26.53秒。Notebook/CLI/独立復元監査とfailed-runの限定fixtureであり、Colab Drive耐久性・Qwen/CUDA復元を示さない。独立Notebook停止監査を含む`test_colab_sync.py`: 25 passed / 2.71秒。全て`CUDA_VISIBLE_DEVICES=`で実行。
 - この監査開始時点のHEADと`origin/main`は`4b3fcb17f67fd95c4d4b45346b8ba14838c070b4`で一致しcleanだった。今回の差分はWSL CPU-only対象33 testsが3.07秒でPASSし、`git diff --check`もPASS。GPU実機F1/profile・学習・ローカル実モデル評価・独立確認は未実施で、結果も取得していない。
 
