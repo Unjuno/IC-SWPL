@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 GPU eligibility and checkpoint-gate audit
+
+- Static device eligibility review: Colab CLI 0.8.1 accepts T4, but the current Qwen3-4B BF16 F1 path rejects a device without BF16. T4 is compute capability 7.5 and has 16 GB; BF16 is unsupported there, while the alternate FP32 model weights alone are estimated at 16.08 GB. Current Qwen3-4B F1/profile are therefore not eligible on T4 without a separately implemented and reviewed precision path. No T4 runtime was requested. Sources: NVIDIA [T4 specs](https://www.nvidia.com/en-us/data-center/tesla-t4/), [compute capability table](https://developer.nvidia.com/cuda/gpus), and [CUDA feature table](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html).
+- Rechecked checkpoint monitoring, checkpoint preflight, CPU fixture resume, and the independent Notebook shutdown audit with CUDA hidden: 43 tests passed in 26.53s and `tests/test_colab_sync.py` passed 25 in 2.71s. These validate fixture recovery and fail-closed comparisons only; Colab Drive durability and Qwen/CUDA restoration remain unverified.
+- No model/data download, GPU allocation, Qwen execution, training, generation, or evaluation occurred. `PRETRAIN_OPTIMIZATION.md` and `RUNBOOK.md` record the T4 eligibility boundary before any future allocation request.
+
 ## 2026-12-06 current 4B readiness recheck
 
 - Updated `IMPLEMENTATION.md` to distinguish the retained Qwen3-0.6B example matrix (3,145,728 coordinates) from the separate pinned Qwen3-4B target `[2560,9728]` (24,903,680 coordinates). The previous generic table exposed only 0.6B dimensions and could understate 4B memory/workload by about 7.92x. Config regression: 3 passed / 0.21s; this is a documentation/config consistency check, not a model or GPU measurement.
