@@ -4,6 +4,8 @@
 
 現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用6時間scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、指定sessionは`Session not found`だったため、開始時刻・ledgerを含め再利用しない。専用runtimeは存在せず、ユーザーの別学習sessionにはアクセスしない。再開には可用性変化、新しい明示的予算scopeと専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、事前固定したoptimization decisionを完了するまではモデル学習へ進まない。以下の日付付きscope設定は計画・履歴であって現在有効な承認ではない。
 
+再開時のGPU候補はL4だけに固定しない。固定CLI 0.8.1のread-only helpはT4/L4/G4/H100/A100を受け付けると示す。今回の4B向けにはG4が有力候補で、Google CloudのG4 full-GPU shapeはRTX PRO 6000 Blackwell 96 GB、fractional shapesは12/24/48 GBを提供する。Colab上で実際にどのshapeが割り当たるか、利用権・費用は未確認である。Colab UIのG4選択表示は実行可能性の証拠ではない。新scope承認時に候補GPU・CU/費用上限を明記し、専用runtime作成後に`nvidia-smi`とTorchで実機名・VRAM・dtype supportを検査してからF1へ進む。拒否済みscopeを使ったG4要求、利用可否調査目的のsession一覧照会、無承認GPU fallbackは行わない。仕様根拠は[PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md#gpu候補の実装適格性)。
+
 CLIのGPU候補表示はQwen3-4B実験の適格性を保証しない。T4はCUDA compute capability 7.5でBF16非対応、現行BF16 F1はロード時に拒否される。FP32条件も重みだけで概算16.08 GBを要し、公称16 GB VRAMを超えるため、現行4B実験にT4をfallback指定しない。根拠と例外条件は[PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md#gpu候補の実装適格性)を参照。T4で別精度（例: FP16）を実験する場合は、そのdtypeの実装、独立config、数値検証、予算承認を先に整える。
 
 03_development setupはF1開始前に選択した4B configとGPUの総/free VRAMを記録し、smokeに含まれる最大dtype（現行configではFP32 SFT controlを含む）の推定重み下限をfree VRAMが下回れば停止する。通過しても実行可能性は証明しないため、F1の実load/forwardとprofileを完了するまで学習に進まない。
@@ -68,7 +70,8 @@ date +%s
 # If creation was previously refused, do not retry until availability changes and the researcher authorizes it.
 # Only after identity, fresh approval, and target resource availability are confirmed,
 # choose a new unique name; replace the placeholder below (do not paste it literally).
-"$COLAB" new -s NEW_UNIQUE_DEDICATED_SESSION --gpu L4
+# Qwen3-4B candidate; use only after new G4/CU budget approval and account eligibility confirmation.
+"$COLAB" new -s NEW_UNIQUE_DEDICATED_SESSION --gpu G4
 "$COLAB" status -s NEW_UNIQUE_DEDICATED_SESSION
 "$COLAB" drivemount -s NEW_UNIQUE_DEDICATED_SESSION
 "$COLAB" exec -s NEW_UNIQUE_DEDICATED_SESSION --timeout 0 -f notebooks/01_setup.ipynb

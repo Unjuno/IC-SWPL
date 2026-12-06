@@ -59,6 +59,17 @@ def test_development_environment_provenance_matches_selected_4b_precision_config
     compile(setup_cell, "03_development_setup", "exec")
 
 
+def test_g4_candidate_documents_shape_uncertainty_and_keeps_execution_disabled():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
+    introduction = "".join(notebook["cells"][0]["source"])
+    setup = "".join(notebook["cells"][1]["source"])
+    assert "RTX PRO 6000 Blackwell" in introduction
+    assert "actual Colab shape" in introduction
+    assert '"approved": False' in setup
+    assert "scope_started_unix_seconds\": None" in setup
+
+
 def test_offline_validation_planner_targets_primary_4b_minimum_config():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/02_validation.ipynb").read_text(encoding="utf-8"))
@@ -213,6 +224,7 @@ def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_
     assert "Google provider hard-stopではない" in runbook
     setup = runbook.split('```bash', 1)[1].split('```', 1)[0]
     assert setup.index('"$COLAB" whoami') < setup.index('"$COLAB" new')
+    assert '"$COLAB" new -s NEW_UNIQUE_DEDICATED_SESSION --gpu G4' in setup
     assert '"$COLAB" sessions' not in setup
     assert "If it differs or cannot be verified, stop here" in setup
     assert "別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない" in runbook
@@ -270,7 +282,7 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert "increment DATA_ATTEMPT" in data_cell
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
-    assert "capture the Unix start timestamp immediately before requesting that session" in markdown
+    assert "Capture the Unix start timestamp immediately before requesting that session" in markdown
     assert "11,700 seconds cover runtime setup, model/data download, preparation and overruns; 900 seconds are reserved" in markdown
     assert "900 seconds are reserved for checkpoint audit and orderly shutdown" in markdown
     assert "ledger charges each job at least its reserved deadline" in markdown

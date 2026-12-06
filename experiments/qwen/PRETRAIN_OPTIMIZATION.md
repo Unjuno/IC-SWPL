@@ -12,6 +12,10 @@
 
 ### GPU候補の実装適格性
 
+**Colab G4は4B実験の有力な将来候補:** 固定WSL CLI `google-colab-cli==0.8.1`のread-only `colab new --help`は `G4` をGPU acceleratorとして受け付け、利用可否はColab subscription tierによると表示する。Google Cloud G4 machine familyはNVIDIA RTX PRO 6000 Blackwellを使い、full-GPU shapeは96 GB、fractional shapesは12/24/48 GBを提供する。Qwen3-4B BF16重みfloor約8.06 GBと今回の単GPU開発経路には有力候補だが、Colabが割り当てるshape/VRAM、PyTorch/CUDA kernel適合、割当可否、CU/費用は未検証。Colab設定画面のG4選択肢やCLIのhelpは、割当権利・空き容量・session作成成功を意味しない。新しい専用scopeを承認する場合はG4を候補に含め、要求直後にruntime内`nvidia-smi`/Torch provenanceで機種と実VRAMを確かめ、実費率と予算を再見積もる。期限切れL4/6時間scopeを転用せず、別GPUへの無承認fallbackもしない。
+
+根拠: [Google Colab CLI official README](https://github.com/googlecolab/google-colab-cli#quickstart)（G4候補とtier別availability）、[Google Cloud G4 machine family](https://docs.cloud.google.com/compute/docs/accelerator-optimized-machines#nvidia-rtx-pro-6000-blackwell-gpu)（RTX PRO 6000 Blackwell、shapeにより12/24/48/96 GB）。Colab経由のGPU identity・shape・価格・利用権はruntime作成前には確認できない。
+
 Colab CLI 0.8.1はT4をGPU候補として受け付けるが、これはQwen3-4B実験との適合やアカウント上の割当可否を意味しない。T4はcompute capability 7.5で、CUDA機能表では7.xにBF16演算対応がない。既存の4B BF16 `f0.4b.json`は実機load前の受け入れを通らず、`src.run.load_model`もBF16非対応CUDA deviceを明示的に拒否する。代替のFP32 configは約4.02B parameters×4 bytesで重みだけでも概算16.08 GBとなり、T4の公称16 GBを超えるため、activation等を含むF1/profileには不適格と判定する。従って現在のQwen3-4B構成ではT4を割当候補にしない。FP16、量子化、offloadへの切替は実装・実験条件を別途固定する新系列であり、現在のprofileでは代替しない。GPU要求前に、候補をCLI対応だけで選ばず、対象runtimeの実GPU名、VRAM、`torch.cuda.is_bf16_supported()`、実装configのdtypeを照合する。
 
 根拠: [NVIDIA T4仕様（16 GB）](https://www.nvidia.com/en-us/data-center/tesla-t4/)、[NVIDIA CUDA GPU compute capability表（T4=7.5）](https://developer.nvidia.com/cuda/gpus)、[CUDA機能表（7.xでBF16演算非対応）](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html)、[固定Qwen3-4B config](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json)。これは仕様値からの適格性判断で、Colab T4上での実測結果ではない。

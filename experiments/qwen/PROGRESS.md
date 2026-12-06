@@ -539,3 +539,11 @@
 
 - `be59648b9eff21d2efcce0b323844f71dfa3cb75`で`training_code_sha=d2b354842bfac732d67ce06c5a695b488594340ff9f7c896229e31c3e658adec`、`f3.minimum.4b.json` SHA `ef1a10f303c7d3a5c8122cab04a1bb25cd96e9f7161994952ce944684bb6c815`をWSL固定venvから算出。CPU評価RAM gateを含む実装版で、Qwen3-4B F1/profileをまだ実行していない。
 - F1とprofileは後続の最終commitに対して同じcheckoutで採取し、profile後に設定とdecisionを別commitとして固定する。古いprofileや期限切れbudget scopeを流用しない。
+
+## 2026-12-06 Colab G4候補をread-only確認
+
+- 固定WSL `google-colab-cli==0.8.1`の`version`と`new --help`を照会し、G4がGPU選択肢としてCLIに実装されていることを確認。Colab subscription tierごとに利用可能性が異なるとCLIは説明する。
+- Google Cloud公式G4仕様ではRTX PRO 6000 Blackwellを搭載。shapeによりGPU memoryは12/24/48/96 GBで、Colabがどのshapeを渡すかは分からない。4B BF16実験の有力候補としてNotebook/RUNBOOK/optimization planを更新し、runtime内で実機とVRAMを検査する条件を追加。
+- 読み取り確認のみ。Colab session一覧/status、GPU割当、CUDA実行、CU/費用確認は行っていない。L4拒否済みの6時間scopeは引き続き失効・再利用禁止。新規GPU操作には新budget承認が必要。
+- 研究者提供settings画像ではG4 radio optionとpremium GPU upgrade bannerを確認できる。これはColab UI上の表示で、account entitlementや割当保証ではない。RUNBOOKの将来向け例をG4要求に更新し、fresh approved budgetが条件のままにした。
+- Notebook/CLI guidance regression: `pytest tests/test_colab_sync.py -q` 34 passed / 2.67秒。Colab/GPU実行なし。
