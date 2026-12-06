@@ -2,7 +2,7 @@
 
 ## 現行実行ゲート（2026-12-06）
 
-現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用21,600秒scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、runtimeは作成されず、scope/開始時刻/ledgerは失効・再利用禁止。現在有効なGPU予算承認やIC-SWPL専用runtimeがあるという証拠はない。ユーザーの別学習sessionにはアクセスしない。再開には新しい明示的な予算scopeと、その承認に合う専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、実測budget review、事前固定したoptimization decisionを完了するまでは学習へ進まない。以下の日付付きscope設定は履歴または計画であり、現在有効な承認ではない。
+現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用21,600秒scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、runtimeは作成されず、scope/開始時刻/ledgerは失効・再利用禁止。現在有効なGPU予算承認やIC-SWPL専用runtimeがあるという証拠はない。ユーザーの別学習sessionにはアクセスしない。さらに、最新read-only checkでC:空きが約250 MiB、WSL home/tmp書込みがEROFS、Qwen3-4B cache走査がEIO、2.55 GB `.incomplete` blobが確認された。WSL/VHDXの停止・移動・圧縮やmodel downloadを行わず、他の研究者作業を妨げないstorage recovery後にCLI/authを再確認する。再開には新しい明示的な予算scopeと、その承認に合う専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、実測budget review、事前固定したoptimization decisionを完了するまでは学習へ進まない。以下の日付付きscope設定は履歴または計画であり、現在有効な承認ではない。
 
 再開時のGPU候補はL4だけに固定しない。固定CLI 0.8.1のread-only helpはT4/L4/G4/H100/A100を受け付けると示す。今回の4B向けにはG4が有力候補で、Google CloudのG4 full-GPU shapeはRTX PRO 6000 Blackwell 96 GB、fractional shapesは12/24/48 GBを提供する。Colab上で実際にどのshapeが割り当たるか、利用権・費用は未確認である。Colab UIのG4選択表示は実行可能性の証拠ではない。新scope承認時に候補GPU・CU/費用上限を明記し、専用runtime作成後に`nvidia-smi`とTorchで実機名・VRAM・dtype supportを検査してからF1へ進む。拒否済みscopeを使ったG4要求、利用可否調査目的のsession一覧照会、無承認GPU fallbackは行わない。仕様根拠は[PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md#gpu候補の実装適格性)。
 

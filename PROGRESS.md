@@ -7,6 +7,12 @@
 - No Colab/GPU/model/data/test split or experiment was accessed. After the plan and arithmetic regression were updated, the full Windows CPU/fixture suite passed: 284 passed / 3 skipped / 41.63 sec; skip reasons were verified. Static plan test guards the budget arithmetic.
 - Read-only WSL CLI recheck stopped before `version`/`whoami`: CLI initialization cannot create `/home/user/.config/colab-cli/colab.log` because the WSL home filesystem is read-only; trying `--logtostderr` did not avoid that path. Identity therefore remains historically confirmed but not reverified in this turn. No session listing, session query, runtime operation, or GPU action occurred.
 
+## 2026-12-06 WSL storage and local model-cache gate
+
+- Read-only host check: Windows C: free 262,283,264 bytes (~250 MiB); D: free 2,023,225,503,744 bytes (~1.84 TiB). WSL `df` reports 899,325,333,504 bytes available in `/`, `/home/user`, and `/tmp`, but observed CLI log creation fails `EROFS` and an HF-cache traversal returns `EIO`; the guest free-space figure is not evidence that WSL can write or that host C: can grow its VHDX.
+- The pinned Qwen3-4B HF cache directory totals 6,620,005,624 bytes and contains a 2,546,528,822-byte `.incomplete` blob (reported mtime 2026-12-06 20:45 in the WSL filesystem). This does not establish a complete model snapshot; no load/readiness claim is made. The cache was not changed, resumed, or deleted.
+- No WSL shutdown/VHDX move/compaction was attempted because it could interrupt the researcher's other WSL work. No session/runtime was queried. Before another CLI call, model download, or local handoff, restore a writable WSL environment with adequate host C: headroom in a maintenance window that does not interrupt the other workload. GPU/Colab experiment remains unstarted.
+
 ## 最新の作業確認（2026-12-06 JST、校正起点 `eb84342f58d132789d8b8fbd89d76e31498366f1`）
 
 ### H-F2/H-F3共有arm依存の合成感度検査
