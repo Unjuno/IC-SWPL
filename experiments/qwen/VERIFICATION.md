@@ -16,6 +16,13 @@
 - `src.matrix`もconfirmのtrain/eval command出力前に同じapproval sidecar引数を要求する。`src.data.prepare(..., "test")`はCLI guard通過後に初めて公式test splitをloadし、固定総数・task別件数・train/dev完全一致重複監査を満たすまで`test.jsonl`を書かない。
 - 既存`test_test_data_cli_requires_confirmation_plan_before_prepare`等のfixtureは拒否順序を検査するが、今回は未実行。これはCLIの操作ガードのsource auditであり、Python APIを直接呼ぶ人へのセキュリティ境界ではない。公式test未アクセスを実機証拠として扱わない。
 
+## 2026-12-06 training checkpoint fallback source audit
+
+- `save_training_state`は固有世代payloadを書いてchecksumを付け、最後に`.latest` pointerを置換する。通常は最新2 checksum-sidecar世代と今回/直前pointer候補を保持し、checksum未公開のorphanをfallback slotとして数えない。
+- `load_training_state`はpointerだけに依存せず、step/timestamp降順の各世代をchecksum、schema、config/base/data/code provenance、controller/optimizer形状、progress、RNG topology/state、metrics prefix hash・step列で検証する。候補探索中はcheckpoint tensor stateをcontroller/optimizerへ反映せず、全validationを通過した一世代だけを適用する。不適合・破損の最新世代は次の保持済み世代へfallbackする。
+- 終了監査はterminal runのみ受け付け、現checkoutのGit commit/source-tree、data/config/base hash、最新のrestorable checkpoint、metrics prefixを照合する。complete runでは推論artifact manifest/checksumも検証する。
+- 既存`tests/test_resume.py`にはchecksum-validでもunreadable/controller/optimizer/RNG/provenance不正なlatest、ログprefix改変、latest pointer欠落/破損/stale、書込中断、別プロセスCPU復元のfixtureがある。ここでは再実行していない。既報の255件PASSはCPU/fixture証拠であり、Google Drive FUSEの遠隔耐久性やQwen/CUDA復元の証拠ではない。Colab runtimeを使ったreadback・再接続・復元検査は別途必要で、exact mid-training resumeは保証しない。
+
 ## 停止前checkpoint監査（2026-12-05 JST）
 
 - `audit_training_checkpoint`は終端状態のみを受け付け、Git/config/code/data provenance、最新checksum-valid世代、pickle payload内のcontroller/optimizer/RNG/data cursor、checkpointが記録したmetrics log prefixのoffset/SHAを検査する。complete runでは最終controllerまたはSFT model manifestとファイルchecksumも検査する。
