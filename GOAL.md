@@ -21,12 +21,12 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在の状態（2026-12-06）
 
-- 直近のコード検証HEAD `26caed88caf2f652c8c7d275d65efd72ee76d915`はCPU/fixture suite 279 passed / 32.32秒（CUDA不可視）。以降の変更は認証/計画記録と本status文書のみで、HEADは`origin/main`へpush済み・worktree clean。Qwen重み・データ取得、CUDA演算、Colab runtime、学習・生成・評価は未実施。
+- CUDA smoke authorization修正後のCPU/fixture suiteは279 passed / 32.32秒、offline planner budget拡張後の全suiteは279 passed / 28.97秒（いずれもCUDA不可視）。以降、認証/計画状態・READMEを同期し、変更はGitHub `main`へpush済み・worktree clean。Qwen重み・データ取得、CUDA演算、Colab runtime、学習・生成・評価は未実施。
 - WSL Colab CLI `google-colab-cli==0.8.1`の`colab --auth=adc whoami`を読み取り専用で再確認し、ADCが有効で`cloud-platform`/`colaboratory`scopeを持つことを確認。emailは記録しない。この確認はCLI認証のみで、runtime接続やGPU割当を示さない。別学習sessionの保護のためsession一覧/statusは照会しない。
 - 専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`でruntime未作成。結び付いた約6時間scope・開始時刻・ledgerは再利用しない。次のColab GPU実行には新規scopeの明示承認と専用runtimeが必要。ADC確認後もruntime作成要求は行っていない。
 - `src.preflight --backend cuda`の既定動作はmetadata/architecture照合のみでCUDA演算なし。kernel smokeは明示flagでのみ実行し、Notebook 03のF1が新規承認scopeを確認して残りsetup時間内に実行する。Notebook 01/02はGPU計算をしない。関連40 testsおよび全279 CPU/fixture testsはPASS。実機Colab/GPU証拠はない。
 - Colab dependency/runtime lockはGit管理済みだが、overlay-only修正後のColab install/preflightとruntime provenance一致は未確認。4B CPU FP32感度評価経路もあるが、実Qwenロード、RAM peak、推論時間は未測定。
-- 4B static planner再計算: minimumは10更新・40 train micro-forwards・384評価要求・最大12,288 generation forwards。normal F3は15 train runs・1,500更新・24,000 micro-forwards・15,360要求・最大491,520 forwards。両者の時間/USDは未測定でnull。現在のledgerとmatrixが許可するのはF1、2 profile、seed-101の10-update `swpl_corr` runまで。normal F3には別job sequenceと新規予算審査が必要。
+- 4B static planner再計算: minimumは10更新・40 train micro-forwards・384評価要求・最大12,288 generation forwards。normal F3は15 train runs・1,500更新・24,000 micro-forwards・15,360要求・最大491,520 forwards。deadline予約はminimum train 2,700秒/4 local eval process 10,800秒、normal train 40,500秒/24 local eval process 64,800秒。実測時間/USDは未測定でnull。現在のledgerとmatrixが許可するのはF1、2 profile、seed-101の10-update `swpl_corr` runまで。normal F3にはminimum実測後のarm別deadline、別job sequenceと新規予算審査が必要。
 - 実験完了には、承認scopeと専用runtime、Colab現環境でのlock/preflight、Qwen F1と実機profile、選択条件に基づく開発実験、ローカルhandoff評価、独立確認試験、統計解析・報告が未達。別sessionに触れず、測定値や研究結論を推測しない。
 
 後続の dated status は当時の履歴として保持し、現在状態はこのsectionと`PROGRESS.md`の最新snapshotを参照する。
