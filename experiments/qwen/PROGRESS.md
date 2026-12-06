@@ -534,3 +534,8 @@
 - ローカル評価監査で、CUDA loaderにはraw-weight VRAM floorがある一方CPU側には取得前RAM下限がない点を修正。Linux `MemAvailable`がQwen3-4Bの選択評価dtypeの推定raw-weight floorを下回る場合は、model/tokenizer取得前に停止し`model_load_failure.json`へphase・floor・可用RAMを記録する。CPU FP32感度評価はBF16 source dtypeでなく評価側FP32 floor（16.12 GB）を照合する。
 - `pytest tests/test_guards.py -q`: 22 passed / 2.15秒。全suite `CUDA_VISIBLE_DEVICES= pytest -q tests`: 271 passed / 34.31秒。いずれもCPU/fixtureのみで、floor通過は実RAM fit保証ではない。Colab/Qwen/データ/CUDA実験なし。
 - 追加でfloor通過時に評価dtypeと`execution_fit_proven=false`がartifactに保持され、モデルがsource BF16のままロードされる回帰を追加。guard suite 23 passed / 2.12秒、全suite 272 passed / 34.60秒。実モデル/RAM/CUDAは未検査。
+
+## 2026-12-06 次回F1/profileの実装fingerprint
+
+- `be59648b9eff21d2efcce0b323844f71dfa3cb75`で`training_code_sha=d2b354842bfac732d67ce06c5a695b488594340ff9f7c896229e31c3e658adec`、`f3.minimum.4b.json` SHA `ef1a10f303c7d3a5c8122cab04a1bb25cd96e9f7161994952ce944684bb6c815`をWSL固定venvから算出。CPU評価RAM gateを含む実装版で、Qwen3-4B F1/profileをまだ実行していない。
+- F1とprofileは後続の最終commitに対して同じcheckoutで採取し、profile後に設定とdecisionを別commitとして固定する。古いprofileや期限切れbudget scopeを流用しない。

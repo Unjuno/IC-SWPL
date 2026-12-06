@@ -28,6 +28,7 @@
 - 次の実験には、新たな明示計算scopeとIC-SWPL専用runtime、Colab setup/preflight、現行code SHAでのF1/profile、profileに基づくdecision commitが必要。研究者の別sessionは対象外。
 - ローカルQwen3-4B CPU評価は、GPU評価にあるraw-weight free-VRAM gateに対してCPU側RAM gateがなく、取得後OOMになり得る点を追加監査。評価dtype（CPU FP32感度モードなら16.12 GB floor）とLinux `MemAvailable`をモデル取得前に比較し、不足/取得不可時は取得を拒否する実装を追加。これは必要下限であり、変換一時領域・activation等を含むfit保証ではない。
 - WSL fixed local-CUDA venvで`CUDA_VISIBLE_DEVICES= pytest -q tests`: 272 passed / 34.60秒。CPU/fixture回帰のみ。Colab、Qwen重み、データ、CUDA kernel、評価/学習の実行はなし。
+- 現行学習実装fingerprintをWSLから再計算: commit `be59648b9eff21d2efcce0b323844f71dfa3cb75`の`training_code_sha=d2b354842bfac732d67ce06c5a695b488594340ff9f7c896229e31c3e658adec`、4B minimum config SHA `ef1a10f303c7d3a5c8122cab04a1bb25cd96e9f7161994952ce944684bb6c815`。新しいCPU RAM guardもtraining-code fingerprintへ含まれる。将来のF1/profileは最終変更commitで取り、profile後に最適化decisionをcommitする必要がある。
 
 以下の記録は各見出しの時点における履歴であり、上記snapshotと異なる認証・commit・test状態は当時の記録として読む。
 
