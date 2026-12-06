@@ -759,3 +759,9 @@
 - 上記FAILはWindows mount (`/mnt/c/...`) 内のvenvに限った結果と判明。RUNBOOK指定のLinux filesystem側には別venv `/home/user/.venvs/ic-swpl-local-cuda` が存在し、clone `/home/user/IC-SWPL-local-eval` はHEAD `2aeed2660e335bceb088857491196273331f6ebd`でorigin/mainと一致。Linux側venvで`pip check` PASS、`src.preflight --backend local-cuda` PASS。Python 3.12.3、Torch 2.6.0+cu124、Transformers 4.52.4、CUDA 12.4、RTX 4060 / 8,585,216,000 bytes VRAM、BF16対応を実測。前項は別venvの結果として保持し、ローカル評価全体のFAILという結論を訂正する。Qwen重みのload/forward、学習後artifactの評価、他学習session/processの照会は行っていない。
 - WSL専用venvのColab CLIでversion `0.8.1`と`exec --help`を確認。`--session` / `--file` / `--timeout`によるremote kernel操作を提供する。CLI認証・session作成・Notebook実行は未実施。
 - Linux filesystem側の評価cloneをorigin/mainの`09fd6391a0c45e826c3e119042dea5194f1977eb`へfast-forwardしcleanを確認。正規local-CUDA venvで`CUDA_VISIBLE_DEVICES= pytest tests -q`を実行し247 passed / 17.82秒。これはGPUを隠した単体/fixture検査で、Qwen重みのload/forwardや実モデル評価ではない。Windows mount側での109.50秒実行とはvenv/build条件が異なるため、時間差をFSやコードの速度向上として解釈しない。
+
+## 2026-12-06 Colab CLI OAuth handoff
+
+- 研究者から明示依頼を受け、WSL隔離CLIの`whoami`をTTY付きで起動。Google authorization-codeフローと必要scopeが表示されたが、同じ端末にコードを入力する必要があり、認証コードは入力せず中断した。
+- ユーザー操作可能な端末を表示する試行はUI inventoryに現れなかった。自分が起動した正確な`colab whoami`待機process 2件を終了し、残存なしを確認。保存token・identity・認証成功なし。
+- Colabノートブック画面は未接続のまま。session/GPU要求や他学習sessionの照会・操作なし。研究者は自身のWSL端末で同じ`whoami`を実行し、Googleが表示するコードを同じ端末へ入力する必要がある（コードはチャットに共有しない）。
