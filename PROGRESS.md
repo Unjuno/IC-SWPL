@@ -812,4 +812,3 @@
 ## 2026-12-06 post-commit offline suite
 
 - commit `8dd9991f874ca41dfdd61f314f00118383c8f41c`でWSL固定local-CUDA venvから`CUDA_VISIBLE_DEVICES= python -m pytest -q tests`を実行。251 passed / 30.80秒。GPUを不可視にしたCPU/fixture試験で、実Qwen/CUDA/Colab動作は検証していない。
-
