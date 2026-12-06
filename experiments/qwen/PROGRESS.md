@@ -607,3 +607,9 @@
 - Static review found `profile_training()` read `input_preparation_seconds` via `+=` before assignment, which would stop the GPU-only profile after data preparation with `UnboundLocalError`. Removed the redundant addition because the existing interval already spans tokenization, condition-cache construction and device token staging.
 - Added a CPU AST regression for assignment-before-read. `test_profiling.py`: 17 passed; profile + readiness suites: 31 passed; full CPU/fixture suite: 279 passed, 3 skipped / 128.63 s. Environment: Windows Python 3.11.9 / Torch 2.6.0+cpu, CUDA unavailable, Hub offline. Static analysis reports no remaining unbound local in `src/run.py`; one existing unused import warning remains.
 - No Qwen/model/data download, F1, CUDA, Colab profile or training occurred. Actual profile speed/VRAM and Colab runtime integration remain unknown. Fix and test are prepared for commit after final diff checks.
+
+## 2026-12-06 12:45 UTC: handoffにwatcher独立復元監査を含める
+
+- 現行Notebook停止監査はCLI `checkpoint_audit.json`とwatcher `checkpoint_watch.json`のPASSおよび新しい独立restore auditとのfield一致を要求していたが、local-evaluation packer/verifierはCLI側だけを梱包・照合していた。この証拠経路の抜けを修正。
+- 新規handoff manifest schema 2はwatcher JSONを必須・checksum対象とし、独立restore auditのterminal status、step、generation/hash、metrics prefix、artifact等の主要fieldをCLI auditと照合する。既存schema 1 handoffは引き続き検証可能。RUNBOOKに互換性と新しい要件を記載。
+- D:のWindows Python 3.11.9 / Torch 2.6.0+cpu / Hub offline / CUDA非表示環境で全Qwen suite: 281 passed, 3 skipped / 120.40秒。handoff単体suite、compileall、diff checkは別途記録する。これはsynthetic CPU fixture証拠で、Colab/Drive durability、Qwen/CUDA実機、学習・推論は未検証。

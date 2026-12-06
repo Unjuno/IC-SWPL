@@ -9,6 +9,13 @@ import tempfile
 import zipfile
 
 
+CHECKPOINT_AUDIT_FIELDS = (
+    "run_dir", "status", "arm", "seed", "configured_steps", "step", "timestamp",
+    "path", "sha256", "metrics_offset", "metrics_sha256", "uncheckpointed_log_bytes",
+    "base_sha", "fallback_generation", "inference_artifact_sha256",
+)
+
+
 def sha256_file(path):
     h = hashlib.sha256()
     with Path(path).open("rb") as source:
@@ -61,6 +68,21 @@ def _metrics_chain_digest(contents):
     return previous
 
 
+def _validate_watcher_audit(watcher, checkpoint_audit):
+    """Require the independent checkpoint-watch restore audit to match the CLI audit."""
+    if (not isinstance(watcher, dict) or watcher.get("schema") != 1
+            or watcher.get("state") != "passed"
+            or type(watcher.get("command_exit_code")) is not int
+            or watcher["command_exit_code"] != 0
+            or not isinstance(watcher.get("final_audit"), dict)):
+        raise ValueError("handoff requires a passed checkpoint watcher audit")
+    cli_audit = checkpoint_audit.get("result") if isinstance(checkpoint_audit, dict) else None
+    final_audit = watcher["final_audit"]
+    if (not isinstance(cli_audit, dict)
+            or any(final_audit.get(key) != cli_audit.get(key) for key in CHECKPOINT_AUDIT_FIELDS)):
+        raise ValueError("handoff checkpoint watcher audit differs from CLI checkpoint audit")
+
+
 def pack_handoff(run_dir, data_dir, out_dir, tag):
     """Pack evaluation and timing-audit artifacts; verify upstream hashes before writing."""
     run = Path(run_dir).resolve()
@@ -75,6 +97,7 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
     checkpoint = _json(run / "checkpoint.json")
     status = _json(run / "status.json")
     checkpoint_audit = _json(run / "checkpoint_audit.json")
+    checkpoint_watch = _json(run / "checkpoint_watch.json")
     run_data = _json(run / "data_manifest.json")
     if run_record.get("command") != "train" or status.get("state") != "complete":
         raise ValueError("handoff requires a completed training run")
@@ -87,6 +110,7 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
             or audit.get("step")!=config.get("steps")
             or audit.get("uncheckpointed_log_bytes")!=0):
         raise ValueError("handoff requires a passed checkpoint audit for this completed run")
+    _validate_watcher_audit(checkpoint_watch, checkpoint_audit)
     generation=audit.get("path")
     generation_sha=audit.get("sha256")
     if not isinstance(generation,str):
@@ -132,7 +156,8 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
         if run_record.get(key) != checkpoint.get(key):
             raise ValueError(f"run/checkpoint {key} mismatch")
     required = {"run.json", "config.json", "environment.json", "resource_metrics.json",
-                "checkpoint.json", "checkpoint_audit.json", "status.json", "data_manifest.json"}
+                "checkpoint.json", "checkpoint_audit.json", "checkpoint_watch.json",
+                "status.json", "data_manifest.json"}
     optimization = run_record.get("optimization")
     if not isinstance(optimization, dict) or checkpoint.get("optimization") != optimization:
         raise ValueError("handoff lacks matching optimization evidence metadata")
@@ -203,7 +228,7 @@ def pack_handoff(run_dir, data_dir, out_dir, tag):
             bad = bundle.testzip()
             if bad:
                 raise ValueError(f"zip integrity failure: {bad}")
-        record = {"schema": 1, "archive": archive.name, "archive_sha256": sha256_file(archive_tmp_name),
+        record = {"schema": 2, "archive": archive.name, "archive_sha256": sha256_file(archive_tmp_name),
               "run": {key: run_record.get(key) for key in
                       ("arm", "seed", "git_commit", "code_tree_sha", "config_sha","base_sha")},
               "entries": entries}
@@ -234,7 +259,8 @@ def verify_handoff(archive_path, manifest_path):
     """Verify the downloaded archive and every member without extracting it."""
     archive = Path(archive_path)
     record = _json(manifest_path)
-    if not isinstance(record,dict) or record.get("schema") != 1 or archive.name != record.get("archive"):
+    if (not isinstance(record,dict) or record.get("schema") not in {1, 2}
+            or archive.name != record.get("archive")):
         raise ValueError("handoff archive/manifest identity mismatch")
     if not isinstance(record.get("archive_sha256"),str) or not re.fullmatch(
             r"[0-9a-f]{64}",record["archive_sha256"]):
@@ -259,6 +285,8 @@ def verify_handoff(archive_path, manifest_path):
                    "data/dedup_audit.json"}
     if not required_data<=set(expected):
         raise ValueError("handoff lacks train/dev data or its deduplication audit")
+    if record["schema"] == 2 and "checkpoint/checkpoint_watch.json" not in expected:
+        raise ValueError("schema-2 handoff lacks its checkpoint watcher audit")
     with zipfile.ZipFile(archive) as bundle:
         members=bundle.infolist()
         names=[item.filename for item in members]
@@ -286,6 +314,8 @@ def verify_handoff(archive_path, manifest_path):
             checkpoint=json.loads(bundle.read("checkpoint/checkpoint.json").decode("utf-8"))
             status=json.loads(bundle.read("checkpoint/status.json").decode("utf-8"))
             checkpoint_audit=json.loads(bundle.read("checkpoint/checkpoint_audit.json").decode("utf-8"))
+            checkpoint_watch=(json.loads(bundle.read("checkpoint/checkpoint_watch.json").decode("utf-8"))
+                             if record["schema"] == 2 else None)
             config=json.loads(bundle.read("checkpoint/config.json").decode("utf-8"))
             profile=json.loads(bundle.read("checkpoint/optimization_profile.json").decode("utf-8"))
             decision=json.loads(bundle.read("checkpoint/optimization_decision.json").decode("utf-8"))
@@ -352,6 +382,8 @@ def verify_handoff(archive_path, manifest_path):
                 or audit.get("uncheckpointed_log_bytes")!=0
                 or audit.get("inference_artifact_sha256")!=checkpoint.get("artifact_sha")):
             raise ValueError("handoff checkpoint audit does not match completed model artifacts")
+        if record["schema"] == 2:
+            _validate_watcher_audit(checkpoint_watch, checkpoint_audit)
         provenance_keys=("arm","seed","git_commit","code_tree_sha","config_sha","base_sha")
         embedded_run={key:run_record.get(key) for key in provenance_keys}
         if record.get("run")!=embedded_run:

@@ -81,6 +81,9 @@ def make_handoff_inputs(root):
         "metrics_offset":len(metrics),"metrics_sha256":metrics_sha,
         "uncheckpointed_log_bytes":0,"inference_artifact_sha256":sha(controller)}}
     (run/"checkpoint_audit.json").write_text(json.dumps(audit),encoding="utf-8")
+    (run/"checkpoint_watch.json").write_text(json.dumps({
+        "schema":1,"state":"passed","command_exit_code":0,
+        "final_audit":audit["result"]}),encoding="utf-8")
     return run, data
 
 
@@ -95,7 +98,7 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
     packed = pack_handoff(run, data, tmp_path / "out", "swpl_corr_101")
     verified = verify_handoff(packed["archive"], packed["manifest"])
     assert verified["verified"] is True
-    assert verified["files"] == 15
+    assert verified["files"] == 16
     assert verified["run"]["git_commit"] == "a" * 40
     with zipfile.ZipFile(packed["archive"]) as bundle:
         names = set(bundle.namelist())
@@ -103,11 +106,41 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
         "checkpoint/run.json", "checkpoint/config.json", "checkpoint/environment.json",
         "checkpoint/resource_metrics.json", "checkpoint/checkpoint.json",
         "checkpoint/checkpoint_audit.json", "checkpoint/status.json", "checkpoint/data_manifest.json",
+        "checkpoint/checkpoint_watch.json",
         "checkpoint/optimization_profile.json", "checkpoint/optimization_decision.json",
         "checkpoint/controller.safetensors", "data/manifest.json", "data/train.jsonl",
         "data/dev.jsonl","data/dedup_audit.json",
     }
     assert not any("training_state" in name or "train_metrics" in name for name in names)
+
+
+def test_new_handoff_requires_matching_checkpoint_watcher_restore_audit(tmp_path):
+    run,data=make_handoff_inputs(tmp_path)
+    watcher_path=run/"checkpoint_watch.json"
+    watcher=json.loads(watcher_path.read_text(encoding="utf-8"))
+    watcher["final_audit"]["sha256"]="0"*64
+    watcher_path.write_text(json.dumps(watcher),encoding="utf-8")
+    with pytest.raises(ValueError,match="watcher audit differs"):
+        pack_handoff(run,data,tmp_path/"out","mismatched_watcher")
+
+
+def test_schema_one_handoff_without_watcher_remains_readable(tmp_path):
+    run,data=make_handoff_inputs(tmp_path)
+    packed=pack_handoff(run,data,tmp_path/"out","legacy_source")
+    legacy_archive=tmp_path/"out"/"legacy_schema_one.zip"
+    watcher_name="checkpoint/checkpoint_watch.json"
+    with zipfile.ZipFile(packed["archive"]) as source, zipfile.ZipFile(legacy_archive,"w") as target:
+        for name in source.namelist():
+            if name!=watcher_name:
+                target.writestr(name,source.read(name))
+    record=json.loads(Path(packed["manifest"]).read_text(encoding="utf-8"))
+    record["schema"]=1
+    record["archive"]=legacy_archive.name
+    record["archive_sha256"]=hashlib.sha256(legacy_archive.read_bytes()).hexdigest()
+    record["entries"]=[item for item in record["entries"] if item["path"]!=watcher_name]
+    legacy_manifest=tmp_path/"out"/"legacy_schema_one.manifest.json"
+    legacy_manifest.write_text(json.dumps(record),encoding="utf-8")
+    assert verify_handoff(legacy_archive,legacy_manifest)["verified"] is True
 
 
 def test_verified_handoff_directory_is_used_by_local_eval_matrix(tmp_path):
@@ -414,6 +447,9 @@ def test_sft_handoff_validates_manifest_and_model_file_hashes(tmp_path):
     audit["result"]["arm"]="sft"
     audit["result"]["inference_artifact_sha256"]=checkpoint["artifact_sha"]
     (run/"checkpoint_audit.json").write_text(json.dumps(audit),encoding="utf-8")
+    watcher=json.loads((run/"checkpoint_watch.json").read_text(encoding="utf-8"))
+    watcher["final_audit"]=audit["result"]
+    (run/"checkpoint_watch.json").write_text(json.dumps(watcher),encoding="utf-8")
     packed = pack_handoff(run, data, tmp_path / "out", "sft_101")
     assert verify_handoff(packed["archive"], packed["manifest"])["verified"] is True
     weights.write_bytes(b"corrupt")
