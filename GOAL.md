@@ -19,9 +19,9 @@
 
 Colab環境再現、実装・実機の妥当性検査、中断後の再開可能性、公正な対照比較、事前固定した独立確認、適切な不確かさ解析、証拠に基づく結論と第三者向け再現手順を揃える。仮説否定でも研究工程は完了し得る。GPU・予算・権限が不足した場合は完了とせず、BLOCKEDまたはUNCERTAINと理由・再開条件を記録する。
 
-## 現在の状態（2026-12-06、HEAD `bbe5b6c`）
+## 現在の状態（2026-12-06、HEAD `b6d2d51`）
 
-- `main`と`origin/main`は`bbe5b6c`で一致し、worktree clean。最新WSL CPU/fixture full suiteは277 passed / 33.50秒。GPU処理は無効化。Qwen重み・データ、CUDA演算、Colab runtimeは未使用。
+- `main`と`origin/main`は`b6d2d51`で一致し、worktree clean。最新WSL CPU/fixture full suiteは277 passed / 33.50秒。GPU処理は無効化。Qwen重み・データ、CUDA演算、Colab runtimeは未使用。
 - WSL Colab CLI ADC `whoami`成功と承認済みaccountとの一致は研究者が確認した最後の記録であり、今回は再照会していない。専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`、その要求名は`Session not found`。IC-SWPL runtimeは確保されていない。別の学習sessionにはアクセスしない。
 - 失敗した要求に結び付く6時間scope・開始時刻・ledgerは失効扱いで再利用しない。現在の指示は実験を起動せず、学習/検証の最適化とrepo準備を続けること。Colab F1/profile、controller学習、Qwen生成、ローカル実モデル評価、独立確認は未実施。
 - Colab dependency/runtime lock三点はGit管理済みだが、初回のColab base package全体`pip check`が競合で失敗した後のoverlay-only修正版はColabで未再検証。現行runtimeとのprovenance一致も未確認。PyTorch v2.14.1公式source上はCUDA 13.0 x86_64 targetに`sm_120`を含む。`src.preflight --backend cuda`で実GPU architectureとの照合と小規模CUDA演算を追加したが、Colabでの実行証拠はない。
