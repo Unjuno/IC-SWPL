@@ -3,6 +3,7 @@
 ## 2026-12-06 current 4B readiness recheck
 
 - Re-ran the offline `f3.minimum.4b.json` planner: 10 optimizer updates, 40 training micro-forwards, 384 local development scoring requests, and at most 12,288 generation forward calls. The current config SHA-256 (`c197794296944c0106716150532151f61e366a2d38807cfc380b7fb12d7da12f`) matches the saved static plan. Measured wall time, VRAM peak, USD, and Colab compute units remain unavailable; this is not an execution estimate.
+- Read-only audit of all six `*4b.json` configs passed: model and tokenizer share pinned Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c`; GSM8K and ARC revisions are pinned; layer 14 and `[2560,9728]` target shape agree. This checks config consistency only, not that Hub artifacts are available or the target layer works on GPU.
 - Restored explicit Colab Notebook wording for capturing a fresh Unix scope timestamp immediately before requesting the dedicated runtime, the 11,700-second setup/overrun allowance, 900-second orderly shutdown reserve, and ledger retry/deadline behavior after a full-suite check exposed stale documentation assertions.
 - Full WSL CPU/fixture suite: 257 passed / 33.60s with CUDA hidden. Qwen weights/data, GPU, Colab CLI/runtime, and test split were not accessed; no experiment was started. Dedicated L4 availability and current execution approval remain unresolved after the prior allocation refusal.
 
