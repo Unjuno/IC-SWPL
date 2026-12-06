@@ -624,3 +624,8 @@
 
 - `src/data.py`のprepare経路を確認。developmentではrevision固定のtrain/validationのみを読んでtrain/devを分け、test artifactを生成しない。exact normalized prompt重複は黙って除外せず、dedup監査を残してtest保存を拒否する。公式test prepareはCLI側でconfirmation plan/approval SHAを検証してからのみ実行可能で、task別予定件数と総数も取得・保存前に照合する。
 - Windows CPU / Hub offline環境で`test_data_preparation.py`と`test_guards.py`: 30 passed / 5.25秒。Dataset呼出しは合成fixtureに置換され、公式データは取得・閲覧していない。GitHub mainと作業ツリーは開始時点で`4bad906399f9d5ef78cf6fcc052aaf01e0dbf1b6`一致。GPU/Colab/WSL/他sessionにはアクセスなし。
+
+## 2026-12-06 Colab overlay lock静的整合性監査
+
+- shallow cloneに欠けていたlock生成元として記録されたcommit `e3b88abacdaf0db57aa0e3a15d26fd7962f54a30`をGitHubからread-only fetchし、直接依存入力と現行lockの生成根拠を比較。lockは39 entries、全entryにSHA-256 pinあり、6 direct pinsは`requirements-colab.in`と一致。overlayにTorchは含まず、Python ABI pin `3.13`はruntime provenanceのPython `3.13.16`と一致。
+- これはlockファイル内の静的整合性のみ。Colab install/import、現在のruntime/base Torch/CUDAとの一致、GPU/Qwen動作は検証していない。setup notebookはruntime mismatch時にinstall前停止し、現runtimeでlock再解決・commitを要求する設計を維持。

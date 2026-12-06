@@ -876,3 +876,8 @@
 
 - revision固定dev prepareがtrain/validationだけを呼び、公式test artifactを生成しないこと、test取得CLIにconfirmation plan/approval SHA gateがあること、exact overlapを黙って除外せず停止することをコード監査。
 - `test_data_preparation.py` + `test_guards.py`: 30 passed / 5.25秒（D: Windows CPU, Hub offline）。dataset APIは合成fixture化し、公式testへアクセスしていない。実Colab/データソースとの挙動は未確認。
+
+## 2026-12-06 Colab dependency lockの静的照合
+
+- GitHubのlock生成元commitを取得して現行入力との関係を確認。Colab overlay lock 39 entriesの全てにSHA-256があり、6 direct pinsは入力と一致、base Torchをoverlayへ重複導入していない。Python 3.13 ABI pinは記録済runtime provenanceの3.13.16に整合。
+- 検査はrepository filesのみ。Colab上のinstall/import、現runtime適合、Qwen/CUDAは未検証。
