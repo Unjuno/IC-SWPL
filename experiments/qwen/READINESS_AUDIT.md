@@ -4,6 +4,7 @@
 
 - 固定WSL CLI `google-colab-cli==0.8.1`のversion/new helpをread-only確認。GPU request choicesはT4/L4/G4/H100/A100、利用可能性はColab tierによる。Google Cloud G4 familyはNVIDIA RTX PRO 6000 Blackwellを採用し、Google Cloud machine shapesのGPU memoryは12/24/48/96 GB。Colab G4割当がどのshapeを使うか、アカウントの権利、料金、runtime CUDA/PyTorch適合は未確認。
 - G4をQwen3-4Bの候補GPUに追加した。前回L4割当拒否はG4可否の証拠ではなく、期限切れ予算scopeは再利用しない。GPU要求、session一覧/status、他学習session操作、CU使用は行わず、次回は新しい明示budget scopeと専用runtimeで実GPU名/VRAMを照合する。
+- setup/runtime provenanceにCUDA compute capabilityを追加し、F1/profile hardware identityとtiming sourcesで比較する。RTX PRO 6000 BlackwellはNVIDIA表でCC 12.0。Colab runtime未割当のためTorch/CUDA kernel compatibilityは依然として未検証。関連fixture suites 82 passed。
 - 根拠は[Colab CLI official README](https://github.com/googlecolab/google-colab-cli#quickstart)と[Google Cloud G4 specifications](https://docs.cloud.google.com/compute/docs/accelerator-optimized-machines#nvidia-rtx-pro-6000-blackwell-gpu)。本記録はCLI機能とGCP機種仕様であり、Colab実機に関する実測ではない。
 
 ## 現行スナップショット（2026-12-06、文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）

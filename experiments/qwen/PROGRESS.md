@@ -547,3 +547,14 @@
 - 読み取り確認のみ。Colab session一覧/status、GPU割当、CUDA実行、CU/費用確認は行っていない。L4拒否済みの6時間scopeは引き続き失効・再利用禁止。新規GPU操作には新budget承認が必要。
 - 研究者提供settings画像ではG4 radio optionとpremium GPU upgrade bannerを確認できる。これはColab UI上の表示で、account entitlementや割当保証ではない。RUNBOOKの将来向け例をG4要求に更新し、fresh approved budgetが条件のままにした。
 - Notebook/CLI guidance regression: `pytest tests/test_colab_sync.py -q` 34 passed / 2.67秒。Colab/GPU実行なし。
+
+## 2026-12-06 compute capability provenance
+
+- `environment_record()`とCLI `environment()`に`gpu_compute_capability=[major,minor]`を追加。F1 smokeとtrain-only profileはcapabilityまでhardware equalityを要求し、timing auditも異なるcapabilityのGPU測定を同一runtime扱いしない。
+- NVIDIA公式GPU表でRTX PRO 6000 Blackwell=12.0を確認。NVIDIA/PyTorch/CUDA actual Colab runtime適合の実測は未実施。`test_colab_sync.py`, `test_guards.py`, `test_profiling.py`, `test_timing_audit.py`: 82 passed / 4.89秒、CUDA不可視。
+- 変更後`training_code_sha=cd1cb61958fba1dc1428f2677c21728af4f6f3afd71329d153f3ca7baa5b1718`（commit `6dd4495`作業時）。このfingerprint版のQwen4B F1/profileは未実施であり、実験前に最終commitで再採取する。
+
+## 2026-12-06 GPU compute capabilityのprovenance記録
+
+- G4候補のCUDAアーキテクチャ適合を実機で誤認しないよう、Colab setupとCLI run environmentに`gpu_compute_capability`を追加。F1/profile hardware identityとlocal timing source identityでも比較し、同名GPUや同VRAMでもcapabilityが違えば別hardware扱いにする。NVIDIA公式表はRTX PRO 6000 BlackwellをCC 12.0としているが、Colabの割当実測はない。
+- fixtureではCC 12.0のenvironment capture、F1/profile不一致拒否、timing identity分離を検査予定。変更は`src/run.py`等の学習fingerprint対象を含むため、次回F1/profileは変更commit上で取り直す。

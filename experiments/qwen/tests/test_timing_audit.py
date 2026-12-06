@@ -3,7 +3,7 @@ import json
 import pytest
 
 from src.data import digest, write_json
-from src.timing_audit import audit_timing_sources, _timing_config_identity
+from src.timing_audit import audit_timing_sources, _timing_config_identity, _environment_identity_from_record
 
 
 def test_eval_nll_setting_is_part_of_timing_identity():
@@ -15,9 +15,16 @@ def test_eval_nll_setting_is_part_of_timing_identity():
 def environment(gpu="Fixture GPU",torch_version="2.6.0+cu124",driver="555.55"):
     return {"python":"3.12.3","platform":"Linux-test","torch":torch_version,
             "cuda":"12.4","device":"cuda:0","gpu":gpu,
-            "vram_bytes":8_000_000_000,"bf16_supported":True,
+            "vram_bytes":8_000_000_000,"gpu_compute_capability":[8,9],"bf16_supported":True,
             "packages":{"transformers":"4.52.4"},
             "nvidia_smi":f"{gpu}, {driver}, 1000 MHz, 1000 MHz, 8000 MiB"}
+
+
+def test_compute_capability_is_part_of_hardware_timing_identity():
+    record=environment()
+    changed={**record,"gpu_compute_capability":[12,0]}
+    assert _environment_identity_from_record(record,"source") != \
+           _environment_identity_from_record(changed,"source")
 
 
 def config(eval_shards=1):

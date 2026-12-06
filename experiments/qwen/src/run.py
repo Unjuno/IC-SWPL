@@ -377,7 +377,10 @@ def environment(device):
        "packages":{k:im.version(k) for k in ("torch","transformers","datasets","numpy","safetensors","huggingface-hub")}}
     if device.type=="cuda":
         p=torch.cuda.get_device_properties(device)
-        d.update(gpu=p.name,vram_bytes=p.total_memory,bf16_supported=torch.cuda.is_bf16_supported())
+        capability=(getattr(p,"major",None),getattr(p,"minor",None))
+        d.update(gpu=p.name,vram_bytes=p.total_memory,
+                 gpu_compute_capability=(None if None in capability else list(capability)),
+                 bf16_supported=torch.cuda.is_bf16_supported())
         try:
             d["nvidia_smi"]=subprocess.check_output(["nvidia-smi","--query-gpu=name,driver_version,clocks.sm,clocks.mem,memory.total","--format=csv,noheader"],text=True).strip()
         except (OSError,subprocess.CalledProcessError):

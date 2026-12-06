@@ -254,6 +254,26 @@ def test_resource_metrics_preserves_model_load_peak_as_separate_record(tmp_path)
     assert record["peak_cuda_reserved_bytes"] is None
 
 
+def test_cli_environment_records_cuda_compute_capability(monkeypatch):
+    import importlib.metadata
+    import sys
+    import src.run as run
+
+    props = SimpleNamespace(name="NVIDIA RTX PRO 6000 Blackwell", total_memory=96_000_000_000,
+                            major=12, minor=0)
+    fake_cuda = SimpleNamespace(is_available=lambda: True,
+        get_device_properties=lambda device: props, is_bf16_supported=lambda: True)
+    fake_torch = SimpleNamespace(__version__="fixture", version=SimpleNamespace(cuda="13.0"),
+                                  cuda=fake_cuda)
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    monkeypatch.setattr(importlib.metadata, "version", lambda name: "fixture")
+    monkeypatch.setattr(run.subprocess, "check_output", lambda *args, **kwargs: "fixture GPU")
+
+    record = run.environment(SimpleNamespace(type="cuda"))
+
+    assert record["gpu_compute_capability"] == [12, 0]
+
+
 def timing_source(tmp_path,c):
     common=("alpha","copula_dim","initial_support_fraction","chunk","recompute",
             "max_tokens","max_new_tokens","draws","compute_nll","eval_shards",

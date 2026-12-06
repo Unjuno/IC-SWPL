@@ -91,6 +91,7 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
               "initial_support_fraction": 0.25}
     environment = {"python": "3.12.3", "torch": "2.6.0+cu124", "cuda": "12.4",
                    "gpu": "RTX 4060", "vram_bytes": 8585216000,
+                   "gpu_compute_capability": [8, 9],
                    "nvidia_smi": "RTX 4060, 621.01, 1000 MHz, 8000 MHz, 8192 MiB"}
     summary = {"zero_exact": True, "cache_greedy_equal": True,
                "generation_weight_fixed": True, "base_sha": "b" * 64,
@@ -128,6 +129,8 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
         "RTX 4060, 621.01, 2000 MHz, 8000 MHz, 8192 MiB"))
     with pytest.raises(ValueError,match="packages"):
         same_profile_hardware(environment,dict(environment,packages={"transformers":"changed"}))
+    with pytest.raises(ValueError,match="gpu_compute_capability"):
+        same_profile_hardware(environment,dict(environment,gpu_compute_capability=[12,0]))
 
     with pytest.raises(ValueError, match="code provenance"):
         validate_f1_artifacts(tmp_path, config, "other", "tree", 101)

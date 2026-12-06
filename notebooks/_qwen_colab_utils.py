@@ -247,6 +247,7 @@ def environment_record(config_path=None):
         "gpu": None,
         "gpu_vram_bytes": None,
         "gpu_vram_free_bytes": None,
+        "gpu_compute_capability": None,
         "bf16_supported": False,
         "nvidia_smi": driver,
         "cpu_logical_count": os.cpu_count(),
@@ -264,8 +265,10 @@ def environment_record(config_path=None):
     if torch.cuda.is_available():
         props = torch.cuda.get_device_properties(0)
         free_vram, _ = torch.cuda.mem_get_info(0)
+        capability = (getattr(props, "major", None), getattr(props, "minor", None))
         record.update(gpu=props.name, gpu_vram_bytes=props.total_memory,
                       gpu_vram_free_bytes=free_vram,
+                      gpu_compute_capability=(None if None in capability else list(capability)),
                       bf16_supported=torch.cuda.is_bf16_supported())
     if config_path:
         cfg_path = Path(config_path)

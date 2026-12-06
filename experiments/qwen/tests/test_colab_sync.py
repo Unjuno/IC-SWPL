@@ -66,6 +66,7 @@ def test_g4_candidate_documents_shape_uncertainty_and_keeps_execution_disabled()
     setup = "".join(notebook["cells"][1]["source"])
     assert "RTX PRO 6000 Blackwell" in introduction
     assert "actual Colab shape" in introduction
+    assert "compute capability" in introduction
     assert '"approved": False' in setup
     assert "scope_started_unix_seconds\": None" in setup
 
@@ -125,7 +126,8 @@ def test_gpu_weight_memory_floor_uses_free_not_total_vram():
 def test_environment_record_captures_free_and_total_gpu_memory(monkeypatch):
     fake_cuda = SimpleNamespace(
         is_available=lambda: True,
-        get_device_properties=lambda _: SimpleNamespace(name="Fixture GPU", total_memory=24_000_000_000),
+        get_device_properties=lambda _: SimpleNamespace(name="Fixture GPU", total_memory=24_000_000_000,
+                                                         major=12, minor=0),
         mem_get_info=lambda _: (20_000_000_000, 24_000_000_000),
         is_bf16_supported=lambda: True,
     )
@@ -141,6 +143,7 @@ def test_environment_record_captures_free_and_total_gpu_memory(monkeypatch):
     assert record["gpu"] == "Fixture GPU"
     assert record["gpu_vram_bytes"] == 24_000_000_000
     assert record["gpu_vram_free_bytes"] == 20_000_000_000
+    assert record["gpu_compute_capability"] == [12, 0]
     assert record["bf16_supported"] is True
 
 

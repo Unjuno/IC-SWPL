@@ -8,7 +8,7 @@
 
 CLIのGPU候補表示はQwen3-4B実験の適格性を保証しない。T4はCUDA compute capability 7.5でBF16非対応、現行BF16 F1はロード時に拒否される。FP32条件も重みだけで概算16.08 GBを要し、公称16 GB VRAMを超えるため、現行4B実験にT4をfallback指定しない。根拠と例外条件は[PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md#gpu候補の実装適格性)を参照。T4で別精度（例: FP16）を実験する場合は、そのdtypeの実装、独立config、数値検証、予算承認を先に整える。
 
-03_development setupはF1開始前に選択した4B configとGPUの総/free VRAMを記録し、smokeに含まれる最大dtype（現行configではFP32 SFT controlを含む）の推定重み下限をfree VRAMが下回れば停止する。通過しても実行可能性は証明しないため、F1の実load/forwardとprofileを完了するまで学習に進まない。
+03_development setupはF1開始前に選択した4B configとGPU名・compute capability・BF16対応・総/free VRAMを記録し、smokeの実行arm `swpl_corr` dtypeの推定重み下限をfree VRAMが下回れば停止する。各runのenvironment artifactにもcompute capabilityを記録し、F1/profileおよびtiming evidenceのhardware identityと照合する。G4 runtimeなら実機名・VRAM・CC 12.0かを記録で確認し、CLIの要求名だけでBlackwell実機と見なさない。通過しても実行可能性は証明しないため、F1の実load/forwardとprofileを完了するまで学習に進まない。
 
 **計算はGoogle Colab上で行います。** ローカル側のColab CLIは専用runtimeの作成、Drive mount、Notebook転送・実行を制御します。`colab exec -f notebooks/03_development.ipynb`はNotebookをColabのリモートkernelへ送り、ローカルPCでQwen学習を実行するコマンドではありません。GPU Controlは使いません。学習後artifactを使うtask評価はローカルで実行します。
 

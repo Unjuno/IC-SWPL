@@ -395,7 +395,7 @@ def file_sha(path):
 def same_profile_hardware(smoke_environment, current_environment):
     """Require stable software/device identity while ignoring dynamic GPU clocks."""
     for key in ("python", "platform", "torch", "cuda", "device", "gpu", "vram_bytes",
-                "bf16_supported", "packages"):
+                "gpu_compute_capability", "bf16_supported", "packages"):
         if smoke_environment.get(key) != current_environment.get(key):
             raise ValueError(f"profile runtime {key} differs from current training runtime")
 
