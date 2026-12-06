@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 最新の作業確認（2026-12-06 JST、GitHub main `dba64a15eff9b1925f9d1911025717df492618e1`）
+
+- 直前commit `dba64a1`で停止前handoffの監査証拠を強化。Notebookは通常runについてCLI `checkpoint_audit.json`と`checkpoint_watch.json`のPASS、さらに双方と新しい独立restore auditのprovenance/recovery field一致を要求する。ローカルhandoff packerがwatcher証拠を落としていたため、新schema 2 archiveへ追加し、verifierがCLI/watcher auditを照合。schema 1の既存archive読込互換もfixtureで検査。RUNBOOK、Qwen PROGRESS、GOAL、Qwen READMEを同期。
+- D: Windows Python 3.11.9 / Torch 2.6.0+cpu / Transformers 4.52.4 / CUDA不可視 / Hub offlineでQwen全suite 281 passed, 3 skipped / 120.40秒。handoff単体25 passed、compileallと`git diff --check` PASS。GitHub mainとworktree HEAD一致、worktree clean。これはsynthetic CPU fixtureでありColab/Drive実耐久性、Qwen load、CUDA、学習・推論を検証しない。
+- GPU/Colab実験は起動せず、別session/WSLにもアクセスしていない。現在の次ゲートは新規承認scopeと専用runtime確保。その後の実測profileで最適化設定を選ぶ必要があり、CPU/static plannerから速度・費用・4Bのfitを推定しない。
 ## 最新の作業確認（2026-12-06 JST）
 
 - CPU合成統計校正を追加実施。異質task null条件の2比較FWERを1,000 simulation × 500 bootstrapで再推定し、54/1000=5.4%（Wilson MC 95%区間4.2–7.0%）、97.5% CI coverage 97.0%（95.7–97.9%）を得た。前回300回よりMonte Carlo区間は狭いが5%をまたぐためUNCERTAINを維持。raw JSON、CLI、seed、commit、source SHA、環境、所要507.55秒を保存し、PROTOCOL/VERIFICATION/GOALを同期。WSL CPU合成のみで、Qwen・実データ・GPU・Colab・学習/評価は未使用。実Qwen比較構造の校正と統計レビューは残る。
