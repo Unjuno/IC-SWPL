@@ -1,12 +1,12 @@
 # IC-SWPL Qwen移植 進捗
 
-## 現在の状態（2026-12-06、文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
+## 現在の状態（2026-12-06、snapshot source HEAD `103849d8a2044f51136af5e6648acacf2b405ddc`）
 
-- 作業treeはclean、`main`と`origin/main`は一致。Colab ADCの`whoami`成功と承認済みaccountとの一致は最後に記録された状態であり、このsnapshotでは再照会していない。専用Qwen3-4B L4作成要求は`Allocation refused (precondition failed)`、その要求名のstatusは`Session not found`で、IC-SWPL runtimeは未作成。別の学習sessionには触れていない。
-- 6時間scopeは失敗したallocation要求に使ったため、開始時刻・ledgerを再利用しない。GPU/Colab実験は起動していない。現在の継続指示に従い実験はまだ開始せず、最適化・再現性準備を続ける。
-- HEAD時点のQwen CPU/fixture suiteは255 passed / 28.76秒、`compileall` PASS。これはQwen実機/CUDA検査ではない。ソース監査では、評価controllerへpromptだけを渡し、1 drawの有効重みを生成から後続NLLまで固定、採点は生成後に行うことを確認。確認testのCLI経路もplan SHA/approval照合後にdispatchし、plan作成はtrain/devのみを読む実装を確認。Qwen重み・実験datasetの取得、F1、GPU profile、学習、実モデルlocal evaluation、独立確認はいずれも未実施。変更後の`training_code_sha()`に対するF1/profile/decisionを新たに作る必要がある。 checkpoint source auditでは世代fallbackと更新境界log/RNG検証を確認したが、Colab Drive復元は未検証。
-- Qwen3-4B pinned configとColab Notebookを保持。Notebook 03冒頭に残っていた過去scopeの承認済み表現を修正し、現在の承認なし・runtimeなし・scope再利用不可を明記。4B static planも同じ履歴状態に統一。BF16学習checkpointをtraining provenance検証後にCPU FP32へ変換する、別条件の感度評価経路を追加した。WSL snapshotはRAM合計23.47 GiB/利用可能22.02 GiB、Linux filesystem空き845 GB、C:空き5.9G。これだけではQwen load/activation余白/速度を保証しない。CPU速度は未測定のためCPU評価job budgetも未設定。
-- GitHub mainへ反映済み。実験の再開には可用性変化、新しい計算scope、Colab runtime、現行コード版でのF1/profileが必要。より大規模な学習・確認試験はその後に別途予算を固定する。
+- snapshot確認時点でworktree clean、`main`/`origin/main`一致。Qwen CPU/fixture full suiteは直前コードcommit `214eec59ac18836cf99005108906ac65ab0c6e2d`で257 passed / 33.60秒（CUDA不可視）。HEADまでの後続差分は進捗記録のみ。直近attention/profile testsは20 passed。これらは実Qwen/CUDA/Colabの証拠ではない。
+- WSL ADC `whoami`成功と承認済みaccountとの一致は研究者が確認した最後の記録で、今回は再照会していない。専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`、要求名のstatusは`Session not found`でruntime未作成。別の学習sessionには触れない。
+- 拒否された6時間scopeの開始時刻・ledgerは再利用しない。現在の指示によりGPU/Colab実験は起動せず、コード/最適化/再現準備を続ける。F1・GPU profile・学習・実モデルlocal evaluation・独立確認はいずれも未実施。
+- Colab dependency/runtime lock三点はGit管理済み。ただしbase package競合を避けるoverlay-only修正後のColab `pip check`/preflight再実行と現runtimeとのprovenance照合は未実施。4B pinned config・静的plan・ローカルFP32感度経路は存在するが、実ロードや速度/VRAMは未計測。
+- 次の実験には、新たな明示計算scopeとIC-SWPL専用runtime、Colab setup/preflight、現行code SHAでのF1/profile、profileに基づくdecision commitが必要。研究者の別sessionは対象外。
 
 以下の記録は各見出しの時点における履歴であり、上記snapshotと異なる認証・commit・test状態は当時の記録として読む。
 
@@ -77,7 +77,7 @@
 - [x] ローカルevalはモデルロード前にrun/checkpoint/config/code/seed/status provenance、controllerまたはSFT artifact checksum、train/dev各splitの実ファイルhashを照合するよう変更。小型artifactによるfailure-path単体検査を追加。Qwenロード前に転送欠損・破損を検出する。
 - [x] controller checkpointingで保持する座標indexをPyTorch int32に変更。3,145,728要素では座標index一式の理論保持量を24 MiBから12 MiBへ削減。Pinned PyTorch 2.6.0 CPUで出力・全controller勾配の完全一致を検査。CUDAでの実測・統合確認はF1 profileまで未確認。
 
-## 未完了・未実施
+## 当時の未完了・未実施チェックリスト（2026-12-05履歴snapshot）
 
 - [ ] Colabで依存lockを生成・installし、pip checkとpreflightを実行。現在repoにlockはなく、Colab初回実行時に対象runtimeのprovenanceと共に生成する。部分生成artifactの安全な復旧経路は追加済み。
 - [ ] Notebookを実際のColabランタイムで通す。Transformer 4.52.4をColabのPyTorch 2.11.0+cu130へ組み合わせた実機互換性は未確認。

@@ -4,7 +4,7 @@
 
 既存のIC-SWPLパイロットを維持し、入力依存の確率的な実重み制御を事後学習済みQwenへ移植する。Google Colab上で環境・データ・コードrevisionを追跡可能にし、実機検査、開発試験、独立確認試験、解析、報告を承認済み計算予算内で行う。成功結果を前提とせず、研究仮説を妥当な方法で検証して証拠と結論を残す。
 
-研究者は大きめのモデルで実用上の計算予算・速度・VRAM・限界を実測することを明示した。既存Qwen3-0.6B系列を保持し、別の開発系列としてQwen3-4B（pinned HF revision `1cfa9a7208912126459214e8b04321603b3df60c`）を追加する。4B初期対象はlayer 14 `mlp.down_proj.weight`、shape `[2560, 9728]`。2026-12-06に新しい専用runtime用の約6時間scopeが承認された。実行はWSLからColab CLIで行い、他sessionには触れない。探索の実測は独立確認試験や研究仮説PASSとは区別する。
+研究者は大きめのモデルで実用上の計算予算・速度・VRAM・限界を実測することを明示した。既存Qwen3-0.6B系列を保持し、別の開発系列としてQwen3-4B（pinned HF revision `1cfa9a7208912126459214e8b04321603b3df60c`）を追加する。4B初期対象はlayer 14 `mlp.down_proj.weight`、shape `[2560, 9728]`。2026-12-06に専用runtime用の約6時間scopeが承認されたが、専用L4割当が拒否されたため、そのscope・開始時刻・ledgerは再利用しない。現在はユーザー指示に従って実験を起動せず、最適化と再現準備を続ける。実行はWSLからColab CLIで行い、他sessionには触れない。探索の実測は独立確認試験や研究仮説PASSとは区別する。
 
 ## 中核条件
 
@@ -19,13 +19,14 @@
 
 Colab環境再現、実装・実機の妥当性検査、中断後の再開可能性、公正な対照比較、事前固定した独立確認、適切な不確かさ解析、証拠に基づく結論と第三者向け再現手順を揃える。仮説否定でも研究工程は完了し得る。GPU・予算・権限が不足した場合は完了とせず、BLOCKEDまたはUNCERTAINと理由・再開条件を記録する。
 
-## 現在の状態（2026-12-06）
+## 現在の状態（2026-12-06、snapshot source HEAD `103849d8a2044f51136af5e6648acacf2b405ddc`）
 
-- この状態記録の基準HEADは`d8dad7cec96559434d340f78614f5cfaa40309d9`で、mainへpush済み。Qwen CPU/fixture suiteは255 passedだが、実Qwen/CUDA/Colab処理は証明されていない。
-- WSL ADC `whoami`成功と承認済みGoogle accountとの一致は、最後に記録された確認であり、今turnでは再照会していない。専用Qwen3-4B L4 allocationは`Allocation refused (precondition failed)`となり、要求名のstatusは`Session not found`。IC-SWPL runtimeは得られていない。既存の別sessionにはアクセスしない。
-- 失敗した要求に結び付く6時間scopeの開始時刻・ledgerは失効扱いで再利用しない。現在は実験開始を保留し、コード/最適化/実行準備を続ける。変更後コードでのF1・GPU profile、学習、生成、ローカル実モデル評価、独立確認は未実施。
-- 4BローカルFP32感度評価の実装はあるが、Qwen CPUロード/peak RAM/推論速度を測っていない。WSL RAM snapshotは合計23.47 GiB、利用可能22.02 GiB、Linux filesystem空き845 GB、C:空き5.9G。これはモデルを実ロードできる証拠ではなく、CPU job時間も未設定。
-- 次の実験開始には可用性の変化、新しい明示的予算scope、専用Colab runtime、および現行コード版に対応するF1/profile/optimization decisionが要る。独立確認は開発結果と予算を踏まえて別途事前固定・承認する。
+- snapshot確認時点で`main`と`origin/main`は`103849d8a2044f51136af5e6648acacf2b405ddc`、worktree clean。Qwen CPU/fixture full suiteはsource・Notebookが同一の直前コードcommit `214eec59ac18836cf99005108906ac65ab0c6e2d`で257 passed / 33.60秒。現HEADまでの差分は進捗記録のみ。直近のattention/profile回帰も20 passed。いずれもQwen実機/CUDA/Colab検査ではない。
+- WSL Colab CLI ADC `whoami`成功と承認済みaccountとの一致は研究者が確認した最後の記録であり、今回は再照会していない。専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`、その要求名は`Session not found`。IC-SWPL runtimeは確保されていない。別の学習sessionにはアクセスしない。
+- 失敗した要求に結び付く6時間scope・開始時刻・ledgerは失効扱いで再利用しない。現在の指示は実験を起動せず、学習/検証の最適化とrepo準備を続けること。Colab F1/profile、controller学習、Qwen生成、ローカル実モデル評価、独立確認は未実施。
+- Colab dependency/runtime lock三点はGit管理済みだが、初回のColab base package全体`pip check`が競合で失敗した後のoverlay-only修正版はColabで未再検証。現行runtimeとのprovenance一致も未確認。
+- 4BローカルFP32感度評価経路はあるが、Qwen CPUロード/peak RAM/推論速度は未測定。記録済みWSL RAM snapshotは合計23.47 GiB、利用可能22.02 GiB、Linux filesystem空き845 GB、C:空き5.9 GBで、実ロードや処理時間を保証しない。
+- 実験再開には、別sessionを触らず取得した新しい専用runtime、新たに明示された計算scope、現行commit/lockでのColab preflight、現行コード版でのF1とtrain-only profile、測定に基づくoptimization decisionが必要。独立確認は開発結果を見た後に別途固定・承認する。
 
 後続の dated status は当時の履歴として保持し、現在状態はこのsectionと`PROGRESS.md`の最新snapshotを参照する。
 
@@ -35,9 +36,9 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 2026-12-06 大きめモデルscope
 
-研究者の追加目的は、Qwen3-0.6Bの動作確認だけでなく、より大きいモデルで計算予算・速度・VRAM・限界を実測すること。0.6B系列を保持したまま、別の開発系列としてQwen3-4Bを追加した。固定HF revisionは`1cfa9a7208912126459214e8b04321603b3df60c`、対象layer 14 `mlp.down_proj.weight` shape `[2560, 9728]`。研究者が新しい専用runtime用の約6時間（21,600秒）scopeを承認した。GPU実行はこのscopeだけで行い、旧4時間scopeは再利用しない。別sessionには触れない。実験結果・model fit・費用はまだ測定していない。
+研究者の追加目的は、Qwen3-0.6Bの動作確認だけでなく、より大きいモデルで計算予算・速度・VRAM・限界を実測すること。0.6B系列を保持したまま、別の開発系列としてQwen3-4Bを追加した。固定HF revisionは`1cfa9a7208912126459214e8b04321603b3df60c`、対象layer 14 `mlp.down_proj.weight` shape `[2560, 9728]`。研究者が新しい専用runtime用の約6時間（21,600秒）scopeを承認したが、専用L4 allocationは拒否されruntimeは作成されなかった。失敗scopeは再利用せず、別sessionには触れない。実験結果・model fit・費用はまだ測定していない。
 
-## 現在地
+## 履歴snapshot（2026-12-06、文書同期前）
 
 引き継ぎ時点 `0d149df4063adb6cdfffd3af96b493834c73b3f4` 以降、5つのColab/local Notebook、実験ガード、train-only profile、checksum付きhandoff、ローカル解析Notebookを整備した。local-CUDA venv（Python 3.12.3、torch 2.6.0+cu124、Transformers 4.52.4）で`pip check`と`src.preflight --backend local-cuda`がPASSし、RTX 4060 8 GiB / CUDA 12.4 / BF16対応を確認。ここで確認したのは依存とデバイス属性であり、Qwen load、CUDA forward、利用可能VRAM余裕ではない。Qwen CPU/fixture suiteは2026-12-06時点の現HEADで247 tests PASS。checkpoint checksumのWindows `fsync`互換性、checksum-validだがpayload/状態/logが破損した最新世代からのfallback、再開runの停止前に元checkpointを再読照合する監査を追加し、小型人工モデルの別プロセス復元を回帰テストへ加えた。cleanupはsidecar可視性が遅れた際に直近世代を誤削除しないよう、新世代と旧latestを保持する。学習CLIのSIGTERMを捕捉してfailed状態を書き、最後の完了済み更新checkpointを監査可能にする回帰も追加した。Linux実プロセスへSIGTERMを送達した後、実checkpointを停止前監査で復元可能と判定するところまでfixtureで検査済み（VM強制終了には適用されない）。評価configにNLL追加forwardの明示的な任意フラグを加え、既定では主要生成採点に不要なforwardを省き、offline planningのforward数も同設定に整合させた。profile artifactにはF1照合用のbaseline chunk/recomputeを保存する。train-only eligible例は全系列長のrank strataからseed固定で抽出する。profile schemaは6。これらはCPU/fixture・環境プレフライトの証拠で、Colab/Drive/Qwen/CUDA実機の証明ではない。
 
@@ -78,7 +79,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 development artifactだけから確認予算候補とsource SHAを出す`src.timing_audit`を追加。train sources同士・local eval sources同士はGPU/runtimeと用途別timing configの一致を要求し、Colab trainとlocal evalの環境差は分けて記録する。100以上のtrain updates、eval raw sampleとsummary統計、code/model provenanceを検証する。local auditを可能にするためchecksum handoffへconfig/environment/resource_metricsも含める。全137 CPU tests PASS、compileall・Notebook JSON parse PASS。Qwen/GPU実測値は未取得。
 
-## 現在の実行ゲート（監査対象HEAD `8c8a106`、2026-12-06）
+## 履歴: Colab lock成立時点の実行ゲート（監査対象HEAD `8c8a106`、2026-12-06）
 
 - Colab lock三点は専用L4 runtimeで生成され、Driveから回収してcommit `643899b`に保存済み。lock SHA-256は`9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`、Python 3.13.16、PyTorch 2.14.1+cu130。以前の「未生成」は生成前のsnapshotであり、現在状態ではない。
 - その実runtimeではoverlay install後の全体`pip check`がColab base package競合で停止した。overlay-only check/preflight修正は実装済みだが、Colabでの再実行は未確認。新runtimeとのPython/Torch/CUDA provenance一致も未確認なので、lockだけで環境再現済みとは扱わない。

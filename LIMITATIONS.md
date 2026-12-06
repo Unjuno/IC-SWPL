@@ -5,11 +5,12 @@
 ## 現時点の証拠範囲
 
 - ColabのCUDA runtimeでQwenをloadした実機検査、F1 smoke、train-only profile、controller学習、Qwen生成評価はまだ実行していない。Colab L4で生成したdependency/runtime lock三点はGit管理されているが、初回の全環境`pip check`はbase package競合で失敗し、overlay-only修正後のColab再検査と現在runtimeとのprovenance一致は未確認。実験用Qwen checkpoint、Qwen実機計測の速度/VRAM値は存在しない。
-- WSL CPU/人工fixtureの255件PASS（文書同期前の基準HEAD `d8dad7c`、28.76秒）は、Colab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、生成挙動の実証ではない。
-- したがって、移植可能性、性能向上、重み間協調、確率性固有の寄与についてPASS/FAILの結論を出せない。現時点の経験的判定はすべて未実施である。
+- WSL CPU/人工fixtureのfull suiteは257件PASS（source相当commit `214eec5`、33.60秒、CUDA不可視）、最新のattention/profile targeted testsは20件PASS。これらはColab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、Qwen生成挙動の実証ではない。
+- したがって、移植可能性、性能向上、重み間協調、確率性固有の寄与についてPASS/FAILの結論を出せない。Qwen3-4Bは0.6B pilotとは別の未実施開発系列であり、現時点の経験的判定はすべて未実施またはUNCERTAINである。
 
 ## 適用範囲
 
+- 研究計画の初期系列はQwen3-0.6Bだが、研究者の計算予算/速度/VRAM上限測定の追加目的に合わせ、Qwen3-4Bを別の未実施開発系列として追加している。以下の0.6B行列サイズ等は初期系列に限り、4B実測の代用ではない。
 - 主系列は固定revision `Qwen/Qwen3-0.6B`、`model.layers.14.mlp.down_proj.weight`の1行列（1024×3072、3,145,728係数）だけを対象とする。結果が得られても、他層、他行列、他規模・系列のモデルへ一般化できない。
 - 初期実装はprompt-only条件付け、8区間の有界分位点関数、潜在次元4のGaussian copulaを使う。これは研究構想全体ではなく、他の分布族・相関構造を代表しない。
 - 計画したベンチマークは英語のGSM8KとARC-Challengeである。既存能力への入力依存制御を測る範囲であり、事前学習汚染を排除できず、新規機能の獲得や一般的な推論能力を示さない。公式testは独立確認計画が固定・承認されるまで未使用とする。

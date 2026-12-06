@@ -1,6 +1,6 @@
 # IC-SWPL Qwen移植実験結果
 
-状態: 実験前の結果台帳（2026-12-06、文書同期前の準備snapshot基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）。CPU fixture suiteは255 passedだが、Qwen実機実験の結果・仮説判定はまだない。Colab lockの生成記録とCPU fixture結果は実機実験結果と分けて扱う。実験を開始した後は、失敗・欠損・不利な結果も含め、この記録を生artifactとcommitに結び付けて更新する。
+状態: 実験前の結果台帳（2026-12-06 snapshot source HEAD `103849d8a2044f51136af5e6648acacf2b405ddc`）。Qwen CPU/fixture full suiteは直前コードcommit `214eec59ac18836cf99005108906ac65ab0c6e2d`で257 passed / 33.60秒、後続は進捗文書のみ。attention/profile targeted suiteは20 passed。これらはソフトウェアfixture結果であり、Qwen実機実験の結果・仮説判定ではない。Colab lockの生成記録とCPU fixture結果は実機実験結果と分けて扱う。専用L4要求は拒否され、runtime・F1・profile・学習・実モデル評価・確認試験は未実施。実験を開始した後は、失敗・欠損・不利な結果も含め、この記録を生artifactとcommitに結び付けて更新する。
 
 ## 現在の記録
 
