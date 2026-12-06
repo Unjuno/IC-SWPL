@@ -444,3 +444,9 @@
 
 - At commit `e78796d0fe14568f660f7c4ab1207520550b7f0b`, ran `CUDA_VISIBLE_DEVICES= /home/user/.venvs/ic-swpl-local-cuda/bin/python -m pytest -q tests` from WSL against the current checkout: 247 passed in 32.77 seconds.
 - CUDA was hidden for the command. This verifies the offline CPU/fixture suite only; it does not establish Qwen weight loading, CUDA integration, Colab/Drive behavior, performance/VRAM, training, or model quality. No model or dataset was downloaded and no GPU session was requested.
+
+## 2026-12-06 Qwen3-4B preparation
+
+- Added six isolated Qwen3-4B smoke/minimum/full-development configs, all pinned to HF commit `1cfa9a7208912126459214e8b04321603b3df60c`; retained all 0.6B configs. HF `git ls-remote` returned this exact `main` commit. Its official [config](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json) reports 36 layers, hidden size 2560, intermediate size 9728; [model metadata](https://huggingface.co/Qwen/Qwen3-4B) reports 4,022.5M parameters and Apache-2.0.
+- The 4B minimum offline plan succeeds: 10 updates, 40 micro-forwards, 384 planned dev-scoring requests, upper bound 12,288 generation forwards. Estimated serial hours and USD remain null because no measured per-update/request timing was supplied; tensor byte estimates explicitly are not additive peak VRAM or a fit guarantee.
+- WSL CPU/fixture suite after these changes: 249 passed in 33.43 seconds with `CUDA_VISIBLE_DEVICES=`. Related notebook/config tests were 27 passed. The six-hour budget arithmetic was tested at exactly 21,600 total seconds, 9,000 job reservations, 11,700 setup allowance, and 900 shutdown reserve. No Colab runtime, model/data, CUDA, or GPU resource has been started/accessed in this preparation step.

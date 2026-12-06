@@ -2,6 +2,8 @@
 
 > 2026-12-04追補: 実装再監査で有限精度の期待重み対照、予算ゲート、評価分割、最小開発構成を追加した。最新条件は [READINESS_AUDIT.md](READINESS_AUDIT.md) と [RUNBOOK.md](RUNBOOK.md) を優先する。H-F3のBF16成績差だけで確率性固有の利得を証明しない。確認試験は未実施。
 
+> 2026-12-06 scale extension: 研究者は「ある程度大きいモデルで計算予算・性能・限界を実測する」目的を明示した。元のQwen3-0.6B設定は保持し、開発用の別系列としてQwen3-4Bを追加する。4B系列の初期対象はlayer 14 `mlp.down_proj.weight`、shape `[2560, 9728]`、pinned revision `1cfa9a7208912126459214e8b04321603b3df60c`。[公式config](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json)は36層、hidden size 2560、intermediate size 9728を示し、[HF model metadata](https://huggingface.co/Qwen/Qwen3-4B)は約4.0225B parametersとApache-2.0を示す。4Bでの仮説検証結果はまだなく、6時間scope内で実機fit、F1、最小profile/学習の実行可否と所要時間・ピークVRAM・失敗条件を計測する探索的開発試験とする。これを独立確認やH-F1〜H-F3の判定とはみなさない。
+
 日付: 2026-12-04 JST。確認試験の事前登録そのものではなく、そのための仕様案。開発試験後に、テスト非閲覧の状態でF4版を固定し、変更履歴とcommitを残す。
 
 ## 1. 仮説と検証範囲

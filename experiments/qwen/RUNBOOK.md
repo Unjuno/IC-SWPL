@@ -2,6 +2,14 @@
 
 **計算はGoogle Colab上で行います。** ローカル側のColab CLIは専用runtimeの作成、Drive mount、Notebook転送・実行を制御します。`colab exec -f notebooks/03_development.ipynb`はNotebookをColabのリモートkernelへ送り、ローカルPCでQwen学習を実行するコマンドではありません。GPU Controlは使いません。学習後artifactを使うtask評価はローカルで実行します。
 
+## 2026-12-06 Qwen3-4B大きめモデル開発scope
+
+研究者はWSL ADC経由でColab CLIへ認証済み（`colab --auth=adc whoami` exit 0、identityは画面で確認済み）、専用runtime上で約6時間の開発実験を実行するよう承認した。Notebook 03では新しい総壁時計上限21,600秒、F1 2,700秒、minimum/F3 train-only profile各1,800秒、minimum 10-update training 2,700秒、GPU job累積予約9,000秒を使う。残り11,700秒をruntime準備・4B重み/開発データ取得・overrunへ、別に900秒をcheckpoint監査・停止へ確保する。scopeの開始時刻は専用session作成要求の直前に取得し、Drive ledgerへ最初のdata/model/GPU operationより前に保存する。これは協調壁時計上限で、Google providerの課金hard capではない。Colab CLIからUSD/Compute Unitsの残高や単価を確定できないため、報告はruntime秒、GPU型番/VRAM、load・forward・optimizer・evaluation時間、ピークVRAM、実測されたCU/USD（取得可能な場合）を分け、取得できない費用は未計測と明記する。別の研究者sessionの列挙・照会・接続・停止は禁止。
+
+対象はQwen3-4B、HF revision `1cfa9a7208912126459214e8b04321603b3df60c`（約4.02B parameters、Apache-2.0）。公式configのhidden size 2560、intermediate size 9728、36 layersに合わせてlayer 14 `mlp.down_proj.weight`を実際に変動させる。model/tokenizerとも同一revisionを固定する。既存0.6B configsとpilotは変更しない。この6時間scopeはF1実機受入れ、両profile、minimum 10-update開発経路までで、通常長学習・Qwen開発split評価・独立確認は含まない。生成採点と統計評価はchecksum handoff後にWSL local-CUDAで行う。GPU requestはWSL CLIから専用L4を一度だけ行い、allocation refusal後に別GPU/sessionを試さない。
+
+認証確認にはWSLの`colab --auth=adc whoami`を使う。2026-12-06にexit 0と承認済みidentityを研究者が確認した。gcloud ADCのquota project警告はログイン失敗ではないが、quota/API-enable errorが出た場合のproject指定は別途研究者判断とする。認証コードはチャットやGitに保存しない。旧14,400秒scope・ledger・開始時刻は再利用しない。
+
 2026-12-05。IC-SWPLを事後学習済みの単一Qwen3-0.6Bへ移植するための初期実装。パイロット結果は既存のまま。F-A主系列では通常SFTなしで基準を凍結し、IC-SWPL・決定論的補正・LoRAを学習する。F-Bの通常SFTは任意の独立系列。本書のコマンドを実行するには別途研究者の承認が必要。今回の準備では公開済みモデルの重み、実験用データセット、学習、推論、GPUジョブを取得・実行しない。
 
 ## 1. 環境（実行開始時）
@@ -68,7 +76,7 @@ Colab runtimeのPython minorまたはbase Torch/CUDA buildが既存lockと異な
 
 新たなscopeが明示承認された場合のみ、`date +%s`の開始値をNotebook 03承認dictへ入力し、**専用runtime作成要求の直前**から新規承認の総時間を数える。期限切れscopeの開始値・ledgerを再利用しない。scope開始値はDrive上のapproval ledgerへ最初のdata/model/GPU operationより先に永続化される。Notebook/CLI再実行でも開始時刻はリセットされず、残り時間から後続jobの全予約と900秒のcheckpoint監査/shutdown reserveを差し引く。setup/data prepには残った余裕だけを使い、時間が足りなければ次jobを拒否する。これは協調deadlineでありGoogle provider hard-stopではない。`src.checkpoint_watch`も学習プロセスを監視・協調終了するだけでColab sessionを停止しない。Notebook停止前監査と成果物確認が成功した後に限り、研究者が自分で作成した専用sessionを`colab stop -s <専用session名>`で明示停止する。監査エラー時は停止せず、承認scopeの総時間上限前に停止操作を完了する。`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。Notebook/CLIを閉じても処理が続く可能性があるため、実行中に確認する場合も自分が作成した専用sessionの状態だけを照会し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 
-**失効した過去の承認記録（再利用禁止）:** 2026-12-05に総14,400秒の専用runtime scopeが承認され、F1 smoke 2,700秒、minimum/F3の2 profile各1,800秒、minimum `swpl_corr` 10-update train 2,700秒（GPU job協調deadline合計9,000秒）を計画した。このscopeは期限切れであり、開始時刻の変更・再解釈・ledger再利用をしてはならない。GPU実行は現在未承認。再開には、本人確認済みアカウント、当該scopeが期限切れであることを明記した新たな研究者承認、専用Colab runtimeの新規割当、承認された総時間・job内訳・費用上限を別々に記録する。旧14,400秒値やjob構成を新承認として転用しない。Colab CLIの`whoami`で承認済み本人を確認し、他sessionの一覧/status/接続/停止を避け、専用runtimeだけを対象とする。実行開始時にNotebook 03のapproval dict/ledgerへ新scopeを記録し、その値を既定値として暗黙に有効化しない。\n\n旧scopeにおけるNotebook ledger設計は当時計画された制御であって、Google provider請求hard capではない。過去のscopeでGPU作業が実際に行われたかはledger/runtime artifactで別途確認し、推測で実行済み扱いしない。Google Drive FUSE durabilityも未検証。
+**失効した過去の承認記録（再利用禁止）:** 2026-12-05に総14,400秒の専用runtime scopeが承認され、F1 smoke 2,700秒、minimum/F3の2 profile各1,800秒、minimum `swpl_corr` 10-update train 2,700秒（GPU job協調deadline合計9,000秒）を計画した。このscopeは期限切れであり、開始時刻の変更・再解釈・ledger再利用をしてはならない。この記録時点ではGPU実行は未承認だった。これを再利用せず、後日承認された新scopeでは本人確認済みaccount、専用Colab runtime、新しい総時間とjob内訳を使う。旧14,400秒値やjob構成を新承認として転用しない。Colab CLIの`whoami`で承認済み本人を確認し、他sessionの一覧/status/接続/停止を避け、専用runtimeだけを対象とする。実行開始時にNotebook 03のapproval dict/ledgerへ新scopeを記録し、その値を既定値として暗黙に有効化しない。\n\n旧scopeにおけるNotebook ledger設計は当時計画された制御であって、Google provider請求hard capではない。過去のscopeでGPU作業が実際に行われたかはledger/runtime artifactで別途確認し、推測で実行済み扱いしない。Google Drive FUSE durabilityも未検証。
 
 WSL/Linuxのローカル評価環境はColabのbase runtimeから分離し、専用 `requirements-local-cuda.lock` とリポジトリ外のvenvを使う。現行候補はPython 3.12 / PyTorch 2.6.0+cu124であり、ColabのTorch/CUDA buildとは別backendとして記録する。WSLではWindowsマウント上の大量wheel展開が非常に遅いため、venvはLinux filesystemに置く。`setup_env.sh install local-cuda`は、WSLの作業treeとvenvの両方がWindows mount (`v9fs`) 上の場合、展開遅延・Windows disk圧迫を避けるため拒否する。`QWEN_VENV_DIR`に`$HOME/.venvs/...`などLinux側パスを指定する。
 
@@ -218,7 +226,7 @@ WSL local-CUDA環境を作るとき、checkoutが`/mnt/c`上にある場合はve
 
 `configs/f0.json`はCLI deadline 2,700秒。F1と二本のprofileはdeadline設定だけで最大6,300秒（105分）を見込む。これはhard capや費用見積ではない。Colab起動・data preparation・取得/読込・deadline overrunを含む総runtimeと費用上限を別途決める。
 
-以下の`${APPROVAL_REFERENCE}`、`${APPROVED_TOTAL_RUNTIME_SECONDS}`、`${APPROVED_COMMAND_BUDGET_SECONDS}`、`${APPROVAL_LEDGER}`は、今後の新しい明示承認とDrive上の新規ledgerへ対応させる。2026-12-05のscope（14,400秒総上限・9,000秒GPU job累積枠）は期限切れであり、値・開始時刻・reference・ledgerを再利用しない。Notebook 03の現行ガードはこの14,400/9,000秒の組合せだけを実装上受理する。別条件を承認する場合はNotebook/guard更新とCPU検証を先にcommitし、GPU操作より前に別途レビューする。現行承認は存在しない。`${APPROVAL_JOB}`は実行順に`f1_smoke`、`minimum_profile`、`f3_profile`、`minimum_train`を指定する。CLIはjob開始前に各協調deadlineを予約し、完了/失敗後に予約時間と実測時間の大きい方を計上する。失敗job後はこの承認scopeを停止し、残りjobも開始しない。
+以下の`${APPROVAL_REFERENCE}`、`${APPROVED_TOTAL_RUNTIME_SECONDS}`、`${APPROVED_COMMAND_BUDGET_SECONDS}`、`${APPROVAL_LEDGER}`は、今後の新しい明示承認とDrive上の新規ledgerへ対応させる。2026-12-05のscope（14,400秒総上限・9,000秒GPU job累積枠）は期限切れであり、値・開始時刻・reference・ledgerを再利用しない。Notebook 03の現行ガードは旧14,400秒と新21,600秒の総上限を認識し、CPU suiteで新scopeの予算算術を検査した。2026-12-06に研究者が21,600秒の開発scopeを明示承認した。新しいscopeの実験は専用session要求後に開始し、旧reference・ledger・start timeは再利用しない。`${APPROVAL_JOB}`は実行順に`f1_smoke`、`minimum_profile`、`f3_profile`、`minimum_train`を指定する。CLIはjob開始前に各協調deadlineを予約し、完了/失敗後に予約時間と実測時間の大きい方を計上する。失敗job後はこの承認scopeを停止し、残りjobも開始しない。
 
 ~~~bash
 python -m src.run smoke --config configs/f0.json --seed 101 --device cuda --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job f1_smoke --out ${RUNS}/f0/smoke --execute

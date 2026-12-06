@@ -144,10 +144,10 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     setup = "".join(cells[1]["source"])
     assert '"approved": False' in setup
     assert '"reference": ""' in setup
-    assert '"max_total_runtime_seconds": None' in setup
+    assert '"max_total_runtime_seconds": 21600' in setup
     assert '"approved_command_budget_seconds": 9000' in setup
     assert '"scope_started_unix_seconds": None' in setup
-    assert 'if type(ceiling) is not int or ceiling != 14400:' in setup
+    assert 'if type(ceiling) is not int or ceiling not in {14400, 21600}:' in setup
     assert '"--approval-reference"' in setup and '"--approved-total-runtime-seconds"' in setup
     assert '"--approved-command-budget-seconds"' in setup and '"--approval-ledger"' in setup
     assert '"--approval-scope-started-unix-seconds"' in setup
@@ -176,9 +176,9 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert "increment DATA_ATTEMPT" in data_cell
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
-    assert "capture the Unix start timestamp immediately before requesting the dedicated runtime" in markdown
-    assert "4,500 seconds for setup/data preparation and 900 seconds for checkpoint audit/shutdown" in markdown
-    assert "900 seconds for checkpoint audit/shutdown" in markdown
+    assert "capture the Unix start timestamp immediately before requesting that session" in markdown
+    assert "11,700 seconds cover runtime setup, model/data download, preparation and overruns; 900 seconds are reserved" in markdown
+    assert "900 seconds are reserved for checkpoint audit and orderly shutdown" in markdown
     assert "ledger charges each job at least its reserved deadline" in markdown
     assert "denies retries" in markdown
     train_matrix = "".join(cells[14]["source"])

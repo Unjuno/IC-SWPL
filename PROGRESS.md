@@ -777,3 +777,11 @@
 
 - commit `e78796d0fe14568f660f7c4ab1207520550b7f0b`でWSLの固定local-CUDA venvから`CUDA_VISIBLE_DEVICES= python -m pytest -q tests`を実行し、247件PASS / 32.77秒。CUDA可視性は無効化し、モデル・データ取得もGPU操作も行っていない。
 - この結果はCPU/fixture regressionのみ。Colab runtime/Drive、Qwen実重みのloadやCUDA forward/backward、VRAM・速度profile、学習・ローカル実モデル評価のゲートは未達のまま。
+
+## 2026-12-06 Qwen3-4B・6時間scope準備
+
+- 研究者が「大きめモデルで計算予算・性能・限界を測る」目的と、新しい専用runtime上の約6時間実行を承認。認証はWSL固定Colab CLIのADC `whoami` exit 0、研究者が承認済みaccountとの一致を確認。session一覧や別学習sessionには触れていない。
+- Qwen3-4B（HF revision `1cfa9a7208912126459214e8b04321603b3df60c`）用にsmoke/minimum/full developmentのBF16・FP32 configsを追加。4Bは約4.02B parameters、36層・hidden size 2560・intermediate size 9728。layer 14 down_proj `[2560,9728]`を使う。既存0.6B configs/pilotは保持。
+- Notebook 03とbudget guardを更新し、旧14,400秒scopeを再利用せず、21,600秒総上限（job reserve 9,000秒、setup等11,700秒、shutdown reserve 900秒）を新規scope候補としてCPU検証。committed Notebook templateの実行承認はFalseのまま。runtime作成時刻と承認値は実行専用copy/新ledgerへ設定する。
+- Qwen3-4B minimum configのoffline plan: 10 optimizer updates、40 micro-forwards、384 train/dev scoring requests、最大12,288 generation forward calls（EOS等による早期終了前の上限）。estimated serial hours / USDは未算出で、実時間・VRAMはGPU計測が必要。
+- WSL CPU/fixture suite: 249 passed / 33.43秒（CUDA可視性なし）。Colab runtime作成、Qwen/data取得、CUDA F1/profile/train、local model evaluationはまだ未実施。Colab provider allocation availabilityと実際の費用/CUも未確認。

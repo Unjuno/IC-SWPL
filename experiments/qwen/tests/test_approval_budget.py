@@ -37,6 +37,17 @@ def test_persisted_scope_clock_cannot_be_reset_and_reserves_shutdown_time(tmp_pa
             command_budget_seconds=9000,started_unix_seconds=record["scope_started_unix_seconds"]+1)
 
 
+def test_six_hour_scope_leaves_setup_and_shutdown_reservations(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    now=1_800_000_000
+    monkeypatch.setattr(budget.time,"time",lambda:now)
+    scope=initialize_scope(tmp_path/"six-hour.json",approval_reference="qwen4b-six-hour",
+        total_seconds=21_600,command_budget_seconds=9_000,started_unix_seconds=now)
+    assert scope["remaining_job_reservations_seconds"]==9_000
+    assert scope["shutdown_reserve_seconds"]==900
+    assert scope["available_setup_seconds"]==11_700
+
+
 def test_scope_refuses_job_without_time_for_reserved_shutdown(tmp_path,monkeypatch):
     import src.approval_budget as budget
     ledger=tmp_path/"approval.json"

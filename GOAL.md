@@ -4,6 +4,8 @@
 
 既存のIC-SWPLパイロットを維持し、入力依存の確率的な実重み制御を事後学習済みQwenへ移植する。Google Colab上で環境・データ・コードrevisionを追跡可能にし、実機検査、開発試験、独立確認試験、解析、報告を承認済み計算予算内で行う。成功結果を前提とせず、研究仮説を妥当な方法で検証して証拠と結論を残す。
 
+研究者は大きめのモデルで実用上の計算予算・速度・VRAM・限界を実測することを明示した。既存Qwen3-0.6B系列を保持し、別の開発系列としてQwen3-4B（pinned HF revision `1cfa9a7208912126459214e8b04321603b3df60c`）を追加する。4B初期対象はlayer 14 `mlp.down_proj.weight`、shape `[2560, 9728]`。2026-12-06に新しい専用runtime用の約6時間scopeが承認された。実行はWSLからColab CLIで行い、他sessionには触れない。探索の実測は独立確認試験や研究仮説PASSとは区別する。
+
 ## 中核条件
 
 - 主方式では実際のモデル重みを入力依存分布から一度だけ抽出し、生成終了まで同じ実効重みを使う。
@@ -20,6 +22,10 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 ## 2026-12-06 認証状態更新
 
 研究者がWSL上でgcloud ADC loginを完了し、固定Colab CLIの`colab --auth=adc whoami`が終了コード0を返した。identityの値はログへ出しておらず、以前承認されたaccountとの一致はGPU割当前に確認が必要。gcloudが「quota projectを見つけられない」と警告したが、これはloginの失敗ではない。quota projectの設定はGoogle Cloud projectへのquota/billing帰属を変えるため、研究者がprojectを指定・承認しない限り設定しない。session一覧/status、runtime作成、GPU、Qwen/data取得、学習は未実施。2026-12-05の4時間scopeは期限切れで、新しい明示承認なしに計算を開始しない。
+
+## 2026-12-06 大きめモデルscope
+
+研究者の追加目的は、Qwen3-0.6Bの動作確認だけでなく、より大きいモデルで計算予算・速度・VRAM・限界を実測すること。0.6B系列を保持したまま、別の開発系列としてQwen3-4Bを追加した。固定HF revisionは`1cfa9a7208912126459214e8b04321603b3df60c`、対象layer 14 `mlp.down_proj.weight` shape `[2560, 9728]`。研究者が新しい専用runtime用の約6時間（21,600秒）scopeを承認した。GPU実行はこのscopeだけで行い、旧4時間scopeは再利用しない。別sessionには触れない。実験結果・model fit・費用はまだ測定していない。
 
 ## 現在地
 

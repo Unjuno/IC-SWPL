@@ -16,11 +16,11 @@
 
 ## 次段階：既存Qwenへの移植（Phase F / 計画のみ・未実施）
 
-パイロットで示された入力依存の重み調整の有用性を踏まえ、公開済みの単一 Qwen3-0.6B にIC-SWPLを導入できるか検証する。主系列では追加の通常SFTを必須とせず、基準重みを凍結して分布生成器のみを学習する。共通SFT基準からの比較は別系列とする。確率抽出固有の利得は独立した仮説として検証する。
+パイロットで示された入力依存の重み調整の有用性を、Qwen3-0.6Bの既存初期系列に加えてQwen3-4Bの別開発系列へ移植し、より大きいモデルで実機の時間・VRAM・計算予算と限界を測る。主系列では追加の通常SFTを必須とせず、基準重みを凍結して分布生成器のみを学習する。共通SFT基準からの比較は別系列とする。確率抽出固有の利得は独立した仮説として検証する。
 
 [実行手順・環境](experiments/qwen/README.md) · [実験プロトコル・評価条件](experiments/qwen/PROTOCOL.md) · [実装仕様・受け入れテスト](experiments/qwen/IMPLEMENTATION.md)
 
-2026-12-06 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。Colab dependency/runtime lock三点はGit管理済みだが、初回の全環境`pip check`はColab base package競合で失敗し、overlay-only修正をColabで再検証していないため環境再現ゲートは未達。2026-12-06に研究者がWSLでgcloud ADC loginを完了し、`colab --auth=adc whoami`は終了コード0。identityは以前承認されたaccountとの一致が未確認で、session/runtime状態は照会していない。Qwen実機F1・profile・学習・生成・ローカル実モデル評価・独立確認は未実施。CPU/fixture suiteは現HEAD `e78796d`で247件PASS（CUDA可視性なし、32.77秒）。実機動作や速度/VRAM最適化を示す結果ではない。前回の4時間計算scopeは期限切れとして記録され、新しい明示承認前にGPU/CUを使わない。研究者の別学習sessionには触れない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](experiments/qwen/PROGRESS.md)、現在の結果台帳は[RESULTS.md](RESULTS.md)、方法上・実行上の限界は[LIMITATIONS.md](LIMITATIONS.md)を参照。
+2026-12-06 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。Colab dependency/runtime lock三点はGit管理済みだが、初回の全環境`pip check`はColab base package競合で失敗し、overlay-only修正をColabで再検証していないため環境再現ゲートは未達。2026-12-06に研究者がWSLでgcloud ADC loginを完了し、`colab --auth=adc whoami`は終了コード0。identityは研究者が承認済みaccountとの一致を確認済み。2026-12-06に新しい21,600秒（6時間）scopeが承認され、Qwen3-4B用revision固定config・Notebookと予算ガードを追加した。WSL offline suiteは現作業treeで249件PASS / 33.43秒（CUDA不可視）。専用runtimeはまだ作成しておらず、Qwen重み・データ取得、GPU F1/profile/学習・生成・ローカル実モデル評価・独立確認は未実施。実測前なので速度/VRAM/費用の結果はない。旧4時間scopeは再利用しない。研究者の別学習sessionには触れない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](experiments/qwen/PROGRESS.md)、現在の結果台帳は[RESULTS.md](RESULTS.md)、方法上・実行上の限界は[LIMITATIONS.md](LIMITATIONS.md)を参照。
 
 ## 再実行
 

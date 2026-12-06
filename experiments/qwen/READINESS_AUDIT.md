@@ -242,3 +242,11 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - 研究者がWSLで`gcloud auth application-default login --no-launch-browser`を完了し、gcloudはADC credentials保存を報告した。固定WSL CLIの`colab --auth=adc whoami`は終了コード0。identity値は記録していないため、以前承認されたaccountとの一致はGPU操作前に改めて確認する。
 - gcloudのquota project未設定warningを確認。login成功と矛盾しないが、後続APIのquotaやAPI有効化要件に影響し得る。quota/billing帰属を変更する`set-quota-project`は実行していない。
 - session一覧/status、新規runtime、GPU、モデル/データ取得、学習、評価は未実施。旧計算scopeは期限切れであり、新しい明示承認が必要。別sessionには触れていない。
+
+
+## 2026-12-06 Qwen3-4B・新6時間scopeの準備状態
+
+- ADC `whoami`はexit 0、研究者が承認済みaccountとの一致を確認。承認された新scopeは総21,600秒、job予約9,000秒（F1 2,700、minimum/F3 profile各1,800、minimum train 2,700）、setup等11,700秒、shutdown reserve 900秒。開始時刻は専用session要求直前に取得し、新ledgerだけを使う。
+- Qwen3-4B configsを追加し、pinned model revisionとdown_proj target shapeを静的検査。2 model revisionsの共存を保ち、pilot/0.6B configsは変更していない。
+- WSL全CPU/fixture suite 249 passed / 33.43秒。4B minimum計画は10 updates、40 micro-forwards、384 scoring requests、generation forward上限12,288。
+- これはGPU前の準備証拠のみ。Colab runtimeはまだ要求しておらず、Drive mount、4B重み・データ取得、Qwen/CUDA F1/profile/train、ローカル実モデル評価は未実施。USD/CU単価・消費上限は提供/設定されておらず、計測できる場合のみ観測値を記録する。別sessionには触れていない。

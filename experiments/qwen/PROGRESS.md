@@ -442,3 +442,10 @@
 - minimum開発経路のNotebook handoff/checkpoint watcher/budget/guard関連4 suitesをまとめて実行。approval markdownのtimestamp instructionと既存regression assertionの不一致を修正後、58 passed / 8.33秒。Notebook JSON parseとdiff checkもPASS。Colab/Qwen実機実行はなし。
 - 数値readiness regressionsをWSLで再実行し15 passed / 2.27秒。有限grid BF16/FP32丸め診断と行層化sample helperのCPU fixture。実モデル全行列/CUDA検査は未実施。
 - 統計解析と仮説比較provenanceの関連suiteをWSLで再実行し48 passed / 2.65秒。Satterthwaite CI・多重比較family・prespecified H-F比較をCPU fixturesで確認。公式test/Qwen実験なし。
+
+
+## 2026-12-06 Qwen3-4Bの6時間scope準備
+
+- 研究者がQwen3-4Bで計算予算・速度・VRAM・限界を測る目的を明示し、WSL Colab CLIから専用runtimeで約6時間の開発試験を承認。ADC `whoami` exit 0、承認済みaccountとの一致は研究者確認済み。
+- 4B configsはHF commit `1cfa9a7208912126459214e8b04321603b3df60c`、layer 14 down_proj `[2560,9728]`を固定。元0.6B configs/pilotは維持。Notebook 03の既定approvalはFalseのまま、別の新scope上限21,600秒を受け付けるようguardとbudget arithmetic testsを整備。
+- WSL CPU/fixture suite 249 passed / 33.43秒。4B minimum planningは10 updates、40 micro-forwards、384 scoring requests、generation forward上限12,288。runtime/model/data/CUDAは未起動・未取得、速度・VRAM・費用は未計測。
