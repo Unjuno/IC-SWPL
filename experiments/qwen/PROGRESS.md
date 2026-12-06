@@ -2,9 +2,16 @@
 
 - Added `notebooks/06_normal_development.ipynb` as a separate, default-disabled Colab path. It records environment/config provenance, requires new stage-specific profile or single-seed approval, performs CUDA kernel preflight before data/model access, verifies train/dev data and dedup audit, profiles the normal Qwen3-4B shape, and generates five `src.matrix` commands for a reviewed profile decision.
 - Training remains behind a second explicit opt-in and uses the existing checkpoint watcher; the final cell requires the five expected arm outputs, CLI and watcher checkpoint records, independent restore audit, and approval-ledger review before it can report stop-safe. It then packages and verifies each arm with its data/provenance for local scoring. It never shuts down the Colab VM.
-- Notebook cells compile and static regression tests cover disabled defaults, stage budget arithmetic, preflight ordering, five watcher-wrapped arms, and shutdown audit. Colab, model/data downloads, GPU, and Drive durability have not been tested. Normal local evaluation scope and SFT scope remain unfinished.
+- Notebook cells compile and static regression tests cover disabled defaults, stage budget arithmetic, preflight ordering, five watcher-wrapped arms, and shutdown audit. Colab, model/data downloads, GPU, and Drive durability have not been tested. Normal local evaluation scope is now implemented but unrun; SFT scope remains unfinished.
 
 # IC-SWPL Qwen progress
+
+## 2026-12-07 WSL Colab CLI and model-cache recheck
+
+- Rechecked host storage without stopping or modifying WSL: C: 0.13 GiB free; D: 1,894.48 GiB free and Windows reports both volumes healthy. WSL root has a reported 838 GiB free, but writes under `/tmp` fail with `EROFS`. A uniquely named temporary write/read/delete probe on `/mnt/d` passed; no WSL shutdown, VHDX move/compaction, or cache deletion occurred.
+- Read-only inspection of the exact pinned Qwen3-4B snapshot found its index expects three safetensors shards. Shards 1 and 3 are present (3,957,900,840 and 99,630,640 bytes); shard 2 is absent. The cache has a 2,546,528,822-byte `.incomplete` blob. This is not a loadable model; no download/load was attempted.
+- Colab CLI 0.8.1 default invocation failed because it could not write `/home/user/.config/colab-cli/colab.log` on the read-only WSL filesystem. Created an external D: CLI home at `D:\IC-SWPL-runtime\colab-cli-home`, pointed `GOOGLE_APPLICATION_CREDENTIALS` to the existing ADC JSON read-only, and ran `--auth=adc version` and `whoami`: both exit 0. Identity output was captured only in process memory and not recorded. No session enumeration, status, creation, connection, or GPU operation occurred.
+- Updated `RUNBOOK.md` and `GOAL.md` with the recovery path and current gate. This remains preparation: the old rejected L4 scope is expired; no new compute scope or dedicated runtime was created. The read-only WSL root and missing model shard still block local model setup.
 
 ## 2026-12-08 normal local evaluation preparation
 

@@ -6,11 +6,15 @@ Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1
 
 最小profileの手動決定では、選択結果に含まれる4項目（`chunk`, `recompute`, `optimizer_backend`, `attention_backend`）すべてを最適化configへ反映する。baseline値を一部残すとtrain CLIのprofile decision照合で拒否される。
 
-通常F3用の独立Notebookは[`../../notebooks/06_normal_development.ipynb`](../../notebooks/06_normal_development.ipynb)。profileとseed別学習scopeを分け、既定OFF、CUDA preflight、`src.matrix`/`src.checkpoint_watch`、停止前監査を備える。静的検査のみでColabでは未実行。SFT scopeと通常devローカル評価scopeは未完成で、通常F3全体を実行可能とは扱わない。候補順序と予算算術は[`NORMAL_DEVELOPMENT_PLAN.md`](NORMAL_DEVELOPMENT_PLAN.md)。
+通常F3用の独立Notebookは[`../../notebooks/06_normal_development.ipynb`](../../notebooks/06_normal_development.ipynb)。profileとseed別学習scopeを分け、既定OFF、CUDA preflight、`src.matrix`/`src.checkpoint_watch`、停止前監査を備える。静的検査のみでColabでは未実行。通常devローカル評価scopeは実装済みだが未実行、SFT scopeは未完成で、通常F3全体を実行可能とは扱わない。候補順序と予算算術は[`NORMAL_DEVELOPMENT_PLAN.md`](NORMAL_DEVELOPMENT_PLAN.md)。
 
-## 現行実行ゲート（2026-12-06）
+通常学習済みcheckpointをローカル採点する手順は[`LOCAL_EVAL_RUNBOOK.md`](LOCAL_EVAL_RUNBOOK.md)。CPU FP32のrun timeとメモリを測る前に評価期限を決め打ちしない。
 
-現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用21,600秒scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、runtimeは作成されず、scope/開始時刻/ledgerは失効・再利用禁止。現在有効なGPU予算承認やIC-SWPL専用runtimeがあるという証拠はない。ユーザーの別学習sessionにはアクセスしない。さらに、最新read-only checkでC:空きが約250 MiB、WSL home/tmp書込みがEROFS、Qwen3-4B cache走査がEIO、2.55 GB `.incomplete` blobが確認された。WSL/VHDXの停止・移動・圧縮やmodel downloadを行わず、他の研究者作業を妨げないstorage recovery後にCLI/authを再確認する。再開には新しい明示的な予算scopeと、その承認に合う専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、実測budget review、事前固定したoptimization decisionを完了するまでは学習へ進まない。以下の日付付きscope設定は履歴または計画であり、現在有効な承認ではない。
+## 現行実行ゲート（2026-12-07更新）
+
+現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用21,600秒scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、runtimeは作成されず、scope/開始時刻/ledgerは失効・再利用禁止。既存の別学習sessionにはアクセスしない。2026-12-07確認ではC:空き0.13 GiB、D:空き1,894.48 GiB。WSL Linux rootは838 GiB空き表示でもread-only mountで、`/tmp`書込みは`EROFS`。Qwen3-4Bの固定revision snapshotは3 shard中2つのみ有効で、2.55 GBの不完全shard blobがあるためロード可能ではない。WSL/VHDXの停止・移動・圧縮やmodel downloadは行っていない。
+
+Colab CLI認証は有効。通常のWSL HOMEはread-onlyのため、CLIは`~/.config/colab-cli/colab.log`の作成で失敗する。ADC credentialは元の`/home/user/.config/gcloud/application_default_credentials.json`から読み取り、CLI HOMEをD:上の`/mnt/d/IC-SWPL-runtime/colab-cli-home`へ分けると、固定CLI 0.8.1の`--auth=adc version`と`whoami`がともにexit 0になった。identity値は記録していない。これは認証確認のみで、session一覧・status・作成・GPU実行は行っていない。次のColab実験には新しい明示的な予算scopeと、その承認に合う専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、実測budget review、事前固定したoptimization decisionを完了するまでは学習へ進まない。以下の日付付きscope設定は履歴または計画であり、現在有効な承認ではない。
 
 再開時のGPU候補はL4だけに固定しない。固定CLI 0.8.1のread-only helpはT4/L4/G4/H100/A100を受け付けると示す。今回の4B向けにはG4が有力候補で、Google CloudのG4 full-GPU shapeはRTX PRO 6000 Blackwell 96 GB、fractional shapesは12/24/48 GBを提供する。Colab上で実際にどのshapeが割り当たるか、利用権・費用は未確認である。Colab UIのG4選択表示は実行可能性の証拠ではない。新scope承認時に候補GPU・CU/費用上限を明記し、専用runtime作成後に`nvidia-smi`とTorchで実機名・VRAM・dtype supportを検査してからF1へ進む。拒否済みscopeを使ったG4要求、利用可否調査目的のsession一覧照会、無承認GPU fallbackは行わない。仕様根拠は[PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md#gpu候補の実装適格性)。
 
@@ -93,7 +97,19 @@ Colab runtimeのPython minorまたはbase Torch/CUDA buildが既存lockと異な
 
 `01_setup.ipynb`の「Explicitly refresh locks after a runtime mismatch」cellは既定OFF。install cellがPython/Torch/CUDA provenance mismatchで止まった場合に限ってONにすると、helperが既存三点をDriveへcopyし、各fileのSHAを再読照合してからColab clone内の三点だけを削除する。archiveまたは再読照合が失敗した場合は元lockを残して停止する。その後setup cellをrerunしてlockをresolve/installし、検査後にDriveへ保管、ローカルでreview/commit/pushする。通常の依存check失敗ではlock refreshを使わず、原因を調査する。partial lock setまたは残った`.uploading` folderは手動で保全・確認し、自動削除しない。
 
-認証にはWSL/Linux側Colab CLIのOAuth2、または事前設定済みADCを使う。上記の隔離venvを作成済みなら、PowerShellから `wsl.exe -e /home/user/.venvs/ic-swpl-colab-cli/bin/colab whoami` を実行する（WSL内では `"$HOME/.venvs/ic-swpl-colab-cli/bin/colab" whoami`）。CLIが表示するGoogle URLをブラウザーで開き、認証コードはチャットやGitへ貼らず、同じterminalの入力promptへ直接入力する。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。研究者本人の同意後、WSL側`whoami`出力のaccountを確認する。確認済みの承認アカウントと一致しない場合やidentityを取得できない場合はsessionを作成しない。別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない。新規sessionの作成がallocation refusalになった場合、可用性が変わるまで再試行しない。認証はGPU session作成や計算予算承認とは別条件。
+認証にはWSL/Linux側Colab CLIのOAuth2、または事前設定済みADCを使う。WSL homeがread-onlyのときはCLI起動時のlog作成が`EROFS`で失敗する。2026-12-07に確認した環境では、以下のようにCLIの`HOME`とlogだけをD:へ分け、ADC credentialは既存の読み取り専用ファイルから読むと`version`・`whoami`がexit 0になった。個人メールアドレスやcredential内容は保存・表示・記録しない。
+
+```bash
+mkdir -p /mnt/d/IC-SWPL-runtime/colab-cli-home
+HOME=/mnt/d/IC-SWPL-runtime/colab-cli-home \
+GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_default_credentials.json \
+/home/user/.venvs/ic-swpl-colab-cli/bin/colab --auth=adc version
+HOME=/mnt/d/IC-SWPL-runtime/colab-cli-home \
+GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_default_credentials.json \
+/home/user/.venvs/ic-swpl-colab-cli/bin/colab --auth=adc whoami
+```
+
+このD:上HOMEはCLI log用で、ADCファイルやOAuth codeの複製先にしない。CLIが表示するGoogle URLをブラウザーで開き、認証コードはチャットやGitへ貼らず、同じterminalの入力promptへ直接入力する。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。研究者本人の同意後、WSL側`whoami`出力のaccountを確認する。確認済みの承認アカウントと一致しない場合やidentityを取得できない場合はsessionを作成しない。別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない。新規sessionの作成がallocation refusalになった場合、可用性が変わるまで再試行しない。認証はGPU session作成や計算予算承認とは別条件。
 
 新たなscopeが明示承認された場合のみ、`date +%s`の開始値をNotebook 03承認dictへ入力し、**専用runtime作成要求の直前**から新規承認の総時間を数える。期限切れscopeの開始値・ledgerを再利用しない。scope開始値はDrive上のapproval ledgerへ最初のdata/model/GPU operationより先に永続化される。Notebook/CLI再実行でも開始時刻はリセットされず、残り時間から後続jobの全予約と900秒のcheckpoint監査/shutdown reserveを差し引く。setup/data prepには残った余裕だけを使い、時間が足りなければ次jobを拒否する。これは協調deadlineでありGoogle provider hard-stopではない。`src.checkpoint_watch`も学習プロセスを監視・協調終了するだけでColab sessionを停止しない。Notebook停止前監査と成果物確認が成功した後に限り、研究者が自分で作成した専用sessionを`colab stop -s <専用session名>`で明示停止する。監査エラー時は停止せず、承認scopeの総時間上限前に停止操作を完了する。`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。Notebook/CLIを閉じても処理が続く可能性があるため、実行中に確認する場合も自分が作成した専用sessionの状態だけを照会し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 
