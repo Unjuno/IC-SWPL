@@ -50,7 +50,8 @@ def test_development_environment_provenance_matches_selected_4b_precision_config
     assert "if RUNTIME['bf16_supported']:" in code
     assert "ENV=environment_record(CFG_MIN)" in code
     assert "F1_WEIGHT_FLOOR=require_gpu_weight_memory_floor" in code
-    assert "F1_DTYPES=[SMOKE_CONFIG['dtype']]" in code
+    assert "F1_DTYPES=[SMOKE_CONFIG['dtype']]  # F1 executes only the swpl_corr smoke arm" in code
+    assert "F1_DTYPES=[SMOKE_CONFIG['dtype']] +" not in code
     assert "environment_record(Q/'configs/f3.minimum.json')" not in code
     setup_cell = next("".join(cell.get("source", [])) for cell in notebook["cells"]
                       if cell.get("cell_type") == "code" and
@@ -87,6 +88,17 @@ def test_gpu_weight_memory_floor_pass_is_not_misreported_as_execution_fit():
     assert result["headroom_above_weight_floor_bytes"] == 3_880_000_000
     assert result["weight_floor_passed"] is True
     assert result["execution_fit_proven"] is False
+
+
+def test_smoke_memory_floor_uses_only_the_arm_it_loads():
+    environment={"cuda_available":True,"gpu_vram_free_bytes":10_000_000_000,
+                 "gpu_vram_bytes":16_000_000_000}
+    smoke=colab_utils.require_gpu_weight_memory_floor(
+        environment,colab_utils.QWEN3_4B_PARAMETER_COUNT_ESTIMATE,["bfloat16"])
+    assert smoke["required_weight_bytes_floor"]==8_060_000_000
+    with pytest.raises(RuntimeError,match="below the estimated weight-only floor"):
+        colab_utils.require_gpu_weight_memory_floor(
+            environment,colab_utils.QWEN3_4B_PARAMETER_COUNT_ESTIMATE,["bfloat16","float32"])
 
 
 def test_gpu_weight_memory_floor_uses_free_not_total_vram():

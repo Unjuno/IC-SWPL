@@ -16,7 +16,7 @@ Colab CLI 0.8.1はT4をGPU候補として受け付けるが、これはQwen3-4B�
 
 根拠: [NVIDIA T4仕様（16 GB）](https://www.nvidia.com/en-us/data-center/tesla-t4/)、[NVIDIA CUDA GPU compute capability表（T4=7.5）](https://developer.nvidia.com/cuda/gpus)、[CUDA機能表（7.xでBF16演算非対応）](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html)、[固定Qwen3-4B config](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json)。これは仕様値からの適格性判断で、Colab T4上での実測結果ではない。
 
-F1前のNotebook setupはruntimeのGPU総VRAMと他プロセスを含む現在のfree VRAMを別々に記録する。F1に含まれる各armのdtype（SFT controlのFP32を含む）から約4.02B parametersの重みだけの最大byte floorを算出し、free VRAMがそれ未満ならモデル/データ取得前に停止する。floor通過はactivation、CUDA context、controller等を含むF1のfit保証ではない。実際のF1 load/forwardとprofileが引き続き受け入れ条件となる。
+F1前のNotebook setupはruntimeのGPU総VRAMと他プロセスを含む現在のfree VRAMを別々に記録する。F1は`swpl_corr` smoke armだけをloadするため、その選択dtypeについて保守的な4.03B-parameter weight-only floorを算出し、free VRAMが下回る場合だけモデル/データ取得前に停止する。configに列挙されたSFT等の後続control dtypeはF1 gateに混ぜず、それぞれのarmを実行するCLI load時に選択dtypeで照合する。floor通過はactivation、CUDA context、controller等を含むF1のfit保証ではない。実際のF1 load/forwardとprofileが引き続き受け入れ条件となる。
 
 ## 現行コードの確認事項
 
