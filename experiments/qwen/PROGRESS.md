@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 local evaluation readiness snapshot
+
+- WSL local-CUDA metadata read at 2026-12-06 19:23 JST: RTX 4060, 8,188 MiB total / 2,039 MiB free, CC 8.9, BF16 supported; 8 logical CPU, 25.20 GB RAM total / 23.78 GB available; Python 3.12.3, PyTorch 2.6.0+cu124, CUDA 12.4, Transformers 4.52.4. The pinned Qwen3-4B revision is absent from the local HF cache. Snapshot: [`results/local_eval_readiness_2026-12-06.json`](results/local_eval_readiness_2026-12-06.json).
+- The observed free VRAM is below the configured BF16 weight-only floor, so the local GPU cannot currently load this model under the reviewed path. CPU FP32 is a candidate sensitivity route because available RAM is above its approximate 16.08 GB weight floor, but model load/cast peak, inference rate and total local minimum-eval duration remain unmeasured; no model was downloaded or loaded.
+- Static path review confirms controller conditioning uses prompt token embeddings only, one effective weight is bound once for the complete generation call, and optional target NLL is computed after generation under that same binding. `CUDA_VISIBLE_DEVICES=` WSL CPU/fixture tests for core, handoff, checkpoint monitor and notebook synchronization: 114 passed / 8.11 s. This is not Qwen or CUDA integration evidence. No other GPU process/session was inspected.
+
 ## 2026-12-06 4B setup provenance and pre-F1 memory gate
 
 - Removed the confirmation Notebook's implicit `configs/f5.json` selection, which belonged to the legacy 0.6B series. It now requires an explicit config filename under `configs/`, displays model/tokenizer IDs/revisions and config SHA, and still reads only train/dev. Fixed the missing `json` import used when writing the candidate plan. The 4B confirmation config remains intentionally pending development results and pre-registration.

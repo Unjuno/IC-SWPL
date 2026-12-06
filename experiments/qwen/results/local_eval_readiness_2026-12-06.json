@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "kind": "local_evaluation_readiness_snapshot",
+  "observed_at": "2026-12-06T19:23:37+09:00",
+  "git_commit": "b15dacf1389b200ed28798ad28260286a22c43ff",
+  "environment": {
+    "os": "WSL2 Ubuntu; Linux 6.18.58.1-microsoft-standard-WSL2; glibc 2.39",
+    "cpu": "Intel Core i7-13700F",
+    "logical_cpus": 8,
+    "ram_total_bytes": 25203195904,
+    "ram_available_bytes": 23782309888,
+    "home_filesystem_available_bytes": 906379833344,
+    "python": "3.12.3",
+    "pytorch": "2.6.0+cu124",
+    "cuda_runtime": "12.4",
+    "transformers": "4.52.4",
+    "gpu": "NVIDIA GeForce RTX 4060",
+    "gpu_compute_capability": "8.9",
+    "gpu_total_memory_mib": 8188,
+    "gpu_free_memory_mib": 2039,
+    "gpu_bf16_supported": true,
+    "qwen3_4b_huggingface_cache_present": false
+  },
+  "target": {
+    "model_id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "config": "experiments/qwen/configs/f3.minimum.4b.json",
+    "training_dtype": "bfloat16",
+    "documented_parameter_count_approx": 4020000000,
+    "fp32_weight_floor_approx_bytes": 16080000000
+  },
+  "assessment": {
+    "local_cuda_evaluation_ready": false,
+    "reason": "Observed free VRAM was 2039 MiB, below the configured 4B BF16 weight-only floor; no model was loaded.",
+    "cpu_fp32_sensitivity_candidate": true,
+    "cpu_fp32_sensitivity_verified": false,
+    "cpu_fp32_caveat": "Available RAM exceeded the approximate weight-only floor at this snapshot, but model-load peak, conversion peak, inference speed, and full minimum evaluation duration have not been measured.",
+    "model_downloaded": false,
+    "training_or_evaluation_started": false,
+    "other_gpu_processes_or_sessions_inspected": false
+  },
+  "commands": [
+    "free -b",
+    "nvidia-smi --query-gpu=name,memory.total,memory.free,compute_cap --format=csv,noheader",
+    "WSL local-cuda venv: Python/PyTorch/CUDA/Transformers/GPU/BF16 metadata",
+    "test -d $HOME/.cache/huggingface/hub/models--Qwen--Qwen3-4B"
+  ]
+}
