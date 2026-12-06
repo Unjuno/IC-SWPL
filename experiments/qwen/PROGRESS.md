@@ -581,3 +581,4 @@
 
 - `CUDA_VISIBLE_DEVICES=`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`で、既存CPU環境からQwen実験suiteを実行。281 passed / 31.64秒。GPU不可視かつHub offlineを指定したfixture/unit testの結果で、Qwen重み・task dataset・CUDA統合の証拠ではない。
 - 現在の成果物確認ではQwen4B F1、profiling result、controller checkpointが見つからない。記録済みColab L4 allocationはprovider 503で未作成、旧4時間scopeも有効な新規実行許可として再利用しない。GPU実験は未開始。
+- CPU環境のHugging Face local-cache-only lookupで、f3.minimum.4b.jsonが固定するQwen/Qwen3-4B revisionのconfig・safetensors index/shard・tokenizer file計5種がすべて未cache（None）と確認。ネットワーク要求は行っていない。したがって現時点ではローカル4B評価も、model downloadと有効なcontroller checkpointが揃うまで起動できない。
