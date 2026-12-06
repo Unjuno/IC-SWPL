@@ -516,3 +516,17 @@ def test_minimum_dev_eval_guard_accepts_only_the_four_approved_arm_stages():
     invalid.device="cpu"
     with pytest.raises(ValueError,match="does not match this approved job stage"):
         guard(c,invalid)
+
+
+def test_cpu_fp32_sensitivity_guard_requires_explicit_extended_deadline():
+    c=read_config(CONFIG/"f3.minimum.4b.json")
+    args=SimpleNamespace(execute=True,command="eval",split="dev",seed=101,arm="frozen",shard_index=0,
+        device="cpu",evaluation_dtype="float32",max_job_seconds=3600,
+        approval_reference="cpu-sensitivity-review",approved_total_runtime_seconds=17100,
+        approved_command_budget_seconds=14400,approval_ledger="approval.json",
+        approval_scope_started_unix_seconds=int(time.time()),
+        approval_scope_kind="local_minimum_dev_eval",approval_job="dev_eval_frozen")
+    guard(c,args)
+    args.max_job_seconds=2699
+    with pytest.raises(ValueError,match="extended job limit"):
+        guard(c,args)

@@ -47,9 +47,10 @@ def setup_logs(tmp_path, monkeypatch):
             write_json(d/"status.json",{"state":"complete"})
             write_json(d/"run.json",{"command":"eval","split":"dev","config_sha":digest(c),
                       "git_commit":"a"*40,"code_tree_sha":"b"*64,"arm":arm,"seed":101,
-                      "shard_index":index,"eval_shards":2})
+                      "shard_index":index,"eval_shards":2,"evaluation_dtype":c["dtype"]})
             write_json(d/"summary.json",{"shard_index":index,"eval_shards":2,
                       "eval_items_sha256":run.file_sha(d/"eval_items.jsonl"),"base_sha":"c"*64,
+                      "evaluation_dtype":c["dtype"],"evaluation_base_sha":"e"*64,
                       "checkpoint_artifact_sha":None if arm=="frozen" else "d"*64})
             write_json(d/"data_manifest.json",manifest)
             write_json(d/"environment.json",{"torch":"toy","device":"cpu"})
@@ -73,6 +74,24 @@ def test_complete_shard_orchestration(tmp_path,monkeypatch):
     assert s["prespecified"]["swpl_corr_mean_eval"]["stochasticity_attribution"]=="UNCERTAIN"
     assert s["prespecified"]["swpl_corr_mean_eval"]["statistical_decision"]=="DEVELOPMENT_ONLY"
     assert all(x["decision"]=="DEVELOPMENT_ONLY" for x in s["prespecified"].values())
+
+
+def test_legacy_runs_without_precision_fields_use_the_configured_dtype(tmp_path,monkeypatch):
+    c,args,out,root=setup_logs(tmp_path,monkeypatch)
+    for directory in root.iterdir():
+        if not directory.is_dir():
+            continue
+        run_path=directory/"run.json"
+        run_record=read_json(run_path)
+        run_record.pop("evaluation_dtype")
+        write_json(run_path,run_record)
+        summary_path=directory/"summary.json"
+        summary=read_json(summary_path)
+        summary.pop("evaluation_dtype")
+        summary.pop("evaluation_base_sha")
+        write_json(summary_path,summary)
+    run.analyze(args,c,out)
+    assert read_json(out/"summary.json")["missing_shards"]=={}
 
 
 def test_bf16_confirmation_keeps_statistical_result_but_withholds_f3_attribution(tmp_path,monkeypatch):

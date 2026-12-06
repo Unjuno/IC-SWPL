@@ -13,11 +13,39 @@ from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _s
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
+                    prepare_evaluation_precision, model_hash, resolved_evaluation_dtype,
+                    resolved_evaluation_job_seconds,
                     pack_training_examples,
                     require_finite_update,
                     validate_generation_weight_trace,
                     write_eval_record, generate_wall_timed, summarize_evaluation_counts,
                     summarize_eval_request_times, update_nll_totals)
+
+
+def test_fp32_sensitivity_cast_preserves_training_and_records_evaluation_fingerprints():
+    from types import SimpleNamespace
+    model=nn.Linear(7,5).to(dtype=torch.bfloat16)
+    original={name:value.detach().clone() for name,value in model.state_dict().items()}
+    trained_sha=model_hash(model)
+    train_identity,eval_identity=prepare_evaluation_precision(model,"bfloat16","float32")
+    assert train_identity==trained_sha
+    assert eval_identity==model_hash(model)
+    assert eval_identity!=trained_sha
+    assert all(value.dtype==torch.float32 for value in model.parameters())
+    assert all(torch.equal(model.state_dict()[name].to(torch.bfloat16),value)
+               for name,value in original.items())
+    args=SimpleNamespace(command="eval",split="dev",arm="swpl_corr",device="cpu",
+                         evaluation_dtype="float32")
+    assert resolved_evaluation_dtype({"dtype":"bfloat16"},args)=="float32"
+    assert resolved_evaluation_job_seconds({"dtype":"bfloat16","max_job_seconds":2700},
+                                            SimpleNamespace(**vars(args),max_job_seconds=3600))==3600
+    with pytest.raises(ValueError,match="CPU FP32 sensitivity"):
+        resolved_evaluation_dtype({"dtype":"bfloat16"},SimpleNamespace(
+            command="eval",split="test",arm="swpl_corr",device="cpu",evaluation_dtype="float32"))
+    with pytest.raises(ValueError,match="extended job limit"):
+        resolved_evaluation_job_seconds({"dtype":"bfloat16","max_job_seconds":2700},
+            SimpleNamespace(command="eval",split="dev",arm="swpl_corr",device="cpu",
+                            evaluation_dtype=None,max_job_seconds=3600))
 
 
 def test_json_artifact_replace_is_atomic_and_keeps_previous_on_replace_failure(tmp_path,monkeypatch):

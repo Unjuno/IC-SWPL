@@ -35,7 +35,8 @@ def create_run(folder,command,split=None,eval_shards=1):
     write_json(folder/"status.json",{"state":"complete"})
     write_json(folder/"run.json",{"command":command,"arm":"swpl_corr","seed":101,
         "split":split,"shard_index":0,"config_sha":digest(cfg),"git_commit":"a"*40,
-        "code_tree_sha":"b"*64})
+        "code_tree_sha":"b"*64,
+        "evaluation_dtype":cfg["dtype"] if command=="eval" else None})
     write_json(folder/"environment.json",environment())
     return cfg
 
@@ -57,6 +58,7 @@ def write_eval_measurements(folder,request_seconds,loop_seconds,generated=None):
             "median_seconds":float(np.median(values)),"p95_seconds":float(np.quantile(values,.95)),
             "max_seconds":float(values.max())}
     summary={"draws":len(request_seconds),"length_failures":int(len(request_seconds)-len(selected)),
+        "evaluation_dtype":"bfloat16","evaluation_base_sha":"e"*64,
         "generation_request_count":int(selected.size),"evaluation_setup_seconds":10,
         "evaluation_request_timing":timing(values),"generation_request_timing":timing(selected),
         "evaluation_loop_seconds":loop_seconds,
@@ -92,6 +94,7 @@ def test_audit_uses_development_measurements_and_hashes_sources(tmp_path):
         "arm":"swpl_corr","seed":101,"split":"dev","shard_indices":[0],
         "completed_shards":[0],"config_sha":digest(cfg),"git_commit":"a"*40,
         "code_tree_sha":"b"*64,"environment":local_environment,
+        "evaluation_dtype":"bfloat16","evaluation_base_sha":"e"*64,
         "preparation_seconds":13,"elapsed_seconds":253,"process_elapsed_seconds":300})
     report=audit_timing_sources([train],[evaluation],min_generation_requests=100)
     assert report["schema"]==3

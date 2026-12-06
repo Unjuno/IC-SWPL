@@ -7,12 +7,13 @@
 - RUNBOOKに4Bローカル評価前の空きVRAM/他プロセス利用量、実モデルload・最小一要求・ピーク割当の受け入れゲートを追加。量子化、offload、dtype変更を無断で通常評価へ混ぜない手順も明記。
 - この更新ではGPU、Qwen重み、datasetにアクセスせず、評価・学習を起動していない。ローカルQwen CUDA実機検査とColab割当は未完了。次は、Colab専用runtimeの可用性変化後に新規scopeを承認し直すこと、または承認済みローカル評価枠でVRAMゲートを実測することが必要。
 
-## 2026-12-06 評価dtypeと学習provenanceの分離監査
+## 2026-12-06 評価dtypeと学習provenanceの分離
 
-- `validate_checkpoint_bundle`はcheckpointの学習`config_sha`を評価configのcanonical hashと完全一致させる。`load_checkpoint`はQwenロード後にBF16学習時の`base_sha`と評価base model hashを完全一致させる。
-- そのためFP32感度分析は、dtypeを変えたconfigを渡すだけではモデルロード前に拒否される。config hashだけ迂回しても、FP32 base weightsのfingerprintが異なるためcheckpoint loadで拒否される。既存のCPU FP32 referenceはBF16学習controllerの実行経路ではない。
-- 妥当なprecision sensitivity実装では、学習config/checkpoint/base hashを元の証拠として独立検証しつつ、評価時dtype・評価base hashを別フィールドで追跡し、precisionごとのrun identityと同一条件の比較群を設ける必要がある。これは追加実装・試験が必要なため未実装。
-- RUNBOOKへこの拒否点と実装要件を明記した。今回もGPU/Colab/model/dataにアクセスせず、実験・テストは起動していない。
+- `validate_checkpoint_bundle`はcheckpointの学習`config_sha`とBF16 training-base hashを引き続き検査した上で、開発評価だけCPU FP32 castを許可する明示flagを追加。モデルは最初にtraining dtypeでhashされ、その後FP32化されて評価base hashを別記録する。
+- CLIとmatrixに`--evaluation-dtype float32`を追加。BF16開発config、CPU、全主要armに限定し、公式test・SFT・CUDA上の暗黙castは拒否する。CPU速度未計測のまま45分で切らないよう、matrixに`--evaluation-job-seconds`を必須化し、4ジョブのdeadline・ledger予約・scope予算へ反映する。matrix出力は分離したFP32感度分析出力先を使う。
+- eval run/summary/batch manifestとanalysis/timing auditが評価dtype/base fingerprintを保持・照合するよう変更。CPU人工線形層fixtureでtraining/evaluation hashの分離とBF16値のFP32往復一致を確認する検査を追加。
+- 最終Qwen offline CPU/fixture suite: 255 passed（28.76s）、`compileall`もPASS。4B model RAM需要は重みだけで約16.1 GB、実際のQwen CPU load、RAM余白、推論速度は未計測。したがって実測または承認根拠なしにCPU実験の時間scopeは作らない。GPU/Colab/model/dataへの実アクセスは行っていない。
+- 変更は`src/run.py`を含むため`training_code_sha()`も変わる。学習前にはこのコード版でF1とprofileをやり直し、最適化decisionをcommitし直す必要がある。過去のprofileがこの実装を承認した証拠にはならない。
 
 ## 2026-12-06 Colab notebook clarification
 

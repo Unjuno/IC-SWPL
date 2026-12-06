@@ -136,6 +136,38 @@ def test_verified_handoff_directory_is_used_by_local_eval_matrix(tmp_path):
                for command in generated[1:])
 
 
+def test_local_fp32_sensitivity_matrix_is_explicit_and_cpu_only(tmp_path):
+    from src.matrix import commands
+    from src.run import read_config
+    run,data=make_handoff_inputs(tmp_path)
+    packed=pack_handoff(run,data,tmp_path/"out","local_eval")
+    assert verify_handoff(packed["archive"],packed["manifest"])["verified"] is True
+    checkpoint=tmp_path/"unpacked"/"checkpoint"
+    checkpoint.mkdir(parents=True)
+    (checkpoint/"checkpoint.json").write_text("{}",encoding="utf-8")
+    (checkpoint/"controller.safetensors").write_bytes(b"fixture")
+    config=read_config(Path(__file__).resolve().parents[1]/"configs/f3.minimum.4b.json")
+    generated=list(commands(config,"config.json","data","runs/local-eval-fp32","cpu",
+        arms=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"],
+        seeds=[101],phase="eval",approval_job="dev_eval_frozen",
+        approval_reference="fixture-review",approved_total_runtime_seconds=17100,
+        approved_command_budget_seconds=14400,approval_ledger=tmp_path/"ledger.json",
+        approval_scope_started_unix_seconds=1,controller_checkpoint=str(checkpoint),
+        evaluation_dtype="float32",evaluation_job_seconds=3600))
+    assert len(generated)==4
+    assert all(command[command.index("--device")+1]=="cpu" for command in generated)
+    assert all(command[command.index("--evaluation-dtype")+1]=="float32" for command in generated)
+    assert all(command[command.index("--max-job-seconds")+1]=="3600" for command in generated)
+    with pytest.raises(ValueError,match="CPU device"):
+        list(commands(config,"config.json","data","runs/local-eval-fp32","cuda",
+            arms=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"],
+            seeds=[101],phase="eval",approval_job="dev_eval_frozen",
+            approval_reference="fixture-review",approved_total_runtime_seconds=17100,
+            approved_command_budget_seconds=14400,approval_ledger=tmp_path/"ledger.json",
+            approval_scope_started_unix_seconds=1,controller_checkpoint=str(checkpoint),
+            evaluation_dtype="float32",evaluation_job_seconds=3600))
+
+
 def test_handoff_refuses_incomplete_run_and_mismatched_data(tmp_path):
     run, data = make_handoff_inputs(tmp_path)
     (run / "status.json").write_text('{"state":"failed"}', encoding="utf-8")

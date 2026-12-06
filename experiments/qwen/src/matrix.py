@@ -50,9 +50,17 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
              profile_results=None,optimization_decision=None,approval_reference=None,
              approved_total_runtime_seconds=None,approved_command_budget_seconds=None,
              approval_ledger=None,approval_job=None,approval_scope_started_unix_seconds=None,
-             controller_checkpoint=None,confirmation_approval=None):
+             controller_checkpoint=None,confirmation_approval=None,evaluation_dtype=None,
+             evaluation_job_seconds=None):
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
+    if evaluation_dtype is not None and (phase!="eval" or c["stage"]!="dev"
+            or c.get("dtype")!="bfloat16" or evaluation_dtype!="float32"
+            or device!="cpu" or type(evaluation_job_seconds)is not int
+            or evaluation_job_seconds<2700):
+        raise ValueError("FP32 sensitivity commands require a BF16 development config, phase eval, and CPU device")
+    if evaluation_dtype is None and evaluation_job_seconds is not None:
+        raise ValueError("a separate evaluation job limit is only valid for FP32 sensitivity commands")
     if c["stage"]=="smoke":
         raise ValueError("use explicit smoke CLI")
     arms=arms or [arm for arm in c["arms"] if arm!="sft"]
@@ -64,7 +72,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
         expected=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"]
         if (arms!=expected or seeds!=[101] or c.get("steps")!=10 or c.get("grad_accum")!=4
                 or c.get("dev_per_task")!=32 or c.get("draws")!=2 or c.get("eval_shards",1)!=1
-                or c.get("max_job_seconds")!=2700):
+                or (evaluation_dtype is None and c.get("max_job_seconds")!=2700)):
             raise ValueError("local approval scope supports only the exact seed-101 minimum development evaluation")
         if (approval_job!="dev_eval_frozen" or not approval_reference
                 or type(approved_total_runtime_seconds) is not int
@@ -77,7 +85,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
         if (not checkpoint_path.is_dir()
                 or any(not (checkpoint_path/name).is_file() for name in required_artifacts)):
             raise ValueError("local evaluation requires an existing verified handoff checkpoint directory")
-        planned_seconds=4*2700
+        planned_seconds=4*(evaluation_job_seconds if evaluation_dtype else 2700)
         if (approved_command_budget_seconds<planned_seconds
                 or approved_total_runtime_seconds<planned_seconds+900+1800
                 or approved_command_budget_seconds+900>approved_total_runtime_seconds):
@@ -165,6 +173,9 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                            "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
                            "--out",f"{out}/eval","--shard-indices",
                            *[str(index) for index in indices],"--execute",*approval]
+                        if evaluation_dtype:
+                            a += ["--evaluation-dtype",evaluation_dtype]
+                            a += ["--max-job-seconds",str(evaluation_job_seconds)]
                         if checkpoint:
                             a+=["--checkpoint",checkpoint]
                         yield a
@@ -174,6 +185,9 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                         a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
                            "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
                            "--out",f"{out}/eval/{name}","--shard-index",str(index),"--execute",*approval]
+                        if evaluation_dtype:
+                            a += ["--evaluation-dtype",evaluation_dtype]
+                            a += ["--max-job-seconds",str(evaluation_job_seconds)]
                         if local_eval:
                             a += ["--approval-job",f"dev_eval_{arm}"]
                         if checkpoint:
@@ -187,6 +201,10 @@ def main():
     p.add_argument("--data",required=True)
     p.add_argument("--out",required=True)
     p.add_argument("--device",default="cuda")
+    p.add_argument("--evaluation-dtype",choices=("float32",),
+                   help="CPU-only FP32 sensitivity evaluation from a BF16 development checkpoint")
+    p.add_argument("--evaluation-job-seconds",type=int,
+                   help="per-process budget required with --evaluation-dtype; obtain from an approved local pilot")
     p.add_argument("--plan")
     p.add_argument("--confirm-plan-sha")
     p.add_argument("--confirmation-approval",help="approved sidecar attesting to the exact confirmation plan SHA")
@@ -237,7 +255,8 @@ def main():
                         a.phase,a.profile_results,a.optimization_decision,a.approval_reference,
                         a.approved_total_runtime_seconds,a.approved_command_budget_seconds,
                         a.approval_ledger,a.approval_job,a.approval_scope_started_unix_seconds,
-                        a.controller_checkpoint,a.confirmation_approval):
+                        a.controller_checkpoint,a.confirmation_approval,a.evaluation_dtype,
+                        a.evaluation_job_seconds):
         print(shlex.join(cmd))
 
 

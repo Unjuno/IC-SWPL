@@ -142,6 +142,17 @@ def _eval_sample(run_dir,min_generation_requests):
     metrics_path=folder/"resource_metrics.json"
     summary=read_json(summary_path)
     metrics=read_json(metrics_path)
+    default_evaluation_dtype=cfg.get("sft_dtype") if run.get("arm")=="sft" else cfg.get("dtype")
+    evaluation_dtype=run.get("evaluation_dtype",default_evaluation_dtype)
+    summary_evaluation_dtype=summary.get("evaluation_dtype",default_evaluation_dtype)
+    evaluation_base_sha=summary.get("evaluation_base_sha",summary.get("base_sha"))
+    if (evaluation_dtype not in {"float32","bfloat16"}
+            or summary_evaluation_dtype!=evaluation_dtype
+            or not isinstance(evaluation_base_sha,str)
+            or len(evaluation_base_sha)!=64):
+        raise ValueError(f"evaluation precision/base provenance is incomplete: {folder}")
+    if cfg.get("stage")=="confirm" and evaluation_dtype!=default_evaluation_dtype:
+        raise ValueError(f"confirmation evaluation precision differs from its fixed config: {folder}")
     status=read_json(folder/"status.json")
     batch_path=None
     batch_preparation_seconds=0.0
@@ -159,7 +170,10 @@ def _eval_sample(run_dir,min_generation_requests):
                 or run.get("shard_index") not in batch.get("completed_shards",[])
                 or batch.get("config_sha")!=run.get("config_sha")
                 or batch.get("git_commit")!=run.get("git_commit")
-                or batch.get("code_tree_sha")!=run.get("code_tree_sha")):
+                or batch.get("code_tree_sha")!=run.get("code_tree_sha")
+                or batch.get("evaluation_dtype",evaluation_dtype)!=evaluation_dtype
+                or batch.get("evaluation_base_sha",summary.get("evaluation_base_sha",
+                                                                summary.get("base_sha")))!=evaluation_base_sha):
             raise ValueError(f"evaluation batch manifest does not match its completed dev shard: {batch_path}")
         batch_environment=_environment_identity_from_record(batch.get("environment",{}),batch_path)
         if batch_environment!=env:
@@ -309,7 +323,9 @@ def _eval_sample(run_dir,min_generation_requests):
             "batch_preparation_seconds":batch_preparation_seconds,
             "batch_elapsed_seconds":batch_elapsed_seconds,
             "environment":env,"model_config_identity":_model_config_identity(cfg),
-            "timing_config_identity":_timing_config_identity(cfg,"evaluation"),
+            "evaluation_base_sha":evaluation_base_sha,
+            "timing_config_identity":{**_timing_config_identity(cfg,"evaluation"),
+                                      "evaluation_dtype":evaluation_dtype},
             "commit":run["git_commit"],"code_tree_sha":run["code_tree_sha"],
             "source":source}
 
@@ -339,6 +355,8 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100,
         if any(item["timing_config_identity"]!=group[0]["timing_config_identity"]
                for item in group[1:]):
             raise ValueError(f"{label} timing sources use different runtime configuration")
+    if len({item["evaluation_base_sha"] for item in evaluations})!=1:
+        raise ValueError("evaluation timing sources use different effective base fingerprints")
     train_candidate=max(value for item in train for value in item["samples"])
     eval_candidate=max(max(item["p95_seconds"],item["loop_mean_seconds"])
                        for item in evaluations)

@@ -158,7 +158,8 @@ def guard(c,args):
                 or type(scope_started) is not int or scope_started<=0):
             raise ValueError("GPU execution requires a persistent approval ledger, command budget, stage and scope start")
         command_seconds=(getattr(args,"max_seconds",None) if args.command=="profile"
-                         else c.get("max_job_seconds"))
+                         else (resolved_evaluation_job_seconds(c,args) if args.command=="eval"
+                               else c.get("max_job_seconds")))
         if command_seconds is None or command_seconds<=0:
             raise ValueError("GPU execution requires a positive cooperative command deadline")
         if approved_seconds<command_seconds:
@@ -181,12 +182,20 @@ def guard(c,args):
             stage_to_arm={"dev_eval_frozen":"frozen","dev_eval_swpl_corr":"swpl_corr",
                           "dev_eval_swpl_corr_ind_eval":"swpl_corr_ind_eval",
                           "dev_eval_swpl_corr_mean_eval":"swpl_corr_mean_eval"}
-            exact_minimum=(c.get("stage")=="dev" and c.get("steps")==10
+            common_minimum=(c.get("stage")=="dev" and c.get("steps")==10
                 and c.get("grad_accum")==4 and c.get("dev_per_task")==32
                 and c.get("draws")==2 and c.get("eval_shards",1)==1
                 and c.get("seeds")==[101] and c.get("arms")==expected_arms
-                and c.get("max_job_seconds")==2700 and getattr(args,"device",None)=="cuda"
                 and getattr(args,"seed",None)==101 and getattr(args,"arm",None)==stage_to_arm.get(stage))
+            exact_minimum=(common_minimum and c.get("max_job_seconds")==2700
+                and getattr(args,"device",None)=="cuda"
+                and getattr(args,"evaluation_dtype",None) is None)
+            precision_sensitivity=(common_minimum and c.get("dtype")=="bfloat16"
+                and getattr(args,"device",None)=="cpu"
+                and getattr(args,"evaluation_dtype",None)=="float32"
+                and type(getattr(args,"max_job_seconds",None)) is int
+                and args.max_job_seconds>=2700)
+            exact_minimum=exact_minimum or precision_sensitivity
             stage_matches={**stage_matches,**{name:exact_minimum for name in stage_to_arm}}
         if (scope_kind not in {"development","minimum_train_resume","local_minimum_dev_eval"}
                 or (scope_kind=="minimum_train_resume"
@@ -375,6 +384,23 @@ def environment(device):
     return d
 
 
+def host_memory():
+    """Return Linux host RAM totals before model load when /proc/meminfo is available."""
+    try:
+        fields={}
+        with open("/proc/meminfo",encoding="ascii") as stream:
+            for line in stream:
+                name,raw=line.split(":",1)
+                if name in {"MemTotal","MemAvailable"}:
+                    fields[name]=int(raw.strip().split()[0])*1024
+        if set(fields)!={"MemTotal","MemAvailable"}:
+            return {"source":"/proc/meminfo","total_bytes":None,"available_bytes":None}
+        return {"source":"/proc/meminfo","total_bytes":fields["MemTotal"],
+                "available_bytes":fields["MemAvailable"]}
+    except (OSError,ValueError,IndexError):
+        return {"source":"unavailable","total_bytes":None,"available_bytes":None}
+
+
 def model_hash(model):
     import torch
     h=hashlib.sha256()
@@ -422,7 +448,7 @@ def local_checkpoint(cfg):
     return path/"model"
 
 
-def load_model(cfg,device_name,arm):
+def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device=torch.device(device_name)
@@ -432,7 +458,7 @@ def load_model(cfg,device_name,arm):
             raise RuntimeError("CUDA unavailable")
         if dtype==torch.bfloat16 and not torch.cuda.is_bf16_supported():
             raise RuntimeError("BF16 unsupported")
-    elif dtype!=torch.float32:
+    elif dtype!=torch.float32 and not (allow_cpu_bf16_staging and dtype==torch.bfloat16):
         raise ValueError("CPU reference requires float32 configuration")
     local=local_checkpoint(cfg)
     model=AutoModelForCausalLM.from_pretrained(str(local) if local else cfg["model"]["id"],
@@ -446,6 +472,46 @@ def load_model(cfg,device_name,arm):
     if tok.eos_token_id is None or len(tok)>model.get_input_embeddings().num_embeddings:
         raise ValueError("incompatible tokenizer")
     return model,tok,device
+
+
+def prepare_evaluation_precision(model,training_dtype,evaluation_dtype):
+    """Keep the training-base fingerprint, then optionally cast for dev sensitivity runs."""
+    import torch
+    if training_dtype not in {"float32","bfloat16"} or evaluation_dtype not in {"float32","bfloat16"}:
+        raise ValueError("unsupported evaluation precision")
+    training_base_sha=model_hash(model)
+    target=getattr(torch,evaluation_dtype)
+    if next(model.parameters()).dtype==target:
+        evaluation_base_sha=training_base_sha
+    else:
+        model.to(dtype=target)
+        evaluation_base_sha=model_hash(model)
+    return training_base_sha,evaluation_base_sha
+
+
+def resolved_evaluation_dtype(cfg,args):
+    requested=getattr(args,"evaluation_dtype",None)
+    if requested is None:
+        if getattr(args,"max_job_seconds",None) is not None:
+            raise ValueError("evaluation job limit override requires the CPU FP32 sensitivity mode")
+        return cfg["sft_dtype"] if args.arm=="sft" else cfg["dtype"]
+    if (args.command not in {"eval","eval-shards"} or args.split!="dev"
+            or args.arm=="sft" or cfg["dtype"]!="bfloat16" or requested!="float32"
+            or str(args.device)!="cpu"):
+        raise ValueError("evaluation precision override is restricted to CPU FP32 sensitivity runs from BF16 development configs")
+    return requested
+
+
+def resolved_evaluation_job_seconds(cfg,args):
+    requested=getattr(args,"max_job_seconds",None)
+    if requested is None:
+        return positive(cfg.get("max_job_seconds"),"max_job_seconds")
+    if (type(requested)is not int or requested<2700
+            or getattr(args,"evaluation_dtype",None)!="float32"
+            or getattr(args,"command",None)!="eval" or getattr(args,"split",None)!="dev"
+            or getattr(args,"device",None)!="cpu" or cfg.get("dtype")!="bfloat16"):
+        raise ValueError("extended job limit is restricted to CPU FP32 sensitivity development evaluation")
+    return requested
 
 
 def ids_for(tok,row,device,training=False):
@@ -640,6 +706,10 @@ def initialize_run(args,c):
          "code_tree_sha":code_tree_sha(),"confirmation_sha":args.confirm_plan_sha,
          "confirmation_approval":getattr(args,"_confirmation_approval",None),
          "checkpoint":getattr(args,"checkpoint",None),
+         "evaluation_dtype":(resolved_evaluation_dtype(c,args) if args.command in {"eval","eval-shards"}
+                             else None),
+         "job_deadline_seconds":((getattr(args,"max_job_seconds",None) or c.get("max_job_seconds"))
+                                 if args.command in {"eval","eval-shards"} else None),
          "resume_from":getattr(args,"resume_from",None),
          "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1),
          "eval_batch_id":getattr(args,"_eval_batch_id",None),
@@ -1989,7 +2059,9 @@ def evaluate_shards(args,c):
         "config_sha":digest(c),"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
         "checkpoint":args.checkpoint,"dataset_validation_seconds":None,
         "checkpoint_validation_seconds":None,"model_load_seconds":None,
-        "base_hash_seconds":None,"base_sha":None,"elapsed_seconds":None,
+        "base_hash_seconds":None,"base_sha":None,"evaluation_base_sha":None,
+        "evaluation_dtype":resolved_evaluation_dtype(c,args),
+        "host_memory_before_model_load":host_memory(),"elapsed_seconds":None,
         "process_elapsed_seconds":None,
         "completed_shards":[],"failed_shard":None}
     write_json(batch_path,batch)
@@ -2011,11 +2083,15 @@ def evaluate_shards(args,c):
         rows=checked_rows(args.data,args.split,c)
         dataset_validation_seconds=time.perf_counter()-data_validation_started
         model_load_started=time.perf_counter()
-        model,tok,device=load_model(c,args.device,args.arm)
+        evaluation_dtype=resolved_evaluation_dtype(c,args)
+        source_dtype=c["sft_dtype"] if args.arm=="sft" else c["dtype"]
+        allow_staging=(str(args.device).startswith("cpu") and source_dtype=="bfloat16"
+                       and evaluation_dtype=="float32")
+        model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging)
         sync(device)
         model_load_seconds=time.perf_counter()-model_load_started
         base_hash_started=time.perf_counter()
-        base_sha=model_hash(model)
+        base_sha,evaluation_base_sha=prepare_evaluation_precision(model,source_dtype,evaluation_dtype)
         base_hash_seconds=time.perf_counter()-base_hash_started
         target_mlp=model.model.layers[c["layer"]].mlp
         original_projection=target_mlp.down_proj
@@ -2024,10 +2100,11 @@ def evaluate_shards(args,c):
                      checkpoint_validation_seconds=checkpoint_validation_seconds,
                      model_load_seconds=model_load_seconds,base_hash_seconds=base_hash_seconds,
                      preparation_seconds=time.perf_counter()-batch_started,
-                     base_sha=base_sha,environment=environment_record)
+                     base_sha=base_sha,evaluation_base_sha=evaluation_base_sha,
+                     environment=environment_record)
         write_json(batch_path,batch)
 
-        shared=(model,tok,device)
+        shared=(model,tok,device,evaluation_base_sha,batch["host_memory_before_model_load"])
         for index,destination in child_runs:
             current=copy.copy(args)
             current.command="eval"
@@ -2036,6 +2113,7 @@ def evaluate_shards(args,c):
             current.out=str(destination)
             current._shared_model=shared
             current._shared_base_sha=base_sha
+            current._shared_evaluation_base_sha=evaluation_base_sha
             current._checkpoint_bundle=bundle
             current._shared_rows=rows
             current._eval_batch_id=batch_id
@@ -2062,8 +2140,8 @@ def evaluate_shards(args,c):
             finally:
                 target_mlp.down_proj=original_projection
 
-        if model_hash(model)!=base_sha:
-            message="frozen base model changed during sharded evaluation"
+        if model_hash(model)!=evaluation_base_sha:
+            message="frozen evaluation base model changed during sharded evaluation"
             for _,out in child_args:
                 write_json(out/"status.json",{"state":"failed","error":"BaseModelMutation",
                                                "message":message})
@@ -2110,22 +2188,27 @@ def evaluate(args,c,out):
     dataset_validation_seconds=time.perf_counter()-dataset_validation_started
     rows=select_shard(rows_all,c.get("eval_shards",1),args.shard_index)
     shared=getattr(args,"_shared_model",None)
+    evaluation_dtype=resolved_evaluation_dtype(c,args)
+    host_memory_before_model_load=host_memory()
+    if shared is None:
+        write_json(out/"host_memory_preload.json",host_memory_before_model_load)
     if shared is None:
         model_load_started=time.perf_counter()
-        model,tok,device=load_model(c,args.device,args.arm)
+        source_dtype=c["sft_dtype"] if args.arm=="sft" else c["dtype"]
+        allow_staging=(str(args.device).startswith("cpu") and source_dtype=="bfloat16"
+                       and evaluation_dtype=="float32")
+        model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging)
         sync(device)
         model_load_seconds=time.perf_counter()-model_load_started
-    else:
-        model,tok,device=shared
-        model_load_seconds=0.0
-    h=Harness(c,model,tok,device,args.arm)
-    base_sha=getattr(args,"_shared_base_sha",None)
-    if base_sha is None:
         base_hash_started=time.perf_counter()
-        base_sha=model_hash(model)
+        base_sha,evaluation_base_sha=prepare_evaluation_precision(model,source_dtype,evaluation_dtype)
         base_hash_seconds=time.perf_counter()-base_hash_started
     else:
+        model,tok,device,evaluation_base_sha,host_memory_before_model_load=shared
+        model_load_seconds=0.0
+        base_sha=getattr(args,"_shared_base_sha",None)
         base_hash_seconds=0.0
+    h=Harness(c,model,tok,device,args.arm)
     del model
     checkpoint_load_seconds=0.0
     if bundle is not None:
@@ -2224,6 +2307,9 @@ def evaluate(args,c,out):
     check_deadline(args)
     summary=summarize_evaluation_counts(task_success_counts,draw_count)
     summary["base_sha"]=base_sha
+    summary["evaluation_dtype"]=evaluation_dtype
+    summary["evaluation_base_sha"]=evaluation_base_sha
+    summary["host_memory_before_model_load"]=host_memory_before_model_load
     summary["checkpoint_artifact_sha"]=artifact_sha
     summary["shard_index"]=args.shard_index
     summary["eval_shards"]=c.get("eval_shards",1)
@@ -2341,6 +2427,10 @@ def analyze(args,c,out):
     count=c.get("eval_shards",1)
     groups,partitions,provenance,missing_shards={},{},{},{}
     reference_base=None
+    reference_evaluation_base=None
+    reference_evaluation_dtype=None
+    all_evaluation_base=None
+    all_evaluation_dtype=None
     reference_backend=None
     for path in sorted(Path(args.input).glob("*/run.json")):
         folder=path.parent
@@ -2360,6 +2450,27 @@ def analyze(args,c,out):
             raise ValueError("mixed or incorrect data split")
         arm,seed,index=info["arm"],info["seed"],info["shard_index"]
         summary=read_json(folder/"summary.json")
+        expected_evaluation_dtype=c["sft_dtype"] if arm=="sft" else c["dtype"]
+        run_evaluation_dtype=info.get("evaluation_dtype",expected_evaluation_dtype)
+        summary_evaluation_dtype=summary.get("evaluation_dtype",expected_evaluation_dtype)
+        if (summary_evaluation_dtype!=run_evaluation_dtype
+                or summary_evaluation_dtype not in {"float32","bfloat16"}
+                or (args.split=="test" and summary_evaluation_dtype!=expected_evaluation_dtype)):
+            raise ValueError("run/summary evaluation precision mismatch or unapproved test precision")
+        current_evaluation_base=summary.get("evaluation_base_sha")
+        if current_evaluation_base is None and summary_evaluation_dtype==expected_evaluation_dtype:
+            # Historical runs predate the separate field and evaluated the configured dtype directly.
+            current_evaluation_base=summary.get("base_sha")
+        if not re.fullmatch(r"[0-9a-f]{64}",current_evaluation_base or ""):
+            raise ValueError("run lacks an evaluation base fingerprint")
+        if arm!="sft":
+            if (all_evaluation_base is not None and current_evaluation_base!=all_evaluation_base):
+                raise ValueError("runs use different evaluation base weights")
+            if (all_evaluation_dtype is not None
+                    and summary_evaluation_dtype!=all_evaluation_dtype):
+                raise ValueError("runs use different evaluation precision")
+            all_evaluation_base=current_evaluation_base
+            all_evaluation_dtype=summary_evaluation_dtype
         if summary["shard_index"]!=index or summary["eval_shards"]!=count:
             raise ValueError("shard metadata mismatch")
         if file_sha(folder/"eval_items.jsonl")!=summary["eval_items_sha256"]:
@@ -2369,6 +2480,15 @@ def analyze(args,c,out):
             if reference_base is not None and base_sha!=reference_base:
                 raise ValueError("primary arms have different frozen base weights")
             reference_base=base_sha
+            evaluation_base_sha=current_evaluation_base
+            if (reference_evaluation_base is not None
+                    and evaluation_base_sha!=reference_evaluation_base):
+                raise ValueError("primary arms use different evaluation base weights")
+            if (reference_evaluation_dtype is not None
+                    and summary_evaluation_dtype!=reference_evaluation_dtype):
+                raise ValueError("primary arms use different evaluation precision")
+            reference_evaluation_base=evaluation_base_sha
+            reference_evaluation_dtype=summary_evaluation_dtype
             environment_info=read_json(folder/"environment.json")
             backend={k:environment_info.get(k) for k in ("torch","cuda","device","gpu","packages")}
             if args.split=="test" and reference_backend is not None and backend!=reference_backend:
@@ -2489,6 +2609,11 @@ def main():
         if command=="eval-shards":
             a.add_argument("--checkpoint")
             a.add_argument("--shard-indices",type=int,nargs="+")
+        if command in {"eval","eval-shards"}:
+            a.add_argument("--evaluation-dtype",choices=("float32",),
+                           help="development-only sensitivity cast after verifying the trained base fingerprint")
+            a.add_argument("--max-job-seconds",type=int,
+                           help="reviewed per-process cooperative limit for development evaluation")
         if command=="train":
             a.add_argument("--resume-from")
             a.add_argument("--profile-results",required=True,
@@ -2506,6 +2631,10 @@ def main():
     c=read_config(args.config)
     if args.execute:
         require_clean_checkout()
+    if args.command in {"eval","eval-shards"}:
+        resolved_evaluation_dtype(c,args)
+        if args.command=="eval":
+            resolved_evaluation_job_seconds(c,args)
     if args.command=="plan":
         if not args.execute or c["stage"]!="confirm":
             raise SystemExit("plan requires --execute and confirm config; no test read")
@@ -2541,10 +2670,10 @@ def main():
             +args.approved_total_runtime_seconds-SHUTDOWN_RESERVE_SECONDS)
         remaining_scope=args._scope_deadline_unix_seconds-time.time()
         job_limit=(positive(args.max_seconds,"max_seconds") if args.command=="profile"
-                   else positive(c.get("max_job_seconds"),"max_job_seconds"))
+                   else resolved_evaluation_job_seconds(c,args))
         args._deadline=Deadline(min(job_limit,remaining_scope))
     elif args.command=="eval":
-        args._deadline=Deadline(c.get("max_job_seconds"))
+        args._deadline=Deadline(resolved_evaluation_job_seconds(c,args))
     else:
         args._deadline=None
     budget_entry_id=None
@@ -2557,7 +2686,8 @@ def main():
         budget_entry_id=reserve(budget_path,approval_reference=args.approval_reference,
             total_seconds=args.approved_total_runtime_seconds,
             command_budget_seconds=args.approved_command_budget_seconds,
-            reservation_seconds=math.ceil(args.max_seconds if args.command=="profile" else c["max_job_seconds"]),
+            reservation_seconds=math.ceil(args.max_seconds if args.command=="profile" else
+                (resolved_evaluation_job_seconds(c,args) if args.command=="eval" else c["max_job_seconds"])),
             scope_started_unix_seconds=args.approval_scope_started_unix_seconds,
             scope_kind=args.approval_scope_kind,
             command=args.command,approval_job=args.approval_job,run_path=args.out)
