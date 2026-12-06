@@ -6,7 +6,7 @@ Status: prepared but not approved or executed. All numbers below are cooperative
 
 This stage uses pinned Qwen3-4B and its train/dev splits. The input-conditioned controller is trained against the frozen pretrained base. Each input gets one effective-weight draw held fixed for its full generation. Main development arms are correlated IC-SWPL, its independent and expected-weight controls, deterministic input-conditioned correction, and LoRA. No answer-conditioned selection, best-of-N, voting, or official test data is used.
 
-The ordinary full-model SFT arm is a separate series and is not included in the controller-profile sequence below. Its optimizer-memory feasibility and budget require a separate preflight/approval. Local normal-development evaluation is also not covered by the current minimum-only local evaluation scope and needs a dedicated job plan before these runs.
+The ordinary full-model SFT arm is a separate series and is not included in the controller-profile sequence below. Its optimizer-memory feasibility and budget require a separate preflight/approval. A CPU FP32 local normal-development evaluation path is now implemented in `LOCAL_EVAL_RUNBOOK.md`; its runtimes, memory use, and end-to-end artifact transfer have not been measured, and it still requires fresh local evaluation approvals.
 
 ## Stage A — profile the normal training shape
 
@@ -41,5 +41,12 @@ Across Stage A and three seed scopes, the candidate ceilings sum to 86,400 s (24
 - Define the full SFT training/memory gate and normal local-evaluation budget/ledger.
 - Obtain a new dedicated GPU/runtime approval covering the chosen stage(s), actual GPU, runtime ceiling, and cost/CU ceiling. The historical refused L4 scope is expired.
 - Measure the F1, profile, training, checkpoint I/O, setup/download, and local evaluation times/peak memory. Replace these static reservations only after evidence and review.
+
+## Local scoring path status
+
+- `src.matrix` and `src.run` now support one fixed-baseline scope plus one seven-method scope per trained seed. Frozen baseline is evaluated once rather than repeated for all three seeds; both correlation ablations reuse the correlated controller checkpoint.
+- `notebooks/_qwen_handoff.py` can now verify and safely extract a packaged handoff into a new local directory, with per-file size/hash rechecks and atomic publication.
+- Local scoring is explicitly CPU FP32 sensitivity analysis from BF16 training artifacts. Per-job deadlines must be measured and explicitly approved; the code enforces at least 2,700 seconds but this is not evidence that an arm fits.
+- CPU fixture coverage passed, but Qwen load, local runtime, memory, artifact transfer, and any score remain unverified. See `LOCAL_EVAL_RUNBOOK.md`.
 
 No GPU/model/data operation has been started by this planning change or by Notebook 06 preparation.

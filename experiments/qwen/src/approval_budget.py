@@ -13,6 +13,10 @@ SHUTDOWN_RESERVE_SECONDS = 900
 JOB_SEQUENCE = ("f1_smoke", "minimum_profile", "f3_profile", "minimum_train")
 LOCAL_MINIMUM_EVAL_SEQUENCE = ("dev_eval_frozen", "dev_eval_swpl_corr",
                                "dev_eval_swpl_corr_ind_eval", "dev_eval_swpl_corr_mean_eval")
+NORMAL_LOCAL_EVAL_METHOD_ARMS = ("swpl_corr", "swpl_ind", "swpl_static", "det", "lora",
+                                 "swpl_corr_ind_eval", "swpl_corr_mean_eval")
+NORMAL_LOCAL_EVAL_ARMS = ("frozen",) + NORMAL_LOCAL_EVAL_METHOD_ARMS
+NORMAL_LOCAL_EVAL_SEEDS = (101, 102, 103)
 JOB_SEQUENCES = {"development": JOB_SEQUENCE,
                  # Establish minimum-run viability before spending on the normal profile.
                  "minimum_development": ("f1_smoke", "minimum_profile", "minimum_train"),
@@ -32,6 +36,17 @@ JOB_RESERVATIONS = {"f1_smoke": 2700, "minimum_profile": 1800,
                     "dev_eval_swpl_corr_mean_eval": 2700}
 NORMAL_F3_ARMS = ("swpl_corr", "swpl_ind", "swpl_static", "det", "lora")
 NORMAL_F3_SEEDS = (101, 102, 103)
+JOB_SEQUENCES["local_normal_dev_eval_baseline"] = ("normal_dev_eval_frozen_101",)
+JOB_COMMANDS["normal_dev_eval_frozen_101"] = "eval"
+JOB_RESERVATIONS["normal_dev_eval_frozen_101"] = 2700
+for _seed in NORMAL_LOCAL_EVAL_SEEDS:
+    _scope = f"local_normal_dev_eval_seed_{_seed}"
+    _jobs = tuple(f"normal_dev_eval_{_arm}_{_seed}" for _arm in NORMAL_LOCAL_EVAL_METHOD_ARMS)
+    JOB_SEQUENCES[_scope] = _jobs
+    for _job in _jobs:
+        JOB_COMMANDS[_job] = "eval"
+        JOB_RESERVATIONS[_job] = 2700
+
 for _seed in NORMAL_F3_SEEDS:
     _scope = f"normal_f3_seed_{_seed}"
     _jobs = tuple(f"normal_f3_train_{_arm}_{_seed}" for _arm in NORMAL_F3_ARMS)
@@ -57,19 +72,28 @@ def _validate_limits(approval_reference, total_seconds, command_budget_seconds):
         raise ValueError("approved command budget must leave the fixed shutdown reserve")
 
 
+def _is_local_eval_scope(scope_kind):
+    return (scope_kind == "local_minimum_dev_eval"
+            or scope_kind.startswith("local_normal_dev_eval_"))
+
+
 def _scope_job_seconds(scope_kind, local_eval_job_seconds=None):
     if scope_kind == "local_minimum_dev_eval":
         seconds = 2700 if local_eval_job_seconds is None else local_eval_job_seconds
         if type(seconds) is not int or seconds < 2700:
             raise ValueError("local evaluation job reservation must be at least 2700 seconds")
         return seconds
+    if scope_kind.startswith("local_normal_dev_eval_"):
+        if type(local_eval_job_seconds) is not int or local_eval_job_seconds < 2700:
+            raise ValueError("normal local evaluation requires an explicit per-job deadline of at least 2700 seconds")
+        return local_eval_job_seconds
     if local_eval_job_seconds is not None:
         raise ValueError("extended local evaluation reservation requires its dedicated scope")
     return None
 
 
 def _reservation_for(scope_kind, stage, local_eval_job_seconds=None):
-    if scope_kind == "local_minimum_dev_eval":
+    if _is_local_eval_scope(scope_kind):
         return _scope_job_seconds(scope_kind, local_eval_job_seconds)
     return JOB_RESERVATIONS[stage]
 
@@ -94,8 +118,8 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
         os.fsync(descriptor)
         if path.exists():
             record = _read(path, approval_reference, total_seconds, command_budget_seconds,scope_kind)
-            persisted_job_seconds=record.get("local_eval_job_seconds",
-                2700 if scope_kind=="local_minimum_dev_eval" else None)
+            default_local_seconds=2700 if scope_kind=="local_minimum_dev_eval" else None
+            persisted_job_seconds=record.get("local_eval_job_seconds",default_local_seconds)
             if persisted_job_seconds!=local_eval_job_seconds:
                 raise ValueError("local evaluation job deadline differs from the persisted approval scope")
             started = record.get("scope_started_unix_seconds")
@@ -159,8 +183,8 @@ def _read(path, reference, total_seconds, command_budget_seconds, scope_kind):
                      or record["scope_started_unix_seconds"] <= 0))
             or not isinstance(record.get("entries"), list)):
         raise ValueError("approval budget ledger provenance/schema mismatch")
-    local_seconds=record.get("local_eval_job_seconds",
-        2700 if scope_kind=="local_minimum_dev_eval" else None)
+    default_local_seconds=2700 if scope_kind=="local_minimum_dev_eval" else None
+    local_seconds=record.get("local_eval_job_seconds",default_local_seconds)
     if local_seconds!=_scope_job_seconds(scope_kind,local_seconds):
         raise ValueError("approval budget ledger local evaluation deadline is malformed")
     for entry in record["entries"]:
@@ -228,8 +252,8 @@ def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
         sequence=JOB_SEQUENCES[scope_kind]
         if next_index>=len(sequence) or approval_job!=sequence[next_index]:
             raise ValueError("job is out of order or retries are not included in this approval")
-        local_seconds=record.get("local_eval_job_seconds",
-            2700 if scope_kind=="local_minimum_dev_eval" else None)
+        default_local_seconds=2700 if scope_kind=="local_minimum_dev_eval" else None
+        local_seconds=record.get("local_eval_job_seconds",default_local_seconds)
         expected_reservation=_reservation_for(scope_kind,approval_job,local_seconds)
         if reservation_seconds!=expected_reservation:
             raise ValueError("job deadline differs from the persisted approval scope")
@@ -278,8 +302,8 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
     scope_kind=record.get("scope_kind")
     if scope_kind not in JOB_SEQUENCES:
         raise ValueError("approval budget ledger has an unknown job sequence")
-    local_seconds=record.get("local_eval_job_seconds",
-        2700 if scope_kind=="local_minimum_dev_eval" else None)
+    default_local_seconds=2700 if scope_kind=="local_minimum_dev_eval" else None
+    local_seconds=record.get("local_eval_job_seconds",default_local_seconds)
     if local_seconds!=_scope_job_seconds(scope_kind,local_seconds):
         raise ValueError("approval budget ledger local evaluation deadline is malformed")
     sequence=JOB_SEQUENCES[scope_kind]

@@ -223,14 +223,41 @@ def guard(c,args):
                 and args.max_job_seconds>=2700)
             exact_minimum=exact_minimum or precision_sensitivity
             stage_matches={**stage_matches,**{name:exact_minimum for name in stage_to_arm}}
+            from .approval_budget import NORMAL_LOCAL_EVAL_ARMS, NORMAL_LOCAL_EVAL_METHOD_ARMS
+            normal_eval_stages={"normal_dev_eval_frozen_101":("frozen",101)}
+            normal_eval_stages.update({
+                f"normal_dev_eval_{arm}_{seed}":(arm,seed)
+                for seed in (101,102,103) for arm in NORMAL_LOCAL_EVAL_METHOD_ARMS
+            })
+            normal_stage=normal_eval_stages.get(approval_job)
+            if normal_stage is not None:
+                normal_arm,normal_seed=normal_stage
+                normal_common=(c.get("stage")=="dev" and c.get("steps")==100
+                    and c.get("grad_accum")==16 and c.get("dev_per_task")==128
+                    and c.get("draws")==4 and c.get("eval_shards",1)==1
+                    and normal_f3_config_match(c,allow_profiled_settings=True)
+                    and [arm for arm in c.get("arms",[]) if arm!="sft"]==list(NORMAL_LOCAL_EVAL_ARMS)
+                    and normal_seed in c.get("seeds",[]) and args.seed==normal_seed
+                    and args.arm==normal_arm and args.device=="cpu"
+                    and getattr(args,"evaluation_dtype",None)=="float32"
+                    and type(getattr(args,"max_job_seconds",None)) is int
+                    and args.max_job_seconds>=2700
+                    and ((normal_arm=="frozen" and not getattr(args,"checkpoint",None))
+                         or (normal_arm!="frozen" and isinstance(getattr(args,"checkpoint",None),str))))
+                stage_matches[approval_job]=normal_common
         from .approval_budget import JOB_SEQUENCES
         if (scope_kind not in JOB_SEQUENCES
                 or approval_job not in JOB_SEQUENCES.get(scope_kind,())
                 or (scope_kind=="minimum_train_resume"
                     and args.command!="train")
                 or (scope_kind.startswith("normal_f3_seed_") and args.command!="train")
-                or (scope_kind=="local_minimum_dev_eval" and not protected_dev_eval)
-                or (protected_dev_eval and scope_kind!="local_minimum_dev_eval")):
+                or (scope_kind in {"local_minimum_dev_eval","local_normal_dev_eval_baseline",
+                    "local_normal_dev_eval_seed_101","local_normal_dev_eval_seed_102",
+                    "local_normal_dev_eval_seed_103"} and not protected_dev_eval)
+                or (protected_dev_eval and scope_kind not in {"local_minimum_dev_eval",
+                    "local_normal_dev_eval_baseline",
+                    "local_normal_dev_eval_seed_101","local_normal_dev_eval_seed_102",
+                    "local_normal_dev_eval_seed_103"})):
             raise ValueError("approval scope kind does not permit this GPU job")
         if not stage_matches.get(stage,False):
             raise ValueError("command/config does not match this approved job stage")

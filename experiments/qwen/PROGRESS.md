@@ -6,6 +6,14 @@
 
 # IC-SWPL Qwen progress
 
+## 2026-12-08 normal local evaluation preparation
+
+- Added a dedicated normal-development local scoring path: one shared frozen Qwen3-4B baseline and seven method arms for each of the three trained seeds. The two correlation ablations reuse the correlated controller checkpoint. This is 22 evaluation jobs, each with 128 dev examples/task and four independent draws; the 32,768 generated-token-per-arm figure is a static maximum at the configured 32-token cap, not measured work time.
+- Added distinct persistent approval-ledger scopes, explicit per-job CPU FP32 deadline and setup-allowance inputs, matrix checkpoint mapping/validation, and run guard checks. No duration is claimed as measured; 2,700 seconds is only the fail-closed minimum accepted by the current guard.
+- Added safe verified handoff extraction (verify archive, reject existing destination, extract into temporary tree, recheck sizes/SHA-256, atomic publish) and `LOCAL_EVAL_RUNBOOK.md` covering artifact transfer, exact-commit evaluation, budget measurement, and current limitations.
+- Offline validation: `tests/test_approval_budget.py`, `test_guards.py`, `test_handoff.py`: 78 passed; `test_colab_sync.py`, `test_job_watch.py`: 41 passed, 1 skipped. An initial pytest invocation from repository root failed collection because this suite requires `PYTHONPATH=.` in `experiments/qwen`; rerun from the documented project directory passed. No model, task data, local full evaluation, Colab session, or GPU was accessed.
+- Still unverified: local Qwen3-4B load/generation, RAM/runtime, handoff transfer durability, actual per-job deadline, and scores. The prior WSL disk/write/cache issue must be rechecked before any evaluation. No test split was read.
+
 ## 2026-12-07 current gate snapshot (HEAD `c61bdfbc5588eeeb4ff0ec9bbe25f8bb6c75bfe3`)
 
 - Research target remains Qwen3-4B to measure practical runtime, VRAM, and budget at a larger scale. The method samples one input-conditioned distribution over actual target weights per input, then holds that effective weight fixed for the whole autoregressive generation. F1/F2/F3 require distinct fixed, decorrelated, and expected-weight controls; no answer-conditioned selection, best-of-N, or voting. No Qwen result supports a hypothesis judgment yet.

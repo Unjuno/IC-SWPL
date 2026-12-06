@@ -252,6 +252,60 @@ def test_local_cpu_fp32_eval_deadline_is_persisted_and_audited(tmp_path,monkeypa
               command_budget_seconds=command_budget)
 
 
+def test_normal_local_eval_scopes_bind_seed_order_and_explicit_cpu_deadline(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    monkeypatch.setattr(budget.time,"time",lambda:1_800_000_000)
+    from src.approval_budget import (JOB_COMMANDS, JOB_SEQUENCES, NORMAL_LOCAL_EVAL_METHOD_ARMS,
+        NORMAL_LOCAL_EVAL_SEEDS, initialize_scope)
+    assert JOB_SEQUENCES["local_normal_dev_eval_baseline"]==("normal_dev_eval_frozen_101",)
+    assert JOB_COMMANDS["normal_dev_eval_frozen_101"]=="eval"
+    for seed in NORMAL_LOCAL_EVAL_SEEDS:
+        scope_kind=f"local_normal_dev_eval_seed_{seed}"
+        expected=tuple(f"normal_dev_eval_{arm}_{seed}" for arm in NORMAL_LOCAL_EVAL_METHOD_ARMS)
+        assert JOB_SEQUENCES[scope_kind]==expected
+        assert all(JOB_COMMANDS[stage]=="eval" for stage in expected)
+    ledger=tmp_path/"normal-local-eval.json"
+    reference="reviewed-normal-local-evaluation"
+    job_seconds=3600
+    command_budget=len(NORMAL_LOCAL_EVAL_METHOD_ARMS)*job_seconds
+    total=command_budget+3600
+    scope=initialize_scope(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget,scope_kind="local_normal_dev_eval_seed_101",
+        started_unix_seconds=1_800_000_000,local_eval_job_seconds=job_seconds)
+    assert scope["remaining_job_reservations_seconds"]==command_budget
+    assert scope["available_setup_seconds"]==2700
+    with pytest.raises(ValueError,match="explicit per-job deadline"):
+        initialize_scope(tmp_path/"missing-deadline.json",approval_reference=reference,
+            total_seconds=total,command_budget_seconds=command_budget,
+            scope_kind="local_normal_dev_eval_seed_101",started_unix_seconds=1_800_000_000)
+    with pytest.raises(ValueError,match="differs from the persisted approval scope"):
+        initialize_scope(ledger,approval_reference=reference,total_seconds=total,
+            command_budget_seconds=command_budget,scope_kind="local_normal_dev_eval_seed_101",
+            started_unix_seconds=1_800_000_000,local_eval_job_seconds=5400)
+    stage=JOB_SEQUENCES["local_normal_dev_eval_seed_101"][0]
+    run_path=tmp_path/"corr-eval"; run_path.mkdir()
+    entry=reserve(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget,reservation_seconds=job_seconds,
+        scope_started_unix_seconds=scope["scope_started_unix_seconds"],command="eval",
+        approval_job=stage,run_path=run_path,scope_kind="local_normal_dev_eval_seed_101")
+    write_json(run_path/"run.json",{"command":"eval","device":"cpu",
+        "evaluation_dtype":"float32","job_deadline_seconds":job_seconds,
+        "execution_approval":{"reference":reference,"approved_total_runtime_seconds":total,
+            "approved_command_budget_seconds":command_budget,
+            "scope_kind":"local_normal_dev_eval_seed_101",
+            "scope_started_unix_seconds":scope["scope_started_unix_seconds"],
+            "approval_job":stage,"ledger_path":str(ledger.resolve()),"ledger_entry_id":entry}})
+    write_json(run_path/"status.json",{"state":"complete"})
+    write_json(run_path/"environment.json",{"device":"cpu"})
+    write_json(run_path/"summary.json",{"evaluation_dtype":"float32"})
+    finish(ledger,entry_id=entry,elapsed_seconds=20,succeeded=True)
+    report=audit(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget)
+    assert report["scope_kind"]=="local_normal_dev_eval_seed_101"
+    assert report["local_eval_job_seconds"]==job_seconds
+    assert report["remaining_job_reservations_seconds"]==command_budget-job_seconds
+
+
 def test_local_cpu_fp32_eval_cli_reserves_extended_deadline(tmp_path,monkeypatch):
     import sys
     import src.run as run

@@ -453,6 +453,88 @@ def test_normal_f3_matrix_emits_bounded_per_seed_jobs(tmp_path):
             approval_scope_kind="normal_f3_seed_101"))
 
 
+def test_normal_local_eval_matrix_binds_each_arm_to_its_checkpoint_and_deadline(tmp_path):
+    from src.approval_budget import NORMAL_F3_ARMS, NORMAL_LOCAL_EVAL_METHOD_ARMS
+    c=read_config(CONFIG/"f3.4b.json")
+    checkpoint_map={}
+    for arm in NORMAL_F3_ARMS:
+        path=tmp_path/"handoffs"/arm/"checkpoint"; path.mkdir(parents=True)
+        (path/"checkpoint.json").write_text("{}",encoding="utf-8")
+        (path/"controller.safetensors").write_bytes(b"fixture")
+        checkpoint_map[arm]=str(path)
+    job_seconds=3600
+    arms=list(NORMAL_LOCAL_EVAL_METHOD_ARMS)
+    generated=list(commands(c,"configs/f3.optimized.json","data","runs/local-normal/seed-101","cpu",
+        arms=arms,seeds=[101],phase="eval",approval_reference="local-normal-eval",
+        approved_total_runtime_seconds=28_800,approved_command_budget_seconds=25_200,
+        approval_ledger="runs/local-normal-eval.json",approval_job="normal_dev_eval_swpl_corr_101",
+        approval_scope_started_unix_seconds=int(time.time()),controller_checkpoints=checkpoint_map,
+        evaluation_dtype="float32",evaluation_job_seconds=job_seconds,
+        approval_scope_kind="local_normal_dev_eval_seed_101",local_setup_allowance_seconds=2700))
+    assert len(generated)==len(arms)==7
+    assert [cmd[cmd.index("--approval-job")+1] for cmd in generated]==[
+        f"normal_dev_eval_{arm}_101" for arm in arms]
+    assert all(cmd[cmd.index("--approval-scope-kind")+1]=="local_normal_dev_eval_seed_101"
+        and cmd[cmd.index("--evaluation-dtype")+1]=="float32"
+        and cmd[cmd.index("--max-job-seconds")+1]==str(job_seconds)
+        and cmd[cmd.index("--device")+1]=="cpu" for cmd in generated)
+    for cmd,arm in zip(generated,arms):
+        source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
+        assert cmd[cmd.index("--checkpoint")+1]==checkpoint_map[source]
+    with pytest.raises(ValueError,match="normal local evaluation requires"):
+        list(commands(c,"cfg","data","out","cpu",arms=arms,seeds=[102],phase="eval",
+            approval_reference="local-normal-eval",approved_total_runtime_seconds=28_800,
+            approved_command_budget_seconds=25_200,approval_ledger="ledger",
+            approval_job="normal_dev_eval_swpl_corr_101",
+            approval_scope_started_unix_seconds=int(time.time()),controller_checkpoints=checkpoint_map,
+            evaluation_dtype="float32",evaluation_job_seconds=job_seconds,
+            approval_scope_kind="local_normal_dev_eval_seed_101",local_setup_allowance_seconds=2700))
+
+
+def test_normal_local_eval_baseline_scope_emits_one_fixed_model_job(tmp_path):
+    from src.approval_budget import NORMAL_LOCAL_EVAL_ARMS
+    c=read_config(CONFIG/"f3.4b.json")
+    generated=list(commands(c,"configs/f3.optimized.json","data","runs/local-normal/baseline","cpu",
+        arms=["frozen"],seeds=[101],phase="eval",approval_reference="normal-baseline-review",
+        approved_total_runtime_seconds=6300,approved_command_budget_seconds=2700,
+        approval_ledger="runs/normal-baseline.json",approval_job="normal_dev_eval_frozen_101",
+        approval_scope_started_unix_seconds=int(time.time()),evaluation_dtype="float32",
+        evaluation_job_seconds=2700,approval_scope_kind="local_normal_dev_eval_baseline",
+        local_setup_allowance_seconds=2700))
+    assert len(generated)==1
+    assert generated[0][generated[0].index("--arm")+1]=="frozen"
+    assert "--checkpoint" not in generated[0]
+    assert generated[0][generated[0].index("--approval-scope-kind")+1]=="local_normal_dev_eval_baseline"
+
+
+def test_normal_local_eval_matrix_cli_parses_checkpoint_mapping(tmp_path,monkeypatch,capsys):
+    import shlex
+    import sys
+    from src.approval_budget import NORMAL_F3_ARMS, NORMAL_LOCAL_EVAL_METHOD_ARMS
+    checkpoint_map={}
+    for arm in NORMAL_F3_ARMS:
+        path=tmp_path/arm; path.mkdir()
+        (path/"checkpoint.json").write_text("{}",encoding="utf-8")
+        (path/"controller.safetensors").write_bytes(b"fixture")
+        checkpoint_map[arm]=path
+    argv=["src.matrix","--config",str(CONFIG/"f3.4b.json"),"--data",str(tmp_path/"data"),
+        "--out",str(tmp_path/"eval"),"--phase","eval","--arms",*NORMAL_LOCAL_EVAL_METHOD_ARMS,
+        "--seeds","101","--device","cpu","--evaluation-dtype","float32",
+        "--evaluation-job-seconds","3600","--approval-reference","local-review",
+        "--approved-total-runtime-seconds","28800","--approved-command-budget-seconds","25200",
+        "--approval-ledger",str(tmp_path/"ledger.json"),"--approval-job","normal_dev_eval_swpl_corr_101",
+        "--approval-scope-kind","local_normal_dev_eval_seed_101",
+        "--approval-scope-started-unix-seconds",str(int(time.time())),
+        "--local-setup-allowance-seconds","2700"]
+    for arm,path in checkpoint_map.items(): argv += ["--controller-checkpoint-map",f"{arm}={path}"]
+    monkeypatch.setattr(sys,"argv",argv)
+    from src import matrix
+    matrix.main()
+    commands_out=[shlex.split(line) for line in capsys.readouterr().out.splitlines()
+                  if line and not line.startswith("#")]
+    assert len(commands_out)==len(NORMAL_LOCAL_EVAL_METHOD_ARMS)
+
+
 def test_local_eval_matrix_requires_existing_handoff_checkpoint(tmp_path):
     c=read_config(CONFIG/"f3.minimum.json")
     args=dict(arms=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"],
@@ -802,6 +884,24 @@ def test_dev_eval_shards_fail_closed():
     args=SimpleNamespace(execute=True,command="eval-shards",split="dev")
     with pytest.raises(ValueError,match="not covered by an approved local scope"):
         run.guard(c,args)
+
+
+def test_normal_local_eval_guard_accepts_only_cpu_fp32_normal_scope(tmp_path):
+    from src.approval_budget import NORMAL_LOCAL_EVAL_ARMS
+    c=read_config(CONFIG/"f3.4b.json")
+    checkpoint=tmp_path/"checkpoint"; checkpoint.mkdir()
+    args=SimpleNamespace(execute=True,command="eval",split="dev",approval_reference="normal-local-review",
+        approved_total_runtime_seconds=32_400,approved_command_budget_seconds=28_800,
+        approval_ledger=str(tmp_path/"ledger.json"),approval_job="normal_dev_eval_swpl_corr_101",
+        approval_scope_kind="local_normal_dev_eval_seed_101",
+        approval_scope_started_unix_seconds=int(time.time()),max_job_seconds=3600,
+        seed=101,arm="swpl_corr",device="cpu",evaluation_dtype="float32",
+        checkpoint=str(checkpoint),shard_index=0)
+    assert [arm for arm in c["arms"] if arm!="sft"]==list(NORMAL_LOCAL_EVAL_ARMS)
+    guard(c,args)
+    args.device="cuda"
+    with pytest.raises(ValueError,match="CPU FP32 sensitivity"):
+        guard(c,args)
 
 
 def test_minimum_dev_eval_guard_accepts_only_the_four_approved_arm_stages():

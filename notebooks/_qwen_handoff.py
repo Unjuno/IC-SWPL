@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
+import shutil
 import stat
 import tempfile
 import zipfile
@@ -407,3 +408,40 @@ def verify_handoff(archive_path, manifest_path):
                 raise ValueError("handoff controller bytes differ from checkpoint artifact hash")
     return {"verified": True, "archive_sha256": record["archive_sha256"],
             "files": len(expected), "run": record.get("run")}
+
+
+def extract_handoff(archive_path, manifest_path, destination):
+    """Verify a handoff, extract it into a new directory, and recheck extracted bytes."""
+    archive = Path(archive_path).resolve()
+    manifest_path = Path(manifest_path).resolve()
+    destination = Path(destination).resolve()
+    verification = verify_handoff(archive, manifest_path)
+    if destination.exists():
+        raise FileExistsError(f"handoff extraction destination already exists: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = Path(tempfile.mkdtemp(prefix=f".{destination.name}.", dir=destination.parent))
+    try:
+        record = _json(manifest_path)
+        with zipfile.ZipFile(archive) as bundle:
+            for item in record["entries"]:
+                _safe_member(item["path"])
+                target = temporary.joinpath(*PurePosixPath(item["path"]).parts)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                digest = hashlib.sha256()
+                size = 0
+                with bundle.open(item["path"]) as source, target.open("xb") as output:
+                    for block in iter(lambda: source.read(1024 * 1024), b""):
+                        output.write(block)
+                        digest.update(block)
+                        size += len(block)
+                    output.flush()
+                    os.fsync(output.fileno())
+                if size != item["size_bytes"] or digest.hexdigest() != item["sha256"]:
+                    raise ValueError(f"extracted handoff member checksum mismatch: {item['path']}")
+        os.replace(temporary, destination)
+    except BaseException:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise
+    return {**verification, "destination": str(destination),
+            "checkpoint": str(destination / "checkpoint"),
+            "data": str(destination / "data")}

@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "notebooks"))
 import _qwen_handoff as handoff_module
-from _qwen_handoff import _safe_member, pack_handoff, verify_handoff
+from _qwen_handoff import _safe_member, extract_handoff, pack_handoff, verify_handoff
 
 
 def sha(path):
@@ -112,6 +112,19 @@ def test_handoff_packages_only_required_artifacts_and_verifies_hashes(tmp_path):
         "data/dev.jsonl","data/dedup_audit.json",
     }
     assert not any("training_state" in name or "train_metrics" in name for name in names)
+
+
+
+def test_handoff_extract_verifies_and_publishes_new_local_tree(tmp_path):
+    run,data=make_handoff_inputs(tmp_path)
+    packed=pack_handoff(run,data,tmp_path/"archives","normal_local")
+    destination=tmp_path/"extracted"/"normal_local"
+    result=extract_handoff(packed["archive"],packed["manifest"],destination)
+    assert result["verified"] is True
+    assert Path(result["checkpoint"],"controller.safetensors").is_file()
+    assert Path(result["data"],"dev.jsonl").read_bytes()==(data/"dev.jsonl").read_bytes()
+    with pytest.raises(FileExistsError,match="destination already exists"):
+        extract_handoff(packed["archive"],packed["manifest"],destination)
 
 
 def test_new_handoff_requires_matching_checkpoint_watcher_restore_audit(tmp_path):

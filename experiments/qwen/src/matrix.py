@@ -51,7 +51,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
              approved_total_runtime_seconds=None,approved_command_budget_seconds=None,
              approval_ledger=None,approval_job=None,approval_scope_started_unix_seconds=None,
              controller_checkpoint=None,confirmation_approval=None,evaluation_dtype=None,
-             evaluation_job_seconds=None,approval_scope_kind="development"):
+             evaluation_job_seconds=None,approval_scope_kind="development",controller_checkpoints=None,
+             local_setup_allowance_seconds=None):
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
     if evaluation_dtype is not None and (phase!="eval" or c["stage"]!="dev"
@@ -68,28 +69,80 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     if not set(arms)<=set(c["arms"]) or not set(seeds)<=set(c["seeds"]):
         raise ValueError("selection outside config")
     local_eval=(phase=="eval" and c["stage"]=="dev")
+    if local_eval and approval_scope_kind=="development":
+        # Preserve the existing direct Python API behavior; the CLI requires the explicit local scope.
+        approval_scope_kind="local_minimum_dev_eval"
+    local_normal_eval=(local_eval and (approval_scope_kind=="local_normal_dev_eval_baseline"
+        or approval_scope_kind.startswith("local_normal_dev_eval_seed_")))
     if local_eval:
-        expected=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"]
-        if (arms!=expected or seeds!=[101] or c.get("steps")!=10 or c.get("grad_accum")!=4
-                or c.get("dev_per_task")!=32 or c.get("draws")!=2 or c.get("eval_shards",1)!=1
-                or (evaluation_dtype is None and c.get("max_job_seconds")!=2700)):
-            raise ValueError("local approval scope supports only the exact seed-101 minimum development evaluation")
-        if (approval_job!="dev_eval_frozen" or not approval_reference
+        from .approval_budget import NORMAL_F3_ARMS, NORMAL_LOCAL_EVAL_METHOD_ARMS
+        if local_normal_eval:
+            baseline_scope=approval_scope_kind=="local_normal_dev_eval_baseline"
+            if baseline_scope:
+                scope_seed=101
+                expected=["frozen"]
+                expected_job="normal_dev_eval_frozen_101"
+                checkpoint_map=controller_checkpoints or {}
+                if checkpoint_map:
+                    raise ValueError("normal fixed-baseline evaluation does not take trained checkpoints")
+            else:
+                try:
+                    scope_seed=int(approval_scope_kind.rsplit("_",1)[1])
+                except ValueError as exc:
+                    raise ValueError("normal local evaluation scope must identify one configured seed") from exc
+                expected=list(NORMAL_LOCAL_EVAL_METHOD_ARMS)
+                expected_job=f"normal_dev_eval_{expected[0]}_{scope_seed}"
+                checkpoint_map=controller_checkpoints or {}
+                if set(checkpoint_map)!=set(NORMAL_F3_ARMS):
+                    raise ValueError("normal local evaluation requires one verified checkpoint path for each of the five trained arms")
+                for arm,path in checkpoint_map.items():
+                    checkpoint_path=Path(path).expanduser()
+                    if (not checkpoint_path.is_dir()
+                            or any(not (checkpoint_path/name).is_file()
+                                   for name in ("checkpoint.json","controller.safetensors"))):
+                        raise ValueError(f"normal local evaluation checkpoint is missing required artifacts: {arm}")
+            if (arms!=expected or seeds!=[scope_seed] or scope_seed not in c.get("seeds",[])
+                    or c.get("steps")!=100 or c.get("grad_accum")!=16
+                    or c.get("dev_per_task")!=128 or c.get("draws")!=4
+                    or c.get("eval_shards",1)!=1 or not normal_f3_config_match(c,allow_profiled_settings=True)
+                    or evaluation_dtype!="float32" or device!="cpu"
+                    or type(evaluation_job_seconds)is not int or evaluation_job_seconds<2700):
+                raise ValueError("normal local evaluation requires the fixed Qwen3-4B baseline or exact per-seed method matrix in CPU FP32 sensitivity mode")
+            job_count=len(expected)
+            planned_seconds=job_count*evaluation_job_seconds
+            if (approval_job!=expected_job or approved_command_budget_seconds!=planned_seconds
+                    or type(approved_total_runtime_seconds)is not int
+                    or type(local_setup_allowance_seconds)is not int or local_setup_allowance_seconds<0
+                    or approved_total_runtime_seconds<planned_seconds+local_setup_allowance_seconds+900):
+                raise ValueError("normal local evaluation budget must equal its job deadlines plus explicit setup allowance and 15-minute audit reserve")
+        else:
+            expected=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"]
+            if (approval_scope_kind!="local_minimum_dev_eval" or arms!=expected or seeds!=[101]
+                    or c.get("steps")!=10 or c.get("grad_accum")!=4
+                    or c.get("dev_per_task")!=32 or c.get("draws")!=2 or c.get("eval_shards",1)!=1
+                    or (evaluation_dtype is None and c.get("max_job_seconds")!=2700)):
+                raise ValueError("local approval scope supports only the exact seed-101 minimum development evaluation")
+            expected_job="dev_eval_frozen"
+            if evaluation_dtype is None:
+                planned_seconds=4*2700
+            else:
+                planned_seconds=4*evaluation_job_seconds
+        if (approval_job!=expected_job or not approval_reference
                 or type(approved_total_runtime_seconds) is not int
                 or type(approved_command_budget_seconds) is not int or not approval_ledger
                 or type(approval_scope_started_unix_seconds) is not int
-                or not controller_checkpoint):
-            raise ValueError("local minimum evaluation requires a fresh researcher approval and persistent ledger")
-        checkpoint_path=Path(controller_checkpoint).expanduser()
-        required_artifacts=("checkpoint.json","controller.safetensors")
-        if (not checkpoint_path.is_dir()
-                or any(not (checkpoint_path/name).is_file() for name in required_artifacts)):
-            raise ValueError("local evaluation requires an existing verified handoff checkpoint directory")
-        planned_seconds=4*(evaluation_job_seconds if evaluation_dtype else 2700)
-        if (approved_command_budget_seconds<planned_seconds
-                or approved_total_runtime_seconds<planned_seconds+900+1800
-                or approved_command_budget_seconds+900>approved_total_runtime_seconds):
-            raise ValueError("approved local evaluation budget must cover all four job deadlines, shutdown audit, and 30 minutes setup margin")
+                or (not local_normal_eval and not controller_checkpoint)):
+            raise ValueError("local evaluation requires a fresh researcher approval and persistent ledger")
+        if not local_normal_eval:
+            checkpoint_path=Path(controller_checkpoint).expanduser()
+            required_artifacts=("checkpoint.json","controller.safetensors")
+            if (not checkpoint_path.is_dir()
+                    or any(not (checkpoint_path/name).is_file() for name in required_artifacts)):
+                raise ValueError("local evaluation requires an existing verified handoff checkpoint directory")
+            if (approved_command_budget_seconds<planned_seconds
+                    or approved_total_runtime_seconds<planned_seconds+900+1800
+                    or approved_command_budget_seconds+900>approved_total_runtime_seconds):
+                raise ValueError("approved local evaluation budget must cover all four job deadlines, shutdown audit, and 30 minutes setup margin")
     if phase=="all" and c["stage"]!="confirm":
         raise ValueError("training and local evaluation require separate approval scopes; select --phase train or --phase eval")
     if (phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in arms)
@@ -148,7 +201,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
             "--approved-command-budget-seconds",str(approved_command_budget_seconds),
             "--approval-ledger",str(approval_ledger),
             "--approval-scope-started-unix-seconds",str(approval_scope_started_unix_seconds),
-            "--approval-scope-kind","local_minimum_dev_eval"]
+            "--approval-scope-kind",approval_scope_kind]
     # Emit POSIX paths so dry-run commands remain valid on Colab/Linux even
     # when generated from a Windows development checkout.
     out=Path(out).as_posix()
@@ -184,7 +237,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
             for arm in arms:
                 source="swpl_corr" if arm in {"swpl_corr_ind_eval","swpl_corr_mean_eval"} else arm
                 checkpoint=(None if arm=="frozen" else
-                    controller_checkpoint if local_eval else f"{out}/train/{source}_{seed}")
+                    (controller_checkpoints[source] if local_normal_eval else controller_checkpoint)
+                    if local_eval else f"{out}/train/{source}_{seed}")
                 if shards_per_process>1 and arm!="sft":
                     for start in range(0,shard_count,shards_per_process):
                         indices=range(start,min(start+shards_per_process,shard_count))
@@ -209,13 +263,15 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                             a += ["--evaluation-dtype",evaluation_dtype]
                             a += ["--max-job-seconds",str(evaluation_job_seconds)]
                         if local_eval:
-                            a += ["--approval-job",f"dev_eval_{arm}"]
+                            job=(f"normal_dev_eval_{arm}_{seed}" if local_normal_eval else f"dev_eval_{arm}")
+                            a += ["--approval-job",job]
                         if checkpoint:
                             a+=["--checkpoint",checkpoint]
                         yield a
 
 
 def main():
+    from .approval_budget import JOB_COMMANDS, JOB_SEQUENCES
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--config",required=True)
     p.add_argument("--data",required=True)
@@ -225,6 +281,8 @@ def main():
                    help="CPU-only FP32 sensitivity evaluation from a BF16 development checkpoint")
     p.add_argument("--evaluation-job-seconds",type=int,
                    help="per-process budget required with --evaluation-dtype; obtain from an approved local pilot")
+    p.add_argument("--local-setup-allowance-seconds",type=int,
+                   help="normal local evaluation only: explicit model/cache and environment preparation reserve")
     p.add_argument("--plan")
     p.add_argument("--confirm-plan-sha")
     p.add_argument("--confirmation-approval",help="approved sidecar attesting to the exact confirmation plan SHA")
@@ -235,6 +293,8 @@ def main():
     p.add_argument("--profile-results",help="required before printing train commands")
     p.add_argument("--optimization-decision",help="required before printing train commands")
     p.add_argument("--controller-checkpoint",help="existing controller checkpoint used by local development evaluation arms")
+    p.add_argument("--controller-checkpoint-map",action="append",default=[],
+                   help="normal local evaluation only: repeat ARM=CHECKPOINT_DIR for each trained primary arm")
     p.add_argument("--approval-reference",help="researcher approval reference for GPU execution")
     p.add_argument("--approved-total-runtime-seconds",type=int,
                    help="approved total runtime ceiling")
@@ -243,14 +303,20 @@ def main():
     p.add_argument("--approval-ledger",help="persistent ledger shared by all jobs under this approval")
     p.add_argument("--approval-scope-started-unix-seconds",type=int,
                    help="non-resettable persisted start of the approved wall-clock scope")
-    p.add_argument("--approval-scope-kind",choices=("development","minimum_development","normal_f3_profile",
-                   "normal_f3_seed_101","normal_f3_seed_102","normal_f3_seed_103","local_minimum_dev_eval"),
+    p.add_argument("--approval-scope-kind",choices=tuple(JOB_SEQUENCES),
                    default="development")
-    p.add_argument("--approval-job",choices=("f1_smoke","minimum_profile","f3_profile","minimum_train",
-                   "normal_f3_train","dev_eval_frozen"),
+    p.add_argument("--approval-job",choices=tuple(JOB_COMMANDS)+("normal_f3_train",),
                    help="approved job stage (development evaluation uses the first stage)")
     a=p.parse_args()
     c=read_config(a.config)
+    checkpoint_map={}
+    for item in a.controller_checkpoint_map:
+        if "=" not in item:
+            p.error("--controller-checkpoint-map entries must be ARM=CHECKPOINT_DIR")
+        arm,path=item.split("=",1)
+        if not arm or not path or arm in checkpoint_map:
+            p.error("--controller-checkpoint-map contains an empty or duplicate arm/path")
+        checkpoint_map[arm]=path
     print("# Review commands and resource budget before manual execution. No jobs launched.")
     if a.phase in {"all","train"} and bool(a.profile_results)!=bool(a.optimization_decision):
         p.error("--profile-results and --optimization-decision must be provided together")
@@ -268,11 +334,29 @@ def main():
     if (a.phase in {"all","train"} and any(arm in TRAIN_ARMS for arm in selected_arms)
             and not a.approval_job):
         p.error("training commands require --approval-job")
-    if a.phase=="eval" and c["stage"]=="dev" and (
-            not a.approval_reference or a.approved_total_runtime_seconds is None
-            or a.approved_command_budget_seconds is None or not a.approval_ledger
-            or a.approval_scope_started_unix_seconds is None or a.approval_job!="dev_eval_frozen"):
-        p.error("local minimum development evaluation requires a fresh approval reference, full budget, ledger, scope start and dev_eval_frozen stage")
+    if a.phase=="eval" and c["stage"]=="dev":
+        common=(a.approval_reference and a.approved_total_runtime_seconds is not None
+            and a.approved_command_budget_seconds is not None and a.approval_ledger
+            and a.approval_scope_started_unix_seconds is not None)
+        if a.approval_scope_kind=="local_normal_dev_eval_baseline":
+            if (not common or a.seeds!=[101] or a.arms!=["frozen"]
+                    or a.approval_job!="normal_dev_eval_frozen_101"
+                    or a.evaluation_dtype!="float32" or a.device!="cpu"
+                    or a.evaluation_job_seconds is None or a.local_setup_allowance_seconds is None
+                    or checkpoint_map):
+                p.error("normal local baseline requires seed 101, frozen-only CPU FP32 evaluation, explicit deadlines, and no controller checkpoints")
+        elif a.approval_scope_kind.startswith("local_normal_dev_eval_seed_"):
+            try: scope_seed=int(a.approval_scope_kind.rsplit("_",1)[1])
+            except ValueError: p.error("normal local evaluation scope must name one configured seed")
+            if (not common or a.seeds is None or a.seeds!=[scope_seed]
+                    or a.approval_job!=f"normal_dev_eval_swpl_corr_{scope_seed}"
+                    or a.evaluation_dtype!="float32" or a.device!="cpu"
+                    or a.evaluation_job_seconds is None or a.local_setup_allowance_seconds is None
+                    or set(checkpoint_map)!={"swpl_corr","swpl_ind","swpl_static","det","lora"}):
+                p.error("normal local evaluation requires one seed, CPU FP32 mode, deadline, five checkpoint paths and its first-method stage")
+        elif (not common or a.approval_scope_kind!="local_minimum_dev_eval"
+                or a.approval_job!="dev_eval_frozen" or checkpoint_map):
+            p.error("local minimum development evaluation requires its four-job scope, approval, ledger and one controller checkpoint")
     if a.phase in {"all","train","eval"} and c["stage"]=="confirm" and not a.confirmation_approval:
         p.error("confirmation jobs require a researcher-approved plan sidecar")
     for cmd in commands(c,a.config,a.data,a.out,a.device,a.plan,a.confirm_plan_sha,a.arms,a.seeds,
@@ -280,7 +364,9 @@ def main():
                         a.approved_total_runtime_seconds,a.approved_command_budget_seconds,
                         a.approval_ledger,a.approval_job,a.approval_scope_started_unix_seconds,
                         a.controller_checkpoint,a.confirmation_approval,a.evaluation_dtype,
-                        a.evaluation_job_seconds,a.approval_scope_kind):
+                        a.evaluation_job_seconds,a.approval_scope_kind,
+                        controller_checkpoints=checkpoint_map or None,
+                        local_setup_allowance_seconds=a.local_setup_allowance_seconds):
         print(shlex.join(cmd))
 
 
