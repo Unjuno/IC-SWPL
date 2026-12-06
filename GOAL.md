@@ -21,7 +21,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在の状態（2026-12-06）
 
-- 最新HEADと`origin/main`は`1d585636f58712947979934bbded696f28429a4f`で一致し、worktree clean。WSL CPU/fixture suiteは279 passed / 32.32秒（CUDA不可視）。Qwen重み・データ取得、CUDA演算、Colab runtime、学習・生成・評価は未実施。
+- 直近のコード検証HEAD `26caed88caf2f652c8c7d275d65efd72ee76d915`はCPU/fixture suite 279 passed / 32.32秒（CUDA不可視）。以降の変更は認証/計画記録と本status文書のみで、HEADは`origin/main`へpush済み・worktree clean。Qwen重み・データ取得、CUDA演算、Colab runtime、学習・生成・評価は未実施。
 - WSL Colab CLI `google-colab-cli==0.8.1`の`colab --auth=adc whoami`を読み取り専用で再確認し、ADCが有効で`cloud-platform`/`colaboratory`scopeを持つことを確認。emailは記録しない。この確認はCLI認証のみで、runtime接続やGPU割当を示さない。別学習sessionの保護のためsession一覧/statusは照会しない。
 - 専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`でruntime未作成。結び付いた約6時間scope・開始時刻・ledgerは再利用しない。次のColab GPU実行には新規scopeの明示承認と専用runtimeが必要。ADC確認後もruntime作成要求は行っていない。
 - `src.preflight --backend cuda`の既定動作はmetadata/architecture照合のみでCUDA演算なし。kernel smokeは明示flagでのみ実行し、Notebook 03のF1が新規承認scopeを確認して残りsetup時間内に実行する。Notebook 01/02はGPU計算をしない。関連40 testsおよび全279 CPU/fixture testsはPASS。実機Colab/GPU証拠はない。
