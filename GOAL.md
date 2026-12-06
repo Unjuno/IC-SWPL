@@ -19,12 +19,12 @@
 
 Colab環境再現、実装・実機の妥当性検査、中断後の再開可能性、公正な対照比較、事前固定した独立確認、適切な不確かさ解析、証拠に基づく結論と第三者向け再現手順を揃える。仮説否定でも研究工程は完了し得る。GPU・予算・権限が不足した場合は完了とせず、BLOCKEDまたはUNCERTAINと理由・再開条件を記録する。
 
-## 現在の状態（2026-12-06、snapshot source HEAD `103849d8a2044f51136af5e6648acacf2b405ddc`）
+## 現在の状態（2026-12-06、HEAD `bbe5b6c`）
 
-- snapshot確認時点で`main`と`origin/main`は`103849d8a2044f51136af5e6648acacf2b405ddc`、worktree clean。Qwen CPU/fixture full suiteはsource・Notebookが同一の直前コードcommit `214eec59ac18836cf99005108906ac65ab0c6e2d`で257 passed / 33.60秒。現HEADまでの差分は進捗記録のみ。直近のattention/profile回帰も20 passed。いずれもQwen実機/CUDA/Colab検査ではない。
+- `main`と`origin/main`は`bbe5b6c`で一致し、worktree clean。最新WSL CPU/fixture full suiteは277 passed / 33.50秒。GPU処理は無効化。Qwen重み・データ、CUDA演算、Colab runtimeは未使用。
 - WSL Colab CLI ADC `whoami`成功と承認済みaccountとの一致は研究者が確認した最後の記録であり、今回は再照会していない。専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`、その要求名は`Session not found`。IC-SWPL runtimeは確保されていない。別の学習sessionにはアクセスしない。
 - 失敗した要求に結び付く6時間scope・開始時刻・ledgerは失効扱いで再利用しない。現在の指示は実験を起動せず、学習/検証の最適化とrepo準備を続けること。Colab F1/profile、controller学習、Qwen生成、ローカル実モデル評価、独立確認は未実施。
-- Colab dependency/runtime lock三点はGit管理済みだが、初回のColab base package全体`pip check`が競合で失敗した後のoverlay-only修正版はColabで未再検証。現行runtimeとのprovenance一致も未確認。
+- Colab dependency/runtime lock三点はGit管理済みだが、初回のColab base package全体`pip check`が競合で失敗した後のoverlay-only修正版はColabで未再検証。現行runtimeとのprovenance一致も未確認。PyTorch v2.14.1公式source上はCUDA 13.0 x86_64 targetに`sm_120`を含む。`src.preflight --backend cuda`で実GPU architectureとの照合と小規模CUDA演算を追加したが、Colabでの実行証拠はない。
 - 4BローカルFP32感度評価経路はあるが、Qwen CPUロード/peak RAM/推論速度は未測定。記録済みWSL RAM snapshotは合計23.47 GiB、利用可能22.02 GiB、Linux filesystem空き845 GB、C:空き5.9 GBで、実ロードや処理時間を保証しない。
 - 実験再開には、別sessionを触らず取得した新しい専用runtime、新たに明示された計算scope、現行commit/lockでのColab preflight、現行コード版でのF1とtrain-only profile、測定に基づくoptimization decisionが必要。独立確認は開発結果を見た後に別途固定・承認する。
 
