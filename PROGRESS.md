@@ -1,13 +1,21 @@
 # IC-SWPL Qwen移植 進捗
 
-## 最新の作業確認（2026-12-06 JST、GitHub main `588940924dbe52eab23541c05fd22657ab58762d`）
+## 最新の作業確認（2026-12-12 JST、校正起点 `9c8874fec3ee6e3fe87ce8e7952f08174d2e8256`）
+
+### 合成task効果異質性の感度校正
+
+- 追加CPU校正: 20 seed、候補task例数1319/1172、16 draws、250 simulation×100 bootstrap、97.5% CI、task効果反対offset ±4/±8/±16ポイント。null被覆96.4–97.2%、FWER点推定6.8–7.2%、Wilson MC 95% CIは約4.3–11.1%で5%をまたぐ。平均真効果5%で現行PASS 52.0–54.4%、7.5%では各250/250。このDGPの感度のみで統計的保証・Qwen性能・seed妥当性を示さない。
+- 2比較は独立生成で実H-F2/H-F3の共有swpl_corr依存を模擬しない。Bonferroni自体は比較依存に対して上界を保つ。missing shardsはsimulationしておらず、本番analyzerは欠損を拒否してUNCERTAIN。後2 raw runは先行出力存在のためworktree dirtyフラグtrueだが、3成果のexecutable source SHAは一致。summary/rawは`experiments/qwen/results/task_effect_offset_sensitivity_summary.json`と同ディレクトリ3 JSON。
+- 統計レビュー・Qwen由来分散・実測計算予算はなお不足。確認seed候補20は未確定。Qwen/公式データ/Colab/GPUには触れていない。
+
+## 2026-12-06 確認判定seed床とbudget監査
 
 - 確認判定経路を監査し、従来は確認configの全seed数がそのまま最低判定seed数へ渡され、configに最低値を固定するfieldがなく、2 seedからPASS/FAIL可能だった点を修正。`minimum_decision_seeds`を確認templateへ加え、config readで2..configured seedsの範囲を必須化し、analyzerは計画に固定された値をdecisionへ渡す。暫定20 seedを下回るrunは不足理由つきUNCERTAIN。config SHA/confirmation planが変わるため承認前の修正であり、20 seedが妥当という証拠ではない。
 - 変更に合わせた統計/guard/analysis fixture 6件がPASS。CPU人工reportのseed不足・十分なseedでのPASS/FAIL境界もPASS。core + guards 73件PASS。今回差分を含む全Qwen suiteは282 passed / 3 skipped / 167.41秒、`compileall` PASS。初回再実行で3件失敗した内訳はconfirmation fixture 2件（新field/seed床との不一致）、時間境界fixture 1件（開始から1秒経過する不安定な厳密比較）。確認fixtureを更新し、時間境界assertを範囲化した。最終focused suite 7 passed。
 - 古い21,600秒計画を再監査。拒否・失効済みで現在有効な予算承認ではない。minimum学習+4 local評価の協調job予約は13,500秒、F1+2 profileも含むと18,900秒。残り2,700秒をモデル/data取得・setup・Drive/監査へ割り当てる実測根拠はなく、取得はjob watcher deadlineの対象外。Static planとRUNBOOKでhistorical planとして分類し、end-to-end fitを証明しない旨を記録。
 - README/GOAL/RESULTS/VERIFICATION/RUNBOOK/PROTOCOL/READINESS/静的planを同期。モデル、dataset、公式test、Colab CLI/session、GPU、別学習sessionへアクセスしていない。commit `3b075ce`で実装をpushし、doc sync `5889409`もpush済み。worktree clean。
 
-## 最新の作業確認（2026-12-06 JST、GitHub main `ce7bc072184a729a132860a9765001a2e743b36f`）
+## 2026-12-06 当時の作業snapshot（HEAD `ce7bc072184a729a132860a9765001a2e743b36f`）
 
 - コード変更の最新commitは`dba64a15eff9b1925f9d1911025717df492618e1`。停止前handoffがCLI checkpoint監査・watcher監査・独立restore監査のprovenance/recovery fieldを照合する実装、およびschema 1読込互換を含む。
 - D: Windows Python 3.11.9 / Torch 2.6.0+cpu / Transformers 4.52.4 / CUDA不可視 / Hub offlineで、コード変更commitのQwen全suite 281 passed, 3 skipped / 120.40秒。handoff単体25 passed。関連suiteはdata/guard 30、profile/Colab sync 52、resume 27 passed/2 Windows skip、checkpoint/approval 27、precision 15、analysis/provenance 53 passed。いずれもCPU/fixtureで、Colab/Drive実耐久性、Qwen load、CUDA、学習・推論は検証しない。

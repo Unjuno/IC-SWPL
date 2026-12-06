@@ -1,0 +1,211 @@
+{
+  "title": "Sensitivity to opposite task-specific treatment effects; synthetic CPU calibration only",
+  "interpretation": "Exploratory robustness diagnostic; not Qwen, benchmark, confirmation, or statistical review evidence.",
+  "design": {
+    "seeds": 20,
+    "examples_per_task": [
+      1319,
+      1172
+    ],
+    "draws": 16,
+    "simulations_per_offset": 250,
+    "interval_bootstrap_replicates": 100,
+    "simulation_seed": 20261212,
+    "confidence": 0.975,
+    "family_size": 2,
+    "family_comparisons_simulated_as_independent_null_pairs": true,
+    "task_offsets": [
+      0.04,
+      0.08,
+      0.16
+    ]
+  },
+  "source_commit": "9c8874fec3ee6e3fe87ce8e7952f08174d2e8256",
+  "source_sha256": {
+    "analysis.py": "6ccbc4a5bff3f04563739048b1274eb431f52c1c2b080f9970ee441f66615f74",
+    "calibrate.py": "aed0e504b8370e83f6cb1f6a42a1c8ba40a5609001a2a44a7636e117419154f6"
+  },
+  "launch_worktree_dirty": [
+    false,
+    true,
+    true
+  ],
+  "note": "Later runs report dirty=true because earlier raw outputs had been written under the results directory. Executable source hashes are identical across all three runs. Preserve the individual provenance records.",
+  "rows": [
+    {
+      "task_effect_offset_per_task": 0.04,
+      "true_average_effect": 0.0,
+      "confidence": 0.975,
+      "coverage": 0.964,
+      "coverage_wilson95": [
+        0.9330095775982306,
+        0.9809467204699966
+      ],
+      "familywise_any_null_exclusion_rate": 0.072,
+      "familywise_any_null_exclusion_wilson95": [
+        0.04602556925826497,
+        0.11092853510983557
+      ],
+      "protocol_pass_rate": 0.0,
+      "protocol_pass_wilson95": [
+        0.0,
+        0.015133299495444574
+      ]
+    },
+    {
+      "task_effect_offset_per_task": 0.04,
+      "true_average_effect": 0.05,
+      "confidence": 0.975,
+      "coverage": 0.964,
+      "coverage_wilson95": [
+        0.9330095775982306,
+        0.9809467204699966
+      ],
+      "familywise_any_null_exclusion_rate": null,
+      "familywise_any_null_exclusion_wilson95": null,
+      "protocol_pass_rate": 0.536,
+      "protocol_pass_wilson95": [
+        0.4741036818936376,
+        0.5968067205426905
+      ]
+    },
+    {
+      "task_effect_offset_per_task": 0.04,
+      "true_average_effect": 0.075,
+      "confidence": 0.975,
+      "coverage": 0.98,
+      "coverage_wilson95": [
+        0.9540443568684314,
+        0.9914276756159417
+      ],
+      "familywise_any_null_exclusion_rate": null,
+      "familywise_any_null_exclusion_wilson95": null,
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_wilson95": [
+        0.9848667005045553,
+        1.0
+      ]
+    },
+    {
+      "task_effect_offset_per_task": 0.08,
+      "true_average_effect": 0.0,
+      "confidence": 0.975,
+      "coverage": 0.972,
+      "coverage_wilson95": [
+        0.9433422238771394,
+        0.9863719413991607
+      ],
+      "familywise_any_null_exclusion_rate": 0.072,
+      "familywise_any_null_exclusion_wilson95": [
+        0.04602556925826497,
+        0.11092853510983557
+      ],
+      "protocol_pass_rate": 0.0,
+      "protocol_pass_wilson95": [
+        0.0,
+        0.015133299495444574
+      ]
+    },
+    {
+      "task_effect_offset_per_task": 0.08,
+      "true_average_effect": 0.05,
+      "confidence": 0.975,
+      "coverage": 0.96,
+      "coverage_wilson95": [
+        0.9279472764187334,
+        0.9781300880454574
+      ],
+      "familywise_any_null_exclusion_rate": null,
+      "familywise_any_null_exclusion_wilson95": null,
+      "protocol_pass_rate": 0.544,
+      "protocol_pass_wilson95": [
+        0.48206040323620214,
+        0.6046078664081989
+      ]
+    },
+    {
+      "task_effect_offset_per_task": 0.08,
+      "true_average_effect": 0.075,
+      "confidence": 0.975,
+      "coverage": 0.98,
+      "coverage_wilson95": [
+        0.9540443568684314,
+        0.9914276756159417
+      ],
+      "familywise_any_null_exclusion_rate": null,
+      "familywise_any_null_exclusion_wilson95": null,
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_wilson95": [
+        0.9848667005045553,
+        1.0
+      ]
+    },
+    {
+      "task_effect_offset_per_task": 0.16,
+      "true_average_effect": 0.0,
+      "confidence": 0.975,
+      "coverage": 0.972,
+      "coverage_wilson95": [
+        0.9433422238771394,
+        0.9863719413991607
+      ],
+      "familywise_any_null_exclusion_rate": 0.068,
+      "familywise_any_null_exclusion_wilson95": [
+        0.04288591857836033,
+        0.10618925218570377
+      ],
+      "protocol_pass_rate": 0.0,
+      "protocol_pass_wilson95": [
+        0.0,
+        0.015133299495444574
+      ]
+    },
+    {
+      "task_effect_offset_per_task": 0.16,
+      "true_average_effect": 0.05,
+      "confidence": 0.975,
+      "coverage": 0.96,
+      "coverage_wilson95": [
+        0.9279472764187334,
+        0.9781300880454574
+      ],
+      "familywise_any_null_exclusion_rate": null,
+      "familywise_any_null_exclusion_wilson95": null,
+      "protocol_pass_rate": 0.52,
+      "protocol_pass_wilson95": [
+        0.4582370772520494,
+        0.5811575907681328
+      ]
+    },
+    {
+      "task_effect_offset_per_task": 0.16,
+      "true_average_effect": 0.075,
+      "confidence": 0.975,
+      "coverage": 0.98,
+      "coverage_wilson95": [
+        0.9540443568684314,
+        0.9914276756159417
+      ],
+      "familywise_any_null_exclusion_rate": null,
+      "familywise_any_null_exclusion_wilson95": null,
+      "protocol_pass_rate": 1.0,
+      "protocol_pass_wilson95": [
+        0.9848667005045553,
+        1.0
+      ]
+    }
+  ],
+  "limitations": [
+    "Bernoulli outcome model and independent arm draws only",
+    "Two fixed tasks only; task effects are opposite symmetric offsets",
+    "The two family comparisons are simulated independently; actual comparisons share the swpl_corr arm",
+    "250 simulations give wide Monte Carlo intervals; FWER intervals cross 5%",
+    "No missingness is simulated; current analyzer rejects missing or incomplete shards and returns UNCERTAIN",
+    "Does not establish required seed count, Qwen-specific variance, data validity, power, or formal statistical validity"
+  ],
+  "raw_files": [
+    "task_offset_0p04_sensitivity.json",
+    "task_offset_0p08_sensitivity.json",
+    "task_offset_0p16_sensitivity.json"
+  ]
+}

@@ -1,5 +1,12 @@
 # Phase F 準備検査記録
 
+## Task effect offset sensitivity calibration (2026-12-12 JST)
+
+- Added three CPU synthetic calibration records for opposite task-specific effect offsets of ±4, ±8 and ±16 percentage points. Each used 20 seeds, 1,319/1,172 examples, 16 draws, 250 simulation replicates, 100 bootstrap replicates, 97.5% intervals and two independently generated null comparisons.
+- Null coverage was 96.4–97.2%; familywise any-null-exclusion point estimates were 6.8–7.2%, with Wilson 95% Monte Carlo intervals spanning approximately 4.3–11.1%. At a true 5-point average effect, current protocol PASS rates were 52.0–54.4%; at 7.5 points, 250/250 in these limited scenarios. These are synthetic sensitivity outcomes, not model evidence or power guarantees.
+- The family simulation does not represent the shared `swpl_corr` arm dependence in H-F2/H-F3. Missing shards were not simulated because production analysis rejects incomplete shards and reports UNCERTAIN. The three raw artifacts share identical executable source SHA-256 values. Later raw runs have `git_worktree_dirty_at_launch=true` because earlier outputs were already present; this provenance limitation is retained.
+- Aggregate: `results/task_effect_offset_sensitivity_summary.json`; raw files and complete invocation/environment records are referenced there. No Qwen/model/data/test split, GPU, Colab or other session was used.
+
 ## Confirmation decision seed floor and historical budget audit (2026-12-06 JST)
 
 - Audit found the confirmation CLI passed `len(configured_seeds)` as the decision minimum, so any plan with at least two seeds could return PASS/FAIL. Added `minimum_decision_seeds` to the confirmation template (candidate value 20), validate it during config read, pass it into analysis, and emit a reason when the observed complete seed count is below the prespecified floor. The value is part of config/plan hashes. It remains a candidate, not a power-validated minimum.

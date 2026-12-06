@@ -12,6 +12,7 @@
 | minimum 10-update開発実験 | 未実施 | Qwen学習run/checkpointなし。CPU人工fixtureは代替にならない。 |
 | 通常開発比較・ローカル実生成評価 | 未実施 | handoff可能な学習済みQwen artifactなし。 |
 | 統計合成校正 | UNCERTAIN / 確認計画には未確定 | 確認候補形状の2比較null FWERは1000 simulationで5.4%、Wilson MC 95%区間4.2–7.0%、97.5% CI被覆97.0%（95.7–97.9%）。名目5%をまたぐ限定Bernoulli DGPの結果で、Qwen由来分散・実データ被覆を示さない。統計レビューとDGP感度追加が残る。raw: `experiments/qwen/results/task_heterogeneity_fwer_1000.json`。 |
+| task効果offset感度校正 | UNCERTAIN | ±4/±8/±16 point task offsets、各250 simulationで2比較FWER 6.8–7.2%、Wilson MC区間が5%をまたぐ。平均効果5%時のPASS率52–54%。独立比較Bernoulli DGPで、実Qwen/共有arm依存/欠損を再現しない。`experiments/qwen/results/task_effect_offset_sensitivity_summary.json`参照。 |
 | 確認判定seed floor | CPU fixture検証PASS / 統計選定未完了 | confirmation config/hashに`minimum_decision_seeds`を固定し、未達は理由付きUNCERTAIN。template候補は20だが、合成校正は10対20を選べず、統計レビューと実測budgetに基づく最終選定が残る。 |
 | 独立確認試験 | 未実施 | 確認条件・予算の最終固定、承認、公式test評価なし。 |
 | 結果統計・論文原稿 | 未実施 | Qwen実験データがないため作成・結論付けを行っていない。 |

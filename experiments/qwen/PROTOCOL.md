@@ -142,6 +142,12 @@ uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方
 
 各率の95% Monte Carlo区間は成果JSONに保存（例: 効果0・95%被覆のWilson区間はseed数2で71.6–81.1%、5で88.8–94.8%、10で92.7–97.5%、20で90.3–95.9%）。2 seed条件は強い被覆不足を示した。5 seedは95%被覆が名目未満だがMonte Carlo区間上限も94.8%で、このDGPでは注意が必要。10/20 seedの違いは300反復のMonte Carlo誤差が大きく、優劣を決められない。真の効果5%時のPASSは点推定にも5%を要求するため約半数となる規則上の挙動で、seed数の優劣を単独に意味しない。これは設計感度の限定的な合成証拠であり、実Qwen性能の検出力、統計的妥当性の保証、必要seed数の決定には使えない。実測GPU費用・Qwen由来の分散・より多いsimulation反復・統計レビューをF4で確認し、足りない場合はUNCERTAINとする。過去の解析実装は20 seedを判定に強制せず2 seedからdecision可能だったため、現在はconfig固定の`minimum_decision_seeds`をread/decision時に検証する。最低値は暫定20であり、確認条件承認前に再検討する。生記録は [`results/seed_count_power_sensitivity_summary.json`](results/seed_count_power_sensitivity_summary.json) とseed別JSONにあり、元コードcommit/source hashを含む。
 
+#### task効果異質性の追加感度校正（2026-12-12 CPU）
+
+確認候補形状（20 seed、task例数1319/1172、16 draws）で、平均真効果0/5/7.5%を保ち、2 taskの効果を反対方向へ±4/±8/±16ポイントずらした。各offset 250 simulation、各区間100 bootstrap、97.5% CI、family size 2。平均nullのCI被覆率は96.4–97.2%、Wilson 95% MC区間は約93.3–98.6%。独立に生成した2 null comparisonのFWER推定は6.8–7.2%、Wilson区間は約4.3–11.1%で全て名目5%をまたぐ。真の平均効果5%で現行PASS率は52.0–54.4%（Wilson区間下限約45.8–48.2%）、7.5%では3条件とも250/250だが、この限定DGPの結果である。
+
+この解析はtask効果の大きさに対する粗い感度診断で、20 seedの妥当性を決めない。family比較は独立生成であり、実際のH-F2/H-F3が同一`swpl_corr`群を共有する依存構造を直接模擬していない（Bonferroniの上限自体は比較依存を仮定しない）。欠損shardは校正せず、現行analyzerが欠損/不完全shardを拒否しUNCERTAINにする。250反復のMonte Carlo幅、Qwen由来分散なし、正式な統計レビュー未実施のため、統計判定は引き続きUNCERTAIN。集計は[`results/task_effect_offset_sensitivity_summary.json`](results/task_effect_offset_sensitivity_summary.json)、rawは同summary内に列挙した3 JSON。
+
 ## 6. 限界
 
 タスク・モデルサイズ・対象行列・分布族・学習量・評価形式が限定される。動作成功と性能改善、協調の寄与、確率性固有の寄与を別々に判定する。H-F4は総係数でなく実際の保存バイト（基準・生成器・補助メタデータを含む）と機能数を統制して別途実施。いずれも未実施。
