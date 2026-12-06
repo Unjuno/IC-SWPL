@@ -1,5 +1,11 @@
 # Phase F 準備検査記録
 
+## Update-boundary continuation recheck on Windows CPU (2026-12-07)
+
+- Ran `tests/test_resume.py::test_interrupted_resume_matches_uninterrupted` on both default and fused AdamW backends, plus controller sampled/mean-weight restore and independent-process checkpoint restore: 4 passed in 6.74 s under the hash-locked Windows CPython 3.12.12 / Torch 2.6.0+cpu environment.
+- The synthetic continuous-vs-split trajectory fixture verifies model/optimizer state, Python/NumPy/Torch RNG, data order/cursor and metrics prefix on CPU. It is not Qwen, CUDA, Colab Drive durability, forced VM-loss recovery, or proof of exact production mid-training resume. Production remains documented as best-effort update-boundary continuation.
+- No model/data were downloaded or loaded; no GPU, training, evaluation, Colab runtime or session was accessed.
+
 ## Task effect offset sensitivity calibration (2026-12-12 JST)
 
 - Added three CPU synthetic calibration records for opposite task-specific effect offsets of ±4, ±8 and ±16 percentage points. Each used 20 seeds, 1,319/1,172 examples, 16 draws, 250 simulation replicates, 100 bootstrap replicates, 97.5% intervals and two independently generated null comparisons.

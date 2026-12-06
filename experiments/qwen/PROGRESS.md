@@ -6,6 +6,11 @@
 - Added `setup_env_windows.ps1`, `requirements-cpu-windows.in/.lock`, Python ABI and runtime provenance. Added Windows RAM/process memory collection and a `cpu-windows` preflight backend.
 - Focused Windows tests: 9 passed after fixing a test-injection binding issue; the broader related set had 43 passes and 2 initial runner-fixture failures, which were corrected and passed in the focused rerun. `git diff --check` passed. Re-running `setup_env_windows.ps1` reproduced dependency sync and `cpu-windows` preflight. A baseline-only matrix JSON dry-run emitted one native Windows argv array with placeholder approval fields; no ledger, model, data or run was created. The native argv runner has fixture coverage only and has not executed a Qwen workload. Colab G4 allocation is still refused; no GPU runtime exists.
 
+## 2026-12-07 update-boundary continuation recheck
+
+- On the current Windows CPU environment, reran the continuous-vs-split synthetic resume test for both default and fused AdamW, plus controller weight restore and independent-process checkpoint restore: 4 passed in 6.74 s. It validates fixture state/RNG/order/cursor/log restoration only; exact Qwen/CUDA/Drive continuation remains unproven and is not claimed.
+- No model/data, GPU, Colab session, training or evaluation was accessed. Full evidence is in `VERIFICATION.md`.
+
 ## 2026-12-07 repeated frozen-weight preparation optimization
 
 - Code inspection found each IC-SWPL micro-forward reconverted the unchanged 24,903,680-element Qwen3-4B base matrix to FP32 for coordinate normalization and bounded rounding, and recomputed its RMS. Added a controller-local cache keyed by storage pointer, tensor version, device, dtype and shape; it invalidates on mutation/replacement and is excluded from checkpoints. FP32 cache adds about 99.6 MB for the 4B target matrix and must be included in real VRAM profile results.

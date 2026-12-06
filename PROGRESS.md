@@ -11,6 +11,11 @@
 - IC-SWPLの凍結target matrixのFP32 conversionを座標正規化とbounded roundingで再利用し、RMS再計算をmicro-forward間で省略。optimizer diagnosticsのloss/norm host転送も1回へまとめた。キャッシュはtensor version等で無効化し、checkpoint形式に影響しない。
 - 人工モデルの値一致・bounded-cast一致・cache invalidation・diagnostic・chunk/recompute関連6 testsとcompileallがPASS。約99.6 MBの追加FP32 cacheをVRAM profileで計測する必要があり、GPU実測前の速度改善主張はしていない。Colab G4割当と実験は未着手。
 
+## 2026-12-07 更新境界checkpointのCPU再確認
+
+- 連続実行と7-step中断+復元+12-step継続を比較する人工モデルfixtureを、default/fused AdamWで現行Windows CPU環境から再実行し、checkpoint重み/optimizer/RNG/順序/cursor/metrics一致を検証。controller重み復元と別プロセス読み戻しを含め4 tests PASS。
+- CPU人工モデルの限定証拠であり、Qwen/CUDA/Colab Drive上のdurabilityや本番exact resumeを示さない。productionはbest-effort continuationとして扱う。
+
 ## 2026-12-07 専用G4 runtime要求の記録
 
 - 研究者が以前承認した6時間総上限を使い、Qwen3-4BのF1 smoke + 通常形状profileのため、G4専用runtimeを一度だけ要求。GPU job上限は2,700 + 1,800秒、停止監査900秒、setup/download/overrun枠16,200秒。承認とattempt記録はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`。

@@ -27,6 +27,8 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 - 固定Qwen revisionのHF snapshotは3 model shard中2つだけ存在し、`model-00002-of-00003.safetensors`が欠落。2,546,528,822-byte `.incomplete` blobがあるが、cacheはロード可能ではない。model download、load、generationは未実施。
 - Colab CLI 0.8.1とADC認証は有効。WSL HOMEはread-only、D:上のCLI HOMEではsettings SQLite lockがEIOになるが、`/dev/shm`上の一時HOMEで`new --help`とG4作成要求がbackendまで到達した。個別statusでsessionなしを確認し、他session一覧は参照していない。要求と承認予算はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`に保存。
 - `notebooks/06_normal_development.ipynb`は通常F3のprofileとseed別trainingを既定OFFで備える。通常devのCPU FP32 local evaluation scopeと安全なhandoff抽出も追加済み。全CPU/fixture suite（Transformers依存1ファイルと既存のアクセス不能pytest一時パスを除外）は290 passed / 3 skipped。Qwen/Colab実機統合は未確認。
+- 2026-12-07にはWindows CPU hash-lock環境とnative argv matrix runnerを追加し、setup/preflightとplan-only matrix JSONを確認。現HEADの凍結重みFP32 conversion/RMS/bounded-cast cacheと単一host diagnostic transferには人工モデルの同値性テストを追加した。追加cache量は4B targetで約99.6 MB、速度・VRAM効果は未計測。
+- 2026-12-07のWindows CPU resume recheckではsynthetic interrupted/uninterrupted comparisonのdefault/fused AdamW両backend、controller artifact restore、独立process restoreが計4 tests PASS。これはCPU fixtureの証拠で、Qwen/CUDA/Colab Drive durabilityやexact production resumeを示さない。
 - 完了条件は未達。実機F1、GPU profile、10-update development run、通常開発、ローカル実モデル評価、事前固定された独立確認、解析・報告が必要。今回の6時間G4 scopeはHTTP 503によるallocation refusalとして保存し、再利用しない。Colab側のTerms/capacity変化を確認してから、新しい承認scopeで再開する。状態の根拠と再開条件は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)、[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)、[`experiments/qwen/RUNBOOK.md`](experiments/qwen/RUNBOOK.md)を参照。
 
 ## 現在の状態（2026-12-06）
