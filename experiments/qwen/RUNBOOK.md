@@ -2,7 +2,7 @@
 
 ## 現行実行ゲート（2026-12-06）
 
-現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用6時間scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、指定sessionは`Session not found`だったため、開始時刻・ledgerを含め再利用しない。専用runtimeは存在せず、ユーザーの別学習sessionにはアクセスしない。再開には可用性変化、新しい明示的予算scopeと専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、事前固定したoptimization decisionを完了するまではモデル学習へ進まない。以下の日付付きscope設定は計画・履歴であって現在有効な承認ではない。
+現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用21,600秒scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、runtimeは作成されず、scope/開始時刻/ledgerは失効・再利用禁止。現在有効なGPU予算承認やIC-SWPL専用runtimeがあるという証拠はない。ユーザーの別学習sessionにはアクセスしない。再開には新しい明示的な予算scopeと、その承認に合う専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、実測budget review、事前固定したoptimization decisionを完了するまでは学習へ進まない。以下の日付付きscope設定は履歴または計画であり、現在有効な承認ではない。
 
 再開時のGPU候補はL4だけに固定しない。固定CLI 0.8.1のread-only helpはT4/L4/G4/H100/A100を受け付けると示す。今回の4B向けにはG4が有力候補で、Google CloudのG4 full-GPU shapeはRTX PRO 6000 Blackwell 96 GB、fractional shapesは12/24/48 GBを提供する。Colab上で実際にどのshapeが割り当たるか、利用権・費用は未確認である。Colab UIのG4選択表示は実行可能性の証拠ではない。新scope承認時に候補GPU・CU/費用上限を明記し、専用runtime作成後に`nvidia-smi`とTorchで実機名・VRAM・dtype supportを検査してからF1へ進む。拒否済みscopeを使ったG4要求、利用可否調査目的のsession一覧照会、無承認GPU fallbackは行わない。仕様根拠は[PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md#gpu候補の実装適格性)。
 
@@ -14,7 +14,7 @@ CLIのGPU候補表示はQwen3-4B実験の適格性を保証しない。T4はCUDA
 
 ## 履歴: 2026-12-06 Qwen3-4B大きめモデル開発scope
 
-過去に研究者はWSL ADC経由でColab CLIへ認証し（`colab --auth=adc whoami` exit 0、当時のidentity一致を画面で確認）、専用runtime上の約6時間開発scopeを承認した。しかし専用L4割当要求が拒否され、runtimeは作成されなかった。この承認scopeは失効し、現在有効な実験承認ではない。Notebook 03の21,600秒はその時点の歴史的な予算計画で、今後のscopeには流用しない。将来新たな承認を得た場合の計画候補は、F1 2,700秒、minimum/F3 train-only profile各1,800秒、minimum 10-update training 2,700秒、GPU job累積予約9,000秒、準備/取得/overrun 11,700秒、checkpoint監査/停止900秒である。新scopeの開始時刻は専用session要求の直前に取得し、Drive ledgerへ最初のdata/model/GPU operationより前に保存する。これは協調壁時計上限で、Google providerの課金hard capではない。Colab CLIからUSD/Compute Unitsの残高や単価を確定できないため、報告はruntime秒、GPU型番/VRAM、load・forward・optimizer・evaluation時間、ピークVRAM、実測されたCU/USD（取得可能な場合）を分け、取得できない費用は未計測と明記する。別の研究者sessionの列挙・照会・接続・停止は禁止。
+【履歴】研究者はWSL ADC経由でColab CLIへ認証し（当時`colab --auth=adc whoami` exit 0、identity一致を画面確認）、専用runtime上の約6時間開発scopeを承認したが、専用L4割当は拒否されruntime未作成、scopeは失効した。Notebook 03に残る21,600秒内訳（F1 2,700秒、minimum/F3 profile各1,800秒、minimum training 2,700秒、GPU job合計9,000秒、準備等11,700秒、停止監査900秒）は当時の候補で、現在の承認でも実測済みbudgetでもない。minimum開発のplanner上のjob予約は学習2,700秒＋local評価4 process×2,700秒=13,500秒であり、F1と2 profileのjob予約5,400秒を合わせると18,900秒。21,600秒との差2,700秒をmodel/data download・setup・Notebook/Drive準備に割り当てる実測根拠はなく、予約値は所要時間・課金hard capを示さない。モデル/data取得はjob watcher deadlineの対象でもない。次のscopeを設計する前に取得・setup・各arm評価を計測し、全工程と監査余裕を含む壁時計/CU/USD上限を別途審査する。別sessionの列挙・照会・接続・停止は禁止。
 
 対象はQwen3-4B、HF revision `1cfa9a7208912126459214e8b04321603b3df60c`（約4.02B parameters、Apache-2.0）。公式configのhidden size 2560、intermediate size 9728、36 layersに合わせてlayer 14 `mlp.down_proj.weight`を実際に変動させる。model/tokenizerとも同一revisionを固定する。既存0.6B configsとpilotは変更しない。失敗した過去の6時間計画はF1実機受入れ、両profile、minimum 10-update開発経路までを想定し、通常長学習・Qwen開発split評価・独立確認を含めていなかった。生成採点と統計評価はchecksum handoff後にWSL local-CUDAで行う。GPU requestはWSL CLIから専用L4を一度だけ行い、allocation refusal後に別GPU/sessionを試さない。2026-12-06 06:34:18 UTCの要求は`Allocation refused (precondition failed)`、その要求名のstatusは`Session not found`だった。runtimeは作成されていない。このscopeのstart time/referenceは再利用せず、次回はavailability変化後に新しい明示承認を得る。
 

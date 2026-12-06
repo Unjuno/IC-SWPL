@@ -657,6 +657,7 @@ def test_code_tree_hash_prunes_large_generated_directories(tmp_path,monkeypatch)
 def test_confirm_guard(tmp_path,monkeypatch):
     import src.run as run
     c=read_config(CONFIG/"f5.template.json")
+    assert c["minimum_decision_seeds"] == 20
     c["train_per_task"]=1
     c["dev_per_task"]=1
     c["confirmation_budget"]={"timing_source":None,"runtime_margin_fraction":.1,
@@ -693,6 +694,17 @@ def test_confirm_guard(tmp_path,monkeypatch):
         guard(c,args)
 
 
+def test_confirmation_requires_prespecified_minimum_decision_seeds(tmp_path):
+    from src.data import write_json
+    c=json.loads((CONFIG/"f5.template.json").read_text(encoding="utf-8"))
+    c["seeds"]=[1001,1002]
+    c["minimum_decision_seeds"]=20
+    path=tmp_path/"confirm.json"
+    write_json(path,c)
+    with pytest.raises(ValueError,match="minimum_decision_seeds"):
+        read_config(path)
+
+
 
 def test_test_data_cli_requires_confirmation_plan_before_prepare(tmp_path,monkeypatch):
     import sys
@@ -700,6 +712,7 @@ def test_test_data_cli_requires_confirmation_plan_before_prepare(tmp_path,monkey
 
     c=read_config(CONFIG/"f5.template.json")
     c["seeds"]=[1001,1002]
+    c["minimum_decision_seeds"]=2
     c["train_per_task"]=1
     c["dev_per_task"]=1
     c["steps"]=1

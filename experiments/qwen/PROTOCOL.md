@@ -67,7 +67,7 @@ swpl_indは独立分布として学習した対照、swpl_corr_ind_evalは学習
 
 Qwen chat templateでenable_thinking=Falseを固定。greedyはトークン抽出の乱数を除いて重みの寄与を分離する実験上の選択であり、公式推奨のサンプリング設定での最高性能は主張しない。対話履歴は各例独立。固定・決定論的群は同一出力をMC回数分複製して独立試行数に数えない。
 
-確認seed数は20を固定要件としない。F3の実測時間、承認済み上限、事前に行う検出力・区間被覆校正から妥当な個数を選び、F4でconfig・plan hashとともに固定する。最低2 seedはseed間不確かさの推定に必要な実装上の下限であり、十分な検出力を保証しない。少数seedで不確かさが大きい場合は、成功判定を緩めずUNCERTAINとする。
+確認seed数は20を固定要件としない。F3の実測時間、承認済み上限、事前に行う検出力・区間被覆校正から妥当な個数を選び、F4でconfig・plan hashとともに固定する。確認configの`minimum_decision_seeds`は、PASS/FAIL判定を出せるseed数の下限としてplan hashに固定する。未設定・設定不整合はconfig read時に拒否する。seed間成分の計算上の下限2と判定下限は別物である。既定templateは暫定的に20 seedを入れた候補だが、統計レビュー・実測budgetによる妥当性確定前は承認済み条件ではない。少数seedで判定下限未満、または不確かさが大きい場合はPASS/FAILを出さずUNCERTAINとする。
 
 損失は回答トークンのみのcross entropy。trainだけで勾配を更新し、devのみで条件選択・早期停止。各方式の同等探索予算を記録し、確認試験で条件を変更しない。必要に応じ同一prompt/targetの切断位置をテストし、EOSを扱う。基準モデルを常に凍結（通常SFT参考と別系列F-Cを除く）。
 
@@ -140,7 +140,7 @@ uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方
 | 10 | 95.7% / 95.7% | 3.0% / 2.7% | 52.3% / 50.0% | 100% / 100% |
 | 20 | 93.7% / 97.3% | 3.3% / 1.7% | 46.3% / 53.0% | 100% / 100% |
 
-各率の95% Monte Carlo区間は成果JSONに保存（例: 効果0・95%被覆のWilson区間はseed数2で71.6–81.1%、5で88.8–94.8%、10で92.7–97.5%、20で90.3–95.9%）。2 seed条件は強い被覆不足を示した。5 seedは95%被覆が名目未満だがMonte Carlo区間上限も94.8%で、このDGPでは注意が必要。10/20 seedの違いは300反復のMonte Carlo誤差が大きく、優劣を決められない。真の効果5%時のPASSは点推定にも5%を要求するため約半数となる規則上の挙動で、seed数の優劣を単独に意味しない。これは設計感度の限定的な合成証拠であり、実Qwen性能の検出力、統計的妥当性の保証、必要seed数の決定には使えない。実測GPU費用・Qwen由来の分散・より多いsimulation反復・統計レビューをF4で確認し、足りない場合はUNCERTAINとする。生記録は [`results/seed_count_power_sensitivity_summary.json`](results/seed_count_power_sensitivity_summary.json) とseed別JSONにあり、元コードcommit/source hashを含む。
+各率の95% Monte Carlo区間は成果JSONに保存（例: 効果0・95%被覆のWilson区間はseed数2で71.6–81.1%、5で88.8–94.8%、10で92.7–97.5%、20で90.3–95.9%）。2 seed条件は強い被覆不足を示した。5 seedは95%被覆が名目未満だがMonte Carlo区間上限も94.8%で、このDGPでは注意が必要。10/20 seedの違いは300反復のMonte Carlo誤差が大きく、優劣を決められない。真の効果5%時のPASSは点推定にも5%を要求するため約半数となる規則上の挙動で、seed数の優劣を単独に意味しない。これは設計感度の限定的な合成証拠であり、実Qwen性能の検出力、統計的妥当性の保証、必要seed数の決定には使えない。実測GPU費用・Qwen由来の分散・より多いsimulation反復・統計レビューをF4で確認し、足りない場合はUNCERTAINとする。過去の解析実装は20 seedを判定に強制せず2 seedからdecision可能だったため、現在はconfig固定の`minimum_decision_seeds`をread/decision時に検証する。最低値は暫定20であり、確認条件承認前に再検討する。生記録は [`results/seed_count_power_sensitivity_summary.json`](results/seed_count_power_sensitivity_summary.json) とseed別JSONにあり、元コードcommit/source hashを含む。
 
 ## 6. 限界
 

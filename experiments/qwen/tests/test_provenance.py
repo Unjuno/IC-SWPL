@@ -19,8 +19,9 @@ def setup_logs(tmp_path, monkeypatch):
     monkeypatch.setattr(run,"code_tree_sha",lambda:"b"*64)
     # No model or numerical backend: this tests provenance, not the already tested statistics.
     fake=SimpleNamespace(
-        paired_bootstrap=lambda a,b,**kw:{"seed_count":len(a),"observations":[sum(map(len,a.values())),sum(map(len,b.values()))],"confidence":kw["confidence"]},
-        decision=lambda *a:"TEST_FIXTURE",
+        paired_bootstrap=lambda a,b,**kw:{"seeds":len(a),"observations":[sum(map(len,a.values())),sum(map(len,b.values()))],"confidence":kw["confidence"]},
+        decision=lambda report,threshold,required_seeds:(
+            "UNCERTAIN" if report["seeds"]<required_seeds else "TEST_FIXTURE"),
         summarize=lambda rows:{"draws":len(rows)})
     monkeypatch.setitem(sys.modules,"src.analysis",fake)
     data=tmp_path/"data"
@@ -97,6 +98,7 @@ def test_legacy_runs_without_precision_fields_use_the_configured_dtype(tmp_path,
 def test_bf16_confirmation_keeps_statistical_result_but_withholds_f3_attribution(tmp_path,monkeypatch):
     c,args,out,root=setup_logs(tmp_path,monkeypatch)
     c["seeds"]=[101]
+    c["minimum_decision_seeds"]=2
     c["stage"]="confirm"
     c["confirmation_budget"]={"test_examples_by_task":{"gsm8k":2,"arc":2},"test_examples":4}
     args.split="test"
@@ -130,9 +132,10 @@ def test_bf16_confirmation_keeps_statistical_result_but_withholds_f3_attribution
             write_json(d/"run.json",run_json)
     run.analyze(args,c,out)
     report=read_json(out/"summary.json")["prespecified"]["swpl_corr_mean_eval"]
-    assert report["statistical_decision"]=="TEST_FIXTURE"
+    assert report["statistical_decision"]=="UNCERTAIN"
+    assert report["decision_reason"]=="insufficient prespecified seeds for decision"
     assert report["decision"]=="UNCERTAIN"
-    assert "BF16 rounding confound" in report["decision_reason"]
+    assert "BF16 rounding confound" in report["attribution_limit"]
 
 
 def test_missing_shard_is_uncertain(tmp_path,monkeypatch):

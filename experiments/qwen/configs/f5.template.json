@@ -70,6 +70,7 @@
     1019,
     1020
   ],
+  "minimum_decision_seeds": 20,
   "arms": [
     "frozen",
     "swpl_corr",

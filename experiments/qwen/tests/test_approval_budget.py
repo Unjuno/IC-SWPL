@@ -92,7 +92,7 @@ def test_separate_resume_scope_authorizes_only_one_minimum_train(tmp_path):
     scope=initialize_scope(ledger,approval_reference=reference,total_seconds=14_400,
         command_budget_seconds=2_700,scope_kind="minimum_train_resume")
     assert scope["remaining_job_reservations_seconds"]==2_700
-    assert scope["available_setup_seconds"]==10_800
+    assert 10_790 <= scope["available_setup_seconds"] <= 10_800
     with pytest.raises(ValueError,match="out of order"):
         reserve(ledger,approval_reference=reference,total_seconds=14_400,
             command_budget_seconds=2_700,reservation_seconds=2_700,

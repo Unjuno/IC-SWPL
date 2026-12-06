@@ -1,5 +1,12 @@
 # Phase F 準備検査記録
 
+## Confirmation decision seed floor and historical budget audit (2026-12-06 JST)
+
+- Audit found the confirmation CLI passed `len(configured_seeds)` as the decision minimum, so any plan with at least two seeds could return PASS/FAIL. Added `minimum_decision_seeds` to the confirmation template (candidate value 20), validate it during config read, pass it into analysis, and emit a reason when the observed complete seed count is below the prespecified floor. The value is part of config/plan hashes. It remains a candidate, not a power-validated minimum.
+- CPU fixture checks cover config rejection, plan guard, insufficient-seed UNCERTAIN, BF16 attribution limitation, and PASS/FAIL decision boundaries: 7 focused tests passed. Full Windows CPU/Hub-offline suite: 282 passed, 3 skipped in 167.41 s; `compileall` passed. No model, benchmark, test split, Colab or GPU was used.
+- Re-audited the refused historical 21,600-second scope. Minimum training plus four local evaluation job reservations sum to 13,500 seconds; adding F1 and two profile reservations yields 18,900 seconds. Only 2,700 seconds remain in that arithmetic, without measured setup/model/data download/Drive/audit time; downloads are not bounded by the job watcher. The scope was allocation-refused and is not reusable. Static JSON and RUNBOOK now label it historical and explicitly do not claim end-to-end fit.
+- Work began from GitHub main `de35241c0c3ac8091791030090d321ad44f2bd67`; the edits in this snapshot are not committed.
+
 ## Update-boundary continuation fixture recheck (2026-12-06 JST)
 
 - On the current implementation, `CUDA_VISIBLE_DEVICES=` WSL CPU run of `tests/test_resume.py`: 29 passed / 22.07 s. It includes continuous 19-update training compared with 7 updates + state restore + 12 updates for synthetic linear-model fixtures, plus checkpoint checksum, provenance, log-prefix recovery, RNG/order/cursor, optimizer-state and inference-weight restore checks.

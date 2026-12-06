@@ -199,6 +199,7 @@ def test_confirmation_seed_count_is_fixed_by_plan_not_hardcoded_to_twenty(tmp_pa
     config_path = Path(__file__).parents[1] / "configs" / "f5.template.json"
     config = json.loads(config_path.read_text(encoding="utf-8"))
     config["seeds"] = [1001, 1002, 1003]
+    config["minimum_decision_seeds"] = 3
     candidate = tmp_path / "confirm.json"
     candidate.write_text(json.dumps(config), encoding="utf-8")
     assert len(read_config(candidate)["seeds"]) == 3

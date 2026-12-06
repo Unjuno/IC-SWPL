@@ -1,5 +1,12 @@
 # IC-SWPL Qwen移植 進捗
 
+## 最新の作業確認（2026-12-06 JST、変更作業中）
+
+- 確認判定経路を監査し、従来は確認configの全seed数がそのまま最低判定seed数へ渡され、configに最低値を固定するfieldがなく、2 seedからPASS/FAIL可能だった点を修正。`minimum_decision_seeds`を確認templateへ加え、config readで2..configured seedsの範囲を必須化し、analyzerは計画に固定された値をdecisionへ渡す。暫定20 seedを下回るrunは不足理由つきUNCERTAIN。config SHA/confirmation planが変わるため承認前の修正であり、20 seedが妥当という証拠ではない。
+- 変更に合わせた統計/guard/analysis fixture 6件がPASS。CPU人工reportのseed不足・十分なseedでのPASS/FAIL境界もPASS。core + guards 73件PASS。今回差分を含む全Qwen suiteは282 passed / 3 skipped / 167.41秒、`compileall` PASS。初回再実行で3件失敗した内訳はconfirmation fixture 2件（新field/seed床との不一致）、時間境界fixture 1件（開始から1秒経過する不安定な厳密比較）。確認fixtureを更新し、時間境界assertを範囲化した。最終focused suite 7 passed。
+- 古い21,600秒計画を再監査。拒否・失効済みで現在有効な予算承認ではない。minimum学習+4 local評価の協調job予約は13,500秒、F1+2 profileも含むと18,900秒。残り2,700秒をモデル/data取得・setup・Drive/監査へ割り当てる実測根拠はなく、取得はjob watcher deadlineの対象外。Static planとRUNBOOKでhistorical planとして分類し、end-to-end fitを証明しない旨を記録。
+- README/GOAL/RESULTS/VERIFICATION/RUNBOOK/PROTOCOL/READINESS/静的planを同期。モデル、dataset、公式test、Colab CLI/session、GPU、別学習sessionへアクセスしていない。コード・config・テスト差分をGitHubへpushする前に整合性確認中。
+
 ## 最新の作業確認（2026-12-06 JST、GitHub main `ce7bc072184a729a132860a9765001a2e743b36f`）
 
 - コード変更の最新commitは`dba64a15eff9b1925f9d1911025717df492618e1`。停止前handoffがCLI checkpoint監査・watcher監査・独立restore監査のprovenance/recovery fieldを照合する実装、およびschema 1読込互換を含む。

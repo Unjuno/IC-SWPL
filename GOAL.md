@@ -21,7 +21,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在の状態（2026-12-06）
 
-- 現行GitHub mainは`ce7bc072184a729a132860a9765001a2e743b36f`、最新コード変更は`dba64a15eff9b1925f9d1911025717df492618e1`。D:の独立Windows CPU環境（Python 3.11.9 / Torch 2.6.0+cpu / Transformers 4.52.4 / Datasets 3.6.0 / NumPy 2.3.5）で最新suiteは281 passed / 3 skipped / 120.40秒。これはHub offline・CUDA不可視のCPU/fixture検査で、Colab/Linux/実Qwenの動作証拠ではない。
+- 現行GitHub main起点は`de35241c0c3ac8091791030090d321ad44f2bd67`。この作業中に確認判定の最低seed floorと現行承認/時間記録の不整合を修正中。直前コードsuite記録はD: Windows CPUの281 passed / 3 skipped / 120.40秒だが、今回の差分を含むsuiteは未完了。これはHub offline・CUDA不可視のCPU/fixture検査で、Colab/Linux/実Qwenの動作証拠ではない。
 - `checkpoint_watch.py`と承認ledgerをfixtureで再検査（27 passed / 20.86秒）。watcherは子プロセス終了後にCLI監査と独立full-restore監査の一致、latest generation一致を要求し、PASS後のみ`checkpoint_watch.json`を発行する。失敗時はstop-safeとせずruntime保持。これはWindows CPU fixture検査で、Colab/Drive実耐久性を示さない。
 - 学習前profile経路のソース監査で、GPU専用profileが準備時間変数の未初期化参照により必ず失敗する欠陥を検出・修正し、CPU AST regressionを追加した。修正commit `4c6747aa3a6a696fd6c4e1ec9f4897dd18089c0a`に含まれ、以後のhandoff変更を含む`dba64a1`でもsuite通過を再確認。profile自体のGPU実行、F1、chunk/recompute/optimizer/attention選択は未実施。新しいcommit上でF1/profileを採り直す必要がある。
 - F1 smokeの現行sourceは固定の短い算術promptでzero-delta logit一致、非ゼロ/上限、cached対uncached生成logitとgreedy token、各forwardでのeffective-weight object固定、有限かつ非ゼロcontroller gradient、基準重みhash/grad不変をassertする。task dataset score・optimizer trainingは行わない。これはsource inspectionで、実Qwen/CUDAでPASSした証拠はない。
@@ -36,6 +36,8 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 - 4B static planner再計算: minimumは10更新・40 train micro-forwards・384評価要求・最大12,288 generation forwards。normal F3は15 train runs・1,500更新・24,000 micro-forwards・15,360要求・最大491,520 forwards。deadline予約はminimum train 2,700秒/4 local eval process 10,800秒、normal train 40,500秒/24 local evaluation process 64,800秒。実測時間/USDは未測定でnull。次の新規GPU scopeに対する計画候補はF1、2 profile、seed-101の10-update `swpl_corr` runまでであり、scopeと専用runtimeは未承認/未確保。normal F3にはminimum実測後のarm別deadline、別job sequenceと新規予算審査が必要。
 - CI被覆・検出力・seed数・比較ファミリーのCPU合成校正とraw JSONは`experiments/qwen/PROTOCOL.md`/`results/`へ保存済み。候補形状の異質task null条件を1,000 simulation × 500 bootstrapへ拡大し、2比較FWERは5.4%（95% Wilson区間4.2–7.0%）、97.5% CI coverageは97.0%（95.7–97.9%）。FWER区間が名目5%をまたぐため妥当性UNCERTAIN。合成DGPのみでQwenの実効果・分散・検出力を示さない。実データ依存構造を反映した確認試験前の校正と統計レビューが残る。
 - 実験完了には、承認scopeと専用runtime、Colab現環境でのlock/preflight、Qwen F1と実機profile、選択条件に基づく開発実験、ローカルhandoff評価、独立確認試験、統計解析・報告が未達。別sessionに触れず、測定値や研究結論を推測しない。
+
+- 現行の計算承認状況: 2026-12-06に承認された21,600秒scopeは専用L4割当拒否でruntime未作成となり失効。現在有効なGPU scopeやIC-SWPL専用runtimeは確認されていない。モデル/data取得・F1/profile/train等の未実施工程は継続。
 
 後続の dated status は当時の履歴として保持し、現在状態はこのsectionと`PROGRESS.md`の最新snapshotを参照する。
 

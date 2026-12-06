@@ -124,6 +124,10 @@ def read_config(path):
         positive(c["max_job_seconds"],"max_job_seconds")
     if c["stage"]=="confirm" and len(c["seeds"])<2:
         raise ValueError("confirmation requires at least two prespecified seeds for between-seed uncertainty")
+    if c["stage"]=="confirm":
+        minimum=c.get("minimum_decision_seeds")
+        if type(minimum) is not int or minimum < 2 or minimum > len(c["seeds"]):
+            raise ValueError("confirmation requires a prespecified minimum_decision_seeds between 2 and the configured seed count")
     return c
 
 
@@ -2693,9 +2697,14 @@ def analyze(args,c,out):
         report["comparison_family"] = ("primary_H-F1_95pct" if baseline=="frozen"
                                        else "secondary_H-F2_H-F3_Bonferroni_FWER_95pct")
         report["decision_confidence"] = confidence
-        statistical_decision=decision(report,c["threshold"],len(c["seeds"])) if args.split=="test" else "DEVELOPMENT_ONLY"
+        statistical_decision=decision(
+            report,c["threshold"],c["minimum_decision_seeds"]
+        ) if args.split=="test" else "DEVELOPMENT_ONLY"
         report["statistical_decision"]=statistical_decision
         report["decision"]=statistical_decision
+        if (args.split=="test" and statistical_decision=="UNCERTAIN"
+                and report["seeds"]<c["minimum_decision_seeds"]):
+            report["decision_reason"]="insufficient prespecified seeds for decision"
         if baseline=="swpl_corr_mean_eval":
             report["estimand"]="sampled effective weight versus rounded pre-cast mean weight"
             report["stochasticity_attribution"]="UNCERTAIN" if c["dtype"]=="bfloat16" else "requires numerical and experimental review"
@@ -2705,7 +2714,7 @@ def analyze(args,c,out):
                 # mistaken for evidence specific to stochasticity under a
                 # known BF16 rounding mismatch.
                 report["decision"]="UNCERTAIN"
-                report["decision_reason"]="BF16 rounding confound prevents stochasticity-specific attribution"
+                report["attribution_limit"]="BF16 rounding confound prevents stochasticity-specific attribution"
         comparisons[baseline]=report
     exploratory={}
     if "swpl_corr" in groups:

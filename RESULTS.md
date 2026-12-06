@@ -1,6 +1,6 @@
 # IC-SWPL Qwen移植実験結果
 
-状態: 実機実験前の結果台帳。現在のGitHub mainは`ce7bc072184a729a132860a9765001a2e743b36f`、最新コード変更は`dba64a15eff9b1925f9d1911025717df492618e1`（その後のcommitは状態文書のみ）。D: Windows CPU / Hub offline / CUDA不可視で、このコードcommitの全Qwen suiteは281 passed / 3 skipped / 120.40秒。追加の対象suiteはデータ/guard 30 passed、profile/Colab sync 52 passed、resume 27 passed/2 Windows skip、checkpoint/approval 27 passed、precision 15 passed、analysis/provenance 53 passed。いずれもCPU/fixtureで、Qwen実機の結果や仮説判定ではない。歴代snapshotは履歴として保持する。Colab runtime・F1・profile・学習・ローカル実モデル評価・独立確認は未実施。実験開始後は失敗・欠損・不利な結果を含めraw artifactとcommitに結び付けて追記する。
+状態: 実機実験前の結果台帳。現行変更作業の起点はGitHub main `de35241c0c3ac8091791030090d321ad44f2bd67`。確認判定seed floorと予算履歴の差分を含むWindows CPU / Hub offline / CUDA不可視の全Qwen suiteは282 passed / 3 skipped / 167.41秒、compileall PASS。追加の対象suiteはデータ/guard 30 passed、profile/Colab sync 52 passed、resume 27 passed/2 Windows skip、checkpoint/approval 27 passed、precision 15 passed、analysis/provenance 53 passed。いずれもCPU/fixtureで、Qwen実機の結果や仮説判定ではない。歴代snapshotは履歴として保持する。Colab runtime・F1・profile・学習・ローカル実モデル評価・独立確認は未実施。実験開始後は失敗・欠損・不利な結果を含めraw artifactとcommitに結び付けて追記する。
 
 ## 現在の記録
 
@@ -12,12 +12,13 @@
 | minimum 10-update開発実験 | 未実施 | Qwen学習run/checkpointなし。CPU人工fixtureは代替にならない。 |
 | 通常開発比較・ローカル実生成評価 | 未実施 | handoff可能な学習済みQwen artifactなし。 |
 | 統計合成校正 | UNCERTAIN / 確認計画には未確定 | 確認候補形状の2比較null FWERは1000 simulationで5.4%、Wilson MC 95%区間4.2–7.0%、97.5% CI被覆97.0%（95.7–97.9%）。名目5%をまたぐ限定Bernoulli DGPの結果で、Qwen由来分散・実データ被覆を示さない。統計レビューとDGP感度追加が残る。raw: `experiments/qwen/results/task_heterogeneity_fwer_1000.json`。 |
+| 確認判定seed floor | CPU fixture検証PASS / 統計選定未完了 | confirmation config/hashに`minimum_decision_seeds`を固定し、未達は理由付きUNCERTAIN。template候補は20だが、合成校正は10対20を選べず、統計レビューと実測budgetに基づく最終選定が残る。 |
 | 独立確認試験 | 未実施 | 確認条件・予算の最終固定、承認、公式test評価なし。 |
 | 結果統計・論文原稿 | 未実施 | Qwen実験データがないため作成・結論付けを行っていない。 |
 
 ## 2026-12-06 Qwen3-4B runtime割当要求
 
-- 対象scope: Qwen3-4B開発系列、承認総壁時計上限21,600秒、専用L4を一度要求。開始時刻 `1796538858`（2026-12-06 06:34:18 UTC）、コードcommit `a44df9ab35e2c05804a781966b2dda240aab2010`。
+- 対象scope（履歴のみ）: Qwen3-4B開発系列、総壁時計上限21,600秒の明示承認を受け、専用L4を一度要求。開始時刻 `1796538858`（2026-12-06 06:34:18 UTC）、要求時コードcommit `a44df9ab35e2c05804a781966b2dda240aab2010`。allocation拒否で専用runtime未作成となり、このscopeは失効・再利用禁止。現在有効な承認ではない。
 - Colab CLIは`Allocation refused (precondition failed)`を返却。要求したsession名だけstatus照会し`Session not found`。別sessionの列挙・照会・操作はなし。割当が拒否されたためGPU runtimeはなく、model/data download、Qwen load、F1、profile、学習、評価、checkpointは発生していない。
 - これは実験結果やH-F仮説の判定ではない。新しいscopeの開始値は再利用せず、代替GPUへの切替・再要求もしない。可用性変化後に新しいscopeが明示承認されるまで待つ。
 

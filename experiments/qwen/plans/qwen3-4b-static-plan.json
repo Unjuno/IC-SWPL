@@ -17,6 +17,7 @@
   },
   "historical_scope_plan": {
     "status": "allocation_refused_not_reusable",
+    "current_approval": "none_evidenced",
     "total_wall_seconds": 21600,
     "gpu_job_deadline_seconds": 9000,
     "setup_download_overrun_seconds": 11700,
@@ -25,8 +26,14 @@
       "f1_smoke": 2700,
       "minimum_profile": 1800,
       "normal_f3_profile": 1800,
-      "minimum_10_update_train": 2700
-    }
+      "minimum_10_update_train": 2700,
+      "minimum_eval_four_process_reservations": 10800
+    },
+    "minimum_training_plus_four_eval_deadline_reservation_seconds": 13500,
+    "f1_plus_two_profiles_plus_minimum_training_and_eval_reservation_seconds": 18900,
+    "remaining_seconds_after_full_job_reservations": 2700,
+    "remaining_seconds_evidenced_for_setup_or_artifact_download": null,
+    "interpretation": "historical cooperative per-job deadline reservations only; not measured wall time, provider hard stop, or proof the end-to-end scope fits"
   },
   "plans": {
     "minimum": {

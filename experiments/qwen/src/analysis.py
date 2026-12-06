@@ -333,6 +333,9 @@ def _bootstrap_core(arrays, seed_count, repeats, seed, confidence, mc_normal_app
 
 
 def decision(report, threshold=.05, required_seeds=2):
+    """Classify an effect only when the prespecified seed floor is met."""
+    if type(required_seeds) is not int or required_seeds < 2:
+        raise ValueError("required_seeds must be an integer >= 2")
     effect, (lo, hi) = report["effect"], report["ci"]
     if report["seeds"] < required_seeds:
         return "UNCERTAIN"
