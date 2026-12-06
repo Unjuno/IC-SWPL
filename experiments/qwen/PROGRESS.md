@@ -571,3 +571,8 @@
 
 - G4候補のCUDAアーキテクチャ適合を実機で誤認しないよう、Colab setupとCLI run environmentに`gpu_compute_capability`を追加。F1/profile hardware identityとlocal timing source identityでも比較し、同名GPUや同VRAMでもcapabilityが違えば別hardware扱いにする。NVIDIA公式表はRTX PRO 6000 BlackwellをCC 12.0としているが、Colabの割当実測はない。
 - fixtureではCC 12.0のenvironment capture、F1/profile不一致拒否、timing identity分離を検査予定。変更は`src/run.py`等の学習fingerprint対象を含むため、次回F1/profileは変更commit上で取り直す。
+## 2026-12-06 20:06 JST: 4B最小評価CLI dry-run
+
+- 既存の隔離CPU環境（Python 3.12.3、torch 2.6.0+cpu、transformers 4.52.4、CUDA無効）を利用。workspace上のQwen matrix CLIから、BF16/CUDA経路とCPU/FP32感度分析経路の評価コマンドをそれぞれ4本生成できた。両方とも固定・相関IC-SWPL・独立化・期待重みの順で、CPU経路には3600秒のジョブ期限とfloat32指定が入る。
+- 合成チェックポイント形式のfixture、存在しないデータパス、明示的なdry-run用承認文字列で実施。CLIはジョブ未起動の表示と終了コード0を返したが、生成コマンドは一つも実行していない。モデル・データ・GPU・Colab sessionにはアクセスしていない。確認できたのはコマンド生成のみで、実験承認、データやチェックポイントの妥当性、処理速度、モデル動作は未確認。
+- CPU lockのオフライン導入では固定PyTorch wheelがcacheになく失敗。既存のCPU環境を見つけたため、ネットワーク導入は完了前に中断し、今回作成した空の一時venvを削除した。プロジェクト依存関係と追跡対象ファイルへの変更はない。
