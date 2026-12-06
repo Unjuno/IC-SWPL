@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 local CPU/RAM measurement instrumentation
+
+- Qwen eval resource output previously recorded CUDA peak allocation but omitted process RAM high-water, so the 4B CPU FP32 sensitivity path lacked measured model/evaluation peak RSS.
+- Added Linux `/proc/self/status` `VmRSS`/`VmHWM` byte snapshots before model load and at resource-metric finalization. Values are optional and explicitly unavailable outside compatible procfs environments; system RAM available remains recorded separately.
+- Targeted WSL core tests: 4 passed / 44 deselected. No Qwen/model/data load or inference occurred. These counters measure process resident-set high-water, not system-wide contention or GPU VRAM; actual 4B RAM peak and speed remain unmeasured.
+
 ## 2026-12-06 Qwen3-4Bローカル評価のVRAMゲート
 
 - ソース監査で`src.run.load_model`を確認。CPU評価はFP32 configのみ許可され、Qwen評価では基準モデル全体をロードする。チェックポイント読込も学習config/provenanceを検査するため、BF16学習成果物を`--device cpu`へ変えるだけでは妥当な代替にならない。

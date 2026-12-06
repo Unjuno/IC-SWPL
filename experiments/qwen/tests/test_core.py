@@ -11,6 +11,7 @@ from src.data import (make_row, numeric, score, prepare_scorer, digest, sample_r
                       validate_split, write_json, read_json)
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile, summarize
 from src.calibrate import _wilson, calibrate as run_calibration, simulate_pair
+from src import run as run_module
 from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
                     prepare_evaluation_precision, model_hash, resolved_evaluation_dtype,
@@ -589,6 +590,24 @@ def test_resource_metrics_preserve_training_timing_components(tmp_path):
     metrics=read_json(tmp_path/"resource_metrics.json")
     assert metrics["timing_components"]==components
     assert metrics["peak_cuda_allocated_bytes"] is None
+
+
+def test_resource_metrics_include_peak_process_rss(tmp_path,monkeypatch):
+    memory={"source":"/proc/self/status","rss_bytes":4096,"peak_rss_bytes":8192}
+    monkeypatch.setattr(run_module,"process_memory",lambda:memory)
+    run_module.resource_end(torch.device("cpu"),time.perf_counter(),tmp_path)
+    metrics=read_json(tmp_path/"resource_metrics.json")
+    assert metrics["process_memory"]==memory
+    assert metrics["peak_cuda_allocated_bytes"] is None
+
+
+def test_host_memory_includes_process_rss_snapshot():
+    snapshot=run_module.host_memory()
+    assert "process" in snapshot
+    assert set(snapshot["process"])=={"source","rss_bytes","peak_rss_bytes"}
+    for key in ("rss_bytes","peak_rss_bytes"):
+        value=snapshot["process"][key]
+        assert value is None or (type(value) is int and value>=0)
 
 
 def test_resource_metrics_reject_missing_or_invalid_per_update_samples(tmp_path):

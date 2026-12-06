@@ -384,8 +384,25 @@ def environment(device):
     return d
 
 
+def process_memory():
+    """Return current and lifetime high-water RSS from Linux /proc, in bytes."""
+    try:
+        fields={}
+        with open("/proc/self/status",encoding="ascii") as stream:
+            for line in stream:
+                name,separator,raw=line.partition(":")
+                if separator and name in {"VmRSS","VmHWM"}:
+                    fields[name]=int(raw.strip().split()[0])*1024
+        if set(fields)!={"VmRSS","VmHWM"}:
+            raise ValueError("process RSS fields are unavailable")
+        return {"source":"/proc/self/status","rss_bytes":fields["VmRSS"],
+                "peak_rss_bytes":fields["VmHWM"]}
+    except (OSError,ValueError,IndexError):
+        return {"source":"unavailable","rss_bytes":None,"peak_rss_bytes":None}
+
+
 def host_memory():
-    """Return Linux host RAM totals before model load when /proc/meminfo is available."""
+    """Return Linux host RAM and process RSS snapshots before model load."""
     try:
         fields={}
         with open("/proc/meminfo",encoding="ascii") as stream:
@@ -394,11 +411,13 @@ def host_memory():
                 if name in {"MemTotal","MemAvailable"}:
                     fields[name]=int(raw.strip().split()[0])*1024
         if set(fields)!={"MemTotal","MemAvailable"}:
-            return {"source":"/proc/meminfo","total_bytes":None,"available_bytes":None}
+            return {"source":"/proc/meminfo","total_bytes":None,"available_bytes":None,
+                    "process":process_memory()}
         return {"source":"/proc/meminfo","total_bytes":fields["MemTotal"],
-                "available_bytes":fields["MemAvailable"]}
+                "available_bytes":fields["MemAvailable"],"process":process_memory()}
     except (OSError,ValueError,IndexError):
-        return {"source":"unavailable","total_bytes":None,"available_bytes":None}
+        return {"source":"unavailable","total_bytes":None,"available_bytes":None,
+                "process":process_memory()}
 
 
 def model_hash(model):
@@ -745,7 +764,8 @@ def resource_start(device):
 def resource_end(device,start,out,timing_components=None):
     import torch
     sync(device)
-    d={"elapsed_seconds":time.perf_counter()-start,"peak_cuda_allocated_bytes":None,"peak_cuda_reserved_bytes":None}
+    d={"elapsed_seconds":time.perf_counter()-start,"peak_cuda_allocated_bytes":None,
+       "peak_cuda_reserved_bytes":None,"process_memory":process_memory()}
     if timing_components is not None:
         samples=timing_components.get("optimizer_update_checkpoint_seconds_samples")
         updates=timing_components.get("optimizer_updates")
