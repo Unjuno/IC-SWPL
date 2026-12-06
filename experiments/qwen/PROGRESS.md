@@ -1,5 +1,11 @@
 # IC-SWPL Qwen progress
 
+## 2026-12-06 Colab notebook clarification
+
+- `notebooks/01_setup.ipynb` now states at the top that Qwen computation runs in the hosted Colab runtime and the local CLI only provisions/mounts/forwards execution. It links the researcher to the runbook and warns against attaching an unrelated training runtime.
+- `tests/test_colab_sync.py`: 25 passed / 2.13s; notebook remains valid JSON and `git diff --check` passed. The UI notebook is open but no runtime is connected and no cell has run.
+- WSL pinned CLI `whoami` is still waiting for OAuth authorization-code entry. The previous 14,400-second compute scope is expired; no new GPU scope is approved.
+
 ## Colab runtime execution clarification
 
 - Repository inspection confirmed that `colab exec -f notebooks/03_development.ipynb` forwards the notebook to a remote Colab kernel; Qwen loading/training are intended to run there, while task evaluation is local. GPU Control is not used.
