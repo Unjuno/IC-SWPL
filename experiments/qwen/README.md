@@ -18,9 +18,11 @@
 4. [READINESS_AUDIT.md](READINESS_AUDIT.md): 数値精度、予算、未達ゲート。
 5. [VERIFICATION.md](VERIFICATION.md) とリポジトリの [PROGRESS.md](../../PROGRESS.md): 実施済み検査の証拠と範囲。
 
-## 現在地
+## 現在地（2026-12-06 snapshot）
 
-2026-12-06時点で、WSLのQwen CPU/fixture full-suiteはcommit `8dd9991`で251件PASS（CUDA可視性なし、30.80秒）。これはCPU/fixtureの範囲であり、Qwen/CUDA実機の証拠ではない。Colab runtimeで生成したlock三点はGit管理済み（Python 3.13.16、Torch 2.14.1+cu130）だが、初回の全環境`pip check`はbase package競合で失敗し、overlay-only修正後のColab再実行と現runtime provenance一致は未確認。2026-12-06に研究者がWSLでgcloud ADC loginを完了し、`colab --auth=adc whoami`は終了コード0。identityは研究者が承認済みaccountとの一致を確認済み。全session一覧・別session statusは未照会。自分が要求した専用L4は`Allocation refused (precondition failed)`、その名前のstatusは`Session not found`。Qwen事前学習済み重みload、GPU F1/profile/学習、ローカル実モデル評価、独立確認は未実施。旧4時間scopeは期限切れ。新しい21,600秒scopeは承認済みで、専用runtimeは未作成。実測前なので速度・VRAM・費用結果はない。正確な現状と未達ゲートは上位の[GOAL.md](../../GOAL.md)、[PROGRESS.md](PROGRESS.md)、[READINESS_AUDIT.md](READINESS_AUDIT.md)、結果台帳[RESULTS.md](../../RESULTS.md)を参照。
+HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`のQwen CPU/fixture full-suiteは255件PASS（28.76秒、CUDA不可視）。これはfixtureの証拠で、Qwen/CUDA/Colab実機検査ではない。Colab lock三点はGit管理済みだが、overlay-only修正後のColab再実行とruntime provenance一致は未確認。最後に記録されたWSL ADC `whoami`は終了コード0で、研究者が承認accountとの一致を確認済み（このsnapshotでは再照会なし）。要求した専用L4は`Allocation refused (precondition failed)`、そのsession名のstatusは`Session not found`。拒否済み6時間scopeは再使用しない。Qwen実重み/data、F1、GPU profile、学習、ローカル実モデル評価、独立確認は未実施。実験は現在起動せず、準備を継続中。現行再開ゲートは上位の[GOAL.md](../../GOAL.md)、[PROGRESS.md](../../PROGRESS.md)、[READINESS_AUDIT.md](READINESS_AUDIT.md)、[RESULTS.md](../../RESULTS.md)を参照。
+
+以下の進捗記録・結果記述は各記載時点の履歴である。
 
 Qwen3-4Bの静的workload計画（config hash、最小/通常開発の要求数、単体tensor bytes、未計測時間/USD）は[plans/qwen3-4b-static-plan.json](plans/qwen3-4b-static-plan.json)を参照。これは実測結果ではない。
 

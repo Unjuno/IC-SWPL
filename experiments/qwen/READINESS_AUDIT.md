@@ -1,5 +1,12 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
+## 現行スナップショット（2026-12-06、repository HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
+
+- 最新のQwen CPU/fixture suiteは255 passed / 28.76秒。`compileall`もPASS。Qwen重み・実験データ・CUDA/Colab runtimeにはアクセスしていない。
+- ADC `whoami`成功とaccount一致は最後に記録された検証で、このsnapshotでは再確認していない。専用L4 allocationは拒否、要求名statusは`Session not found`。既存の別学習sessionには触れていない。拒否済みscopeは再利用しない。
+- 学習開始前の準備継続中。現行`src/run.py`変更を含むため、training code SHAに紐づくF1、GPU profileと最適化判断は未実施。Colab overlay lockの実環境再検査も未完了。
+- この監査文書の後続日付入り記録は当時の履歴であり、認証・割当・test件数の現在値は本節とルート`PROGRESS.md`を参照。
+
 ## 2026-12-06 現行状態（実装commit `e5623f5`、2026-12-06監査時点）
 
 - 実装commit `e5623f5`はGitHub mainへpush済み。確認用testアクセスの研究者承認sidecarを実装済み。承認記録自体は未作成。testデータは読んでいない。

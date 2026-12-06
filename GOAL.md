@@ -19,6 +19,16 @@
 
 Colab環境再現、実装・実機の妥当性検査、中断後の再開可能性、公正な対照比較、事前固定した独立確認、適切な不確かさ解析、証拠に基づく結論と第三者向け再現手順を揃える。仮説否定でも研究工程は完了し得る。GPU・予算・権限が不足した場合は完了とせず、BLOCKEDまたはUNCERTAINと理由・再開条件を記録する。
 
+## 現在の状態（2026-12-06）
+
+- 最新repo HEADは`d8dad7cec96559434d340f78614f5cfaa40309d9`で、mainへpush済み。Qwen CPU/fixture suiteは255 passedだが、実Qwen/CUDA/Colab処理は証明されていない。
+- WSL ADC `whoami`成功と承認済みGoogle accountとの一致は、最後に記録された確認であり、今turnでは再照会していない。専用Qwen3-4B L4 allocationは`Allocation refused (precondition failed)`となり、要求名のstatusは`Session not found`。IC-SWPL runtimeは得られていない。既存の別sessionにはアクセスしない。
+- 失敗した要求に結び付く6時間scopeの開始時刻・ledgerは失効扱いで再利用しない。現在は実験開始を保留し、コード/最適化/実行準備を続ける。変更後コードでのF1・GPU profile、学習、生成、ローカル実モデル評価、独立確認は未実施。
+- 4BローカルFP32感度評価の実装はあるが、Qwen CPUロード/peak RAM/推論速度を測っていない。WSL RAM snapshotは合計23.47 GiB、利用可能22.02 GiB、Linux filesystem空き845 GB、C:空き5.9G。これはモデルを実ロードできる証拠ではなく、CPU job時間も未設定。
+- 次の実験開始には可用性の変化、新しい明示的予算scope、専用Colab runtime、および現行コード版に対応するF1/profile/optimization decisionが要る。独立確認は開発結果と予算を踏まえて別途事前固定・承認する。
+
+後続の dated status は当時の履歴として保持し、現在状態はこのsectionと`PROGRESS.md`の最新snapshotを参照する。
+
 ## 2026-12-06 認証状態更新
 
 研究者がWSL上でgcloud ADC loginを完了し、固定Colab CLIの`colab --auth=adc whoami`が終了コード0を返した。identityの値はログへ出しておらず、以前承認されたaccountとの一致はGPU割当前に確認が必要。gcloudが「quota projectを見つけられない」と警告したが、これはloginの失敗ではない。quota projectの設定はGoogle Cloud projectへのquota/billing帰属を変えるため、研究者がprojectを指定・承認しない限り設定しない。session一覧/status、runtime作成、GPU、Qwen/data取得、学習は未実施。2026-12-05の4時間scopeは期限切れで、新しい明示承認なしに計算を開始しない。

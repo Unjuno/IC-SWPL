@@ -1,5 +1,9 @@
 # Phase F 準備検査記録
 
+## 現行snapshot（2026-12-06、HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
+
+`CUDA_VISIBLE_DEVICES=`を設定したWSL CPU/fixture suite: 255 passed / 28.76秒。`compileall` PASS。これは人工fixture中心のオフライン結果であり、Colab、Qwen重み、実験dataset、CUDA/GPU実機を検査していない。下記の古い件数・認証記録は各時点の履歴として保持する。
+
 ## 停止前checkpoint監査（2026-12-05 JST）
 
 - `audit_training_checkpoint`は終端状態のみを受け付け、Git/config/code/data provenance、最新checksum-valid世代、pickle payload内のcontroller/optimizer/RNG/data cursor、checkpointが記録したmetrics log prefixのoffset/SHAを検査する。complete runでは最終controllerまたはSFT model manifestとファイルchecksumも検査する。

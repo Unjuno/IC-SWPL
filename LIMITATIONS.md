@@ -5,7 +5,7 @@
 ## 現時点の証拠範囲
 
 - ColabのCUDA runtimeでQwenをloadした実機検査、F1 smoke、train-only profile、controller学習、Qwen生成評価はまだ実行していない。Colab L4で生成したdependency/runtime lock三点はGit管理されているが、初回の全環境`pip check`はbase package競合で失敗し、overlay-only修正後のColab再検査と現在runtimeとのprovenance一致は未確認。実験用Qwen checkpoint、Qwen実機計測の速度/VRAM値は存在しない。
-- WSL CPU/人工fixtureの247件PASS（2026-12-06実装commit `e5623f5`）は、Colab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、生成挙動の実証ではない。
+- WSL CPU/人工fixtureの255件PASS（HEAD `d8dad7c`時点、28.76秒）は、Colab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、生成挙動の実証ではない。
 - したがって、移植可能性、性能向上、重み間協調、確率性固有の寄与についてPASS/FAILの結論を出せない。現時点の経験的判定はすべて未実施である。
 
 ## 適用範囲

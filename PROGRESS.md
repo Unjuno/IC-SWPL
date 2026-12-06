@@ -1,12 +1,22 @@
 # IC-SWPL Qwen移植 進捗
 
+## 現在の状態（2026-12-06、HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
+
+- 作業treeはclean、`main`と`origin/main`は一致。Colab ADCの`whoami`成功と承認済みaccountとの一致は最後に記録された状態であり、このsnapshotでは再照会していない。専用Qwen3-4B L4作成要求は`Allocation refused (precondition failed)`、その要求名のstatusは`Session not found`で、IC-SWPL runtimeは未作成。別の学習sessionには触れていない。
+- 6時間scopeは失敗したallocation要求に使ったため、開始時刻・ledgerを再利用しない。GPU/Colab実験は起動していない。現在の継続指示に従い実験はまだ開始せず、最適化・再現性準備を続ける。
+- HEAD時点のQwen CPU/fixture suiteは255 passed / 28.76秒、`compileall` PASS。これはQwen実機/CUDA検査ではない。Qwen重み・実験datasetの取得、F1、GPU profile、学習、実モデルlocal evaluation、独立確認はいずれも未実施。変更後の`training_code_sha()`に対するF1/profile/decisionを新たに作る必要がある。
+- Qwen3-4B pinned configとColab Notebookを保持。BF16学習checkpointをtraining provenance検証後にCPU FP32へ変換する、別条件の感度評価経路を追加した。WSL snapshotはRAM合計23.47 GiB/利用可能22.02 GiB、Linux filesystem空き845 GB、C:空き5.9G。これだけではQwen load/activation余白/速度を保証しない。CPU速度は未測定のためCPU評価job budgetも未設定。
+- GitHub mainへ反映済み。実験の再開には可用性変化、新しい計算scope、Colab runtime、現行コード版でのF1/profileが必要。より大規模な学習・確認試験はその後に別途予算を固定する。
+
+以下の記録は各見出しの時点における履歴であり、上記snapshotと異なる認証・commit・test状態は当時の記録として読む。
+
 ## Colab実行経路の説明修正
 
 - Colab上でNotebookを実行し、ローカル側ではColab CLIがruntime作成/Drive/remote executionを制御する設計をRUNBOOK冒頭に明記。PowerShell側のWindows CLI 0.8.0と、実験手順で固定したWSL/Linux CLI 0.8.1のcredential/configは別である点を追加した。認証確認は同じWSL pinned venvから行う。
 - ローカル検査: Windows CLI `version`=0.8.0、WSL CLI `version`=0.8.1、固定venvの`exec --help`に`--timeout 0`を確認。CLIの認証やruntime/session照会、GPU実行はしていない。
 - `tests/test_colab_sync.py`: WSL repository working directoryから25 passed / 2.50s。Qwen実機検査・学習は未実施。過去承認scopeは期限切れで、新しい予算承認が必要。
 
-## 2026-12-06 現状の再照合
+## 履歴: 2026-12-06 現状の再照合
 
 - 直近の実装監査基準は`e5623f5c748db6355b11bad7d54d18a0d93a99a0`、最新記録commit/HEADは`9c490caf5b8168f477a0ba2ac0b4361025f2e99d`（origin/main一致）。Colab lock三点はGit管理済みだが、初回のColab全体`pip check`失敗後に実装したoverlay-only修正はColab実機で未再検証。現runtimeとのprovenance一致も未確認。
 - 2026-12-06のread-only Windows CLI `whoami`もidentity未確認のままauthorization-code入力待ちとなり中断。コード入力・credential保存なし。sessions/runtime statusは照会していない。

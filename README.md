@@ -20,7 +20,14 @@
 
 [実行手順・環境](experiments/qwen/README.md) · [実験プロトコル・評価条件](experiments/qwen/PROTOCOL.md) · [実装仕様・受け入れテスト](experiments/qwen/IMPLEMENTATION.md)
 
-2026-12-06 JST現在：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。Colab dependency/runtime lock三点はGit管理済みだが、初回の全環境`pip check`はColab base package競合で失敗し、overlay-only修正をColabで再検証していないため環境再現ゲートは未達。2026-12-06に研究者がWSLでgcloud ADC loginを完了し、`colab --auth=adc whoami`は終了コード0。identityは研究者が承認済みaccountとの一致を確認済み。2026-12-06に新しい21,600秒（6時間）scopeが承認され、Qwen3-4B用revision固定config・Notebookと予算ガードを追加した。WSL CPU/fixture suiteはcommit `8dd9991`で251件PASS / 30.80秒（CUDA不可視）。専用L4要求は`Allocation refused (precondition failed)`、要求名のstatusは`Session not found`でruntime未作成。別session・GPU fallback/retryはなし。Qwen重み・データ取得、GPU F1/profile/学習・生成・ローカル実モデル評価・独立確認は未実施。実測前なので速度/VRAM/費用の結果はない。旧4時間scopeは再利用しない。研究者の別学習sessionには触れない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](experiments/qwen/PROGRESS.md)、結果台帳は[RESULTS.md](RESULTS.md)、[Qwen3-4B静的workload plan](experiments/qwen/plans/qwen3-4b-static-plan.json)、方法上・実行上の限界は[LIMITATIONS.md](LIMITATIONS.md)を参照。
+## Phase F 現在の状態（2026-12-06）
+
+- 最新HEADは`d8dad7cec96559434d340f78614f5cfaa40309d9`（GitHub mainへpush済み）。Qwen CPU/fixture suiteは255件PASS。実Qwen/CUDA/Colabの動作検査ではありません。
+- WSL ADC `whoami`成功とaccount一致は最後に記録された検証であり、今回再照会していません。専用Qwen3-4B L4 allocation要求は拒否され、要求sessionは見つからずruntime未作成。別sessionには触れていません。拒否済み6時間scopeを再使用せず、現在は準備を続けており実験は起動していません。
+- 4BローカルCPU FP32感度評価経路を実装済み。WSL RAM snapshotは利用可能22.02 GiB、Linux filesystem空き845 GB、Windows C:空き5.9G。Qwen実ロード・推論速度・実評価・GPU profile・学習・独立確認は未実施です。
+- 再開条件と詳細な履歴は[GOAL.md](GOAL.md)・[PROGRESS.md](experiments/qwen/PROGRESS.md)、現行手順は[RUNBOOK](experiments/qwen/RUNBOOK.md)、未実施結果は[RESULTS](RESULTS.md)、既知制約は[LIMITATIONS](LIMITATIONS.md)を参照してください。
+
+履歴スナップショット（2026-12-06、HEAD d8dad7c以前）：**[最新版の実行手順（RUNBOOK）](experiments/qwen/RUNBOOK.md)**、revision固定、実行ガード、train-only profile、local handoff、ローカル解析Notebookを整備（[再監査](experiments/qwen/READINESS_AUDIT.md)、[検査記録](experiments/qwen/VERIFICATION.md)）。Colab用Notebookは`notebooks/01_setup.ipynb`〜`05_analysis.ipynb`。Colab dependency/runtime lock三点はGit管理済みだが、初回の全環境`pip check`はColab base package競合で失敗し、overlay-only修正をColabで再検証していないため環境再現ゲートは未達。2026-12-06に研究者がWSLでgcloud ADC loginを完了し、`colab --auth=adc whoami`は終了コード0。identityは研究者が承認済みaccountとの一致を確認済み。2026-12-06に新しい21,600秒（6時間）scopeが承認され、Qwen3-4B用revision固定config・Notebookと予算ガードを追加した。WSL CPU/fixture suiteはcommit `8dd9991`で251件PASS / 30.80秒（CUDA不可視）。専用L4要求は`Allocation refused (precondition failed)`、要求名のstatusは`Session not found`でruntime未作成。別session・GPU fallback/retryはなし。Qwen重み・データ取得、GPU F1/profile/学習・生成・ローカル実モデル評価・独立確認は未実施。実測前なので速度/VRAM/費用の結果はない。旧4時間scopeは再利用しない。研究者の別学習sessionには触れない。研究工程の進捗と再開ゲートは[GOAL.md](GOAL.md)と[PROGRESS.md](experiments/qwen/PROGRESS.md)、結果台帳は[RESULTS.md](RESULTS.md)、[Qwen3-4B静的workload plan](experiments/qwen/plans/qwen3-4b-static-plan.json)、方法上・実行上の限界は[LIMITATIONS.md](LIMITATIONS.md)を参照。
 
 ## 再実行
 
