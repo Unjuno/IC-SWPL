@@ -29,6 +29,12 @@
 - Re-ran the offline planner against current Qwen3-4B configs with CUDA hidden. Minimum: 10 optimizer updates, 40 train micro-forwards, 384 evaluation requests, upper bound 12,288 generation forwards. Normal F3: 15 train runs, 1,500 optimizer updates, 24,000 micro-forwards, 15,360 evaluation requests, upper bound 491,520 generation forwards. Time and USD remain null without measured throughput and a provider rate.
 - The current approval ledger sequence and `src.matrix` deliberately allow only one seed-101 `swpl_corr` 10-update training run after F1 and both profiles. Normal F3 training is blocked until a reviewed job sequence/deadline and a new explicit compute budget are implemented and approved; this distinction is documented in RUNBOOK. No model, data, GPU or runtime was accessed.
 
+## Cooperative deadline budget accounting (2026-12-06 JST)
+
+- Extended the offline workload planner with separate upper-bound reservations for training jobs and evaluation processes using each config's `max_job_seconds`. The report labels these as cooperative deadline reservations, not measured runtime, provider hard stops, or one combined GPU/local cost.
+- Regenerated the Qwen3-4B plan from code commit `54b12ddb2e186944698526ea7aac5d45b4431f89`. Minimum: 2,700 training-job seconds and 10,800 local evaluation-process seconds. Normal F3: 40,500 training-job seconds and 64,800 local evaluation-process seconds. Time and USD estimates remain null.
+- WSL CPU/fixture full suite: 279 passed in 28.97 s with `CUDA_VISIBLE_DEVICES=`. Focused planner/config/sharding suite: 22 passed. No model, data, CUDA kernel, Colab runtime, or experiment was accessed.
+
 ## 現行snapshot（2026-12-06、文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`）
 
 `CUDA_VISIBLE_DEVICES=`を設定したWSL CPU/fixture suite: 255 passed / 28.76秒。`compileall` PASS。これは人工fixture中心のオフライン結果であり、Colab、Qwen重み、実験dataset、CUDA/GPU実機を検査していない。下記の古い件数・認証記録は各時点の履歴として保持する。

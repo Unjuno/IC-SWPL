@@ -1,6 +1,6 @@
 {
   "schema": "ic-swpl-qwen3-4b-static-plan-v1",
-  "generated_from_commit": "pending-planner-commit",
+  "generated_from_commit": "54b12ddb2e186944698526ea7aac5d45b4431f89",
   "execution": "WSL CPU planner only; no model/data download, GPU, Colab runtime, or scoring",
   "model": {
     "id": "Qwen/Qwen3-4B",
