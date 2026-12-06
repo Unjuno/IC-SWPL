@@ -22,6 +22,8 @@
 
 文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`でのQwen CPU/fixture full-suiteは255件PASS（28.76秒、CUDA不可視）。これはfixtureの証拠で、Qwen/CUDA/Colab実機検査ではない。Colab lock三点はGit管理済みだが、overlay-only修正後のColab再実行とruntime provenance一致は未確認。最後に記録されたWSL ADC `whoami`は終了コード0で、研究者が承認accountとの一致を確認済み（このsnapshotでは再照会なし）。要求した専用L4は`Allocation refused (precondition failed)`、そのsession名のstatusは`Session not found`。拒否済み6時間scopeは再使用しない。Qwen実重み/data、F1、GPU profile、学習、ローカル実モデル評価、独立確認は未実施。実験は現在起動せず、準備を継続中。現行再開ゲートは上位の[GOAL.md](../../GOAL.md)、[PROGRESS.md](../../PROGRESS.md)、[READINESS_AUDIT.md](READINESS_AUDIT.md)、[RESULTS.md](../../RESULTS.md)を参照。
 
+最新追記（GitHub main `4c6747aa3a6a696fd6c4e1ec9f4897dd18089c0a`）: Windows CPU/fixture suiteは279 passed / 3 skipped。profile開始前に必ず失敗する入力準備時間の未初期化参照を修正し、CPU AST回帰を追加した。F1、Qwen実機、Colab/CUDA profile、学習、評価は依然未実施であり、上記過去snapshotのtest数は当時の履歴である。
+
 以下の進捗記録・結果記述は各記載時点の履歴である。
 
 Qwen3-4Bの静的workload計画（config hash、最小/通常開発の要求数、単体tensor bytes、未計測時間/USD）は[plans/qwen3-4b-static-plan.json](plans/qwen3-4b-static-plan.json)を参照。これは実測結果ではない。

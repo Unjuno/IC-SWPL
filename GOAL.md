@@ -21,7 +21,11 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在の状態（2026-12-06）
 
-- CUDA smoke authorization修正後はCPU/fixture suite 279 tests PASSだった。今回、ローカル評価deadline/provenance修正後の現行全suiteは281 passed / 31.69秒、`compileall`と`git diff --check`もPASS（CUDA不可視）。このsuiteはCPU/fixtureのみで、Qwen実機統合を示さない。Qwen重み・データ取得、CUDA演算、Colab runtime、学習・生成・評価は未実施。
+- 最新監査時点のGitHub mainは`4c6747aa3a6a696fd6c4e1ec9f4897dd18089c0a`。D:の独立Windows CPU環境（Python 3.11.9 / Torch 2.6.0+cpu / Transformers 4.52.4 / Datasets 3.6.0 / NumPy 2.3.5）で最新suiteは279 passed / 3 skipped / 128.63秒。これはHub offline・CUDA不可視のCPU/fixture検査で、Colab/Linux/実Qwenの動作証拠ではない。
+- 学習前profile経路のソース監査で、GPU専用profileが準備時間変数の未初期化参照により必ず失敗する欠陥を検出・修正し、CPU AST regressionを追加した。修正commitは上記HEADに含まれる。profile自体のGPU実行、F1、chunk/recompute/optimizer/attention選択は未実施。新しいcommit上でF1/profileを採り直す必要がある。
+- handoff manifestのWindows `fsync`互換性も修正済み。これはローカルCPU fixture証拠であり、Colab Drive FUSE永続性を確認したものではない。
+- Windows側C:空きは直近照会で約20 MBのまま。容量異常のあるWSL/Ubuntuは触っておらず、Colab session一覧/status/接続/停止も行っていない。専用GPU allocation拒否済みの旧scopeは期限切れで、新しい実験起動許可ではない。
+- 以前のWSL固定環境では、ローカル評価deadline/provenance修正後のCPU/fixture suiteが281 passed / 31.69秒、`compileall`と`git diff --check`もPASSだった（CUDA不可視）。これは当時のコードとWSL環境に対する履歴であり、上記の最新HEAD/Windows結果を置き換えない。いずれもQwen実機統合の証拠ではない。
 - WSL Colab CLI `google-colab-cli==0.8.1`の`colab --auth=adc whoami`を読み取り専用で再確認し、ADCが有効で`cloud-platform`/`colaboratory`scopeを持つことを確認。emailは記録しない。この確認はCLI認証のみで、runtime接続やGPU割当を示さない。別学習sessionの保護のためsession一覧/statusは照会しない。
 - 専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`でruntime未作成。結び付いた約6時間scope・開始時刻・ledgerは再利用しない。次のColab GPU実行には新規scopeの明示承認と専用runtimeが必要。ADC確認後もruntime作成要求は行っていない。
 - `src.preflight --backend cuda`の既定動作はmetadata/architecture照合のみでCUDA演算なし。kernel smokeは明示flagでのみ実行し、Notebook 03のF1が新規承認scopeを確認して残りsetup時間内に実行する。Notebook 01/02はGPU計算をしない。関連40 testsおよび全279 CPU/fixture testsはPASS。実機Colab/GPU証拠はない。

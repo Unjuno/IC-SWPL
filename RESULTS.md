@@ -1,6 +1,6 @@
 # IC-SWPL Qwen移植実験結果
 
-状態: 実験前の結果台帳（2026-12-06 snapshot source HEAD `103849d8a2044f51136af5e6648acacf2b405ddc`）。Qwen CPU/fixture full suiteは直前コードcommit `214eec59ac18836cf99005108906ac65ab0c6e2d`で257 passed / 33.60秒、後続は進捗文書のみ。attention/profile targeted suiteは20 passed。これらはソフトウェアfixture結果であり、Qwen実機実験の結果・仮説判定ではない。Colab lockの生成記録とCPU fixture結果は実機実験結果と分けて扱う。専用L4要求は拒否され、runtime・F1・profile・学習・実モデル評価・確認試験は未実施。実験を開始した後は、失敗・欠損・不利な結果も含め、この記録を生artifactとcommitに結び付けて更新する。
+状態: 実験前の結果台帳。最新のコードsnapshotはGitHub main `4c6747aa3a6a696fd6c4e1ec9f4897dd18089c0a`。Windows CPU/fixture full suiteは279 passed / 3 skipped / 128.63秒。これはHub offline・CUDA不可視のソフトウェア検査で、Qwen実機実験の結果・仮説判定ではない。2026-12-06以前のdated snapshotとその当時のtest数は履歴として残す。Colab lockの生成記録、CPU fixture結果、実機実験結果は分けて扱う。専用L4要求は拒否され、Colab runtime・F1・profile・学習・実モデル評価・確認試験は未実施。実験開始後は失敗・欠損・不利な結果も含め、生artifactとcommitに結び付けて更新する。
 
 ## 現在の記録
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | Colab runtime / 実環境lock | 一部記録あり・再現ゲート未達 | Colab L4で生成したdependency/runtime lock三点はGit管理済み（Python 3.13.16 / Torch 2.14.1+cu130）。初回の全環境`pip check`はbase package競合で失敗。overlay-only修正後のColab再実行と現在runtimeとのprovenance一致は未確認。 |
 | F1 Qwen/CUDA統合検査 | 未実施 | 実モデルload、forward/backward、KV cache、実効重み固定、VRAM/時間の実機記録なし。 |
-| train-only profile / 実行最適化選択 | 未実施 | 16候補profileのGPU実測がなく、chunk/recompute/optimizer/attention backendは未選定。静的最適化とCPU fixtureは実機最適化結果ではない。 |
+| train-only profile / 実行最適化選択 | 未実施 | profile経路の未初期化変数はcode reviewで修正しCPU AST regressionを追加した。16候補profileのGPU実測はなく、chunk/recompute/optimizer/attention backendは未選定。静的最適化とCPU fixtureは実機最適化結果ではない。 |
 | minimum 10-update開発実験 | 未実施 | Qwen学習run/checkpointなし。CPU人工fixtureは代替にならない。 |
 | 通常開発比較・ローカル実生成評価 | 未実施 | handoff可能な学習済みQwen artifactなし。 |
 | 独立確認試験 | 未実施 | 確認条件・予算の最終固定、承認、公式test評価なし。 |

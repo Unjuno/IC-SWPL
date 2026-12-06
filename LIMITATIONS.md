@@ -8,6 +8,8 @@
 - WSL CPU/人工fixtureのfull suiteは257件PASS（source相当commit `214eec5`、33.60秒、CUDA不可視）、最新のattention/profile targeted testsは20件PASS。これらはColab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、Qwen生成挙動の実証ではない。
 - したがって、移植可能性、性能向上、重み間協調、確率性固有の寄与についてPASS/FAILの結論を出せない。Qwen3-4Bは0.6B pilotとは別の未実施開発系列であり、現時点の経験的判定はすべて未実施またはUNCERTAINである。
 
+2026-12-06の後続ソフトウェア監査では、profile関数の入力準備時間に未初期化参照があり、実機profile開始時に必ず失敗するコード欠陥を発見して修正した。回帰テストを含む最新Windows CPU/fixture suiteは279 passed / 3 skipped（GitHub main `4c6747aa3a6a696fd6c4e1ec9f4897dd18089c0a`）。この修正によりGPU実行成功を推定しない。Qwen、CUDA、Colab profileは依然未実施で、profile候補選択、時間、ピークVRAMも未測定である。
+
 ## 適用範囲
 
 - 研究計画の初期系列はQwen3-0.6Bだが、研究者の計算予算/速度/VRAM上限測定の追加目的に合わせ、Qwen3-4Bを別の未実施開発系列として追加している。以下の0.6B行列サイズ等は初期系列に限り、4B実測の代用ではない。
