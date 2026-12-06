@@ -121,6 +121,12 @@
 - 平均効果5%の現行PASS率は95% CIで53.3%、97.5%で48.7%、7.5%は双方100%。このDGPのみの限定校正で、任意のtask効果異質性・実Qwen性能を保証しない。CPU人工計算のみで、モデル、ベンチマークデータ、GPUは使用していない。
 - Deterministic regression fixture verifies that a family with one rejected and one retained null counts as one FWER error but zero joint rejections. Full WSL CPU/fixture suite: 161 passed; `compileall` and `git diff --check` passed. Calibration JSON `calibrate.py` source SHA was cross-checked against the exact run file.
 
+## FWER校正のMonte Carlo反復数拡大（2026-12-06 JST）
+
+- 直前と同じ候補形状のnull条件（task N=1319/1172、20 seeds、16 draws、task効果offset +8/-8ポイント、shared seed/example heterogeneity、97.5%両側CIの2比較family）で、simulationを1,000回、各回のinterval bootstrapを500回に拡大。seed 20261206、base MC mode。WSL2 CPUのみ、所要507.55秒。コマンド・環境・commit・source SHAは [`results/task_heterogeneity_fwer_1000.json`](results/task_heterogeneity_fwer_1000.json) に保存。
+- 主CI coverageは970/1000=97.0%（Monte Carlo Wilson 95%区間 .957–.979）。2比較familyのFWERは54/1000=5.4%（Wilson .042–.070）、MC標準誤差約0.71ポイント。前回300回の5.7%（区間 .036–.089）より区間は狭まったが、名目5%をまたぐため校正判断は引き続きUNCERTAINであり、FWER保証ではない。全2比較の同時棄却率は1/1000=0.1%（.00018–.00564）。
+- この追加反復はMonte Carlo精度を改善するだけで、独立比較を仮定する限定合成DGPの外的妥当性は改善しない。実際の比較間依存、Qwen由来の分散、実testデータでの被覆・検出力、統計レビューは未確認。モデル、ベンチマークデータ、GPU、Colab、学習・評価は使用していない。worktreeは出力JSON作成時点でdirtyと記録されたが、commitと`analysis.py`/`calibrate.py`のSHAは保存され、実行コードを特定可能。
+
 ## 確認予算の開発計測report provenance gate（2026-12-05 JST）
 
 - `confirmation_budget.timing_source`はschema-3 `timing_audit` JSONのpath+canonical SHAを要求し、report SHA、model/tokenizer/model-configとtrain/eval timing identity、reviewフラグ、source sample数、report内のmeasurement/candidate一致を検査する。相対pathはQwen experiment root基準で読み込むがplanには元の相対pathを保持し、Colab/ローカル間の絶対path差を避ける。

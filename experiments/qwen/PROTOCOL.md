@@ -103,6 +103,10 @@ A[c,s] = mean_t(mean_i(mean_r(Y[c,s,t,i,r])))。
 
 真の平均効果5%のPASS率は95% CI条件で53.3%、97.5%で48.7%、7.5%では双方100%だった。5%で約半数となるのは点推定にも+5ポイントを要求する判定規則に沿う。この限定DGPは任意の課題効果分布、Qwen由来の効果、実データ検出力を保証せず、確認計画前の追加校正・統計レビューは残る。生記録: [`results/task_effect_heterogeneity_confirmation_shape.json`](results/task_effect_heterogeneity_confirmation_shape.json)。同じDGPで修正前に実行したJSONは旧集計（同時全棄却）として [`results/task_effect_heterogeneity_joint_exclusion_preliminary.json`](results/task_effect_heterogeneity_joint_exclusion_preliminary.json) に保持する。
 
+### FWER Monte Carlo精度の追加確認（2026-12-06）
+
+同じnull DGP・確認候補形状でsimulationを1,000回、interval bootstrapを各500回に増やした。主Satterthwaite CIのcoverageは97.0%（Wilson Monte Carlo 95%区間 .957–.979）、2比較familyのFWERは5.4%（.042–.070、MC SE約0.71ポイント）、全比較同時棄却は0.1%（.00018–.00564）。前回300反復のFWER 5.7%（.036–.089）よりMonte Carlo区間は狭いが、5%を含むため判定はUNCERTAINのまま。これは候補構成に合わせた独立比較の合成null DGPに限る。Qwen/実データ上の妥当性やFWER保証ではなく、統計レビューも未実施。生記録は [`results/task_heterogeneity_fwer_1000.json`](results/task_heterogeneity_fwer_1000.json)。
+
 判定候補: PASS = 点推定が+5pt以上かつ対応差の95%CI下限が0より大きい。これは5pt以上の真の効果を証明する条件ではない（その主張には下限5pt以上が必要）。FAIL = CI上限が+5pt未満（実用閾値未達の根拠）。それ以外はUNCERTAIN。実装テスト未達・費用制限・不十分なseed数も理由を付してUNCERTAIN、または実装FAILとして別記。H-F1失敗でもH-F2/F3の結果を隠さない。
 
 uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方を保存する。MC分散をpaired per-draw差から推定しinteraction mean squareから除く。grand-mean分散はtask平均化と各成分の標本数を反映する。seed間分散から控除するwithin-seed sampling noiseはinteraction/MC成分のみ。同じtask例を全training seedに共有するため、example主効果はseed平均間の変動には含まれず、grand-mean example成分として別に加算する。Satterthwaite自由度は近似であり、成分境界・異質性・小seed数での被覆は十分確立していない。percentile bootstrap区間も感度分析用に保存する。数値丸めの影響は引き続き`precision.py`で別途扱う。成分を単純加算しない。確認試験停止は実装失敗、NaN、上限違反、OOMまたは承認予算上限に限り、有利な中間成績では停止しない。

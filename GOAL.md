@@ -27,7 +27,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 - `src.preflight --backend cuda`の既定動作はmetadata/architecture照合のみでCUDA演算なし。kernel smokeは明示flagでのみ実行し、Notebook 03のF1が新規承認scopeを確認して残りsetup時間内に実行する。Notebook 01/02はGPU計算をしない。関連40 testsおよび全279 CPU/fixture testsはPASS。実機Colab/GPU証拠はない。
 - Colab dependency/runtime lockはGit管理済みだが、overlay-only修正後のColab install/preflightとruntime provenance一致は未確認。4B CPU FP32感度評価経路もあるが、実Qwenロード、RAM peak、推論時間は未測定。
 - 4B static planner再計算: minimumは10更新・40 train micro-forwards・384評価要求・最大12,288 generation forwards。normal F3は15 train runs・1,500更新・24,000 micro-forwards・15,360要求・最大491,520 forwards。deadline予約はminimum train 2,700秒/4 local eval process 10,800秒、normal train 40,500秒/24 local eval process 64,800秒。実測時間/USDは未測定でnull。現在のledgerとmatrixが許可するのはF1、2 profile、seed-101の10-update `swpl_corr` runまで。normal F3にはminimum実測後のarm別deadline、別job sequenceと新規予算審査が必要。
-- CI被覆・検出力・seed数・比較ファミリーのCPU合成校正とraw JSONは`experiments/qwen/PROTOCOL.md`/`results/`へ保存済み。候補形状のnull校正は有限反復で、異質task条件のFWERは5.7%（95% Wilson区間3.6–8.9%）となり妥当性UNCERTAIN。これらは合成DGPのみで、Qwenの実効果・分散・検出力を示さない。確認試験前の追加校正と統計レビューが残る。
+- CI被覆・検出力・seed数・比較ファミリーのCPU合成校正とraw JSONは`experiments/qwen/PROTOCOL.md`/`results/`へ保存済み。候補形状の異質task null条件を1,000 simulation × 500 bootstrapへ拡大し、2比較FWERは5.4%（95% Wilson区間4.2–7.0%）、97.5% CI coverageは97.0%（95.7–97.9%）。FWER区間が名目5%をまたぐため妥当性UNCERTAIN。合成DGPのみでQwenの実効果・分散・検出力を示さない。実データ依存構造を反映した確認試験前の校正と統計レビューが残る。
 - 実験完了には、承認scopeと専用runtime、Colab現環境でのlock/preflight、Qwen F1と実機profile、選択条件に基づく開発実験、ローカルhandoff評価、独立確認試験、統計解析・報告が未達。別sessionに触れず、測定値や研究結論を推測しない。
 
 後続の dated status は当時の履歴として保持し、現在状態はこのsectionと`PROGRESS.md`の最新snapshotを参照する。

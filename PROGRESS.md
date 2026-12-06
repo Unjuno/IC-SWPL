@@ -2,6 +2,7 @@
 
 ## 最新の作業確認（2026-12-06 JST）
 
+- CPU合成統計校正を追加実施。異質task null条件の2比較FWERを1,000 simulation × 500 bootstrapで再推定し、54/1000=5.4%（Wilson MC 95%区間4.2–7.0%）、97.5% CI coverage 97.0%（95.7–97.9%）を得た。前回300回よりMonte Carlo区間は狭いが5%をまたぐためUNCERTAINを維持。raw JSON、CLI、seed、commit、source SHA、環境、所要507.55秒を保存し、PROTOCOL/VERIFICATION/GOALを同期。WSL CPU合成のみで、Qwen・実データ・GPU・Colab・学習/評価は未使用。実Qwen比較構造の校正と統計レビューは残る。
 - 現行WSLの`google-colab-cli==0.8.1`から`colab --auth=adc whoami`を読み取り専用で再確認。ADC認証は有効で、`cloud-platform`/`colaboratory`を含むscopeあり（メール・client audienceは記録しない）。これはColab runtime接続やGPU割当の証拠ではない。別学習を保護するためsession一覧/statusは照会せず、新規runtimeも要求していない。
 - Qwen3-4Bの静的plannerをCPUで再実行し、協調deadline予約を追加。minimumは1 training job 2,700秒、4 local evaluation processes 10,800秒。通常F3は15 training jobs 40,500秒（11.25時間）、24 local evaluation processes 64,800秒（18時間）。通常F3のGPU training予約だけで過去の6時間scope総枠を超える。これはjob deadline予約和で、実測時間/CU/USD/provider hard stopではない。実測時間/USDはnull。現行承認gateはminimum 1 runのみ許可し、通常F3はminimumの実測後にarm別deadlineと新budgetを計画する。GPU/モデル/データ/Colab runtimeにはアクセスしていない。
 - **CUDA preflightの承認ゲートを修正:** 直前の実装ではNotebook 01/02から`src.preflight --backend cuda`を呼び、既定で2×2 CUDA matmulを実行する経路が残っていた。今回これを検出し、preflight既定値をmetadata/architecture照合のみへ変更。kernel smokeは明示flag必須とし、Notebook 01/02から除去、Notebook 03のF1開始前に新規予算承認を確認して残りsetup時間内でのみ実行・Drive記録する。学習/profileは引き続き`src.checkpoint_watch`経由。関連40 tests、WSL CPU/fixture全279 tests、`git diff --check`がPASS。GPU/Colab/model/dataは未使用。
