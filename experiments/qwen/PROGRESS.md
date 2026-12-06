@@ -2,6 +2,9 @@
 
 ## 2026-12-06 4B setup provenance and pre-F1 memory gate
 
+- Added the same fail-before-download raw-weight VRAM floor to the shared Qwen3-4B CLI model loader. Local evaluation now stops with required/free/total byte evidence if the selected dtype's estimated weights alone exceed current free VRAM; passing remains necessary, not sufficient. A regression fixture asserts model and tokenizer loaders are never called below the floor.
+- Full WSL CPU-only Qwen test suite: 264 passed / 32.00s. This is code/fixture evidence; no GPU, Colab, Qwen weights, task data, training, or evaluation ran.
+
 - Fixed the 4B experiment notebooks recording the legacy 0.6B model/data revisions: setup lock provenance now references `f3.minimum.4b.json`; the offline planner uses the 4B minimum config; development chooses BF16/FP32 from current hardware, then records the selected 4B precision config.
 - `environment_record` now records total and currently free GPU VRAM separately. Before F1/model/data access, development setup computes the weight-only VRAM floor for all F1 arm dtypes, including the FP32 SFT control, from a conservative 4.03B parameter upper estimate (above the model's rounded ~4.02B figure); it stops if current free VRAM is below that floor. Passing is explicitly not treated as proof that activations or F1 fit.
 - Aligned the manual RUNBOOK F1/profile/planner commands and PRETRAIN_OPTIMIZATION static memory examples with the 4B target. Explicitly marked the existing F5 config as 0.6B-only; a 4B confirmation config is not yet implemented and must be fixed after development review before test access.

@@ -20,6 +20,7 @@ from .sharding import validate_index, select_shard, validate_shard, assemble_sha
 ROOT = Path(__file__).resolve().parents[3]
 TRAIN_ARMS = {"swpl_corr","swpl_ind","swpl_static","det","lora","sft"}
 EVAL_ARMS = TRAIN_ARMS | {"frozen","swpl_corr_ind_eval","swpl_corr_mean_eval"}
+QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE = 4_030_000_000
 
 
 def file_sha(path):
@@ -467,6 +468,27 @@ def local_checkpoint(cfg):
     return path/"model"
 
 
+def require_cuda_weight_memory_floor(torch, model_id, dtype, device):
+    """Fail before model download when estimated raw Qwen3-4B weights cannot fit."""
+    if model_id != "Qwen/Qwen3-4B":
+        return None
+    dtype_bytes={torch.bfloat16:2,torch.float32:4}
+    if dtype not in dtype_bytes:
+        return None
+    free,total=torch.cuda.mem_get_info(device)
+    required=QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE*dtype_bytes[dtype]
+    if free<required:
+        raise RuntimeError(
+            f"Qwen3-4B {dtype} raw-weight floor is about {required} bytes, but only "
+            f"{free} GPU bytes are free (total {total}); refusing model download/load. "
+            "This floor is necessary, not sufficient, for inference or training."
+        )
+    return {"parameter_count_upper_estimate":QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE,
+            "dtype":str(dtype),"required_weight_bytes_floor":required,
+            "free_vram_bytes":free,"total_vram_bytes":total,
+            "execution_fit_proven":False}
+
+
 def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -477,6 +499,7 @@ def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False):
             raise RuntimeError("CUDA unavailable")
         if dtype==torch.bfloat16 and not torch.cuda.is_bf16_supported():
             raise RuntimeError("BF16 unsupported")
+        require_cuda_weight_memory_floor(torch,cfg["model"]["id"],dtype,device)
     elif dtype!=torch.float32 and not (allow_cpu_bf16_staging and dtype==torch.bfloat16):
         raise ValueError("CPU reference requires float32 configuration")
     local=local_checkpoint(cfg)

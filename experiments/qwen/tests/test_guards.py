@@ -14,6 +14,30 @@ APPROVAL_BUDGET={"approved_command_budget_seconds":9000,"approval_ledger":"runs/
                 "approval_scope_started_unix_seconds":int(time.time())}
 
 
+def test_qwen4b_cuda_weight_floor_fails_before_model_download(monkeypatch):
+    import sys
+    import src.run as run
+
+    fake_cuda=SimpleNamespace(is_available=lambda:True,is_bf16_supported=lambda:True,
+                              mem_get_info=lambda device:(8_000_000_000,8_585_216_000))
+    fake_torch=SimpleNamespace(device=lambda name:SimpleNamespace(type="cuda"),
+        bfloat16=object(),float32=object(),cuda=fake_cuda)
+    fake_model_loader=SimpleNamespace(from_pretrained=lambda *args,**kwargs:pytest.fail(
+        "model weights must not be fetched when the raw-weight floor cannot fit"))
+    fake_transformers=SimpleNamespace(AutoModelForCausalLM=fake_model_loader,
+        AutoTokenizer=SimpleNamespace(from_pretrained=lambda *args,**kwargs:pytest.fail(
+            "tokenizer loading is after the model floor check")))
+    monkeypatch.setitem(sys.modules,"torch",fake_torch)
+    monkeypatch.setitem(sys.modules,"transformers",fake_transformers)
+    cfg={"model":{"id":"Qwen/Qwen3-4B","revision":"pinned",
+                   "local_checkpoint":None,"local_manifest_sha":None},
+         "dtype":"bfloat16","attention_backend":"sdpa",
+         "tokenizer":{"id":"Qwen/Qwen3-4B","revision":"pinned"}}
+
+    with pytest.raises(RuntimeError,match="refusing model download/load"):
+        run.load_model(cfg,"cuda","frozen")
+
+
 def timing_source(tmp_path,c):
     common=("alpha","copula_dim","initial_support_fraction","chunk","recompute",
             "max_tokens","max_new_tokens","draws","compute_nll","eval_shards",
