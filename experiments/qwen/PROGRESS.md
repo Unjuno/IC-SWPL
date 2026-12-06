@@ -588,3 +588,10 @@
 - Began retrieving the exact Qwen/Qwen3-4B revision configured by f3.minimum.4b.json into the WSL Hugging Face cache for local CPU evaluation. I incorrectly relied on free space reported inside the dynamic WSL filesystem and did not recheck host C: capacity before the multi-gigabyte download. Windows now reports C: free space = 0 bytes; Ubuntu ext4.vhdx on C: grew to 136,394,571,776 bytes. The download showed 13/13 files but failed at the final cache write with OSError EROFS. The cache contains incomplete model shards and is not a valid loadable snapshot.
 - WSL kernel log now records repeated read I/O errors on /dev/sdf; mount output includes errors=remount-ro. Existing WSL processes remain active. The download process is terminal. No model was loaded, no GPU used, and no local model evaluation occurred.
 - I have not stopped/restarted WSL or deleted the partial cache because other WSL/Colab sessions may be in use and the root filesystem has I/O errors. Recovery is gated on restoring host C: free space and then checking filesystem health before any further WSL writes. This storage failure was caused by my capacity-check error.
+
+
+## 2026-12-06 12:02:41 UTC: Windows CPU-only core and checkpoint verification
+
+- C: remains at 0 GB free, so local Git cannot create `.git/index.lock`; no local tracked/untracked files were edited in this turn. I left WSL and Colab runtimes untouched.
+- A D:-isolated Windows Python 3.11.9 run used the already-installed `torch 2.10.0+cpu`, `numpy 2.4.6`, and `pytest 9.2.0`. `tests/test_core.py`: 48 passed / 3.98 s. `tests/test_resume.py`: 27 passed, 2 skipped / 27.74 s. Pytest temp data and TEMP/TMP were directed to D:. These are CPU/fixture tests with a different Torch version from the project lock; they do not verify locked-environment behavior, Qwen loading, Colab, CUDA, or Drive persistence.
+- Attempted to install the pinned Transformers/datasets stack into a separate D: venv; the installer made no observable progress for over two minutes and was canceled. That venv has CPU Torch 2.6.0+cpu but not Transformers; no model/data download or experiment was started.
