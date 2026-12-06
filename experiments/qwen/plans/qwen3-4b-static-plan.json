@@ -15,7 +15,8 @@
     "fp32_target_bytes": 99614720,
     "target_element_ratio_to_qwen3_0_6b": 7.916666666666667
   },
-  "approved_scope_plan": {
+  "historical_scope_plan": {
+    "status": "allocation_refused_not_reusable",
     "total_wall_seconds": 21600,
     "gpu_job_deadline_seconds": 9000,
     "setup_download_overrun_seconds": 11700,
