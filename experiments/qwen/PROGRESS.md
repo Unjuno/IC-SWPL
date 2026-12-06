@@ -1,5 +1,12 @@
 # IC-SWPL Qwen progress
 
+## Colab runtime execution clarification
+
+- Repository inspection confirmed that `colab exec -f notebooks/03_development.ipynb` forwards the notebook to a remote Colab kernel; Qwen loading/training are intended to run there, while task evaluation is local. GPU Control is not used.
+- Verified the local Windows CLI is 0.8.0 and WSL CLI is 0.8.1. Their credential/config stores are separate. RUNBOOK now directs identity checks and all CLI runtime operations to the pinned WSL/Linux CLI, with an optional PowerShell `wsl.exe -e ... whoami` entry that remains interactive in the same terminal. This prevents Windows auth state from being mistaken for WSL auth.
+- `tests/test_colab_sync.py`: 25 passed / 2.50s after running from the repository's WSL working directory. An initial invocation outside the repository failed 2 imports (`src` not found); rerun from the correct working directory passed. No CLI auth, runtime/session query, model/data access, or GPU operation occurred.
+- Current execution remains unapproved: the prior budget scope expired and the CLI identity is still unverified.
+
 ## 2026-12-06 repository and CLI recheck
 
 - Current repository HEAD and `origin/main` both resolve to `b82ec6748ef3e67d1a00d0baa22f29cff3c113ce`; worktree was clean before this status update.

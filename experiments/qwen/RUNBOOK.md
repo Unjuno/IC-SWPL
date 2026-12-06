@@ -1,5 +1,7 @@
 # Phase F 実行・停止手順（準備コードあり／本実験未実施）
 
+**計算はGoogle Colab上で行います。** ローカル側のColab CLIは専用runtimeの作成、Drive mount、Notebook転送・実行を制御します。`colab exec -f notebooks/03_development.ipynb`はNotebookをColabのリモートkernelへ送り、ローカルPCでQwen学習を実行するコマンドではありません。GPU Controlは使いません。学習後artifactを使うtask評価はローカルで実行します。
+
 2026-12-05。IC-SWPLを事後学習済みの単一Qwen3-0.6Bへ移植するための初期実装。パイロット結果は既存のまま。F-A主系列では通常SFTなしで基準を凍結し、IC-SWPL・決定論的補正・LoRAを学習する。F-Bの通常SFTは任意の独立系列。本書のコマンドを実行するには別途研究者の承認が必要。今回の準備では公開済みモデルの重み、実験用データセット、学習、推論、GPUジョブを取得・実行しない。
 
 ## 1. 環境（実行開始時）
@@ -28,9 +30,9 @@ Colab用依存lockは、対象runtime上で`01_setup.ipynb`が生成し、Drive�
 
 2026-12-05の初回専用L4作成要求は`Allocation refused (precondition failed)`、指定名のstatusは`Session not found`だった。その後、別の専用runtimeでColab lock/provenanceを生成しDrive経由で回収した記録があるが、モデル/データ取得、Qwen load/forward、GPU F1/profile/trainingは実施していない。現時点のruntime状態は確認していない。研究者の別学習sessionにはアクセス・一覧照会・status照会・接続・停止を行わない。Colab CLI認証はGPU実行承認や利用可能性を意味しない。
 
-### Colab CLI経路（ローカル端末）
+### Colab CLI経路（WSL/Linuxのローカル端末）
 
-CLIはWindows側ではなくWSL/Linux側で実行する。公式CLIの現行PyPI安定版 `google-colab-cli==0.8.1` を専用venvへ隔離し、Windows側のCLIや他のPython環境を変更しない。インストール後、`exec --help`にtimeout=0 no-limitがあることを確認する。
+CLIはWSL/Linux側で一貫して実行する。WindowsとWSLはColab CLIの認証情報・設定保存先を共有しないため、Windows `colab.exe`の`whoami`成功だけではWSL側CLIの認証にならない。現行確認ではWindows CLI 0.8.0、WSL/Linux CLI 0.8.1だったため、以下では固定したWSL/Linux側の公式PyPI版 `google-colab-cli==0.8.1` を専用venvへ隔離する。ColabのNotebook、モデル、GPU計算はリモートruntime上で動く。PowerShellからWSLコマンドを起動してもよいが、OAuth URLが出た後は同じ対話terminalで認証コードを入力し、WSL側`whoami`でアカウントを確認する。
 
 ```bash
 python3 -m venv "$HOME/.venvs/ic-swpl-colab-cli"
@@ -60,7 +62,7 @@ Colab runtimeのPython minorまたはbase Torch/CUDA buildが既存lockと異な
 
 `01_setup.ipynb`の「Explicitly refresh locks after a runtime mismatch」cellは既定OFF。install cellがPython/Torch/CUDA provenance mismatchで止まった場合に限ってONにすると、helperが既存三点をDriveへcopyし、各fileのSHAを再読照合してからColab clone内の三点だけを削除する。archiveまたは再読照合が失敗した場合は元lockを残して停止する。その後setup cellをrerunしてlockをresolve/installし、検査後にDriveへ保管、ローカルでreview/commit/pushする。通常の依存check失敗ではlock refreshを使わず、原因を調査する。partial lock setまたは残った`.uploading` folderは手動で保全・確認し、自動削除しない。
 
-認証にはColab CLI既定のOAuth2、または事前設定済みADCを使う。Windows PowerShellでは対話可能なterminalで `$env:PYTHONUTF8='1'; colab --auth=oauth2 whoami` を実行する。CLIが表示するGoogle URLをブラウザーで開き、認証コードはチャットやGitへ貼らず、同じterminalの入力promptへ直接入力する。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。研究者本人の同意後、`whoami`出力のaccountを確認する。確認済みの承認アカウントと一致しない場合やidentityを取得できない場合はsessionを作成しない。別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない。新規sessionの作成がallocation refusalになった場合、可用性が変わるまで再試行しない。認証はGPU session作成や計算予算承認とは別条件。
+認証にはWSL/Linux側Colab CLIのOAuth2、または事前設定済みADCを使う。上記の隔離venvを作成済みなら、PowerShellから `wsl.exe -e /home/user/.venvs/ic-swpl-colab-cli/bin/colab whoami` を実行する（WSL内では `"$HOME/.venvs/ic-swpl-colab-cli/bin/colab" whoami`）。CLIが表示するGoogle URLをブラウザーで開き、認証コードはチャットやGitへ貼らず、同じterminalの入力promptへ直接入力する。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。研究者本人の同意後、WSL側`whoami`出力のaccountを確認する。確認済みの承認アカウントと一致しない場合やidentityを取得できない場合はsessionを作成しない。別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない。新規sessionの作成がallocation refusalになった場合、可用性が変わるまで再試行しない。認証はGPU session作成や計算予算承認とは別条件。
 
 新たなscopeが明示承認された場合のみ、`date +%s`の開始値をNotebook 03承認dictへ入力し、**専用runtime作成要求の直前**から新規承認の総時間を数える。期限切れscopeの開始値・ledgerを再利用しない。scope開始値はDrive上のapproval ledgerへ最初のdata/model/GPU operationより先に永続化される。Notebook/CLI再実行でも開始時刻はリセットされず、残り時間から後続jobの全予約と900秒のcheckpoint監査/shutdown reserveを差し引く。setup/data prepには残った余裕だけを使い、時間が足りなければ次jobを拒否する。これは協調deadlineでありGoogle provider hard-stopではない。`src.checkpoint_watch`も学習プロセスを監視・協調終了するだけでColab sessionを停止しない。Notebook停止前監査と成果物確認が成功した後に限り、研究者が自分で作成した専用sessionを`colab stop -s <専用session名>`で明示停止する。監査エラー時は停止せず、承認scopeの総時間上限前に停止操作を完了する。`colab exec -f`はローカルNotebookをremote kernelへ送って実行する。CLIの既定idle timeoutは30秒で、Notebookから待機する長いsubprocessはその間に出力しない場合があるため、実行には `--timeout 0` を付けてCLI側の無出力timeoutを無効にする。Notebook/CLIを閉じても処理が続く可能性があるため、実行中に確認する場合も自分が作成した専用sessionの状態だけを照会し、所定のruntime予算と協調deadlineを別に守る。実際のCUDA Qwenロード・F1とprofile測定・学習はこの専用sessionで行う。Google Drive CLI mountの再接続後可視性/耐久性は、現地の実checkpoint保存・readback・別runtime復元で初めて検証済みとなる。
 

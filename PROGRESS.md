@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## Colab実行経路の説明修正
+
+- Colab上でNotebookを実行し、ローカル側ではColab CLIがruntime作成/Drive/remote executionを制御する設計をRUNBOOK冒頭に明記。PowerShell側のWindows CLI 0.8.0と、実験手順で固定したWSL/Linux CLI 0.8.1のcredential/configは別である点を追加した。認証確認は同じWSL pinned venvから行う。
+- ローカル検査: Windows CLI `version`=0.8.0、WSL CLI `version`=0.8.1、固定venvの`exec --help`に`--timeout 0`を確認。CLIの認証やruntime/session照会、GPU実行はしていない。
+- `tests/test_colab_sync.py`: WSL repository working directoryから25 passed / 2.50s。Qwen実機検査・学習は未実施。過去承認scopeは期限切れで、新しい予算承認が必要。
+
 ## 2026-12-06 現状の再照合
 
 - 直近の実装監査基準は`e5623f5c748db6355b11bad7d54d18a0d93a99a0`、最新記録commit/HEADは`9c490caf5b8168f477a0ba2ac0b4361025f2e99d`（origin/main一致）。Colab lock三点はGit管理済みだが、初回のColab全体`pip check`失敗後に実装したoverlay-only修正はColab実機で未再検証。現runtimeとのprovenance一致も未確認。
