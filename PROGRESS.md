@@ -886,3 +886,8 @@
 
 - 本学習前profileは候補を自動採択せず、完全な候補/反復、同一F1条件、paired speedupが基準のrepeat spreadを超えること、90% reserved VRAM ceiling、数値レビューとprofile SHA provenanceを要求することをvalidatorで確認。
 - D: Windows CPU fixture上で`test_profiling.py` + `test_colab_sync.py`: 52 passed / 48.33秒。Colab実install、GPU profile、Qwen loadは未検証。
+
+## 2026-12-06 F1受入れ経路source監査
+
+- `src.run.smoke`が固定短文prompt上でzero-perturbation raw-logit完全一致、非ゼロ摂動/cap、同一effective weightを使ったcached/uncached生成のgreedy token・raw logits一致、両生成で一回bind/複数forward中のtensor object固定、有限かつ非ゼロcontroller gradient、base model weight/gradient不変をassertすることを確認。F1はtask data/scoreやoptimizer updateを含まず、学習前のruntime integration smokeである。
+- これはsource inspectionのみ。Qwen load/CUDA/Colab上で未実行。小さな1 promptのPASSからtask性能や長い自己回帰生成全般を推論しない。
