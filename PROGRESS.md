@@ -881,3 +881,8 @@
 
 - GitHubのlock生成元commitを取得して現行入力との関係を確認。Colab overlay lock 39 entriesの全てにSHA-256があり、6 direct pinsは入力と一致、base Torchをoverlayへ重複導入していない。Python 3.13 ABI pinは記録済runtime provenanceの3.13.16に整合。
 - 検査はrepository filesのみ。Colab上のinstall/import、現runtime適合、Qwen/CUDAは未検証。
+
+## 2026-12-06 profile候補選択とColab同期gateの回帰検査
+
+- 本学習前profileは候補を自動採択せず、完全な候補/反復、同一F1条件、paired speedupが基準のrepeat spreadを超えること、90% reserved VRAM ceiling、数値レビューとprofile SHA provenanceを要求することをvalidatorで確認。
+- D: Windows CPU fixture上で`test_profiling.py` + `test_colab_sync.py`: 52 passed / 48.33秒。Colab実install、GPU profile、Qwen loadは未検証。

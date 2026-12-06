@@ -629,3 +629,9 @@
 
 - shallow cloneに欠けていたlock生成元として記録されたcommit `e3b88abacdaf0db57aa0e3a15d26fd7962f54a30`をGitHubからread-only fetchし、直接依存入力と現行lockの生成根拠を比較。lockは39 entries、全entryにSHA-256 pinあり、6 direct pinsは`requirements-colab.in`と一致。overlayにTorchは含まず、Python ABI pin `3.13`はruntime provenanceのPython `3.13.16`と一致。
 - これはlockファイル内の静的整合性のみ。Colab install/import、現在のruntime/base Torch/CUDAとの一致、GPU/Qwen動作は検証していない。setup notebookはruntime mismatch時にinstall前停止し、現runtimeでlock再解決・commitを要求する設計を維持。
+
+## 2026-12-06 本学習前profile selection / Colab同期回帰
+
+- profile decisionのvalidatorを再監査。全候補×反復、共通初期controller、F1一致、2回の成功paired update、再現した速度利得がreference repeat spreadを超えること、reserved VRAM <=90%、数値レビュー・理由、測定profile hash/commitへのbindingを要求し、自動winner選択をしない。
+- D: Windows CPU / CUDA不可視 / Hub offlineで`test_profiling.py`と`test_colab_sync.py`: 52 passed / 48.33秒。これはprofile計測/Notebook同期ゲートのfixture検査で、GPU speed/VRAMやColab install/runtimeは未検証。
+- GitHub mainとworktreeは開始時点で`bba340593a8d24775914ec3bb053a66eb55b94c8`一致。Colab lock内訳の静的確認は39 hashed packages、6 direct pin一致、Torch重複なし、Python ABIと記録runtime一致。現runtimeでの再解決・install/importは未実施。
