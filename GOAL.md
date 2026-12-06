@@ -21,12 +21,13 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 現在の状態（2026-12-06）
 
-- 最新確認時に`main`と`origin/main`が一致し、worktree cleanだった。WSL CPU/fixture full suiteは277 passed / 33.50秒。GPU処理は無効化。Qwen重み・データ、CUDA演算、Colab runtimeは未使用。
-- WSL Colab CLI ADC `whoami`成功と承認済みaccountとの一致は研究者が確認した最後の記録であり、今回は再照会していない。専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`、その要求名は`Session not found`。IC-SWPL runtimeは確保されていない。別の学習sessionにはアクセスしない。
-- 失敗した要求に結び付く6時間scope・開始時刻・ledgerは失効扱いで再利用しない。現在の指示は実験を起動せず、学習/検証の最適化とrepo準備を続けること。Colab F1/profile、controller学習、Qwen生成、ローカル実モデル評価、独立確認は未実施。
-- Colab dependency/runtime lock三点はGit管理済みだが、初回のColab base package全体`pip check`が競合で失敗した後のoverlay-only修正版はColabで未再検証。現行runtimeとのprovenance一致も未確認。PyTorch v2.14.1公式source上はCUDA 13.0 x86_64 targetに`sm_120`を含む。`src.preflight --backend cuda`で実GPU architectureとの照合と小規模CUDA演算を追加したが、Colabでの実行証拠はない。
-- 4BローカルFP32感度評価経路はあるが、Qwen CPUロード/peak RAM/推論速度は未測定。記録済みWSL RAM snapshotは合計23.47 GiB、利用可能22.02 GiB、Linux filesystem空き845 GB、C:空き5.9 GBで、実ロードや処理時間を保証しない。
-- 実験再開には、別sessionを触らず取得した新しい専用runtime、新たに明示された計算scope、現行commit/lockでのColab preflight、現行コード版でのF1とtrain-only profile、測定に基づくoptimization decisionが必要。独立確認は開発結果を見た後に別途固定・承認する。
+- 最新HEADと`origin/main`は`1d585636f58712947979934bbded696f28429a4f`で一致し、worktree clean。WSL CPU/fixture suiteは279 passed / 32.32秒（CUDA不可視）。Qwen重み・データ取得、CUDA演算、Colab runtime、学習・生成・評価は未実施。
+- WSL Colab CLI `google-colab-cli==0.8.1`の`colab --auth=adc whoami`を読み取り専用で再確認し、ADCが有効で`cloud-platform`/`colaboratory`scopeを持つことを確認。emailは記録しない。この確認はCLI認証のみで、runtime接続やGPU割当を示さない。別学習sessionの保護のためsession一覧/statusは照会しない。
+- 専用Qwen3-4B L4要求は`Allocation refused (precondition failed)`でruntime未作成。結び付いた約6時間scope・開始時刻・ledgerは再利用しない。次のColab GPU実行には新規scopeの明示承認と専用runtimeが必要。ADC確認後もruntime作成要求は行っていない。
+- `src.preflight --backend cuda`の既定動作はmetadata/architecture照合のみでCUDA演算なし。kernel smokeは明示flagでのみ実行し、Notebook 03のF1が新規承認scopeを確認して残りsetup時間内に実行する。Notebook 01/02はGPU計算をしない。関連40 testsおよび全279 CPU/fixture testsはPASS。実機Colab/GPU証拠はない。
+- Colab dependency/runtime lockはGit管理済みだが、overlay-only修正後のColab install/preflightとruntime provenance一致は未確認。4B CPU FP32感度評価経路もあるが、実Qwenロード、RAM peak、推論時間は未測定。
+- 4B static planner再計算: minimumは10更新・40 train micro-forwards・384評価要求・最大12,288 generation forwards。normal F3は15 train runs・1,500更新・24,000 micro-forwards・15,360要求・最大491,520 forwards。両者の時間/USDは未測定でnull。現在のledgerとmatrixが許可するのはF1、2 profile、seed-101の10-update `swpl_corr` runまで。normal F3には別job sequenceと新規予算審査が必要。
+- 実験完了には、承認scopeと専用runtime、Colab現環境でのlock/preflight、Qwen F1と実機profile、選択条件に基づく開発実験、ローカルhandoff評価、独立確認試験、統計解析・報告が未達。別sessionに触れず、測定値や研究結論を推測しない。
 
 後続の dated status は当時の履歴として保持し、現在状態はこのsectionと`PROGRESS.md`の最新snapshotを参照する。
 
