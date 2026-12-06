@@ -1,10 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
-## 最新の作業確認（2026-12-06 JST、GitHub main `dba64a15eff9b1925f9d1911025717df492618e1`）
+## 最新の作業確認（2026-12-06 JST、GitHub main `ce7bc072184a729a132860a9765001a2e743b36f`）
 
-- 直前commit `dba64a1`で停止前handoffの監査証拠を強化。Notebookは通常runについてCLI `checkpoint_audit.json`と`checkpoint_watch.json`のPASS、さらに双方と新しい独立restore auditのprovenance/recovery field一致を要求する。ローカルhandoff packerがwatcher証拠を落としていたため、新schema 2 archiveへ追加し、verifierがCLI/watcher auditを照合。schema 1の既存archive読込互換もfixtureで検査。RUNBOOK、Qwen PROGRESS、GOAL、Qwen READMEを同期。
-- D: Windows Python 3.11.9 / Torch 2.6.0+cpu / Transformers 4.52.4 / CUDA不可視 / Hub offlineでQwen全suite 281 passed, 3 skipped / 120.40秒。handoff単体25 passed、compileallと`git diff --check` PASS。GitHub mainとworktree HEAD一致、worktree clean。これはsynthetic CPU fixtureでありColab/Drive実耐久性、Qwen load、CUDA、学習・推論を検証しない。
-- GPU/Colab実験は起動せず、別session/WSLにもアクセスしていない。現在の次ゲートは新規承認scopeと専用runtime確保。その後の実測profileで最適化設定を選ぶ必要があり、CPU/static plannerから速度・費用・4Bのfitを推定しない。
+- コード変更の最新commitは`dba64a15eff9b1925f9d1911025717df492618e1`。停止前handoffがCLI checkpoint監査・watcher監査・独立restore監査のprovenance/recovery fieldを照合する実装、およびschema 1読込互換を含む。
+- D: Windows Python 3.11.9 / Torch 2.6.0+cpu / Transformers 4.52.4 / CUDA不可視 / Hub offlineで、コード変更commitのQwen全suite 281 passed, 3 skipped / 120.40秒。handoff単体25 passed。関連suiteはdata/guard 30、profile/Colab sync 52、resume 27 passed/2 Windows skip、checkpoint/approval 27、precision 15、analysis/provenance 53 passed。いずれもCPU/fixtureで、Colab/Drive実耐久性、Qwen load、CUDA、学習・推論は検証しない。
+- 合成null校正は2比較FWER 54/1000=5.4%（Wilson Monte Carlo 95% CI 4.2–7.0%）、97.5% CI coverage 97.0%（95.7–97.9%）。名目5%をまたぐためUNCERTAIN。raw JSONは`experiments/qwen/results/task_heterogeneity_fwer_1000.json`。これは限定Bernoulli DGPであり、Qwen実データの校正・powerや統計レビューを代替しない。
+- GPU/Colab実験は起動していない。拒否・失効済みscopeは再利用せず、他の学習sessionにも触れていない。実験再開には新しい承認budget scopeと専用runtimeが必要。その後の実測profileで最適化を選ぶ。速度・費用・4Bのfitは未測定で、CPU/static plannerから推定しない。
 ## 最新の作業確認（2026-12-06 JST）
 
 - CPU合成統計校正を追加実施。異質task null条件の2比較FWERを1,000 simulation × 500 bootstrapで再推定し、54/1000=5.4%（Wilson MC 95%区間4.2–7.0%）、97.5% CI coverage 97.0%（95.7–97.9%）を得た。前回300回よりMonte Carlo区間は狭いが5%をまたぐためUNCERTAINを維持。raw JSON、CLI、seed、commit、source SHA、環境、所要507.55秒を保存し、PROTOCOL/VERIFICATION/GOALを同期。WSL CPU合成のみで、Qwen・実データ・GPU・Colab・学習/評価は未使用。実Qwen比較構造の校正と統計レビューは残る。

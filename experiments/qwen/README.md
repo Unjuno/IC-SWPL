@@ -22,7 +22,7 @@
 
 文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`でのQwen CPU/fixture full-suiteは255件PASS（28.76秒、CUDA不可視）。これはfixtureの証拠で、Qwen/CUDA/Colab実機検査ではない。Colab lock三点はGit管理済みだが、overlay-only修正後のColab再実行とruntime provenance一致は未確認。最後に記録されたWSL ADC `whoami`は終了コード0で、研究者が承認accountとの一致を確認済み（このsnapshotでは再照会なし）。要求した専用L4は`Allocation refused (precondition failed)`、そのsession名のstatusは`Session not found`。拒否済み6時間scopeは再使用しない。Qwen実重み/data、F1、GPU profile、学習、ローカル実モデル評価、独立確認は未実施。実験は現在起動せず、準備を継続中。現行再開ゲートは上位の[GOAL.md](../../GOAL.md)、[PROGRESS.md](../../PROGRESS.md)、[READINESS_AUDIT.md](READINESS_AUDIT.md)、[RESULTS.md](../../RESULTS.md)を参照。
 
-最新追記（コード検査済みcommit `dba64a15eff9b1925f9d1911025717df492618e1`、F1記録commit `31f086c2105de14a04cc357231186b0fe5c2d56c`）: D:のWindows CPU/fixture full-suiteは281 passed / 3 skipped (120.40秒)、handoff単体は25 passed。profile開始前に必ず失敗する入力準備時間の未初期化参照は修正済み。停止前Notebook監査が必須とするwatcher独立restore auditを新handoff schema 2で梱包・照合し、schema 1読込互換を確認した。F1、Qwen実機、Colab/CUDA profile、学習、評価は依然未実施で、CPU fixture証拠は実機動作を保証しない。
+最新追記（main `ce7bc072184a729a132860a9765001a2e743b36f`、コード変更commit `dba64a15eff9b1925f9d1911025717df492618e1`）: D:のWindows CPU/fixture full-suiteは281 passed / 3 skipped (120.40秒)、handoff単体は25 passed。profile開始前に必ず失敗する入力準備時間の未初期化参照は修正済み。停止前Notebook監査が必須とするwatcher独立restore auditを新handoff schema 2で梱包・照合し、schema 1読込互換を確認した。F1、Qwen実機、Colab/CUDA profile、学習、評価は依然未実施で、CPU fixture証拠は実機動作を保証しない。
 
 以下の進捗記録・結果記述は各記載時点の履歴である。
 

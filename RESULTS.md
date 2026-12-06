@@ -1,6 +1,6 @@
 # IC-SWPL Qwen移植実験結果
 
-状態: 実験前の結果台帳。最新のコードsnapshotはGitHub main `4c6747aa3a6a696fd6c4e1ec9f4897dd18089c0a`。Windows CPU/fixture full suiteは279 passed / 3 skipped / 128.63秒。これはHub offline・CUDA不可視のソフトウェア検査で、Qwen実機実験の結果・仮説判定ではない。2026-12-06以前のdated snapshotとその当時のtest数は履歴として残す。Colab lockの生成記録、CPU fixture結果、実機実験結果は分けて扱う。専用L4要求は拒否され、Colab runtime・F1・profile・学習・実モデル評価・確認試験は未実施。実験開始後は失敗・欠損・不利な結果も含め、生artifactとcommitに結び付けて更新する。
+状態: 実機実験前の結果台帳。現在のGitHub mainは`ce7bc072184a729a132860a9765001a2e743b36f`、最新コード変更は`dba64a15eff9b1925f9d1911025717df492618e1`（その後のcommitは状態文書のみ）。D: Windows CPU / Hub offline / CUDA不可視で、このコードcommitの全Qwen suiteは281 passed / 3 skipped / 120.40秒。追加の対象suiteはデータ/guard 30 passed、profile/Colab sync 52 passed、resume 27 passed/2 Windows skip、checkpoint/approval 27 passed、precision 15 passed、analysis/provenance 53 passed。いずれもCPU/fixtureで、Qwen実機の結果や仮説判定ではない。歴代snapshotは履歴として保持する。Colab runtime・F1・profile・学習・ローカル実モデル評価・独立確認は未実施。実験開始後は失敗・欠損・不利な結果を含めraw artifactとcommitに結び付けて追記する。
 
 ## 現在の記録
 
@@ -11,6 +11,7 @@
 | train-only profile / 実行最適化選択 | 未実施 | profile経路の未初期化変数はcode reviewで修正しCPU AST regressionを追加した。16候補profileのGPU実測はなく、chunk/recompute/optimizer/attention backendは未選定。静的最適化とCPU fixtureは実機最適化結果ではない。 |
 | minimum 10-update開発実験 | 未実施 | Qwen学習run/checkpointなし。CPU人工fixtureは代替にならない。 |
 | 通常開発比較・ローカル実生成評価 | 未実施 | handoff可能な学習済みQwen artifactなし。 |
+| 統計合成校正 | UNCERTAIN / 確認計画には未確定 | 確認候補形状の2比較null FWERは1000 simulationで5.4%、Wilson MC 95%区間4.2–7.0%、97.5% CI被覆97.0%（95.7–97.9%）。名目5%をまたぐ限定Bernoulli DGPの結果で、Qwen由来分散・実データ被覆を示さない。統計レビューとDGP感度追加が残る。raw: `experiments/qwen/results/task_heterogeneity_fwer_1000.json`。 |
 | 独立確認試験 | 未実施 | 確認条件・予算の最終固定、承認、公式test評価なし。 |
 | 結果統計・論文原稿 | 未実施 | Qwen実験データがないため作成・結論付けを行っていない。 |
 
