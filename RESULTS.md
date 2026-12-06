@@ -14,6 +14,12 @@
 | 独立確認試験 | 未実施 | 確認条件・予算の最終固定、承認、公式test評価なし。 |
 | 結果統計・論文原稿 | 未実施 | Qwen実験データがないため作成・結論付けを行っていない。 |
 
+## 2026-12-06 Qwen3-4B runtime割当要求
+
+- 対象scope: Qwen3-4B開発系列、承認総壁時計上限21,600秒、専用L4を一度要求。開始時刻 `1796538858`（2026-12-06 06:34:18 UTC）、コードcommit `a44df9ab35e2c05804a781966b2dda240aab2010`。
+- Colab CLIは`Allocation refused (precondition failed)`を返却。要求したsession名だけstatus照会し`Session not found`。別sessionの列挙・照会・操作はなし。割当が拒否されたためGPU runtimeはなく、model/data download、Qwen load、F1、profile、学習、評価、checkpointは発生していない。
+- これは実験結果やH-F仮説の判定ではない。新しいscopeの開始値は再利用せず、代替GPUへの切替・再要求もしない。可用性変化後に新しいscopeが明示承認されるまで待つ。
+
 ## 仮説判定
 
 | 仮説 | 判定 | 根拠 |

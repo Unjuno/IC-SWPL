@@ -450,3 +450,10 @@
 - Added six isolated Qwen3-4B smoke/minimum/full-development configs, all pinned to HF commit `1cfa9a7208912126459214e8b04321603b3df60c`; retained all 0.6B configs. HF `git ls-remote` returned this exact `main` commit. Its official [config](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json) reports 36 layers, hidden size 2560, intermediate size 9728; [model metadata](https://huggingface.co/Qwen/Qwen3-4B) reports 4,022.5M parameters and Apache-2.0.
 - The 4B minimum offline plan succeeds: 10 updates, 40 micro-forwards, 384 planned dev-scoring requests, upper bound 12,288 generation forwards. Estimated serial hours and USD remain null because no measured per-update/request timing was supplied; tensor byte estimates explicitly are not additive peak VRAM or a fit guarantee.
 - WSL CPU/fixture suite after these changes: 249 passed in 33.43 seconds with `CUDA_VISIBLE_DEVICES=`. Related notebook/config tests were 27 passed. The six-hour budget arithmetic was tested at exactly 21,600 total seconds, 9,000 job reservations, 11,700 setup allowance, and 900 shutdown reserve. No Colab runtime, model/data, CUDA, or GPU resource has been started/accessed in this preparation step.
+
+
+## 2026-12-06 Colab allocation attempt
+
+- From WSL, authenticated CLI `colab --auth=adc whoami` returned exit 0; the researcher confirmed the account. Requested one new dedicated L4 session under the six-hour scope at Unix start `1796538858` / 2026-12-06 06:34:18 UTC.
+- Colab returned `Allocation refused (precondition failed)`. Read-only status for that exact newly requested session returned `Session not found`. This is evidence that the requested session was not created; no other session was enumerated or touched.
+- No GPU runtime, model/data download, CUDA call, experiment, evaluation, or checkpoint resulted. No accelerator fallback or retry was attempted. The run scope timestamp/reference is preserved as consumed and must not be reset/reused.

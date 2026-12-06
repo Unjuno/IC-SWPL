@@ -449,3 +449,10 @@
 - 研究者がQwen3-4Bで計算予算・速度・VRAM・限界を測る目的を明示し、WSL Colab CLIから専用runtimeで約6時間の開発試験を承認。ADC `whoami` exit 0、承認済みaccountとの一致は研究者確認済み。
 - 4B configsはHF commit `1cfa9a7208912126459214e8b04321603b3df60c`、layer 14 down_proj `[2560,9728]`を固定。元0.6B configs/pilotは維持。Notebook 03の既定approvalはFalseのまま、別の新scope上限21,600秒を受け付けるようguardとbudget arithmetic testsを整備。
 - WSL CPU/fixture suite 249 passed / 33.43秒。4B minimum planningは10 updates、40 micro-forwards、384 scoring requests、generation forward上限12,288。runtime/model/data/CUDAは未起動・未取得、速度・VRAM・費用は未計測。
+
+
+## 2026-12-06 専用L4割当拒否
+
+- Colab CLI ADC `whoami` exit 0、研究者確認済みaccountで専用L4を一度要求。21,600秒scope開始 `1796538858`（06:34:18 UTC）、対象commit `a44df9ab35e2c05804a781966b2dda240aab2010`。
+- Colabは`Allocation refused (precondition failed)`。その要求名だけstatusを確認し`Session not found`。runtimeは作成されず、他session一覧/status/接続/停止、別GPUへの切替、再試行はしていない。
+- モデル/データ取得・GPU実機検査・profile・学習・評価・checkpointなし。旧scopeの開始時刻とreferenceは再利用禁止。再開条件はprovider availability変化と新scope承認。

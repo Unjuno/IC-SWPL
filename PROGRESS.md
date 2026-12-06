@@ -785,3 +785,9 @@
 - Notebook 03とbudget guardを更新し、旧14,400秒scopeを再利用せず、21,600秒総上限（job reserve 9,000秒、setup等11,700秒、shutdown reserve 900秒）を新規scope候補としてCPU検証。committed Notebook templateの実行承認はFalseのまま。runtime作成時刻と承認値は実行専用copy/新ledgerへ設定する。
 - Qwen3-4B minimum configのoffline plan: 10 optimizer updates、40 micro-forwards、384 train/dev scoring requests、最大12,288 generation forward calls（EOS等による早期終了前の上限）。estimated serial hours / USDは未算出で、実時間・VRAMはGPU計測が必要。
 - WSL CPU/fixture suite: 249 passed / 33.43秒（CUDA可視性なし）。Colab runtime作成、Qwen/data取得、CUDA F1/profile/train、local model evaluationはまだ未実施。Colab provider allocation availabilityと実際の費用/CUも未確認。
+
+## 2026-12-06 L4 runtime割当拒否
+
+- WSL Colab CLI ADC `whoami`はexit 0。本人確認済みアカウントで、新規の専用L4 sessionを1回要求。scope開始 `1796538858`（06:34:18 UTC）、総上限21,600秒、job予約9,000秒、対象commit `a44df9ab35e2c05804a781966b2dda240aab2010`。
+- CLI応答は`Allocation refused (precondition failed)`。その要求名のみ`status`し`Session not found`を確認。runtimeは作成されていない。別sessionは一切列挙・照会・操作せず、T4/G4への切替や再試行もしていない。
+- GPU未割当のためモデル/データ取得、F1、profile、学習、評価、checkpointなし。開始済みscopeの時刻・referenceは再利用しない。provider availabilityが変わり、新しいscopeが承認されるまでColab実機工程を止める。

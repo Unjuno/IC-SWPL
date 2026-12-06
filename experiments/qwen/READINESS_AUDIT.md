@@ -250,3 +250,10 @@ src/precision.pyは選択座標の丸め後の期待値とmean armとの差、�
 - Qwen3-4B configsを追加し、pinned model revisionとdown_proj target shapeを静的検査。2 model revisionsの共存を保ち、pilot/0.6B configsは変更していない。
 - WSL全CPU/fixture suite 249 passed / 33.43秒。4B minimum計画は10 updates、40 micro-forwards、384 scoring requests、generation forward上限12,288。
 - これはGPU前の準備証拠のみ。Colab runtimeはまだ要求しておらず、Drive mount、4B重み・データ取得、Qwen/CUDA F1/profile/train、ローカル実モデル評価は未実施。USD/CU単価・消費上限は提供/設定されておらず、計測できる場合のみ観測値を記録する。別sessionには触れていない。
+
+
+## 2026-12-06 専用L4割当試行結果
+
+- WSL Colab CLI ADC `whoami` exit 0、研究者確認済みaccountで専用L4作成要求を一度実行。開始値 `1796538858`（06:34:18 UTC）、総scope 21,600秒。
+- CLIが`Allocation refused (precondition failed)`を返し、要求名だけのstatusは`Session not found`。所有runtimeはできていない。別sessionや他学習を列挙・操作せず、別acceleratorへのfallback/retryなし。
+- 結果としてGPU, Drive, Qwen/data, F1, profile, training, checkpoint, local model evalはいずれも未実施。scope start/referenceは再使用しない。次回は可用性変化と新しい明示scope承認を待つ。
