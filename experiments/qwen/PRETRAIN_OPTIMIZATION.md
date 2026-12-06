@@ -10,6 +10,12 @@
 
 4B F1、GPU profile、profileに基づく最適化判断は未実施。専用L4 allocationは拒否され、失敗した6時間scopeは失効扱いで再利用しない。GPU依存の候補は一つも選定済みではない。Colab runtimeと新しい予算scopeが得られた場合も、現行code SHAに対してF1とminimum/F3 profileを採取し、profile decisionをレビュー・commitするまで学習を始めない。以下の過去のCPU/0.6B回帰や設計候補は4Bの実測を代替しない。
 
+### GPU候補の実装適格性
+
+Colab CLI 0.8.1はT4をGPU候補として受け付けるが、これはQwen3-4B実験との適合やアカウント上の割当可否を意味しない。T4はcompute capability 7.5で、CUDA機能表では7.xにBF16演算対応がない。既存の4B BF16 `f0.4b.json`は実機load前の受け入れを通らず、`src.run.load_model`もBF16非対応CUDA deviceを明示的に拒否する。代替のFP32 configは約4.02B parameters×4 bytesで重みだけでも概算16.08 GBとなり、T4の公称16 GBを超えるため、activation等を含むF1/profileには不適格と判定する。従って現在のQwen3-4B構成ではT4を割当候補にしない。FP16、量子化、offloadへの切替は実装・実験条件を別途固定する新系列であり、現在のprofileでは代替しない。GPU要求前に、候補をCLI対応だけで選ばず、対象runtimeの実GPU名、VRAM、`torch.cuda.is_bf16_supported()`、実装configのdtypeを照合する。
+
+根拠: [NVIDIA T4仕様（16 GB）](https://www.nvidia.com/en-us/data-center/tesla-t4/)、[NVIDIA CUDA GPU compute capability表（T4=7.5）](https://developer.nvidia.com/cuda/gpus)、[CUDA機能表（7.xでBF16演算非対応）](https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html)、[固定Qwen3-4B config](https://huggingface.co/Qwen/Qwen3-4B/blob/1cfa9a7208912126459214e8b04321603b3df60c/config.json)。これは仕様値からの適格性判断で、Colab T4上での実測結果ではない。
+
 ## 現行コードの確認事項
 
 - 本学習の`resource_metrics.json`は学習loop内の累積optimizer update時間、各update後のmetrics fsync+checkpoint保存時間、両方を含む更新ごとのwall time sample、最後の推論用artifact保存時間を分けて記録する。確認予算の`train_step_seconds`には、同一runtime/GPU・dtype・保存先で完了した通常開発trainの`resource_metrics.json`に100以上の有効sampleがあるrunを使い、全代表runの`optimizer_update_checkpoint_seconds_samples`最大値以上にColab runtime差の余裕を加える。sample数/`optimizer_updates`はそのrun区間だけの値であり、resume runでは`training_steps_target`と一致しない場合がある。10-update minimum runや単発profile timingのみでは決めず、profileのoptimizer updateだけの時間を本学習の1 step rateへ流用しない。`elapsed_seconds`はloop開始から最終artifact保存まで。`setup_seconds_before_training_loop`はdata/model/cache/restore等を含み、そのうち`input_cache_preparation_seconds`は内数なので加算時に二重計上しない。GPU/Drive実測前にcheckpoint I/Oの差や割合を推定しない。

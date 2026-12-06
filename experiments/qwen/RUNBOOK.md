@@ -4,6 +4,8 @@
 
 現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用6時間scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、指定sessionは`Session not found`だったため、開始時刻・ledgerを含め再利用しない。専用runtimeは存在せず、ユーザーの別学習sessionにはアクセスしない。再開には可用性変化、新しい明示的予算scopeと専用runtimeが必要。その後も現行commitとlockでのColab preflight、F1、minimum/F3 GPU profile、事前固定したoptimization decisionを完了するまではモデル学習へ進まない。以下の日付付きscope設定は計画・履歴であって現在有効な承認ではない。
 
+CLIのGPU候補表示はQwen3-4B実験の適格性を保証しない。T4はCUDA compute capability 7.5でBF16非対応、現行BF16 F1はロード時に拒否される。FP32条件も重みだけで概算16.08 GBを要し、公称16 GB VRAMを超えるため、現行4B実験にT4をfallback指定しない。根拠と例外条件は[PRETRAIN_OPTIMIZATION.md](PRETRAIN_OPTIMIZATION.md#gpu候補の実装適格性)を参照。T4で別精度（例: FP16）を実験する場合は、そのdtypeの実装、独立config、数値検証、予算承認を先に整える。
+
 **計算はGoogle Colab上で行います。** ローカル側のColab CLIは専用runtimeの作成、Drive mount、Notebook転送・実行を制御します。`colab exec -f notebooks/03_development.ipynb`はNotebookをColabのリモートkernelへ送り、ローカルPCでQwen学習を実行するコマンドではありません。GPU Controlは使いません。学習後artifactを使うtask評価はローカルで実行します。
 
 ## 履歴: 2026-12-06 Qwen3-4B大きめモデル開発scope

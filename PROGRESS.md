@@ -6,7 +6,8 @@
 - 研究者が確認したWSL上のColab CLI `colab --auth=adc whoami`をread-only実行し、ADC認証と`cloud-platform`/`colaboratory`を含む必要scopeを確認。メールアドレスとcredential情報は記録しない。session一覧・status、runtime割当、GPU/CU、モデル/データ取得、実験コマンドは実行していない。
 - 同じWSL CLIの`--help`をread-only確認。`colab new --gpu`のCLI候補はT4/L4/G4/H100/A100で、利用可能性は契約tierにより異なるとCLI自身が示す。`colab exec -f`は既存session上でのNotebook実行。従ってL4の前回`Allocation refused (precondition failed)`は要求が拒否された証拠であり、CLIがT4非対応・全GPU取得不能という証拠ではない。候補の実利用可能性はsession一覧や新規割当を行わず未確認のままにする。
 - CLI操作をRUNBOOK指定の固定WSL venv `google-colab-cli==0.8.1` でも照合。`whoami`は成功し、ADC scopeを確認。`version`/`new --help`でも上記GPU候補を確認。インストール済みCLI sourceではHTTP 412を「Allocation refused」と表示し、その原因候補を同時active assignment超過または一時的なusage/capacity limitとしている。一方、accelerator entitlement拒否はHTTP 400、容量一時障害はHTTP 502/503/504の分岐である。よって以前の412表示だけからL4 entitlement不備やT4失敗を推定できない。`usage`はread-onlyで1 active assignmentと残高/率を表示したが、進行中の別学習に属する可能性を排除できず、新規runtimeの見積もりには使わず、個別sessionの列挙・照会・変更も行わない。
-- 現行HEADと`origin/main`は`620eb414c961a7bfcd29d3559161950f6a15c781`で一致し、作業treeはclean。従って新しい認証確認を含む本記録をこのcommitから更新する。GPU実機F1/profile・学習・ローカル実モデル評価・独立確認は未実施であり、結果も未取得。
+- NVIDIA仕様と現行loaderを照合。T4はcompute capability 7.5、16 GBでBF16演算非対応。現行BF16 F1 loaderは非対応GPUを拒否し、FP32 Qwen3-4Bは重みだけで概算16.08 GBとなるため、現在の4B F1/profileの候補からT4を除外する判断を`PRETRAIN_OPTIMIZATION.md`とRUNBOOKに追加。FP16等は別条件・別実装として扱う。この判断は仕様値とコード監査による静的適格性評価で、Colab実機の測定ではない。
+- この監査開始時点のHEADと`origin/main`は`e3ae3e833178b8f5415033b3169863065096dc9b`で一致し、作業treeはclean。今回のドキュメント変更と`git diff --check`を確認後にcommitする。GPU実機F1/profile・学習・ローカル実モデル評価・独立確認は未実施であり、結果も未取得。
 
 ## 現在の状態（2026-12-06、snapshot source HEAD `103849d8a2044f51136af5e6648acacf2b405ddc`）
 
