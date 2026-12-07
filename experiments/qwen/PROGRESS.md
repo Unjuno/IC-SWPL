@@ -25,6 +25,12 @@
 
 # IC-SWPL Qwen progress
 
+## 2026-12-08 Qwen3-4B local snapshot preparation
+
+- Downloaded the pinned Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c` into the external `D:\IC-SWPL-runtime\hf-cache`; all 10 requested snapshot files are present (8,060,896,856 bytes). The HF CLI returned exit 1 because Windows could not create a symlink for the small index file. Copied that file from its completed Hub cache blob, then independently verified its SHA-256 and all 10 manifest file hashes.
+- Offline metadata inspection passed: Transformers read the Qwen3 config (36 layers, hidden 2560, vocab 151936) and tokenizer; safetensors opened all three shard headers and found 398 tensor entries total. Weight tensors were not materialized into RAM. No generation, scoring, training, benchmark/test data, GPU, or Colab session was used.
+- Manifest: `results/local_qwen3_4b_snapshot_2026-12-07.json` (download timestamp is UTC). This makes the snapshot file-complete and metadata-readable, not a proven model-load or inference fit. Next: preserve the CPU local-eval lane and, after its explicit evaluation scope is approved, measure real load/peak RAM/runtime without touching the researcher's other session. No official test split was accessed.
+
 ## 2026-12-07 WSL Colab CLI and model-cache recheck
 
 - Rechecked host storage without stopping or modifying WSL: C: 0.13 GiB free; D: 1,894.48 GiB free and Windows reports both volumes healthy. WSL root has a reported 838 GiB free, but writes under `/tmp` fail with `EROFS`. A uniquely named temporary write/read/delete probe on `/mnt/d` passed; no WSL shutdown, VHDX move/compaction, or cache deletion occurred.

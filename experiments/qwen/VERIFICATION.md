@@ -1,5 +1,11 @@
 # Phase F 準備検査記録
 
+## Pinned Qwen3-4B snapshot integrity and offline metadata inspection (2026-12-08 JST)
+
+- Downloaded revision `1cfa9a7208912126459214e8b04321603b3df60c` to the external D: Hub cache. The CLI exited 1 after Windows denied symlink creation for `model.safetensors.index.json`; all payload files had completed. Copied only the index from its completed cache blob and verified the copied hash.
+- Rehashed all 10 snapshot files against `results/local_qwen3_4b_snapshot_2026-12-07.json`: PASS. Offline `AutoConfig`/`AutoTokenizer` load and safetensors header inspection also passed. Config reports Qwen3, 36 layers, hidden 2560, vocabulary 151936; all three shards' headers expose 398 tensors. This inspected only tensor metadata, not tensor payload materialization.
+- No model weights were loaded, no inference/scoring/training or dataset access occurred, and no GPU/Colab/session was accessed. Therefore load fit, peak RAM and local throughput remain unknown. Snapshot is outside Git; the small provenance/hash manifest is tracked.
+
 ## Update-boundary continuation recheck on Windows CPU (2026-12-07)
 
 - Ran `tests/test_resume.py::test_interrupted_resume_matches_uninterrupted` on both default and fused AdamW backends, plus controller sampled/mean-weight restore and independent-process checkpoint restore: 4 passed in 6.74 s under the hash-locked Windows CPython 3.12.12 / Torch 2.6.0+cpu environment.
