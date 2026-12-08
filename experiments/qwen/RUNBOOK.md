@@ -14,7 +14,7 @@ Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1
 
 ### 2026-12-09 ローカルRTX 4060確認
 
-研究者がローカルGPU経路を選択した。既存WSL CUDA環境の小規模kernel smokeは通過したが、実験時点のRTX 4060は8,188 MiB中2,192 MiB空きで、Qwen3-4B BF16の重み下限約7,676 MiBを満たさない。したがって実験モデルのload/F1/trainへ進まない。別プロセスを終了して空きを作らない。GPUがこの研究に利用可能な時間帯に空き容量を再確認するか、別の専用GPU環境を別予算scopeで手配する。小型kernel smokeはQwen実機受入れPASSではない。
+研究者がローカルGPU経路を選択した。既存WSL CUDA環境の小規模kernel smokeは通過したが、実験時点のRTX 4060は8,188 MiB中2,192 MiB空きで、コード上の保守的Qwen3-4B BF16重み下限8,060,000,000 bytes（約7,687 MiB）を満たさない。仮にGPUの他用途をすべて空けても、重み床を差し引くと約501 MiBしか残らず、forward/backward用activationや一時tensorの余地がない。よってこの8GBカードは現行4B BF16学習経路の候補から除外し、他プロセスを止めたりQwenをロードしたりしない。小型kernel smokeはQwen実機受入れPASSではない。次の候補は24GB以上の専用GPUを優先するが、容量のみで実行可能と断定せず、利用前に正確なVRAM・dtype・free memoryを測定しF1で確認する。追加課金GPUは新たな明示予算scopeの承認後にのみ手配する。
 
 同日までに固定HF revisionの10ファイル（8,060,896,856 bytes）をWindows側の外部`D:\IC-SWPL-runtime\hf-cache`へ取得し、全ファイルのSHA-256照合とオフラインconfig/tokenizer/Safetensors-header検査を終えた。これはQwenモデルをRAM/VRAMへロードした証拠ではない。WSL cache側については同一ファイルの可視性・readabilityを改めて確認するまで、利用可能と仮定しない。過去にWSL cacheでshard欠落を観測した記録はその時点の履歴として保持する。
 

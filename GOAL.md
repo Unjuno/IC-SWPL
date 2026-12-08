@@ -29,7 +29,7 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 ### 2026-12-09 ローカルGPU選択と実行可能性ゲート
 
 - 研究者の選択「2」に従い、既存RTX 4060を読み取り検査。8,188 MiB中5,765 MiB使用、2,192 MiB空き。WSL CUDA環境の2x2演算はPASS、CC 8.9/BF16対応を確認。
-- 4B BF16の重みだけで約7,676 MiB必要なため、現時点の空きVRAMではQwenロードも学習も開始しない。別プロセスを停止せず、追加GPUも要求していない。記録は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)。
+- コード上の4B BF16重み下限は8,060,000,000 bytes（約7,687 MiB）で、8,188 MiBのRTX 4060全体との差は約501 MiB。RTX 4060は他プロセスを止めて空けても現行4B BF16学習の候補にならないと判断し、Qwenロードも学習も開始していない。別プロセスを停止せず、追加GPUも要求していない。記録は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)。
 
 - 中心仮説は、入力文脈から実際のモデル重みに対する確率分布を生成し、入力ごとに一度だけ実効重みを抽出して自己回帰生成中は固定すること。固定モデル、周辺分布を保った相関除去、同一生成器の期待重みを分けて比較する。正解依存選択・best-of-N・投票は禁止。F1（移植上の有用性）、F2（重み間依存）、F3（確率性固有の寄与）は実機結果がなくUNCERTAIN。
 - 大きめのモデルで予算・速度・VRAMを測る開発対象はQwen3-4B、revision `1cfa9a7208912126459214e8b04321603b3df60c`。2026-12-07、研究者承認済み6時間上限内で専用G4 profile runtimeを一度要求したが、backendはHTTP 503を返し、固有sessionのstatusは`Session not found`。runtime未作成・GPU実行なし。今回のscopeは失敗として保存し、空き状況の変化前に同じG4要求を再試行しない。別学習sessionには触れない。
