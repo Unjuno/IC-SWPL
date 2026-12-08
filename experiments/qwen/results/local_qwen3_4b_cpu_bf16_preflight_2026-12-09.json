@@ -12,7 +12,15 @@
   },
   "software": {
     "python": "3.12.12",
-    "pytorch": "2.6.0+cpu"
+    "pytorch": "2.6.0+cpu",
+    "mkldnn_available": true,
+    "mkldnn_enabled": true,
+    "mkldnn_version": "3.5.3",
+    "mkl_version": "2025.0.1",
+    "torch_intraop_threads": 16,
+    "torch_interop_threads": 16,
+    "runtime_provenance_observed_at_local": "2026-12-09T07:49:11.6142775+09:00",
+    "runtime_provenance_note": "Introspection only; no tensor benchmark or model operation was run."
   },
   "model_id": "Qwen/Qwen3-4B",
   "operation": "read-only BF16 host-memory preflight; no model, tokenizer, or data load",

@@ -445,7 +445,14 @@ def environment(device):
     d={"python":platform.python_version(),"platform":platform.platform(),"torch":torch.__version__,
        "cuda":torch.version.cuda,"device":str(device),"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
        "packages":{k:im.version(k) for k in ("torch","transformers","datasets","numpy","safetensors","huggingface-hub")}}
-    if device.type=="cuda":
+    if device.type=="cpu":
+        d.update(cpu_capability=torch.backends.cpu.get_cpu_capability(),
+                 torch_num_threads=torch.get_num_threads(),
+                 torch_num_interop_threads=torch.get_num_interop_threads(),
+                 mkldnn_available=torch.backends.mkldnn.is_available(),
+                 mkldnn_enabled=torch.backends.mkldnn.enabled,
+                 torch_parallel_info=torch.__config__.parallel_info())
+    elif device.type=="cuda":
         p=torch.cuda.get_device_properties(device)
         capability=(getattr(p,"major",None),getattr(p,"minor",None))
         d.update(gpu=p.name,vram_bytes=p.total_memory,

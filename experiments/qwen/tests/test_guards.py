@@ -321,6 +321,18 @@ def test_cli_environment_records_cuda_compute_capability(monkeypatch):
     assert record["cuda_arch_list"] == ["sm_120"]
 
 
+def test_cli_environment_records_cpu_compute_and_thread_provenance():
+    import torch
+    import src.run as run
+    record=run.environment(SimpleNamespace(type="cpu"))
+    assert record["cpu_capability"]==torch.backends.cpu.get_cpu_capability()
+    assert record["torch_num_threads"]==torch.get_num_threads()
+    assert record["torch_num_interop_threads"]==torch.get_num_interop_threads()
+    assert record["mkldnn_available"]==torch.backends.mkldnn.is_available()
+    assert record["mkldnn_enabled"]==torch.backends.mkldnn.enabled
+    assert isinstance(record["torch_parallel_info"],str) and "ATen/Parallel" in record["torch_parallel_info"]
+
+
 def timing_source(tmp_path,c):
     common=("alpha","copula_dim","initial_support_fraction","chunk","recompute",
             "max_tokens","max_new_tokens","draws","compute_nll","eval_shards",
