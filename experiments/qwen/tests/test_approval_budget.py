@@ -6,7 +6,7 @@ import pytest
 
 from src.approval_budget import (audit, finish, initialize_scope,
                                 recover_interrupted_approval_job, reserve)
-from src.data import write_json
+from src.data import digest, read_json, write_json
 
 
 def _reserve(path, output, approval_job, *, reference="approved-scope"):
@@ -312,9 +312,15 @@ def test_local_runtime_probe_ledger_requires_data_free_cpu_bf16_artifact(tmp_pat
             "scope_started_unix_seconds":scope["scope_started_unix_seconds"],
             "approval_job":stage,"ledger_path":str(ledger.resolve()),"ledger_entry_id":entry}})
     run=json.loads((run_path/"run.json").read_text(encoding="utf-8"))
-    run["runtime_probe_config"]={"local_files_only":True,"task_scoring":False,
-        "development_data_accessed":False}
+    probe_config={"thread_counts":[1,4,8,16],"prompt_target_tokens":128,
+        "max_new_tokens":32,"warmup_repeats":1,"measurement_repeats":2,
+        "local_files_only":True,"task_scoring":False,"development_data_accessed":False}
+    run["runtime_probe_config"]=probe_config
+    config={"model":{"id":"Qwen/Qwen3-4B","revision":"pinned"},
+        "tokenizer":{"id":"Qwen/Qwen3-4B","revision":"pinned"}}
+    run["config_sha"]=digest(config)
     write_json(run_path/"run.json",run)
+    write_json(run_path/"config.json",config)
     write_json(run_path/"status.json",{"state":"complete"})
     write_json(run_path/"environment.json",{"device":"cpu"})
     write_json(run_path/"runtime_probe.json",{"state":"complete","dtype":"bfloat16",
@@ -322,16 +328,29 @@ def test_local_runtime_probe_ledger_requires_data_free_cpu_bf16_artifact(tmp_pat
         "warmup_repeats":1,"measurement_repeats":2,
         "model_weights_unchanged":True,"model_weight_sha256_before":"abc",
         "model_weight_sha256_after":"abc",
+        "model_id":"Qwen/Qwen3-4B","model_revision":"pinned",
+        "tokenizer_id":"Qwen/Qwen3-4B","tokenizer_revision":"pinned",
         "development_data_accessed":False,"answer_scoring_performed":False,
+        "all_measured_token_sequences_identical_across_candidates":True,
         "candidate_results":[{"torch_num_threads":n,"samples":[{},{}]}
             for n in [1,4,8,16]]})
+    artifact=read_json(run_path/"runtime_probe.json")
+    for row in artifact["candidate_results"]:
+        row["samples"]=[{"token_sequence_sha256":"a"*64} for _ in range(2)]
+    write_json(run_path/"runtime_probe.json",artifact)
     finish(ledger,entry_id=entry,elapsed_seconds=120,succeeded=True)
     assert audit(ledger,approval_reference=reference,total_seconds=total,
         command_budget_seconds=command_budget)["job_count"]==1
     artifact=json.loads((run_path/"runtime_probe.json").read_text(encoding="utf-8"))
+    artifact["candidate_results"][0]["samples"][1]["token_sequence_sha256"]="b"*64
+    write_json(run_path/"runtime_probe.json",artifact)
+    with pytest.raises(ValueError,match="malformed, inconsistent"):
+        audit(ledger,approval_reference=reference,total_seconds=total,
+            command_budget_seconds=command_budget)
+    artifact["candidate_results"][0]["samples"][1]["token_sequence_sha256"]="a"*64
     artifact["answer_scoring_performed"]=True
     write_json(run_path/"runtime_probe.json",artifact)
-    with pytest.raises(ValueError,match="malformed or includes task scoring"):
+    with pytest.raises(ValueError,match="malformed, inconsistent, or includes task scoring"):
         audit(ledger,approval_reference=reference,total_seconds=total,
             command_budget_seconds=command_budget)
 

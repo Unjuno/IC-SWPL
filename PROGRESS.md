@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 runtime probe結果監査の強化
+
+- 承認ledgerの完了監査が、runtime probeの`config.json` hashとモデル/Tokenizer id・revisionをrun設定と照合し、固定4 thread候補×各2測定、各thread内およびthread間のgreedy token列一致、data非接触、採点なし、重み不変を確認するようにした。token列が異なる条件は同一性能比較として受理しない。
+- 最初の全体再検査では、config監査を既存CPU評価scopeへ誤適用して3件失敗。プローブ専用scopeへ限定して修正。最終Windows CPU fixture suite: 311 passed / 3 skipped / 107.34秒。`compileall`と`git diff --check`も通過。
+- 合成artifactの改ざん拒否試験のみ。Qwen推論、モデル/Tokenizerロード、CPU速度測定は実施していない。
+
 ## 2026-12-09 CPU BF16 runtime timing probeの準備
 
 - frozen Qwen3-4BのローカルBF16生成経路について、キャッシュ済みモデル限定・合成prompt限定・採点なしの計時CLI `runtime-probe` を追加。1/4/8/16 intra-op threadを各2回測り、1回warmup、128-token目標prompt、32-token上限、モデルload/生成速度/forward時間/peak RSS/weight fingerprintを別artifactへ記録する。thread候補の自動選択はしない。

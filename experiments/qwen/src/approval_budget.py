@@ -397,31 +397,58 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
                 environment=json.loads((run_path/"environment.json").read_text(encoding="utf-8"))
                 artifact_name="runtime_probe.json" if scope_kind==CPU_RUNTIME_PROBE_SCOPE else "summary.json"
                 summary=json.loads((run_path/artifact_name).read_text(encoding="utf-8"))
+                config=(json.loads((run_path/"config.json").read_text(encoding="utf-8"))
+                    if scope_kind==CPU_RUNTIME_PROBE_SCOPE else None)
             except (OSError,UnicodeError,json.JSONDecodeError) as exc:
                 raise ValueError("precision-bound evaluation lacks environment/summary evidence") from exc
             if (environment.get("device")!="cpu"
                     or (summary.get("evaluation_dtype") if scope_kind!=CPU_RUNTIME_PROBE_SCOPE
                         else summary.get("dtype"))!=expected_eval_dtype):
                 raise ValueError("completed evaluation artifacts do not confirm scope-matched CPU precision")
-            if scope_kind==CPU_RUNTIME_PROBE_SCOPE and (
-                    summary.get("state")!="complete"
-                    or summary.get("development_data_accessed") is not False
-                    or summary.get("answer_scoring_performed") is not False
-                    or summary.get("device")!="cpu"
-                    or summary.get("prompt_target_tokens")!=128
-                    or summary.get("max_new_tokens")!=32
-                    or summary.get("warmup_repeats")!=1
-                    or summary.get("measurement_repeats")!=2
-                    or summary.get("model_weights_unchanged") is not True
-                    or not summary.get("model_weight_sha256_before")
-                    or summary.get("model_weight_sha256_before")!=summary.get("model_weight_sha256_after")
-                    or [row.get("torch_num_threads") for row in summary.get("candidate_results",[])]
-                        !=[1,4,8,16]
-                    or any(len(row.get("samples",[]))!=2 for row in summary.get("candidate_results",[]))
-                    or run.get("runtime_probe_config",{}).get("local_files_only") is not True
-                    or run.get("runtime_probe_config",{}).get("task_scoring") is not False
-                    or run.get("runtime_probe_config",{}).get("development_data_accessed") is not False):
-                raise ValueError("completed CPU timing probe artifact is malformed or includes task scoring")
+            if scope_kind==CPU_RUNTIME_PROBE_SCOPE:
+                probe_config=run.get("runtime_probe_config",{})
+                candidates=summary.get("candidate_results")
+                config_sha=hashlib.sha256(json.dumps(config,ensure_ascii=False,sort_keys=True,
+                    separators=(",",":")).encode()).hexdigest()
+                valid_candidates=(isinstance(candidates,list) and len(candidates)==4
+                    and all(isinstance(row,dict) for row in candidates)
+                    and [row.get("torch_num_threads") for row in candidates]==[1,4,8,16]
+                    and all(isinstance(row.get("samples"),list) and len(row["samples"])==2
+                        and all(isinstance(sample,dict) and isinstance(
+                            sample.get("token_sequence_sha256"),str)
+                            and len(sample["token_sequence_sha256"])==64
+                            for sample in row["samples"])
+                        and len({sample["token_sequence_sha256"] for sample in row["samples"]})==1
+                        for row in candidates))
+                all_hashes=({sample["token_sequence_sha256"] for row in candidates
+                    for sample in row["samples"]} if valid_candidates else set())
+                if (summary.get("state")!="complete"
+                        or summary.get("development_data_accessed") is not False
+                        or summary.get("answer_scoring_performed") is not False
+                        or summary.get("device")!="cpu"
+                        or summary.get("prompt_target_tokens")!=128
+                        or summary.get("max_new_tokens")!=32
+                        or summary.get("warmup_repeats")!=1
+                        or summary.get("measurement_repeats")!=2
+                        or summary.get("model_weights_unchanged") is not True
+                        or not summary.get("model_weight_sha256_before")
+                        or summary.get("model_weight_sha256_before")!=summary.get("model_weight_sha256_after")
+                        or config_sha!=run.get("config_sha")
+                        or summary.get("model_id")!=config.get("model",{}).get("id")
+                        or summary.get("model_revision")!=config.get("model",{}).get("revision")
+                        or summary.get("tokenizer_id")!=config.get("tokenizer",{}).get("id")
+                        or summary.get("tokenizer_revision")!=config.get("tokenizer",{}).get("revision")
+                        or summary.get("all_measured_token_sequences_identical_across_candidates") is not True
+                        or not valid_candidates or len(all_hashes)!=1
+                        or probe_config.get("thread_counts")!=[1,4,8,16]
+                        or probe_config.get("prompt_target_tokens")!=128
+                        or probe_config.get("max_new_tokens")!=32
+                        or probe_config.get("warmup_repeats")!=1
+                        or probe_config.get("measurement_repeats")!=2
+                        or probe_config.get("local_files_only") is not True
+                        or probe_config.get("task_scoring") is not False
+                        or probe_config.get("development_data_accessed") is not False):
+                    raise ValueError("completed CPU timing probe artifact is malformed, inconsistent, or includes task scoring")
         approval=run.get("execution_approval")
         if (run.get("command")!=entry["command"] or status.get("state")!=entry["status"]
                 or not isinstance(approval,dict)
