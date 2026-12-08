@@ -1,5 +1,12 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 Colab割当失敗時の実行先・公開料金再調査
+
+- Google Colab FAQはGPU型番/availabilityが変動し、CU残高があっても資源保証ではないと説明。GCP Marketplace/Colab EnterpriseはColab動的制限を避ける選択肢だが、GCP請求・GPU quota・VM lifecycle管理が別途必要。
+- 公式表示価格の4時間単純換算: GCE `g2-standard-12` (1×L4 24GB,12 vCPU,48GB host) $1.000416/h→約$4.01、Lambda A6000 48GB $1.09/GPU-h→$4.36+税、Lambda A100 PCIe 40GB $1.99/GPU-h→$7.96+税、Runpod L4 24GB $0.69/h→$2.76。disk/network/tax/availabilityは最終額に含まれない場合があり、Runpod tierもcheckoutで要確認。
+- Qwen3-4B BF16基準重み約8.06GB、対象行列24,903,680係数から、48GBを初回F1/profileの余裕候補と判断。ただしbackward activationを含むpeak VRAMは不明で、fit保証ではない。候補比較と実行順を[`experiments/qwen/EXECUTION_FALLBACKS_2026-12-09.md`](experiments/qwen/EXECUTION_FALLBACKS_2026-12-09.md)へ保存。
+- 価格/仕様の一次資料を閲覧したのみ。VM、課金、Colab CU、GPU sessionは起動しておらず、期限切れscopeも再利用していない。
+
 ## 2026-12-09 runtime probe結果監査の強化
 
 - 承認ledgerの完了監査が、runtime probeの`config.json` hashとモデル/Tokenizer id・revisionをrun設定と照合し、固定4 thread候補×各2測定、各thread内およびthread間のgreedy token列一致、data非接触、採点なし、重み不変を確認するようにした。token列が異なる条件は同一性能比較として受理しない。
