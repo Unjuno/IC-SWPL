@@ -61,6 +61,7 @@ for _seed in NORMAL_LOCAL_EVAL_SEEDS:
 
 CPU_RUNTIME_PROBE_SCOPE = "local_cpu_runtime_probe_bf16"
 CPU_RUNTIME_PROBE_JOB = "cpu_runtime_probe_bf16"
+CPU_RUNTIME_PROBE_DEADLINE_SECONDS = 1740
 JOB_SEQUENCES[CPU_RUNTIME_PROBE_SCOPE] = (CPU_RUNTIME_PROBE_JOB,)
 JOB_COMMANDS[CPU_RUNTIME_PROBE_JOB] = "runtime-probe"
 JOB_RESERVATIONS[CPU_RUNTIME_PROBE_JOB] = 1800
@@ -379,6 +380,8 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
         except (OSError,UnicodeError,json.JSONDecodeError) as exc:
             raise ValueError("approved job run metadata/status is missing or unreadable") from exc
         expected_eval_dtype=_local_eval_dtype(scope_kind)
+        expected_command_deadline=(CPU_RUNTIME_PROBE_DEADLINE_SECONDS
+            if scope_kind==CPU_RUNTIME_PROBE_SCOPE else expected_reservation)
         precision_bound=(scope_kind=="local_minimum_dev_eval_bf16"
             or scope_kind.startswith("local_normal_dev_eval_bf16_")
             or scope_kind==CPU_RUNTIME_PROBE_SCOPE
@@ -386,7 +389,7 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
         if (precision_bound
                 and (run.get("command")!=JOB_COMMANDS[stage] or run.get("device")!="cpu"
                      or run.get("evaluation_dtype")!=expected_eval_dtype
-                     or run.get("job_deadline_seconds")!=expected_reservation)):
+                     or run.get("job_deadline_seconds")!=expected_command_deadline)):
             message=("CPU FP32 run provenance does not match the extended sensitivity scope"
                      if scope_kind=="local_minimum_dev_eval"
                      or scope_kind.startswith("local_normal_dev_eval_seed_")

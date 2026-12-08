@@ -5,11 +5,12 @@
 - 承認ledgerの完了監査が、runtime probeの`config.json` hashとモデル/Tokenizer id・revisionをrun設定と照合し、固定4 thread候補×各2測定、各thread内およびthread間のgreedy token列一致、data非接触、採点なし、重み不変を確認するようにした。token列が異なる条件は同一性能比較として受理しない。
 - 最初の全体再検査では、config監査を既存CPU評価scopeへ誤適用して3件失敗。プローブ専用scopeへ限定して修正。最終Windows CPU fixture suite: 311 passed / 3 skipped / 107.34秒。`compileall`と`git diff --check`も通過。
 - 合成artifactの改ざん拒否試験のみ。Qwen推論、モデル/Tokenizerロード、CPU速度測定は実施していない。
+- Windows停止競合を避けるため、承認reserved/watcher上限1,800秒の内側にCLI cooperative deadline 1,740秒を設ける。CLIがstatus/ledgerを閉じる猶予を60秒持つ。reservationと監査deadlineは別々に固定して照合する。1,800秒CLI deadlineの誤指定を拒否するguardを追加し、最終全体suiteは311 passed / 3 skipped / 101.53秒。
 
 ## 2026-12-09 CPU BF16 runtime timing probeの準備
 
 - frozen Qwen3-4BのローカルBF16生成経路について、キャッシュ済みモデル限定・合成prompt限定・採点なしの計時CLI `runtime-probe` を追加。1/4/8/16 intra-op threadを各2回測り、1回warmup、128-token目標prompt、32-token上限、モデルload/生成速度/forward時間/peak RSS/weight fingerprintを別artifactへ記録する。thread候補の自動選択はしない。
-- 新しい実行承認scopeは総3,600秒（job deadline 1,800秒、setup 900秒、shutdown reserve 900秒）。CLIとledger監査はCPU BF16、data非接触、固定条件、全候補/反復、weight不変性を照合する。未承認のためコマンド実行・モデル/Tokenizerロード・downloadはしていない。
+- 新しい実行承認scopeは総3,600秒（command reservation/watcher上限1,800秒、CLI cooperative deadline 1,740秒、setup 900秒、shutdown reserve 900秒）。CLIとledger監査はCPU BF16、data非接触、固定条件、全候補/反復、weight不変性を照合する。未承認のためコマンド実行・モデル/Tokenizerロード・downloadはしていない。
 - Windows CPU fixture全体: 311 passed / 3 skipped / 106.14秒。`compileall` と `git diff --check` も通過。Qwen実forward・CPU BF16性能・RAMピーク、IC-SWPL controller overheadはいずれも未測定。このsource変更はtraining code hashを変えるため、将来の学習前に最新commit上でF1/profileを改めて取得する。
 - 既存の外部snapshot配置は標準HF cache直下（`D:\IC-SWPL-runtime\hf-cache\models--Qwen--Qwen3-4B`）で、`HF_HUB_CACHE`未設定のままではCLIから解決できないことを確認。環境変数を明示し、pinned revisionのmodel shard 3本・config/index・tokenizer等10ファイル全てがHubのoffline cache resolverで見つかることを読み取り検査した。runbookへ実行前の同じpreflightを追加し、不足時はapproval初期化前に停止する。これはfile-resolution検査のみで、モデルをロード/生成していない。
 - 承認後に既存の未追跡フォルダを避けて使うclean detached worktreeを`D:\IC-SWPL-runtime\worktrees\local-cpu-probe-3d2cf58`へ作成。`require_clean_checkout()`がcommit `3d2cf584fdcb29c2f78ffb68b59f212c352f32c0`を返し、`runtime-probe --help`と`job_watch run --help`、Windows CPU venvの`pip check`が通過（Python 3.12.12 / Torch 2.6.0+cpu / Transformers 4.52.4 / Hub 0.36.2）。model/tokenizerは開いていない。

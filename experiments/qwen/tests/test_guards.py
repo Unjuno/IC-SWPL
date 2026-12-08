@@ -1073,16 +1073,22 @@ def test_normal_local_bf16_matrix_emits_dtype_bound_seed_jobs(tmp_path):
 
 
 def test_local_cpu_runtime_probe_guard_is_one_hour_bounded_and_data_free():
-    from src.approval_budget import CPU_RUNTIME_PROBE_JOB, CPU_RUNTIME_PROBE_SCOPE
+    from src.approval_budget import (CPU_RUNTIME_PROBE_DEADLINE_SECONDS,
+        CPU_RUNTIME_PROBE_JOB, CPU_RUNTIME_PROBE_SCOPE)
     c=read_config(CONFIG/"f3.4b.json")
     args=SimpleNamespace(execute=True,command="runtime-probe",device="cpu",seed=101,
         approval_reference="local-cpu-runtime-probe",approved_total_runtime_seconds=3600,
         approved_command_budget_seconds=1800,approval_ledger="probe-ledger.json",
         approval_scope_started_unix_seconds=int(time.time()),
         approval_scope_kind=CPU_RUNTIME_PROBE_SCOPE,approval_job=CPU_RUNTIME_PROBE_JOB,
-        max_job_seconds=1800,thread_counts=[1,4,8,16],prompt_target_tokens=128,
+        max_job_seconds=CPU_RUNTIME_PROBE_DEADLINE_SECONDS,
+        thread_counts=[1,4,8,16],prompt_target_tokens=128,
         max_new_tokens=32,warmup_repeats=1,measurement_repeats=2)
     guard(c,args)
+    args.max_job_seconds=1800
+    with pytest.raises(ValueError,match="does not match this approved job stage"):
+        guard(c,args)
+    args.max_job_seconds=CPU_RUNTIME_PROBE_DEADLINE_SECONDS
     args.max_new_tokens=512
     with pytest.raises(ValueError,match="does not match this approved job stage"):
         guard(c,args)

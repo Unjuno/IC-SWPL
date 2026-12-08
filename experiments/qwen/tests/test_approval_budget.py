@@ -305,7 +305,7 @@ def test_local_runtime_probe_ledger_requires_data_free_cpu_bf16_artifact(tmp_pat
         command="runtime-probe",approval_job=stage,run_path=run_path,
         scope_kind=budget.CPU_RUNTIME_PROBE_SCOPE)
     write_json(run_path/"run.json",{"command":"runtime-probe","device":"cpu",
-        "evaluation_dtype":"bfloat16","job_deadline_seconds":1800,
+        "evaluation_dtype":"bfloat16","job_deadline_seconds":budget.CPU_RUNTIME_PROBE_DEADLINE_SECONDS,
         "execution_approval":{"reference":reference,"approved_total_runtime_seconds":total,
             "approved_command_budget_seconds":command_budget,
             "scope_kind":budget.CPU_RUNTIME_PROBE_SCOPE,

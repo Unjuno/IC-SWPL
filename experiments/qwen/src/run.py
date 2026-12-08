@@ -202,7 +202,8 @@ def guard(c,args):
                 and getattr(args,"seed",None)==101,
         }
         if protected_cpu_probe:
-            from .approval_budget import CPU_RUNTIME_PROBE_JOB, CPU_RUNTIME_PROBE_SCOPE
+            from .approval_budget import (CPU_RUNTIME_PROBE_DEADLINE_SECONDS,
+                CPU_RUNTIME_PROBE_JOB, CPU_RUNTIME_PROBE_SCOPE)
             import torch
             selected_threads=getattr(args,"thread_counts",None)
             stage_matches[CPU_RUNTIME_PROBE_JOB]=(scope_kind==CPU_RUNTIME_PROBE_SCOPE
@@ -210,7 +211,7 @@ def guard(c,args):
                 and c.get("model",{}).get("id")=="Qwen/Qwen3-4B"
                 and c.get("model",{}).get("revision")=="1cfa9a7208912126459214e8b04321603b3df60c"
                 and normal_f3_config_match(c) and args.device=="cpu" and args.seed==101
-                and args.max_job_seconds==1800
+                and args.max_job_seconds==CPU_RUNTIME_PROBE_DEADLINE_SECONDS
                 and args.approved_total_runtime_seconds==3600
                 and args.approved_command_budget_seconds==1800
                 and args.prompt_target_tokens==128 and args.max_new_tokens==32
@@ -3074,7 +3075,8 @@ def main():
         if command=="analyze":
             a.add_argument("--input",required=True)
         if command=="runtime-probe":
-            a.add_argument("--max-job-seconds",type=int,default=1800)
+            from .approval_budget import CPU_RUNTIME_PROBE_DEADLINE_SECONDS
+            a.add_argument("--max-job-seconds",type=int,default=CPU_RUNTIME_PROBE_DEADLINE_SECONDS)
             a.add_argument("--thread-counts",type=int,nargs="+",default=[1,4,8,16],
                            help="fixed local CPU intra-op thread candidates")
             a.add_argument("--prompt-target-tokens",type=int,default=128)
@@ -3146,14 +3148,15 @@ def main():
     budget_started=time.perf_counter()
     if args.command in {"smoke","profile","train"} or protected_dev_eval or protected_cpu_probe:
         import math
-        from .approval_budget import reserve
+        from .approval_budget import CPU_RUNTIME_PROBE_JOB, JOB_RESERVATIONS, reserve
         budget_path=Path(args.approval_ledger)
         budget_entry_id=reserve(budget_path,approval_reference=args.approval_reference,
             total_seconds=args.approved_total_runtime_seconds,
             command_budget_seconds=args.approved_command_budget_seconds,
             reservation_seconds=math.ceil(args.max_seconds if args.command=="profile" else
                 (resolved_evaluation_job_seconds(c,args) if args.command=="eval"
-                 else (args.max_job_seconds if protected_cpu_probe else c["max_job_seconds"]))),
+                 else (JOB_RESERVATIONS[CPU_RUNTIME_PROBE_JOB] if protected_cpu_probe else
+                       c["max_job_seconds"]))),
             scope_started_unix_seconds=args.approval_scope_started_unix_seconds,
             scope_kind=args.approval_scope_kind,
             command=args.command,approval_job=args.approval_job,run_path=args.out)
