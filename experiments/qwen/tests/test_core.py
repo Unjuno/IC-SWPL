@@ -39,6 +39,17 @@ def test_fp32_sensitivity_cast_preserves_training_and_records_evaluation_fingerp
     args=SimpleNamespace(command="eval",split="dev",arm="swpl_corr",device="cpu",
                          evaluation_dtype="float32")
     assert resolved_evaluation_dtype({"dtype":"bfloat16"},args)=="float32"
+    bf16_args=SimpleNamespace(command="eval",split="dev",arm="swpl_corr",device="cpu",
+                              evaluation_dtype="bfloat16",max_job_seconds=3600)
+    assert resolved_evaluation_dtype({"dtype":"bfloat16"},bf16_args)=="bfloat16"
+    assert resolved_evaluation_job_seconds({"dtype":"bfloat16","max_job_seconds":2700},
+                                            bf16_args)==3600
+    bf16_model=nn.Linear(7,5).to(dtype=torch.bfloat16)
+    bf16_before=model_hash(bf16_model)
+    train_identity,bf16_eval_identity=prepare_evaluation_precision(
+        bf16_model,"bfloat16","bfloat16")
+    assert train_identity==bf16_before==bf16_eval_identity
+    assert all(value.dtype==torch.bfloat16 for value in bf16_model.parameters())
     assert resolved_evaluation_job_seconds({"dtype":"bfloat16","max_job_seconds":2700},
                                             SimpleNamespace(**vars(args),max_job_seconds=3600))==3600
     with pytest.raises(ValueError,match="CPU FP32 sensitivity"):

@@ -57,12 +57,12 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
     if evaluation_dtype is not None and (phase!="eval" or c["stage"]!="dev"
-            or c.get("dtype")!="bfloat16" or evaluation_dtype!="float32"
+            or c.get("dtype")!="bfloat16" or evaluation_dtype not in {"float32","bfloat16"}
             or device!="cpu" or type(evaluation_job_seconds)is not int
             or evaluation_job_seconds<2700):
-        raise ValueError("FP32 sensitivity commands require a BF16 development config, phase eval, and CPU device")
+        raise ValueError("CPU device and explicit job deadline are required for BF16-config development precision evaluation")
     if evaluation_dtype is None and evaluation_job_seconds is not None:
-        raise ValueError("a separate evaluation job limit is only valid for FP32 sensitivity commands")
+        raise ValueError("a separate evaluation job limit requires an explicit CPU evaluation precision")
     if c["stage"]=="smoke":
         raise ValueError("use explicit smoke CLI")
     arms=arms or [arm for arm in c["arms"] if arm!="sft"]
@@ -73,16 +73,17 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     if local_eval and approval_scope_kind=="development":
         # Preserve the existing direct Python API behavior; the CLI requires the explicit local scope.
         approval_scope_kind="local_minimum_dev_eval"
-    local_normal_eval=(local_eval and (approval_scope_kind=="local_normal_dev_eval_baseline"
-        or approval_scope_kind.startswith("local_normal_dev_eval_seed_")))
+    local_normal_eval=(local_eval and approval_scope_kind.startswith("local_normal_dev_eval_"))
     if local_eval:
         from .approval_budget import NORMAL_F3_ARMS, NORMAL_LOCAL_EVAL_METHOD_ARMS
         if local_normal_eval:
-            baseline_scope=approval_scope_kind=="local_normal_dev_eval_baseline"
+            bf16_normal=approval_scope_kind.startswith("local_normal_dev_eval_bf16_")
+            baseline_scope=approval_scope_kind in {"local_normal_dev_eval_baseline",
+                                                  "local_normal_dev_eval_bf16_baseline"}
             if baseline_scope:
                 scope_seed=101
                 expected=["frozen"]
-                expected_job="normal_dev_eval_frozen_101"
+                expected_job="normal_bf16_dev_eval_frozen_101" if bf16_normal else "normal_dev_eval_frozen_101"
                 checkpoint_map=controller_checkpoints or {}
                 if checkpoint_map:
                     raise ValueError("normal fixed-baseline evaluation does not take trained checkpoints")
@@ -92,7 +93,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                 except ValueError as exc:
                     raise ValueError("normal local evaluation scope must identify one configured seed") from exc
                 expected=list(NORMAL_LOCAL_EVAL_METHOD_ARMS)
-                expected_job=f"normal_dev_eval_{expected[0]}_{scope_seed}"
+                prefix="normal_bf16_dev_eval" if bf16_normal else "normal_dev_eval"
+                expected_job=f"{prefix}_{expected[0]}_{scope_seed}"
                 checkpoint_map=controller_checkpoints or {}
                 if set(checkpoint_map)!=set(NORMAL_F3_ARMS):
                     raise ValueError("normal local evaluation requires one verified checkpoint path for each of the five trained arms")
@@ -106,9 +108,9 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                     or c.get("steps")!=100 or c.get("grad_accum")!=16
                     or c.get("dev_per_task")!=128 or c.get("draws")!=4
                     or c.get("eval_shards",1)!=1 or not normal_f3_config_match(c,allow_profiled_settings=True)
-                    or evaluation_dtype!="float32" or device!="cpu"
+                    or evaluation_dtype!=("bfloat16" if bf16_normal else "float32") or device!="cpu"
                     or type(evaluation_job_seconds)is not int or evaluation_job_seconds<2700):
-                raise ValueError("normal local evaluation requires the fixed Qwen3-4B baseline or exact per-seed method matrix in CPU FP32 sensitivity mode")
+                raise ValueError("normal local evaluation requires its fixed CPU precision mode and exact baseline or per-seed matrix")
             job_count=len(expected)
             planned_seconds=job_count*evaluation_job_seconds
             if (approval_job!=expected_job or approved_command_budget_seconds!=planned_seconds
@@ -118,10 +120,13 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                 raise ValueError("normal local evaluation budget must equal its job deadlines plus explicit setup allowance and 15-minute audit reserve")
         else:
             expected=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"]
-            if (approval_scope_kind!="local_minimum_dev_eval" or arms!=expected or seeds!=[101]
+            bf16_minimum=approval_scope_kind=="local_minimum_dev_eval_bf16"
+            if (approval_scope_kind not in {"local_minimum_dev_eval","local_minimum_dev_eval_bf16"} or arms!=expected or seeds!=[101]
                     or c.get("steps")!=10 or c.get("grad_accum")!=4
                     or c.get("dev_per_task")!=32 or c.get("draws")!=2 or c.get("eval_shards",1)!=1
-                    or (evaluation_dtype is None and c.get("max_job_seconds")!=2700)):
+                    or (evaluation_dtype is None and (bf16_minimum or c.get("max_job_seconds")!=2700))
+                    or (bf16_minimum and evaluation_dtype!="bfloat16")
+                    or (not bf16_minimum and evaluation_dtype not in {None,"float32"})):
                 raise ValueError("local approval scope supports only the exact seed-101 minimum development evaluation")
             expected_job="dev_eval_frozen"
             if evaluation_dtype is None:
@@ -264,7 +269,10 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                             a += ["--evaluation-dtype",evaluation_dtype]
                             a += ["--max-job-seconds",str(evaluation_job_seconds)]
                         if local_eval:
-                            job=(f"normal_dev_eval_{arm}_{seed}" if local_normal_eval else f"dev_eval_{arm}")
+                            prefix=("normal_bf16_dev_eval"
+                                    if approval_scope_kind.startswith("local_normal_dev_eval_bf16_")
+                                    else "normal_dev_eval")
+                            job=(f"{prefix}_{arm}_{seed}" if local_normal_eval else f"dev_eval_{arm}")
                             a += ["--approval-job",job]
                         if checkpoint:
                             a+=["--checkpoint",checkpoint]
@@ -278,8 +286,8 @@ def main():
     p.add_argument("--data",required=True)
     p.add_argument("--out",required=True)
     p.add_argument("--device",default="cuda")
-    p.add_argument("--evaluation-dtype",choices=("float32",),
-                   help="CPU-only FP32 sensitivity evaluation from a BF16 development checkpoint")
+    p.add_argument("--evaluation-dtype",choices=("float32","bfloat16"),
+                   help="CPU-only precision-preserving BF16 or FP32 sensitivity evaluation")
     p.add_argument("--evaluation-job-seconds",type=int,
                    help="per-process budget required with --evaluation-dtype; obtain from an approved local pilot")
     p.add_argument("--local-setup-allowance-seconds",type=int,
@@ -342,23 +350,25 @@ def main():
         common=(a.approval_reference and a.approved_total_runtime_seconds is not None
             and a.approved_command_budget_seconds is not None and a.approval_ledger
             and a.approval_scope_started_unix_seconds is not None)
-        if a.approval_scope_kind=="local_normal_dev_eval_baseline":
+        if a.approval_scope_kind in {"local_normal_dev_eval_baseline","local_normal_dev_eval_bf16_baseline"}:
+            expected_dtype="bfloat16" if "bf16" in a.approval_scope_kind else "float32"
             if (not common or a.seeds!=[101] or a.arms!=["frozen"]
-                    or a.approval_job!="normal_dev_eval_frozen_101"
-                    or a.evaluation_dtype!="float32" or a.device!="cpu"
+                    or a.approval_job!=("normal_bf16_dev_eval_frozen_101" if expected_dtype=="bfloat16" else "normal_dev_eval_frozen_101")
+                    or a.evaluation_dtype!=expected_dtype or a.device!="cpu"
                     or a.evaluation_job_seconds is None or a.local_setup_allowance_seconds is None
                     or checkpoint_map):
                 p.error("normal local baseline requires seed 101, frozen-only CPU FP32 evaluation, explicit deadlines, and no controller checkpoints")
-        elif a.approval_scope_kind.startswith("local_normal_dev_eval_seed_"):
+        elif a.approval_scope_kind.startswith(("local_normal_dev_eval_seed_","local_normal_dev_eval_bf16_seed_")):
+            expected_dtype="bfloat16" if a.approval_scope_kind.startswith("local_normal_dev_eval_bf16_") else "float32"
             try: scope_seed=int(a.approval_scope_kind.rsplit("_",1)[1])
             except ValueError: p.error("normal local evaluation scope must name one configured seed")
             if (not common or a.seeds is None or a.seeds!=[scope_seed]
-                    or a.approval_job!=f"normal_dev_eval_swpl_corr_{scope_seed}"
-                    or a.evaluation_dtype!="float32" or a.device!="cpu"
+                    or a.approval_job!=f"{'normal_bf16_dev_eval' if expected_dtype=='bfloat16' else 'normal_dev_eval'}_swpl_corr_{scope_seed}"
+                    or a.evaluation_dtype!=expected_dtype or a.device!="cpu"
                     or a.evaluation_job_seconds is None or a.local_setup_allowance_seconds is None
                     or set(checkpoint_map)!={"swpl_corr","swpl_ind","swpl_static","det","lora"}):
                 p.error("normal local evaluation requires one seed, CPU FP32 mode, deadline, five checkpoint paths and its first-method stage")
-        elif (not common or a.approval_scope_kind!="local_minimum_dev_eval"
+        elif (not common or a.approval_scope_kind not in {"local_minimum_dev_eval","local_minimum_dev_eval_bf16"}
                 or a.approval_job!="dev_eval_frozen" or checkpoint_map):
             p.error("local minimum development evaluation requires its four-job scope, approval, ledger and one controller checkpoint")
     if a.phase in {"all","train","eval"} and c["stage"]=="confirm" and not a.confirmation_approval:

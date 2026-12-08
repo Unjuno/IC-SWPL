@@ -252,6 +252,40 @@ def test_local_cpu_fp32_eval_deadline_is_persisted_and_audited(tmp_path,monkeypa
               command_budget_seconds=command_budget)
 
 
+def test_local_bf16_eval_audit_binds_dtype_even_at_default_deadline(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    monkeypatch.setattr(budget.time,"time",lambda:1_800_000_000)
+    ledger=tmp_path/"local-bf16.json"
+    reference="approved-local-bf16"
+    total,command_budget=13_500,10_800
+    scope=initialize_scope(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget,scope_kind="local_minimum_dev_eval_bf16")
+    stage="dev_eval_frozen"
+    run_path=tmp_path/"bf16-eval"; run_path.mkdir()
+    entry=reserve(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget,reservation_seconds=2700,
+        scope_started_unix_seconds=scope["scope_started_unix_seconds"],command="eval",
+        approval_job=stage,run_path=run_path,scope_kind="local_minimum_dev_eval_bf16")
+    run={"command":"eval","device":"cpu","evaluation_dtype":"bfloat16",
+        "job_deadline_seconds":2700,"execution_approval":{"reference":reference,
+        "approved_total_runtime_seconds":total,"approved_command_budget_seconds":command_budget,
+        "scope_kind":"local_minimum_dev_eval_bf16",
+        "scope_started_unix_seconds":scope["scope_started_unix_seconds"],
+        "approval_job":stage,"ledger_path":str(ledger.resolve()),"ledger_entry_id":entry}}
+    write_json(run_path/"run.json",run)
+    write_json(run_path/"status.json",{"state":"complete"})
+    write_json(run_path/"environment.json",{"device":"cpu"})
+    write_json(run_path/"summary.json",{"evaluation_dtype":"bfloat16"})
+    finish(ledger,entry_id=entry,elapsed_seconds=10,succeeded=True)
+    assert audit(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget)["job_count"]==1
+    run["evaluation_dtype"]="float32"
+    write_json(run_path/"run.json",run)
+    with pytest.raises(ValueError,match="scope-matched CPU precision"):
+        audit(ledger,approval_reference=reference,total_seconds=total,
+            command_budget_seconds=command_budget)
+
+
 def test_normal_local_eval_scopes_bind_seed_order_and_explicit_cpu_deadline(tmp_path,monkeypatch):
     import src.approval_budget as budget
     monkeypatch.setattr(budget.time,"time",lambda:1_800_000_000)

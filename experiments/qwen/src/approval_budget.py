@@ -23,7 +23,8 @@ JOB_SEQUENCES = {"development": JOB_SEQUENCE,
                  # Profile the normal shape separately, then authorize one seed per bounded scope.
                  "normal_f3_profile": ("f1_smoke", "f3_profile"),
                  "minimum_train_resume": ("minimum_train",),
-                 "local_minimum_dev_eval": LOCAL_MINIMUM_EVAL_SEQUENCE}
+                 "local_minimum_dev_eval": LOCAL_MINIMUM_EVAL_SEQUENCE,
+                 "local_minimum_dev_eval_bf16": LOCAL_MINIMUM_EVAL_SEQUENCE}
 JOB_COMMANDS = {"f1_smoke": "smoke", "minimum_profile": "profile",
                 "f3_profile": "profile", "minimum_train": "train",
                 "dev_eval_frozen": "eval", "dev_eval_swpl_corr": "eval",
@@ -42,6 +43,17 @@ JOB_RESERVATIONS["normal_dev_eval_frozen_101"] = 2700
 for _seed in NORMAL_LOCAL_EVAL_SEEDS:
     _scope = f"local_normal_dev_eval_seed_{_seed}"
     _jobs = tuple(f"normal_dev_eval_{_arm}_{_seed}" for _arm in NORMAL_LOCAL_EVAL_METHOD_ARMS)
+    JOB_SEQUENCES[_scope] = _jobs
+    for _job in _jobs:
+        JOB_COMMANDS[_job] = "eval"
+        JOB_RESERVATIONS[_job] = 2700
+
+JOB_SEQUENCES["local_normal_dev_eval_bf16_baseline"] = ("normal_bf16_dev_eval_frozen_101",)
+JOB_COMMANDS["normal_bf16_dev_eval_frozen_101"] = "eval"
+JOB_RESERVATIONS["normal_bf16_dev_eval_frozen_101"] = 2700
+for _seed in NORMAL_LOCAL_EVAL_SEEDS:
+    _scope = f"local_normal_dev_eval_bf16_seed_{_seed}"
+    _jobs = tuple(f"normal_bf16_dev_eval_{_arm}_{_seed}" for _arm in NORMAL_LOCAL_EVAL_METHOD_ARMS)
     JOB_SEQUENCES[_scope] = _jobs
     for _job in _jobs:
         JOB_COMMANDS[_job] = "eval"
@@ -73,12 +85,12 @@ def _validate_limits(approval_reference, total_seconds, command_budget_seconds):
 
 
 def _is_local_eval_scope(scope_kind):
-    return (scope_kind == "local_minimum_dev_eval"
+    return (scope_kind in {"local_minimum_dev_eval", "local_minimum_dev_eval_bf16"}
             or scope_kind.startswith("local_normal_dev_eval_"))
 
 
 def _scope_job_seconds(scope_kind, local_eval_job_seconds=None):
-    if scope_kind == "local_minimum_dev_eval":
+    if scope_kind in {"local_minimum_dev_eval", "local_minimum_dev_eval_bf16"}:
         seconds = 2700 if local_eval_job_seconds is None else local_eval_job_seconds
         if type(seconds) is not int or seconds < 2700:
             raise ValueError("local evaluation job reservation must be at least 2700 seconds")
@@ -89,6 +101,14 @@ def _scope_job_seconds(scope_kind, local_eval_job_seconds=None):
         return local_eval_job_seconds
     if local_eval_job_seconds is not None:
         raise ValueError("extended local evaluation reservation requires its dedicated scope")
+    return None
+
+
+def _local_eval_dtype(scope_kind):
+    if scope_kind == "local_minimum_dev_eval_bf16" or scope_kind.startswith("local_normal_dev_eval_bf16_"):
+        return "bfloat16"
+    if scope_kind == "local_minimum_dev_eval" or scope_kind.startswith("local_normal_dev_eval_"):
+        return "float32"
     return None
 
 
@@ -118,7 +138,8 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
         os.fsync(descriptor)
         if path.exists():
             record = _read(path, approval_reference, total_seconds, command_budget_seconds,scope_kind)
-            default_local_seconds=2700 if scope_kind=="local_minimum_dev_eval" else None
+            default_local_seconds=2700 if scope_kind in {"local_minimum_dev_eval",
+                "local_minimum_dev_eval_bf16"} else None
             persisted_job_seconds=record.get("local_eval_job_seconds",default_local_seconds)
             if persisted_job_seconds!=local_eval_job_seconds:
                 raise ValueError("local evaluation job deadline differs from the persisted approval scope")
@@ -183,7 +204,8 @@ def _read(path, reference, total_seconds, command_budget_seconds, scope_kind):
                      or record["scope_started_unix_seconds"] <= 0))
             or not isinstance(record.get("entries"), list)):
         raise ValueError("approval budget ledger provenance/schema mismatch")
-    default_local_seconds=2700 if scope_kind=="local_minimum_dev_eval" else None
+    default_local_seconds=2700 if scope_kind in {"local_minimum_dev_eval",
+        "local_minimum_dev_eval_bf16"} else None
     local_seconds=record.get("local_eval_job_seconds",default_local_seconds)
     if local_seconds!=_scope_job_seconds(scope_kind,local_seconds):
         raise ValueError("approval budget ledger local evaluation deadline is malformed")
@@ -252,7 +274,8 @@ def reserve(path, *, approval_reference, total_seconds, command_budget_seconds,
         sequence=JOB_SEQUENCES[scope_kind]
         if next_index>=len(sequence) or approval_job!=sequence[next_index]:
             raise ValueError("job is out of order or retries are not included in this approval")
-        default_local_seconds=2700 if scope_kind=="local_minimum_dev_eval" else None
+        default_local_seconds=(2700 if scope_kind in {"local_minimum_dev_eval",
+            "local_minimum_dev_eval_bf16"} else None)
         local_seconds=record.get("local_eval_job_seconds",default_local_seconds)
         expected_reservation=_reservation_for(scope_kind,approval_job,local_seconds)
         if reservation_seconds!=expected_reservation:
@@ -302,7 +325,8 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
     scope_kind=record.get("scope_kind")
     if scope_kind not in JOB_SEQUENCES:
         raise ValueError("approval budget ledger has an unknown job sequence")
-    default_local_seconds=2700 if scope_kind=="local_minimum_dev_eval" else None
+    default_local_seconds=(2700 if scope_kind in {"local_minimum_dev_eval",
+        "local_minimum_dev_eval_bf16"} else None)
     local_seconds=record.get("local_eval_job_seconds",default_local_seconds)
     if local_seconds!=_scope_job_seconds(scope_kind,local_seconds):
         raise ValueError("approval budget ledger local evaluation deadline is malformed")
@@ -346,19 +370,28 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
             status=json.loads(status_file.read_text(encoding="utf-8"))
         except (OSError,UnicodeError,json.JSONDecodeError) as exc:
             raise ValueError("approved job run metadata/status is missing or unreadable") from exc
-        if (expected_reservation>JOB_RESERVATIONS[stage]
+        expected_eval_dtype=_local_eval_dtype(scope_kind)
+        precision_bound=(scope_kind=="local_minimum_dev_eval_bf16"
+            or scope_kind.startswith("local_normal_dev_eval_bf16_")
+            or expected_reservation>JOB_RESERVATIONS[stage])
+        if (precision_bound
                 and (run.get("command")!="eval" or run.get("device")!="cpu"
-                     or run.get("evaluation_dtype")!="float32"
+                     or run.get("evaluation_dtype")!=expected_eval_dtype
                      or run.get("job_deadline_seconds")!=expected_reservation)):
-            raise ValueError("extended evaluation reservation lacks CPU FP32 run provenance")
-        if expected_reservation>JOB_RESERVATIONS[stage] and status.get("state")=="complete":
+            message=("CPU FP32 run provenance does not match the extended sensitivity scope"
+                     if scope_kind=="local_minimum_dev_eval"
+                     or scope_kind.startswith("local_normal_dev_eval_seed_")
+                     else "local evaluation lacks scope-matched CPU precision provenance")
+            raise ValueError(message)
+        if precision_bound and status.get("state")=="complete":
             try:
                 environment=json.loads((run_path/"environment.json").read_text(encoding="utf-8"))
                 summary=json.loads((run_path/"summary.json").read_text(encoding="utf-8"))
             except (OSError,UnicodeError,json.JSONDecodeError) as exc:
-                raise ValueError("completed extended evaluation lacks environment/summary evidence") from exc
-            if environment.get("device")!="cpu" or summary.get("evaluation_dtype")!="float32":
-                raise ValueError("completed extended evaluation artifacts do not confirm CPU FP32")
+                raise ValueError("precision-bound evaluation lacks environment/summary evidence") from exc
+            if (environment.get("device")!="cpu"
+                    or summary.get("evaluation_dtype")!=expected_eval_dtype):
+                raise ValueError("completed evaluation artifacts do not confirm scope-matched CPU precision")
         approval=run.get("execution_approval")
         if (run.get("command")!=entry["command"] or status.get("state")!=entry["status"]
                 or not isinstance(approval,dict)

@@ -980,3 +980,81 @@ def test_cpu_fp32_sensitivity_guard_requires_explicit_extended_deadline():
     args.max_job_seconds=2699
     with pytest.raises(ValueError,match="extended job limit"):
         guard(c,args)
+
+
+def test_cpu_bf16_minimum_eval_requires_its_separate_scope():
+    c=read_config(CONFIG/"f3.minimum.4b.json")
+    args=SimpleNamespace(execute=True,command="eval",split="dev",seed=101,arm="frozen",shard_index=0,
+        device="cpu",evaluation_dtype="bfloat16",max_job_seconds=2700,
+        approval_reference="cpu-bf16-review",approved_total_runtime_seconds=13_500,
+        approved_command_budget_seconds=10_800,approval_ledger="approval.json",
+        approval_scope_started_unix_seconds=int(time.time()),
+        approval_scope_kind="local_minimum_dev_eval_bf16",approval_job="dev_eval_frozen")
+    guard(c,args)
+    args.approval_scope_kind="local_minimum_dev_eval"
+    with pytest.raises(ValueError,match="does not match this approved job stage"):
+        guard(c,args)
+
+
+def test_minimum_bf16_matrix_emits_precision_bound_cpu_jobs(tmp_path):
+    c=read_config(CONFIG/"f3.minimum.4b.json")
+    checkpoint=tmp_path/"checkpoint"; checkpoint.mkdir()
+    (checkpoint/"checkpoint.json").write_text("{}",encoding="utf-8")
+    (checkpoint/"controller.safetensors").write_bytes(b"fixture")
+    generated=list(commands(c,"config.json","data","runs/local-bf16","cpu",
+        arms=["frozen","swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval"],seeds=[101],
+        phase="eval",approval_reference="minimum-cpu-bf16",
+        approved_total_runtime_seconds=13_500,approved_command_budget_seconds=10_800,
+        approval_ledger="runs/local-bf16.json",approval_job="dev_eval_frozen",
+        approval_scope_started_unix_seconds=int(time.time()),
+        controller_checkpoint=str(checkpoint),evaluation_dtype="bfloat16",
+        evaluation_job_seconds=2700,approval_scope_kind="local_minimum_dev_eval_bf16"))
+    assert len(generated)==4
+    assert all(cmd[cmd.index("--device")+1]=="cpu"
+        and cmd[cmd.index("--evaluation-dtype")+1]=="bfloat16"
+        and cmd[cmd.index("--max-job-seconds")+1]=="2700" for cmd in generated)
+
+
+def test_normal_local_bf16_eval_guard_preserves_checkpointed_bf16_mode(tmp_path):
+    from src.approval_budget import NORMAL_LOCAL_EVAL_ARMS
+    c=read_config(CONFIG/"f3.4b.json")
+    checkpoint=tmp_path/"checkpoint"; checkpoint.mkdir()
+    args=SimpleNamespace(execute=True,command="eval",split="dev",
+        approval_reference="normal-local-bf16-review",approved_total_runtime_seconds=32_400,
+        approved_command_budget_seconds=28_800,approval_ledger=str(tmp_path/"ledger.json"),
+        approval_job="normal_bf16_dev_eval_swpl_corr_101",
+        approval_scope_kind="local_normal_dev_eval_bf16_seed_101",
+        approval_scope_started_unix_seconds=int(time.time()),max_job_seconds=3600,
+        seed=101,arm="swpl_corr",device="cpu",evaluation_dtype="bfloat16",
+        checkpoint=str(checkpoint),shard_index=0)
+    assert [arm for arm in c["arms"] if arm!="sft"]==list(NORMAL_LOCAL_EVAL_ARMS)
+    guard(c,args)
+    args.evaluation_dtype="float32"
+    with pytest.raises(ValueError,match="does not match this approved job stage"):
+        guard(c,args)
+
+
+def test_normal_local_bf16_matrix_emits_dtype_bound_seed_jobs(tmp_path):
+    from src.approval_budget import NORMAL_F3_ARMS, NORMAL_LOCAL_EVAL_METHOD_ARMS
+    c=read_config(CONFIG/"f3.4b.json")
+    checkpoint_map={}
+    for arm in NORMAL_F3_ARMS:
+        path=tmp_path/arm; path.mkdir()
+        (path/"checkpoint.json").write_text("{}",encoding="utf-8")
+        (path/"controller.safetensors").write_bytes(b"fixture")
+        checkpoint_map[arm]=str(path)
+    seconds=3600
+    generated=list(commands(c,"config.json","data","runs/local-normal-bf16","cpu",
+        arms=list(NORMAL_LOCAL_EVAL_METHOD_ARMS),seeds=[101],phase="eval",
+        approval_reference="normal-bf16-review",approved_total_runtime_seconds=32_400,
+        approved_command_budget_seconds=25_200,approval_ledger="runs/normal-bf16.json",
+        approval_job="normal_bf16_dev_eval_swpl_corr_101",
+        approval_scope_started_unix_seconds=int(time.time()),controller_checkpoints=checkpoint_map,
+        evaluation_dtype="bfloat16",evaluation_job_seconds=seconds,
+        approval_scope_kind="local_normal_dev_eval_bf16_seed_101",
+        local_setup_allowance_seconds=2700))
+    assert len(generated)==len(NORMAL_LOCAL_EVAL_METHOD_ARMS)
+    assert [cmd[cmd.index("--approval-job")+1] for cmd in generated]==[
+        f"normal_bf16_dev_eval_{arm}_101" for arm in NORMAL_LOCAL_EVAL_METHOD_ARMS]
+    assert all(cmd[cmd.index("--evaluation-dtype")+1]=="bfloat16"
+        and cmd[cmd.index("--max-job-seconds")+1]==str(seconds) for cmd in generated)

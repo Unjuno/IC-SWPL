@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 ローカルBF16評価経路
+
+- Qwen3-4BのCPU評価について、既存FP32感度モードを残しつつ、BF16を維持する明示的な最小評価scopeと通常評価scopeを追加。run guard、CLI command matrix、永続承認ledger監査をscope別CPU/dtypeへ結び、完了時はsummary dtypeとenvironmentまで照合する。FP32への暗黙castを避ける経路だが、Qwen CPU BF16演算・性能・RAMピークの実機確認ではない。
+- `tests`: 全306 passed / 3 skipped（Windows CPU、114.09秒）。BF16 mode resolution、基準weight fingerprint保持、minimum/normal guard、matrix生成、default deadline時のledger dtype照合を含む。GPU/Colab/Qwen/data/evaluationは未使用。
+- 変更で`src/run.py`のtraining code hashが変わる。従って既存profile証拠は以後の学習設定へ流用せず、新commit上のF1/profileと更新decisionを要求する。学習・評価は未起動。
+
 ## 2026-12-09 確認試験形状の合成統計校正
 
 - 20 seeds、task例数1,319/1,172、16 draw、shared seed/example heterogeneity、task効果offset ±8ptのsynthetic Bernoulli DGPで、1000 simulations × 200 interval-bootstrapを実行。効果0/5/7.5%、95%/97.5% CIを校正した。Windows 11 CPU / Python 3.12.12 / NumPy 2.3.5、wall 1,853.43秒。Qwen・benchmark実データ・GPU・公式testなし。source commit `48eec8f5ea41526c28144e1fd8652f67f189f8c2`、clean worktree、raw artifact SHA-256 `2554a4244a21348a863844c6925ee134bf18c03d18c50eb0869583c0e1da1d8d`。

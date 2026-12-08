@@ -217,13 +217,21 @@ def guard(c,args):
                 and getattr(args,"seed",None)==101 and getattr(args,"arm",None)==stage_to_arm.get(stage))
             exact_minimum=(common_minimum and c.get("max_job_seconds")==2700
                 and getattr(args,"device",None)=="cuda"
-                and getattr(args,"evaluation_dtype",None) is None)
+                and getattr(args,"evaluation_dtype",None) is None
+                and scope_kind=="local_minimum_dev_eval")
             precision_sensitivity=(common_minimum and c.get("dtype")=="bfloat16"
                 and getattr(args,"device",None)=="cpu"
                 and getattr(args,"evaluation_dtype",None)=="float32"
                 and type(getattr(args,"max_job_seconds",None)) is int
-                and args.max_job_seconds>=2700)
-            exact_minimum=exact_minimum or precision_sensitivity
+                and args.max_job_seconds>=2700
+                and scope_kind=="local_minimum_dev_eval")
+            bf16_cpu_minimum=(common_minimum and c.get("dtype")=="bfloat16"
+                and getattr(args,"device",None)=="cpu"
+                and getattr(args,"evaluation_dtype",None)=="bfloat16"
+                and type(getattr(args,"max_job_seconds",None)) is int
+                and args.max_job_seconds>=2700
+                and scope_kind=="local_minimum_dev_eval_bf16")
+            exact_minimum=exact_minimum or precision_sensitivity or bf16_cpu_minimum
             stage_matches={**stage_matches,**{name:exact_minimum for name in stage_to_arm}}
             from .approval_budget import NORMAL_LOCAL_EVAL_ARMS, NORMAL_LOCAL_EVAL_METHOD_ARMS
             normal_eval_stages={"normal_dev_eval_frozen_101":("frozen",101)}
@@ -231,9 +239,17 @@ def guard(c,args):
                 f"normal_dev_eval_{arm}_{seed}":(arm,seed)
                 for seed in (101,102,103) for arm in NORMAL_LOCAL_EVAL_METHOD_ARMS
             })
+            normal_bf16_eval_stages={"normal_bf16_dev_eval_frozen_101":("frozen",101)}
+            normal_bf16_eval_stages.update({
+                f"normal_bf16_dev_eval_{arm}_{seed}":(arm,seed)
+                for seed in (101,102,103) for arm in NORMAL_LOCAL_EVAL_METHOD_ARMS
+            })
             normal_stage=normal_eval_stages.get(approval_job)
-            if normal_stage is not None:
-                normal_arm,normal_seed=normal_stage
+            normal_bf16_stage=normal_bf16_eval_stages.get(approval_job)
+            selected_normal_stage=normal_stage or normal_bf16_stage
+            if selected_normal_stage is not None:
+                normal_arm,normal_seed=selected_normal_stage
+                expected_eval_dtype="bfloat16" if normal_bf16_stage is not None else "float32"
                 normal_common=(c.get("stage")=="dev" and c.get("steps")==100
                     and c.get("grad_accum")==16 and c.get("dev_per_task")==128
                     and c.get("draws")==4 and c.get("eval_shards",1)==1
@@ -241,25 +257,22 @@ def guard(c,args):
                     and [arm for arm in c.get("arms",[]) if arm!="sft"]==list(NORMAL_LOCAL_EVAL_ARMS)
                     and normal_seed in c.get("seeds",[]) and args.seed==normal_seed
                     and args.arm==normal_arm and args.device=="cpu"
-                    and getattr(args,"evaluation_dtype",None)=="float32"
+                    and getattr(args,"evaluation_dtype",None)==expected_eval_dtype
                     and type(getattr(args,"max_job_seconds",None)) is int
                     and args.max_job_seconds>=2700
                     and ((normal_arm=="frozen" and not getattr(args,"checkpoint",None))
                          or (normal_arm!="frozen" and isinstance(getattr(args,"checkpoint",None),str))))
                 stage_matches[approval_job]=normal_common
         from .approval_budget import JOB_SEQUENCES
+        local_scope=(scope_kind in {"local_minimum_dev_eval","local_minimum_dev_eval_bf16"}
+                     or scope_kind.startswith("local_normal_dev_eval_"))
         if (scope_kind not in JOB_SEQUENCES
                 or approval_job not in JOB_SEQUENCES.get(scope_kind,())
                 or (scope_kind=="minimum_train_resume"
                     and args.command!="train")
                 or (scope_kind.startswith("normal_f3_seed_") and args.command!="train")
-                or (scope_kind in {"local_minimum_dev_eval","local_normal_dev_eval_baseline",
-                    "local_normal_dev_eval_seed_101","local_normal_dev_eval_seed_102",
-                    "local_normal_dev_eval_seed_103"} and not protected_dev_eval)
-                or (protected_dev_eval and scope_kind not in {"local_minimum_dev_eval",
-                    "local_normal_dev_eval_baseline",
-                    "local_normal_dev_eval_seed_101","local_normal_dev_eval_seed_102",
-                    "local_normal_dev_eval_seed_103"})):
+                or (local_scope and not protected_dev_eval)
+                or (protected_dev_eval and not local_scope)):
             raise ValueError("approval scope kind does not permit this GPU job")
         if not stage_matches.get(stage,False):
             raise ValueError("command/config does not match this approved job stage")
@@ -759,12 +772,12 @@ def resolved_evaluation_dtype(cfg,args):
     requested=getattr(args,"evaluation_dtype",None)
     if requested is None:
         if getattr(args,"max_job_seconds",None) is not None:
-            raise ValueError("evaluation job limit override requires the CPU FP32 sensitivity mode")
+            raise ValueError("evaluation job limit override requires an explicit CPU development precision mode")
         return cfg["sft_dtype"] if args.arm=="sft" else cfg["dtype"]
     if (args.command not in {"eval","eval-shards"} or args.split!="dev"
-            or args.arm=="sft" or cfg["dtype"]!="bfloat16" or requested!="float32"
-            or str(args.device)!="cpu"):
-        raise ValueError("evaluation precision override is restricted to CPU FP32 sensitivity runs from BF16 development configs")
+            or args.arm=="sft" or cfg["dtype"]!="bfloat16"
+            or requested not in {"float32","bfloat16"} or str(args.device)!="cpu"):
+        raise ValueError("evaluation precision override is restricted to CPU FP32 sensitivity or BF16 preservation from BF16 development configs")
     return requested
 
 
@@ -773,10 +786,10 @@ def resolved_evaluation_job_seconds(cfg,args):
     if requested is None:
         return positive(cfg.get("max_job_seconds"),"max_job_seconds")
     if (type(requested)is not int or requested<2700
-            or getattr(args,"evaluation_dtype",None)!="float32"
+            or getattr(args,"evaluation_dtype",None) not in {"float32","bfloat16"}
             or getattr(args,"command",None)!="eval" or getattr(args,"split",None)!="dev"
             or getattr(args,"device",None)!="cpu" or cfg.get("dtype")!="bfloat16"):
-        raise ValueError("extended job limit is restricted to CPU FP32 sensitivity development evaluation")
+        raise ValueError("extended job limit is restricted to CPU FP32 sensitivity or BF16-preserving development evaluation")
     return requested
 
 
@@ -2372,7 +2385,7 @@ def evaluate_shards(args,c):
         evaluation_dtype=resolved_evaluation_dtype(c,args)
         source_dtype=c["sft_dtype"] if args.arm=="sft" else c["dtype"]
         allow_staging=(str(args.device).startswith("cpu") and source_dtype=="bfloat16"
-                       and evaluation_dtype=="float32")
+                       and evaluation_dtype in {"float32","bfloat16"})
         model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging,
                                     artifact_dir=args.out,required_host_dtype=evaluation_dtype)
         sync(device)
@@ -2485,7 +2498,7 @@ def evaluate(args,c,out):
         model_load_started=time.perf_counter()
         source_dtype=c["sft_dtype"] if args.arm=="sft" else c["dtype"]
         allow_staging=(str(args.device).startswith("cpu") and source_dtype=="bfloat16"
-                       and evaluation_dtype=="float32")
+                       and evaluation_dtype in {"float32","bfloat16"})
         model,tok,device=load_model(c,args.device,args.arm,allow_cpu_bf16_staging=allow_staging,
                                     artifact_dir=out,required_host_dtype=evaluation_dtype)
         sync(device)
@@ -2919,8 +2932,8 @@ def main():
             a.add_argument("--checkpoint")
             a.add_argument("--shard-indices",type=int,nargs="+")
         if command in {"eval","eval-shards"}:
-            a.add_argument("--evaluation-dtype",choices=("float32",),
-                           help="development-only sensitivity cast after verifying the trained base fingerprint")
+            a.add_argument("--evaluation-dtype",choices=("float32","bfloat16"),
+                           help="CPU-only development evaluation precision; FP32 is a sensitivity cast, BF16 preserves the base dtype")
             a.add_argument("--max-job-seconds",type=int,
                            help="reviewed per-process cooperative limit for development evaluation")
         if command=="train":
