@@ -26,6 +26,11 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 - pinned Qwen3-4B snapshotを外部D: cacheへ取得。10/10ファイルのサイズ・SHA-256を照合し、オフラインconfig/tokenizer読込と3 shardのSafetensors header検査がPASS。HF CLIはWindows symlink権限で終了コード1となったため、小さなindexを完了済みblobからコピーしてハッシュ照合した。モデル重みのロード・生成・採点・学習は未実施。詳細は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)およびmanifest参照。
 - これでローカル4B評価のファイル準備はできたが、RAM fit・ピーク使用量・速度・精度は未知。実評価には明示的な評価scopeが必要で、公式testは未アクセス。
 
+### 2026-12-09 ローカルGPU選択と実行可能性ゲート
+
+- 研究者の選択「2」に従い、既存RTX 4060を読み取り検査。8,188 MiB中5,765 MiB使用、2,192 MiB空き。WSL CUDA環境の2x2演算はPASS、CC 8.9/BF16対応を確認。
+- 4B BF16の重みだけで約7,676 MiB必要なため、現時点の空きVRAMではQwenロードも学習も開始しない。別プロセスを停止せず、追加GPUも要求していない。記録は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)。
+
 - 中心仮説は、入力文脈から実際のモデル重みに対する確率分布を生成し、入力ごとに一度だけ実効重みを抽出して自己回帰生成中は固定すること。固定モデル、周辺分布を保った相関除去、同一生成器の期待重みを分けて比較する。正解依存選択・best-of-N・投票は禁止。F1（移植上の有用性）、F2（重み間依存）、F3（確率性固有の寄与）は実機結果がなくUNCERTAIN。
 - 大きめのモデルで予算・速度・VRAMを測る開発対象はQwen3-4B、revision `1cfa9a7208912126459214e8b04321603b3df60c`。2026-12-07、研究者承認済み6時間上限内で専用G4 profile runtimeを一度要求したが、backendはHTTP 503を返し、固有sessionのstatusは`Session not found`。runtime未作成・GPU実行なし。今回のscopeは失敗として保存し、空き状況の変化前に同じG4要求を再試行しない。別学習sessionには触れない。
 - 2026-12-07の診断ではC:空き0.13 GiB、D:空き1,894.48 GiBでWindows volume healthはHealthy。WSL Linux領域は838 GiB空きと報告するがread-onlyで、`/tmp`への書込みは`EROFS`。D: mountへの短命write/read/delete probeは成功。WSL停止・移動・圧縮・既存cache削除は行っていない。

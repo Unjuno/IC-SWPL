@@ -31,6 +31,13 @@
 - Offline metadata inspection passed: Transformers read the Qwen3 config (36 layers, hidden 2560, vocab 151936) and tokenizer; safetensors opened all three shard headers and found 398 tensor entries total. Weight tensors were not materialized into RAM. No generation, scoring, training, benchmark/test data, GPU, or Colab session was used.
 - Manifest: `results/local_qwen3_4b_snapshot_2026-12-07.json` (download timestamp is UTC). This makes the snapshot file-complete and metadata-readable, not a proven model-load or inference fit. Next: preserve the CPU local-eval lane and, after its explicit evaluation scope is approved, measure real load/peak RAM/runtime without touching the researcher's other session. No official test split was accessed.
 
+## 2026-12-09 Local RTX 4060 feasibility gate
+
+- Researcher selected the local GPU lane. Read-only precheck observed RTX 4060 8,188 MiB total, 5,765 MiB in use, 2,192 MiB free; host RAM 63.8 GiB total / 22.9 GiB free. Existing GPU consumers were left running and untouched.
+- Reused the existing WSL CUDA environment (Torch 2.6.0+cu124, Transformers 4.52.4) for a 2x2 CUDA matmul only: PASS. GPU reports CC 8.9 and BF16 support. This proves basic local CUDA kernel execution, not Qwen integration.
+- The reviewed Qwen3-4B BF16 configuration has a raw-weight floor of about 8.05 GB (~7,676 MiB), before model-loading overhead, activations, controller state, optimizer state, or generation cache. Current free VRAM is far below this; the existing `load_model()` preflight should refuse before download/load. No Qwen tensors were loaded, and no training/evaluation was started.
+- Decision: local RTX 4060 is not viable for the current full 4B BF16 training path at the observed occupancy. Recheck only when the GPU is available for this experiment and there is enough headroom; otherwise use a dedicated, budget-approved GPU runtime. No process was stopped. The unchanged temporary `pytest-of-user/` and `tmpoxq9jsw_/` directories remain untouched.
+
 ## 2026-12-07 WSL Colab CLI and model-cache recheck
 
 - Rechecked host storage without stopping or modifying WSL: C: 0.13 GiB free; D: 1,894.48 GiB free and Windows reports both volumes healthy. WSL root has a reported 838 GiB free, but writes under `/tmp` fail with `EROFS`. A uniquely named temporary write/read/delete probe on `/mnt/d` passed; no WSL shutdown, VHDX move/compaction, or cache deletion occurred.
