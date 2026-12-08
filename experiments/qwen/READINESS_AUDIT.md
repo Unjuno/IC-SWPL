@@ -6,6 +6,7 @@
 - Windows CPU FP32評価の現在preflightはavailable RAM 25,556,209,664 bytes、per-process commit 15,962,230,784 bytes。raw weight floor 16,120,000,000 bytesに対し、headroom付き要求値17,732,000,000 bytesを満たさず、model/tokenizer/data load前に停止。CPU guard suite 32 tests passed。headroomはfit保証ではない。詳細: `results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`。
 - Qwen/Colab GPU F1、profile、学習、local inference/evaluationは未実施。Colabの過去allocation refusalは原因未特定、失敗scopeは失効。新しい明示的なGPUまたはlocal evaluation budgetなしに計算を始めない。
 - Colab CLIのread-only usageは111.73 CU/0.00 CU per hourを報告した。`colab sessions`の全体一覧を誤って一度実行した結果は0件で、session固有の照会・接続・変更・停止はしていない。今後、別セッションの一覧や状態を照会しない。
+- 2026-12-09にWSL隔離CLIの`colab --auth=adc whoami`を再確認し、exit 0。identity文字列は表示/保存しない。session一覧・既存session status・GPU要求は行っていない。これは認証状態だけの確認で、古い割当拒否や期限切れ計算scopeを更新しない。
 
 ## 最新実行準備スナップショット（2026-12-07）
 

@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 WSL Colab CLI認証の再確認
+
+- `/home/user/.venvs/ic-swpl-colab-cli/bin/colab --auth=adc whoami`を`/dev/shm`の一時HOMEと既存ADC pathでread-only実行。exit 0。identity出力はリダイレクトし、個人情報を表示・保存していない。
+- `colab sessions`、既存session status、専用runtime作成、GPU要求、CU消費は行っていない。認証成功はGPU割当や予算承認を意味しない。最後の専用GPU要求はHTTP 503拒否の後にscopeが失効済みで、今の有効scopeはない。
+
 ## 2026-12-09 Colab割当失敗時の実行先・公開料金再調査
 
 - Google Colab FAQはGPU型番/availabilityが変動し、CU残高があっても資源保証ではないと説明。GCP Marketplace/Colab EnterpriseはColab動的制限を避ける選択肢だが、GCP請求・GPU quota・VM lifecycle管理が別途必要。
