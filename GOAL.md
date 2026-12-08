@@ -33,8 +33,8 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 - 中心仮説は、入力文脈から実際のモデル重みに対する確率分布を生成し、入力ごとに一度だけ実効重みを抽出して自己回帰生成中は固定すること。固定モデル、周辺分布を保った相関除去、同一生成器の期待重みを分けて比較する。正解依存選択・best-of-N・投票は禁止。F1（移植上の有用性）、F2（重み間依存）、F3（確率性固有の寄与）は実機結果がなくUNCERTAIN。
 - 大きめのモデルで予算・速度・VRAMを測る開発対象はQwen3-4B、revision `1cfa9a7208912126459214e8b04321603b3df60c`。2026-12-07、研究者承認済み6時間上限内で専用G4 profile runtimeを一度要求したが、backendはHTTP 503を返し、固有sessionのstatusは`Session not found`。runtime未作成・GPU実行なし。今回のscopeは失敗として保存し、空き状況の変化前に同じG4要求を再試行しない。別学習sessionには触れない。
-- 2026-12-07の診断ではC:空き0.13 GiB、D:空き1,894.48 GiBでWindows volume healthはHealthy。WSL Linux領域は838 GiB空きと報告するがread-onlyで、`/tmp`への書込みは`EROFS`。D: mountへの短命write/read/delete probeは成功。WSL停止・移動・圧縮・既存cache削除は行っていない。
-- 固定Qwen revisionのHF snapshotは3 model shard中2つだけ存在し、`model-00002-of-00003.safetensors`が欠落。2,546,528,822-byte `.incomplete` blobがあるが、cacheはロード可能ではない。model download、load、generationは未実施。
+- 2026-12-07の診断ではC:空き0.13 GiB、D:空き1,894.48 GiBでWindows volume healthはHealthy。WSL Linux領域は838 GiB空きと報告するがread-onlyで、`/tmp`への書込みは`EROFS`。これらは当時の測定であり最新空き容量を示さない。WSL停止・移動・圧縮・既存cache削除は行っていない。
+- 固定Qwen revisionは2026-12-08にWindows外部D: cacheへ10/10ファイルを取得し、manifest SHA-256照合、offline config/tokenizer、全shard header検査がPASS。Qwen重みのRAM/VRAMロード・生成は未実施。WSL cache内の以前のshard欠落は当時の観測として保持し、現在のWindows snapshotから見える/読めるとは仮定しない。
 - Colab CLI 0.8.1とADC認証は有効。WSL HOMEはread-only、D:上のCLI HOMEではsettings SQLite lockがEIOになるが、`/dev/shm`上の一時HOMEで`new --help`とG4作成要求がbackendまで到達した。個別statusでsessionなしを確認し、他session一覧は参照していない。要求と承認予算はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`に保存。
 - `notebooks/06_normal_development.ipynb`は通常F3のprofileとseed別trainingを既定OFFで備える。通常devのCPU FP32 local evaluation scopeと安全なhandoff抽出も追加済み。全CPU/fixture suite（Transformers依存1ファイルと既存のアクセス不能pytest一時パスを除外）は290 passed / 3 skipped。Qwen/Colab実機統合は未確認。
 - 2026-12-07にはWindows CPU hash-lock環境とnative argv matrix runnerを追加し、setup/preflightとplan-only matrix JSONを確認。現HEADの凍結重みFP32 conversion/RMS/bounded-cast cacheと単一host diagnostic transferには人工モデルの同値性テストを追加した。追加cache量は4B targetで約99.6 MB、速度・VRAM効果は未計測。

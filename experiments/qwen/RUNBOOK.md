@@ -16,7 +16,9 @@ Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1
 
 研究者がローカルGPU経路を選択した。既存WSL CUDA環境の小規模kernel smokeは通過したが、実験時点のRTX 4060は8,188 MiB中2,192 MiB空きで、Qwen3-4B BF16の重み下限約7,676 MiBを満たさない。したがって実験モデルのload/F1/trainへ進まない。別プロセスを終了して空きを作らない。GPUがこの研究に利用可能な時間帯に空き容量を再確認するか、別の専用GPU環境を別予算scopeで手配する。小型kernel smokeはQwen実機受入れPASSではない。
 
-現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用21,600秒scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、runtimeは作成されず、scope/開始時刻/ledgerは失効・再利用禁止。既存の別学習sessionにはアクセスしない。2026-12-07確認ではC:空き0.13 GiB、D:空き1,894.48 GiB。WSL Linux rootは838 GiB空き表示でもread-only mountで、`/tmp`書込みは`EROFS`。Qwen3-4Bの固定revision snapshotは3 shard中2つのみ有効で、2.55 GBの不完全shard blobがあるためロード可能ではない。WSL/VHDXの停止・移動・圧縮やmodel downloadは行っていない。
+同日までに固定HF revisionの10ファイル（8,060,896,856 bytes）をWindows側の外部`D:\IC-SWPL-runtime\hf-cache`へ取得し、全ファイルのSHA-256照合とオフラインconfig/tokenizer/Safetensors-header検査を終えた。これはQwenモデルをRAM/VRAMへロードした証拠ではない。WSL cache側については同一ファイルの可視性・readabilityを改めて確認するまで、利用可能と仮定しない。過去にWSL cacheでshard欠落を観測した記録はその時点の履歴として保持する。
+
+現在は準備段階で、GPU/Colab実験を起動しない。2026-12-06のQwen3-4B用21,600秒scopeは専用L4 allocationが`Allocation refused (precondition failed)`となり、runtimeは作成されず、scope/開始時刻/ledgerは失効・再利用禁止。既存の別学習sessionにはアクセスしない。2026-12-07のC:/D:空き容量・WSL read-only・EROFSの観測は当時の診断結果であり、最新状態として流用しない。Qwenの実験モデルload/F1/profile/trainは未実施。WSL/VHDXの停止・移動・圧縮や別GPUの要求は行っていない。
 
 Colab CLI認証は有効。通常のWSL HOMEはread-onlyのため、CLIは`~/.config/colab-cli/colab.log`の作成で失敗する。D:上HOMEでは`version`と`whoami`は通るが、CLI state storeのSQLite lockで`new --help`がEIOになった。`/dev/shm`上の一時HOMEなら`new --help`が通り、後続の一度のG4作成要求はColab backendまで到達した。ADC credentialは元の`/home/user/.config/gcloud/application_default_credentials.json`から読み取る。2026-12-07のG4要求はHTTP 503で拒否され、要求した固有sessionの個別statusは`Session not found`。新runtimeは作成されていない。scope記録はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`に保持し、再利用しない。Colabの他session一覧・個別statusは照会していない。G4再試行やGPU fallbackは、Colab側の利用可能性変化が確認でき、研究者が新scopeを承認するまで行わない。以下の日付付きscope設定は履歴または計画であり、現在有効な承認ではない。
 
