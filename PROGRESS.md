@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 BF16 CPUメモリ事前検査
+
+- Windows read-only BF16 memory preflight: available physical RAM 25,914,232,832 bytes、available process commit 14,867,034,112 bytes、必要weight floor + headroom 9,060,000,000 bytes。guardを通過したが`execution_fit_proven=false`のまま記録。環境はWindows 11 Pro / i7-13700F (16C/24T) / PyTorch 2.6.0+cpu / Python 3.12.12、PyTorch CPU capabilityはAVX2。
+- 生記録は[`experiments/qwen/results/local_qwen3_4b_cpu_bf16_preflight_2026-12-09.json`](experiments/qwen/results/local_qwen3_4b_cpu_bf16_preflight_2026-12-09.json)。CPU BF16 kernel dispatch・Qwen forward速度・peak RAMは未計測。モデル/Tokenizer/dataへのアクセスなし。RAM gate通過を評価可能性の証明にしない。
+- 既存CPU BF16 load-only probe成功記録と合わせても、実モデルforward・生成・採点は未検証。ローカル評価には固定済み開発data/checkpoint、明示scope、短い承認済みbaseline timing pilotが残る。
+
 ## 2026-12-09 ローカルBF16評価経路
 
 - Qwen3-4BのCPU評価について、既存FP32感度モードを残しつつ、BF16を維持する明示的な最小評価scopeと通常評価scopeを追加。run guard、CLI command matrix、永続承認ledger監査をscope別CPU/dtypeへ結び、完了時はsummary dtypeとenvironmentまで照合する。FP32への暗黙castを避ける経路だが、Qwen CPU BF16演算・性能・RAMピークの実機確認ではない。

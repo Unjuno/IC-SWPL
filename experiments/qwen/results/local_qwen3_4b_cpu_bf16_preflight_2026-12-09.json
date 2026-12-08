@@ -1,0 +1,39 @@
+{
+  "observed_at_local": "2026-12-09T07:44:03.4138389+09:00",
+  "git_commit": "61d6a9a42559254f18cad3096b34ee5d507986ce",
+  "host": {
+    "hostname": "DESKTOP-DRP9HRE",
+    "os": "Windows 11 Pro",
+    "os_version": "10.0.26300",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700F",
+    "physical_cores": 16,
+    "logical_processors": 24,
+    "pytorch_cpu_capability": "AVX2"
+  },
+  "software": {
+    "python": "3.12.12",
+    "pytorch": "2.6.0+cpu"
+  },
+  "model_id": "Qwen/Qwen3-4B",
+  "operation": "read-only BF16 host-memory preflight; no model, tokenizer, or data load",
+  "memory_floor": {
+    "parameter_count_upper_estimate": 4030000000,
+    "dtype": "bfloat16",
+    "required_weight_bytes_floor": 8060000000,
+    "required_host_bytes_with_headroom": 9060000000,
+    "memory_headroom_bytes": 1000000000,
+    "memory_headroom_fraction": 0.1,
+    "available_host_memory_bytes": 25914232832,
+    "total_host_memory_bytes": 68542832640,
+    "available_commit_bytes": 14867034112,
+    "commit_floor_checked": true,
+    "execution_fit_proven": false
+  },
+  "decision": "memory_preflight_passed_only",
+  "limitations": [
+    "The headroom threshold is a conservative heuristic, not a fit guarantee.",
+    "CPU capability query reports AVX2; BF16 inference throughput and kernel behavior were not measured.",
+    "No Qwen model/tokenizer download, load, forward, generation, task data access, or evaluation occurred.",
+    "A separate researcher-approved local evaluation scope is required before model loading or evaluation."
+  ]
+}
