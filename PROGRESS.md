@@ -4,6 +4,7 @@
 
 - WindowsでC: free space 0 bytes、D: free 1,955,997,585,408 bytes / HealthStatus Healthyを観測。PowerShell `TEMP`/`TMP`はD:。CPU evaluation venvがD:に存在し、HF cacheのpinned snapshot folderには指定revisionのweight shard 3本とconfig/index/tokenizer等7ファイルが見えた。
 - 存在確認のみで、今回checksum/HF resolver/venv packageの再検査・モデルload・推論はしていない。過去のBF16 load-only成功記録とは分けて扱う。C:が満杯で新しいlocal approvalもないため、CPU評価・timing probeを起動していない。
+- `src.preflight --backend cpu-windows`をD:上の既存venvからcache/temp pathをD:へ指定して呼び出したが、ツール出力にstdout/exit codeが保持されず、後続process照会では対象processが見つからなかった。結果UNKNOWNとして記録し、成功扱いしない。Qwen/Tokenizer/data/GPUにはアクセスしていない。
 
 ## 2026-12-09 ローカル評価dtype手順の現ホストへの整合
 

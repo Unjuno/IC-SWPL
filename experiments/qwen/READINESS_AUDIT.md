@@ -8,6 +8,7 @@
 - Colab CLIのread-only usageは111.73 CU/0.00 CU per hourを報告した。`colab sessions`の全体一覧を誤って一度実行した結果は0件で、session固有の照会・接続・変更・停止はしていない。今後、別セッションの一覧や状態を照会しない。
 - 2026-12-09にWSL隔離CLIの`colab --auth=adc whoami`を再確認し、exit 0。identity文字列は表示/保存しない。session一覧・既存session status・GPU要求は行っていない。これは認証状態だけの確認で、古い割当拒否や期限切れ計算scopeを更新しない。
 - 2026-12-09 Windows local storage read-only再確認: C:の空きは0 bytes、D:はHealthyで1,955,997,585,408 bytes free。PowerShellの`TEMP`/`TMP`はD:を指す。既存のWindows CPU evaluation venvとD:上のpinned HF cache snapshot directoryを確認し、revision `1cfa9a7208912126459214e8b04321603b3df60c`内にmodel 3 shard（3,957,900,840 / 3,987,450,520 / 99,630,640 bytes）と付随7ファイルが存在する。これはdirectory/file presenceの確認であり、今回のchecksum/resolver/environment再検査や推論を示さない。評価approvalはなく、C:が満杯のためlocal jobは起動していない。
+- 同日、`D:\IC-SWPL-runtime\qwen-win-local-eval-venv`から`src.preflight --backend cpu-windows`を、Python cache/temp/HF/Torch各pathをD:へ指定して呼び出した。呼出し結果からstdout/exit codeを保持できず、後続のprocess照会では対象Python processは見つからなかった。read-only preflightの結果はUNKNOWNとして扱い、PASS/FAILを主張しない。Qwen/Tokenizer/data load、GPU、task evaluationはしていない。
 
 ## 最新実行準備スナップショット（2026-12-07）
 
