@@ -37,14 +37,17 @@ $LEDGER = "D:\IC-SWPL-runtime\approvals\$REF.json"
 $OUT = "D:\IC-SWPL-runtime\runs\$REF"
 $WATCH = "D:\IC-SWPL-runtime\watch\$REF.json"
 $LOG = "D:\IC-SWPL-runtime\logs\$REF.log"
-$scopeJson = & python -c 'import json; from src.approval_budget import initialize_scope; print(json.dumps(initialize_scope(r"D:\IC-SWPL-runtime\approvals\APPROVAL.json", approval_reference="APPROVAL", total_seconds=3600, command_budget_seconds=1800, scope_kind="local_cpu_runtime_probe_bf16")))'
+$env:HF_HUB_CACHE = "D:\IC-SWPL-runtime\hf-cache"
+python -c 'import sys; from huggingface_hub import try_to_load_from_cache; repo="Qwen/Qwen3-4B"; rev="1cfa9a7208912126459214e8b04321603b3df60c"; files=["config.json","model-00001-of-00003.safetensors","model-00002-of-00003.safetensors","model-00003-of-00003.safetensors","model.safetensors.index.json","tokenizer.json","tokenizer_config.json","vocab.json","merges.txt","generation_config.json"]; missing=[name for name in files if not try_to_load_from_cache(repo,name,revision=rev)]; print("missing cached files:",missing); sys.exit(bool(missing))'
+if ($LASTEXITCODE -ne 0) { throw "Pinned model/tokenizer files are not available in the local HF cache; do not initialize approval or download during the probe." }
+$scopeJson = & python -c 'import json,sys; from src.approval_budget import initialize_scope; print(json.dumps(initialize_scope(sys.argv[1], approval_reference=sys.argv[2], total_seconds=3600, command_budget_seconds=1800, scope_kind="local_cpu_runtime_probe_bf16")))' $LEDGER $REF
 $scope = $scopeJson | ConvertFrom-Json
 python -m src.job_watch run --record-path $WATCH --log-path $LOG --deadline-seconds 1800 -- python -m src.run runtime-probe --config configs/f3.4b.json --out $OUT --device cpu --seed 101 --thread-counts 1 4 8 16 --prompt-target-tokens 128 --max-new-tokens 32 --warmup-repeats 1 --measurement-repeats 2 --max-job-seconds 1800 --approval-reference $REF --approved-total-runtime-seconds 3600 --approved-command-budget-seconds 1800 --approval-ledger $LEDGER --approval-scope-started-unix-seconds $scope.scope_started_unix_seconds --approval-scope-kind local_cpu_runtime_probe_bf16 --approval-job cpu_runtime_probe_bf16 --execute
 python -m src.job_watch verify --record-path $WATCH --log-path $LOG --deadline-seconds 1800
-python -c 'from src.approval_budget import audit; print(audit(r"D:\IC-SWPL-runtime\approvals\APPROVAL.json", approval_reference="APPROVAL", total_seconds=3600, command_budget_seconds=1800))'
+python -c 'import sys; from src.approval_budget import audit; print(audit(sys.argv[1], approval_reference=sys.argv[2], total_seconds=3600, command_budget_seconds=1800))' $LEDGER $REF
 ```
 
-The example's two `APPROVAL` placeholders and the output/ledger paths must be replaced consistently. Keep the runtime available until both the job watcher verification and CLI ledger audit pass. Any failed or interrupted probe consumes this one-attempt scope; preserve its artifacts and do not retry it under the same approval. A passing probe only compares frozen-model CPU throughput under the listed thread settings; it does not establish that a full evaluation is timely or that BF16 is numerically/performantly suitable for the IC-SWPL arms.
+Keep the runtime available until both the job watcher verification and CLI ledger audit pass. Any failed or interrupted probe consumes this one-attempt scope; preserve its artifacts and do not retry it under the same approval. A passing probe only compares frozen-model CPU throughput under the listed thread settings; it does not establish that a full evaluation is timely or that BF16 is numerically/performantly suitable for the IC-SWPL arms.
 
 ## Establishing the evaluation budget
 
