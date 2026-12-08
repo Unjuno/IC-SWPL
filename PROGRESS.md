@@ -1,5 +1,12 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 RUNBOOKとNotebook実行scopeの同期
+
+- Notebook 01–06のJSONと実行出力を読み取り監査。全Notebookは出力0で、Colab実行済み結果を含まない。
+- `RUNBOOK.md`内に、Notebook 03のminimum scopeへ通常F3 profileまで含めるよう読める旧手順が残っていた。現行scope（F1→minimum profile→minimum train、協調job deadline合計7,200秒）へ訂正し、profile上限48 optimizer updates × grad_accum 4 = 192 micro-forwardsと明記。
+- 通常F3 profile/学習はNotebook 06の独立scopeとし、minimum学習とローカルdev評価のレビュー後に別途承認する順序を記載。Notebook 06・`NORMAL_DEVELOPMENT_PLAN.md`への参照に一本化した。
+- `git diff --check`通過。これは文書整合性の修正であり、テスト・Qwen処理・Colab session/GPU・評価・学習は行っていない。
+
 ## 2026-12-09 WSL Colab CLI認証の再確認
 
 - `/home/user/.venvs/ic-swpl-colab-cli/bin/colab --auth=adc whoami`を`/dev/shm`の一時HOMEと既存ADC pathでread-only実行。exit 0。identity出力はリダイレクトし、個人情報を表示・保存していない。
