@@ -32,6 +32,12 @@
 - If an experiment is authorized, the next bounded action is one short allocation probe under a separately reviewed budget; only after successful allocation should environment inspection and the already-defined checkpointed profile begin. No automatic retries or accelerator fallback. If allocation fails, compare a GCP Marketplace/Colab Enterprise VM (requires regional/global GPU quota and direct cloud billing) with an independent GPU host. No probe, purchase, or new charge was made here.
 - Official sources: [Colab FAQ](https://research.google.com/colaboratory/faq.html), [Colab on GCP Marketplace](https://research.google.com/colaboratory/marketplace.html).
 
+### Allocation refusal cause classification correction
+
+- Google’s official Colab API documentation lists GPU capacity shortage, exhausted usage quota, and too many active runtimes as examples of `FAILED_PRECONDITION`. Therefore the prior CLI `Allocation refused (precondition failed)` / HTTP 503 does not identify one cause; do not conclude CU shortage, regional GPU shortage, or terms acceptance from that response alone. The current read-only CLI snapshot reported 111.73 CU, 0.00 CU/hour and no active sessions, but does not reveal backend quota or future capacity.
+- Future allocation attempt is a resource request that may consume CU if it succeeds, not a free availability probe. Under a new explicitly approved scope, make at most one uniquely named request; on explicit refusal record and stop. If outcome is ambiguous, query only that exact requested session and do not issue a duplicate. No other-session inventory/status and no automatic GPU fallback/retry. See `RUNBOOK.md` and `PRETRAIN_OPTIMIZATION.md` for the detailed gate.
+- Source: [Google Colab API runtime creation failure semantics](https://developers.google.com/colab/api/reference/mcp).
+
 ## 2026-12-08 Qwen3-4B local snapshot preparation
 
 - Downloaded the pinned Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c` into the external `D:\IC-SWPL-runtime\hf-cache`; all 10 requested snapshot files are present (8,060,896,856 bytes). The HF CLI returned exit 1 because Windows could not create a symlink for the small index file. Copied that file from its completed Hub cache blob, then independently verified its SHA-256 and all 10 manifest file hashes.

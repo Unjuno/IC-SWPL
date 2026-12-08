@@ -12,6 +12,12 @@ Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1
 
 ## 現行実行ゲート（2026-12-09更新）
 
+### Colab allocation failureの取り扱い（2026-12-09追記）
+
+最新のread-only CLI観測は111.73 CU、0.00 CU/時、active assignments 0、sessionなし。CU残高はGPU作成可否を保証しない。Google公式APIは`FAILED_PRECONDITION`の例としてGPU capacity不足、利用quota消費、active runtime数超過を挙げるため、過去のHTTP 503 / `Allocation refused (precondition failed)`の原因は未特定として扱う。規約未承認と断定しない。
+
+GPU作成要求は無料のavailability probeではなく、成功すればCU利用が始まり得る資源要求のため、新しい承認scopeより前に実行しない。次回はユーザーの新しい明示scope内で一意のsession名を使った要求を最大1回だけ行う。拒否が明示されたら記録してscope内の後続処理を停止する。timeoutなど結果が曖昧なら重複要求せず、そのsession名に対する個別statusだけを照会する。別sessionの一覧/個別照会、無承認GPU fallback、連続retryはしない。実行可否の事前確認には、ユーザーがColab Settings/Subscriptionで同じGoogle account、tier、CU、初回規約案内を確認する。GPU optionの表示は割当可能性を保証しない。公式APIの失敗原因分類と運用判断は[`PRETRAIN_OPTIMIZATION.md`](PRETRAIN_OPTIMIZATION.md#2026-12-09-colab割当拒否の解釈と再開手順)を参照。
+
 ### 2026-12-09 ローカルRTX 4060確認
 
 研究者がローカルGPU経路を選択した。既存WSL CUDA環境の小規模kernel smokeは通過したが、実験時点のRTX 4060は8,188 MiB中2,192 MiB空きで、コード上の保守的Qwen3-4B BF16重み下限8,060,000,000 bytes（約7,687 MiB）を満たさない。仮にGPUの他用途をすべて空けても、重み床を差し引くと約501 MiBしか残らず、forward/backward用activationや一時tensorの余地がない。よってこの8GBカードは現行4B BF16学習経路の候補から除外し、他プロセスを止めたりQwenをロードしたりしない。小型kernel smokeはQwen実機受入れPASSではない。次の候補は24GB以上の専用GPUを優先するが、容量のみで実行可能と断定せず、利用前に正確なVRAM・dtype・free memoryを測定しF1で確認する。追加課金GPUは新たな明示予算scopeの承認後にのみ手配する。

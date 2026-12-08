@@ -6,6 +6,7 @@
 - 公式Colab FAQは、利用枠・GPU型番・availabilityが変動し、リソースは保証/無制限ではないと説明。有料プランでも可用性とCUに依存する。前回のG4 503はCU不足の証拠ではなく、その要求時の割当失敗を示すだけ。FAQ: https://research.google.com/colaboratory/faq.html
 - 次の運用判断: Colabで試す場合、承認済み計算枠内で短い単発G4/T4 allocation probeを一度行い、割当成功時のみ環境診断とcheckpointed profileを続ける。失敗すれば連続リトライや別GPUの自動fallbackをせず、GCP Marketplace/Colab Enterprise（GPU quota・zone・費用管理が必要）か独立したGPUホストへの移行を比較する。ローカルRTX 4060は8GBで4B BF16モデル重みだけで約7.5GiBを要し、現行学習候補には適さない。
 - GPU割当probe、CU追加、Marketplace/GCP請求は今回行っていない。現在のCU値は観測時スナップショットであり、将来の料金・GPU在庫を示さない。
+- Google公式Colab API documentation says `FAILED_PRECONDITION` can mean accelerator capacity, exhausted usage quota, or too many active runtimes. Thus the previous 503/precondition refusal does not determine a single cause. RUNBOOK now requires a new explicit scope before one uniquely named request, with no duplicate request on ambiguous timeout and no unrelated-session inventory/status. See `experiments/qwen/PRETRAIN_OPTIMIZATION.md`.
 
 ## 2026-12-09 Qwen3-4B local load-onlyとFP32 guard
 

@@ -2,6 +2,14 @@
 
 更新日: 2026-12-06 JST
 
+## 2026-12-09 Colab割当拒否の解釈と再開手順
+
+Colab CLIのread-only `usage`は111.73 CU、0.00 CU/時、active assignments 0を返した。これはCU残高の存在を示すだけで、特定GPUの割当資格・空き容量・作成成功を示さない。Google Colab APIの公式説明では、runtime作成の`FAILED_PRECONDITION`はGPU容量不足、利用quota消費、アクティブruntime数超過など複数の事情で起こり得る。従って過去のCLI `Allocation refused (precondition failed)` / HTTP 503だけからCU不足、GPU容量不足、規約未承認のいずれかを断定しない。2026-12-09に読み取りで得たsession一覧は空だったが、これは将来の状態やprovider内部quotaを証明しない。
+
+新しい割当を調べるために、GPU付きruntime作成自体を「無料のavailability probe」と扱わない。作成成功時はCU利用が始まり得るため、新しい明示承認scopeの中で一度だけ要求する。実行前にCLI identityが研究者の選んだaccountと同じであること、Colab UIのSettings/Subscriptionでtier・残高・利用規約/初回案内を確認する。CLIで選べるだけ、settings画面にGPU radio optionが見えるだけでは実行権や空きを保証しない。要求名は一意にし、成功後は直ちに実機GPU/VRAM/dtype/environmentを記録する。拒否時はresponse全文とUTC時刻を保存し、そのscope内で止める。曖昧なtimeout時は同じ要求を重複発行せず、要求名を指定した個別statusだけで結果を調べる。別sessionの一覧・status、GPU fallback、連続retryはしない。
+
+利用できる実機status/usageと失敗分類を見て、次回の候補GPU・CU上限・runtime上限を改めて決める。GCP MarketplaceはColab managed runtimeと別の直接課金経路で、GPU quotaはglobal/region単位で必要となり、Colab管理のruntime制限やDrive mountとは挙動が異なる。利用可能性の保証が必要なら有力な代案だが、Google Cloud料金とGPU quotaを先に審査する。出典: [Colab FAQ](https://research.google.com/colaboratory/faq.html)、[Colab API runtime作成の失敗分類](https://developers.google.com/colab/api/reference/mcp)、[Colab on GCP Marketplace](https://research.google.com/colaboratory/marketplace.html)。
+
 ## 2026-12-07 学習micro-forwardの固定重み変換を再利用
 
 コード監査で、IC-SWPLの凍結4B down-projection（shape `[2560, 9728]`、24,903,680要素）を各micro-forwardのたびにFP32へflatten/castし、全行列のRMSを再計算していることを確認した。追加したController内cacheはbase tensorのdata pointer、in-place version、device、dtype、shapeが同一の間だけFP32 flat view/copyとRMSを再利用する。摂動上限を適用する`bounded_cast`にも同じFP32 base referenceを渡し、BF16 baseの再castも省く。基準重みの置換・移動・dtype変更・in-place mutationを検出すると作り直す。cacheはstate_dictに含めず、学習対象パラメータや摂動分布は変えない。BF16の4B対象行列では追加常駐FP32 cacheは約99.6 MB（約95 MiB）。これをVRAM profileで測る必要がある。
