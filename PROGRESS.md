@@ -5,6 +5,7 @@
 - WindowsでC: free space 0 bytes、D: free 1,955,997,585,408 bytes / HealthStatus Healthyを観測。PowerShell `TEMP`/`TMP`はD:。CPU evaluation venvがD:に存在し、HF cacheのpinned snapshot folderには指定revisionのweight shard 3本とconfig/index/tokenizer等7ファイルが見えた。
 - 存在確認のみで、今回checksum/HF resolver/venv packageの再検査・モデルload・推論はしていない。過去のBF16 load-only成功記録とは分けて扱う。C:が満杯で新しいlocal approvalもないため、CPU評価・timing probeを起動していない。
 - `src.preflight --backend cpu-windows`をD:上の既存venvからcache/temp pathをD:へ指定して呼び出したが、ツール出力にstdout/exit codeが保持されず、後続process照会では対象processが見つからなかった。結果UNKNOWNとして記録し、成功扱いしない。Qwen/Tokenizer/data/GPUにはアクセスしていない。
+- 同じread-only preflightを明示的な30秒yieldで再実行し、exit 0を取得。`pip check`: no broken requirements。Python 3.12.12 / Torch 2.6.0 CPU (`cuda=null`) / Transformers 4.52.4 / datasets 3.6.0 / NumPy 2.3.5 / safetensors 0.6.2 / HF Hub 0.36.2。lock SHA-256 `bef5c26d03dc2362ea51c7e31d0d5b78ecd923d036ec1b35d94061aa5183e5b1`。依存preflightだけで、Qwen/Tokenizer/data load・推論・評価なし。初回UNKNOWNの記録は削除せず保持。
 
 ## 2026-12-09 ローカル評価dtype手順の現ホストへの整合
 

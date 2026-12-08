@@ -9,6 +9,7 @@
 - 2026-12-09にWSL隔離CLIの`colab --auth=adc whoami`を再確認し、exit 0。identity文字列は表示/保存しない。session一覧・既存session status・GPU要求は行っていない。これは認証状態だけの確認で、古い割当拒否や期限切れ計算scopeを更新しない。
 - 2026-12-09 Windows local storage read-only再確認: C:の空きは0 bytes、D:はHealthyで1,955,997,585,408 bytes free。PowerShellの`TEMP`/`TMP`はD:を指す。既存のWindows CPU evaluation venvとD:上のpinned HF cache snapshot directoryを確認し、revision `1cfa9a7208912126459214e8b04321603b3df60c`内にmodel 3 shard（3,957,900,840 / 3,987,450,520 / 99,630,640 bytes）と付随7ファイルが存在する。これはdirectory/file presenceの確認であり、今回のchecksum/resolver/environment再検査や推論を示さない。評価approvalはなく、C:が満杯のためlocal jobは起動していない。
 - 同日、`D:\IC-SWPL-runtime\qwen-win-local-eval-venv`から`src.preflight --backend cpu-windows`を、Python cache/temp/HF/Torch各pathをD:へ指定して呼び出した。呼出し結果からstdout/exit codeを保持できず、後続のprocess照会では対象Python processは見つからなかった。read-only preflightの結果はUNKNOWNとして扱い、PASS/FAILを主張しない。Qwen/Tokenizer/data load、GPU、task evaluationはしていない。
+- その後、同じCPU-only preflightをyield 30秒で再実行して結果を取得: exit 0、`pip check`は`No broken requirements found`。Python 3.12.12、Torch 2.6.0（CUDAなし）、Transformers 4.52.4、datasets 3.6.0、NumPy 2.3.5、safetensors 0.6.2、HF Hub 0.36.2。Windows CPU lock SHA-256は`bef5c26d03dc2362ea51c7e31d0d5b78ecd923d036ec1b35d94061aa5183e5b1`。これは依存・lock確認であり、Qwen/Tokenizer/data load、GPU、task evaluation、timing測定ではない。C:は空き0のまま。BF16実モデル実行とlocal evaluationの予算承認は未了。
 
 ## 最新実行準備スナップショット（2026-12-07）
 
