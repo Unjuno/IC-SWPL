@@ -1,0 +1,20 @@
+{
+  "observed_at_utc": "2026-12-08T21:36:20.253534+00:00",
+  "model_id": "Qwen/Qwen3-4B",
+  "operation": "CPU FP32 memory preflight only; no model, tokenizer, or data load",
+  "memory_floor": {
+    "parameter_count_upper_estimate": 4030000000,
+    "dtype": "float32",
+    "required_weight_bytes_floor": 16120000000,
+    "required_host_bytes_with_headroom": 17732000000,
+    "memory_headroom_bytes": 1612000000,
+    "memory_headroom_fraction": 0.1,
+    "available_host_memory_bytes": 25556209664,
+    "total_host_memory_bytes": 68542832640,
+    "available_commit_bytes": 15962230784,
+    "commit_floor_checked": true,
+    "execution_fit_proven": false
+  },
+  "decision": "blocked",
+  "reason": "Qwen3-4B float32 raw-weight floor is about 16120000000 bytes and the host gate requires 17732000000 bytes including at least 1612000000 bytes of headroom, but available host RAM is 25556209664 (total 68542832640) and available process commit is 15962230784; refusing model download/load. The headroom is a conservative preflight heuristic, not proof of CPU inference fit."
+}

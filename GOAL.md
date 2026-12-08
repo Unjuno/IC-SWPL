@@ -21,6 +21,10 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 最新状態（2026-12-09）
 
+### CPU FP32評価メモリゲートの再判定
+
+2026-12-08T21:36:20Z（2026-12-09 JST）のWindows CPU-only preflightはavailable RAM 25,556,209,664 bytes、per-process commit 15,962,230,784 bytesを記録した。FP32 raw-weight floorは16,120,000,000 bytes。raw floorに10%（最低1 GB）の事前headroomを追加するguardを実装し、required 17,732,000,000 bytesを満たさずmodel/tokenizer/data load前に停止した。focused 4 testsとguard suite 32 tests PASS。これはmemory preflightで、実推論・評価は未実施。JSON: `experiments/qwen/results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`。以前の「約507 MB floor不足」は古いmemory snapshotとして扱い、最新状態には使わない。
+
 ### 2026-12-08 ローカル4Bスナップショット準備（更新）
 
 - pinned Qwen3-4B snapshotを外部D: cacheへ取得。10/10ファイルのサイズ・SHA-256を照合し、オフラインconfig/tokenizer読込と3 shardのSafetensors header検査がPASS。HF CLIはWindows symlink権限で終了コード1となったため、小さなindexを完了済みblobからコピーしてハッシュ照合した。モデル重みのロード・生成・採点・学習は未実施。詳細は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)およびmanifest参照。

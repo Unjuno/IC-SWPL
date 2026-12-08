@@ -2,6 +2,12 @@
 
 更新日: 2026-12-06 JST
 
+## 2026-12-09 Windows CPU FP32 load guard
+
+The CPU FP32 evaluation path first loads the pinned Qwen3-4B base weights in BF16 and casts the model to FP32. A raw-weight-only preflight could admit a host with almost no commit headroom for conversion temporaries, tokenizer/runtime state, or generation. `require_host_weight_memory_floor()` now requires available physical RAM and any reported process commit allowance to meet the estimated FP32 weight bytes plus `max(10% of the estimate, 1 GB)`. This headroom is a conservative fail-fast heuristic, not a measured peak, a fit guarantee, or a change to evaluation precision.
+
+On 2026-12-08T21:36:20Z, the Windows CPU-only preflight observed 25,556,209,664 bytes available physical RAM and 15,962,230,784 bytes per-process commit allowance. The raw FP32 weight floor was 16,120,000,000 bytes; the guard required 17,732,000,000 bytes and refused before model/tokenizer/data load. Focused tests were 4/4 and the complete `tests/test_guards.py` suite was 32/32 on the pinned Windows CPU environment. The preflight JSON is `results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`. Because the shared training source hash includes `src/run.py`, any future F1/profile evidence must be generated against the clean committed source containing this guard.
+
 ## 2026-12-09 Colab割当拒否の解釈と再開手順
 
 Colab CLIのread-only `usage`は111.73 CU、0.00 CU/時、active assignments 0を返した。これはCU残高の存在を示すだけで、特定GPUの割当資格・空き容量・作成成功を示さない。Google Colab APIの公式説明では、runtime作成の`FAILED_PRECONDITION`はGPU容量不足、利用quota消費、アクティブruntime数超過など複数の事情で起こり得る。従って過去のCLI `Allocation refused (precondition failed)` / HTTP 503だけからCU不足、GPU容量不足、規約未承認のいずれかを断定しない。2026-12-09に読み取りで得たsession一覧は空だったが、これは将来の状態やprovider内部quotaを証明しない。

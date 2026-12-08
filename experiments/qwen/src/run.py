@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[3]
 TRAIN_ARMS = {"swpl_corr","swpl_ind","swpl_static","det","lora","sft"}
 EVAL_ARMS = TRAIN_ARMS | {"frozen","swpl_corr_ind_eval","swpl_corr_mean_eval"}
 QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE = 4_030_000_000
+QWEN3_4B_HOST_MEMORY_HEADROOM_FRACTION = 0.10
+QWEN3_4B_HOST_MEMORY_HEADROOM_MIN_BYTES = 1_000_000_000
 
 
 def file_sha(path):
@@ -618,7 +620,7 @@ def require_cuda_weight_memory_floor(torch, model_id, dtype, device):
 
 
 def require_host_weight_memory_floor(model_id, dtype):
-    """Fail before Qwen3-4B download when RAM or reported commit cannot hold raw weights."""
+    """Fail before Qwen3-4B download without a conservative host-memory headroom."""
     if model_id != "Qwen/Qwen3-4B":
         return None
     dtype_bytes = {"bfloat16": 2, "float32": 4}
@@ -628,11 +630,17 @@ def require_host_weight_memory_floor(model_id, dtype):
     memory = host_memory()
     available = memory.get("available_bytes")
     total = memory.get("total_bytes")
-    required = QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE * dtype_bytes[dtype_name]
+    weight_floor = QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE * dtype_bytes[dtype_name]
+    headroom = max(QWEN3_4B_HOST_MEMORY_HEADROOM_MIN_BYTES,
+                   math.ceil(weight_floor * QWEN3_4B_HOST_MEMORY_HEADROOM_FRACTION))
+    required = weight_floor + headroom
     available_commit = memory.get("available_commit_bytes")
     commit_short = (type(available_commit) is int and available_commit < required)
     record = {"parameter_count_upper_estimate": QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE,
-              "dtype": dtype_name, "required_weight_bytes_floor": required,
+              "dtype": dtype_name, "required_weight_bytes_floor": weight_floor,
+              "required_host_bytes_with_headroom": required,
+              "memory_headroom_bytes": headroom,
+              "memory_headroom_fraction": QWEN3_4B_HOST_MEMORY_HEADROOM_FRACTION,
               "available_host_memory_bytes": available, "total_host_memory_bytes": total,
               "available_commit_bytes": available_commit,
               "commit_floor_checked": type(available_commit) is int,
@@ -640,10 +648,12 @@ def require_host_weight_memory_floor(model_id, dtype):
     if type(available) is not int or available < required or commit_short:
         observed = "unavailable" if type(available) is not int else str(available)
         error = RuntimeError(
-            f"Qwen3-4B {dtype_name} raw-weight floor is about {required} bytes, but "
+            f"Qwen3-4B {dtype_name} raw-weight floor is about {weight_floor} bytes and "
+            f"the host gate requires {required} bytes including at least {headroom} bytes "
+            "of headroom, but "
             f"available host RAM is {observed} (total {total}) and available process commit is "
             f"{available_commit}; refusing model download/load. "
-            "This floor is necessary, not sufficient, for CPU inference."
+            "The headroom is a conservative preflight heuristic, not proof of CPU inference fit."
         )
         error.memory_floor = record
         raise error

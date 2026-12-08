@@ -1,4 +1,10 @@
-# 2026-12-07 Windows CPU local-evaluation environment
+# 2026-12-09 Windows CPU FP32 preflight headroom update
+
+- A read-only preflight on the Windows CPU environment observed 25,556,209,664 bytes available physical RAM and 15,962,230,784 bytes per-process commit allowance. The FP32 Qwen3-4B raw-weight floor is 16,120,000,000 bytes; this snapshot was 157,769,216 bytes below that raw floor.
+- Hardened the host guard to require the raw floor plus max(10% of the floor, 1 GB). For FP32 this is 17,732,000,000 bytes, leaving the observed commit allowance 1,769,769,216 bytes below the guard. The guard blocked before model/tokenizer/data load. Evidence: `results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`.
+- Focused guard tests: 4 passed / 0.14 s; complete `tests/test_guards.py`: 32 passed / 6.02 s on Windows CPU. This is not a measured inference peak or fit guarantee. No Qwen forward, generation, local evaluation, GPU, or Colab runtime was used. A new local evaluation approval is still required.
+
+## 2026-12-07 Windows CPU local-evaluation environment
 
 - WSL `/mnt/d` imports failed with EIO, so created an isolated Windows CPython 3.12.12 CPU environment on `D:\IC-SWPL-runtime` (outside Git and HF cache). Added a Windows-specific hash lock for Torch 2.6.0 CPU, Transformers 4.52.4, datasets 3.6.0, NumPy 2.3.5, safetensors 0.6.2 and pytest 8.3.5; pip 25.3 is pinned separately as installer tooling.
 - `uv pip sync --require-hashes` installed 45 locked packages; `uv pip check` passed. `src.preflight --backend cpu-windows` passed and recorded 2.6.0+cpu, no CUDA build, package versions and lock SHA. No Qwen checkpoint or benchmark data was fetched or loaded, and no evaluation ran.

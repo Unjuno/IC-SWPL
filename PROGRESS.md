@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 CPU FP32評価ゲート再判定
+
+- Windows CPUの読み取り事前検査でavailable RAM 25,556,209,664 bytes、per-process commit 15,962,230,784 bytesを観測。FP32 Qwen3-4B weight floor 16,120,000,000 bytesに対し、追加10%（1,612,000,000 bytes）または最低1 GBのheadroomを要求するguardを実装。required 17,732,000,000 bytesに届かず、モデル/Tokenizer/dataロード前にBLOCK。
+- helperのCPU-only focused guard testsは4 passed / 0.14秒、guard suite全体は32 passed / 6.02秒。生のpreflight記録は`experiments/qwen/results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`。model inference/evaluationは未実施。
+- 旧FP32 readiness記録は過去の時点のsnapshotとして残し、本結果が最新。ローカル評価runにはデータ・scope・チェックポイントartifactが揃っておらず、GPU/Colabも未起動。
+
 ## 2026-12-09 Colab割当て状況と実行経路の選択肢
 
 - WSLからColab CLIをADCで読み取り照会。残高111.73 CU、使用率0.00 CU/時、アクティブ割当0、サーバー上のアクティブsessionなし。ここでは`new`/`run`を呼んでおらず、新規GPUを要求していない。残高があっても割当ての保証ではない。

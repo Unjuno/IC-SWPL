@@ -2,9 +2,9 @@
 
 ## 最新状態（2026-12-09）
 
-Qwen3-4Bを対象とするGPU F1・profile・学習・task評価は未実施で、仮説判定に使えるQwen結果はない（H-F1〜H-F3: UNCERTAIN）。Pinned snapshotはWindows外部cacheへ取得・hash検証済みで、CPU BF16のweight-load-only診断は74.67秒で成功したが、forward/generationは実行していない。Colabの旧L4 scopeは割当拒否で失効済み。別のColab学習sessionには照会・操作していない。Windows CPU FP32評価は、観測したsystem commit headroomが保守的weight floor未満のため開始していない。したがって「GPU実験済み」「学習まで実行可能」「GPU性能を測定済み」とは扱わない。証拠・再開条件は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)および[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)。
+Qwen3-4Bを対象とするGPU F1・profile・学習・task評価は未実施で、仮説判定に使えるQwen結果はない（H-F1〜H-F3: UNCERTAIN）。Pinned snapshotはWindows外部cacheへ取得・hash検証済みで、CPU BF16のweight-load-only診断は74.67秒で成功したが、forward/generationは実行していない。Colabの旧L4 scopeは割当拒否で失効済み。2026-12-09の読み取り専用`colab sessions`一覧はアクティブsessionなしを返し、接続・変更・停止はしていない（この一覧照会は誤って実行したため今後は行わない）。最新Windows CPU FP32 memory preflightはheadroom不足でmodel load前に停止した。したがって「GPU実験済み」「学習まで実行可能」「GPU性能を測定済み」とは扱わない。証拠・再開条件は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)および[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)。
 
-状態: 実機GPU実験・Qwen forward前の結果台帳。過去のCPU/fixture full-suite記録は当時のcommitの履歴として保持する。今回のhost-memory/guard変更はWindows CPU上の関連32 tests PASS。Qwen BF16 weight-load-only診断は実モデルをCPUへロードした準備証拠だが、Qwen実機統合や仮説判定の証拠ではない。Colab runtime・GPU F1・profile・学習・ローカル生成評価・独立確認は未実施。実験開始後は失敗・欠損・不利な結果を含めraw artifactとcommitに結び付けて追記する。
+状態: 実機GPU実験・Qwen forward前の結果台帳。過去のCPU/fixture full-suite記録は当時のcommitの履歴として保持する。per-process commitを確認する先行guardは関連32 tests PASSし、今回の追加headroom guardはWindows CPUのfocused 4 testsと全`test_guards.py` 32 testsがPASS。Qwen BF16 weight-load-only診断は実モデルをCPUへロードした準備証拠だが、Qwen実機統合や仮説判定の証拠ではない。Colab runtime・GPU F1・profile・学習・ローカル生成評価・独立確認は未実施。実験開始後は失敗・欠損・不利な結果を含めraw artifactとcommitに結び付けて追記する。
 
 ## 現在の記録
 
@@ -22,7 +22,7 @@ Qwen3-4Bを対象とするGPU F1・profile・学習・task評価は未実施で�
 | Colab runtime / 実環境lock | 一部記録あり・再現ゲート未達 | Colab L4で生成したdependency/runtime lock三点はGit管理済み（Python 3.13.16 / Torch 2.14.1+cu130）。初回の全環境`pip check`はbase package競合で失敗。overlay-only修正後のColab再実行と現在runtimeとのprovenance一致は未確認。 |
 | F1 Qwen/CUDA統合検査 | 未実施 | GPU上の実モデルload、forward/backward、KV cache、実効重み固定、VRAM/時間の実機記録なし。CPU BF16 weight-load-only probeは別項目。 |
 | Qwen3-4B CPU load-only準備診断 | PASS（重量loadのみ） | Windows CPU BF16で4,022,468,096 parameters / 8,044,936,192 bytesを74.67秒でロード。forward/generation/task評価ではない。 |
-| Windows CPU FP32評価readiness | 現在実行不可 | 物理RAM availableはweight floorを超える一方、`MEMORYSTATUSEX.ullAvailPageFile`のprocess commit allowanceは15,613,247,488 bytesで16,120,000,000-byte floor未満。改修後guardは不足時にload前停止する。 |
+| Windows CPU FP32評価readiness | 現在BLOCKED | 最新preflightはavailable RAM 25,556,209,664 bytes、process commit 15,962,230,784 bytes。raw weight floor 16,120,000,000 bytesに対し、headroom付きguardのrequired値は17,732,000,000 bytes。モデル/Tokenizer/dataのload前に拒否。根拠JSON: `experiments/qwen/results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`。 |
 | train-only profile / 実行最適化選択 | 未実施 | profile経路の未初期化変数はcode reviewで修正しCPU AST regressionを追加した。16候補profileのGPU実測はなく、chunk/recompute/optimizer/attention backendは未選定。静的最適化とCPU fixtureは実機最適化結果ではない。 |
 | minimum 10-update開発実験 | 未実施 | Qwen学習run/checkpointなし。CPU人工fixtureは代替にならない。 |
 | 通常開発比較・ローカル実生成評価 | 未実施 | handoff可能な学習済みQwen artifactなし。 |

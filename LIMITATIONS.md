@@ -4,7 +4,10 @@
 
 ## 現時点の証拠範囲
 
-- 2026-12-08/09更新: pinned Qwen3-4Bの10ファイルをWindows外部cacheへ取得し、各SHA-256とconfig/tokenizer/shard headersを確認した。Windows CPU / Torch 2.6.0+cpu / Transformers 4.52.4でBF16 weightsのみをロードし、74.67秒で完了（4,022,468,096 parameters / 8,044,936,192 bytes）。forward・generation・scoring・trainingは未実施、process peak RSSも未取得。ローカルFP32評価の観測時点のWindows commit headroomは16.12GB weight floorに約507MB不足し、ロードを試みていない。
+- 2026-12-09 follow-up: latest Windows CPU-only FP32 memory preflight observed 25,556,209,664 bytes available RAM and 15,962,230,784 bytes per-process commit allowance. The FP32 raw-weight floor is 16,120,000,000 bytes; the new heuristic guard requires 17,732,000,000 bytes (10% additional headroom), so it refused before model/tokenizer/data load. This headroom is an engineering gate, not empirical peak measurement or proof that evaluation will fit when passed. Guard suite: 32 passed. Raw evidence: `experiments/qwen/results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`.
+- Colab refusal interpretation correction: Google’s official Colab API documents `FAILED_PRECONDITION` examples including accelerator capacity, usage quota, and active-runtime limits. The prior CLI 503 does not identify a single cause. Current read-only CLI returned 111.73 CU and no active sessions, but does not disclose backend quota/future capacity. A `colab sessions` listing was inadvertently run on 2026-12-09; it returned no sessions and no session was connected to, changed, or stopped. Future unrelated-session inventory/status queries are prohibited.
+
+- 2026-12-08/09 historical snapshot: pinned Qwen3-4Bの10ファイルをWindows外部cacheへ取得し、各SHA-256とconfig/tokenizer/shard headersを確認した。Windows CPU / Torch 2.6.0+cpu / Transformers 4.52.4でBF16 weightsのみをロードし、74.67秒で完了（4,022,468,096 parameters / 8,044,936,192 bytes）。forward・generation・scoring・trainingは未実施、process peak RSSも未取得。当時のFP32 commit allowanceはweight floorに約507MB不足した。最新のmemory snapshotと強化guardは上記2026-12-09 follow-upに記録。
 - 2026-12-07: pinned Qwen3-4B snapshotの3 shard中、2 shardだけが存在し、2.55 GBの不完全blobが残る。Colab CLI 0.8.1/ADCで研究者承認済みの専用G4 requestを一度送ったがbackendはHTTP 503、固有session statusは`Session not found`。Colab runtime・GPU実験は開始されていない。原因はcapacityまたは初回Terms of Service acceptanceの可能性があり、まだ切り分けられていない。GPU性能・費用・model fitの観測値ではない。
 - ColabのCUDA runtimeでQwenをloadした実機検査、F1 smoke、train-only profile、controller学習、Qwen生成評価はまだ実行していない。Colab L4で生成したdependency/runtime lock三点はGit管理されているが、初回の全環境`pip check`はbase package競合で失敗し、overlay-only修正後のColab再検査と現在runtimeとのprovenance一致は未確認。実験用Qwen checkpoint、Qwen実機計測の速度/VRAM値は存在しない。
 - WSL CPU/人工fixtureのfull suiteは257件PASS（source相当commit `214eec5`、33.60秒、CUDA不可視）、最新のattention/profile targeted testsは20件PASS。これらはColab、Google Drive永続性、CUDA kernel、BF16 Qwen forward/backward、Qwen生成挙動の実証ではない。
@@ -34,7 +37,7 @@
 - checkpointのchecksum・atomic replace・fsyncは、Google Drive FUSEからremoteへ永続化されたことを証明しない。切断後のreadback、別runtimeでのrestore、CUDA RNG/device topologyを含むQwen実機復元は未検証である。
 - trainerの更新境界stateはbest-effort continuation用で、exact mid-training resumeやbitwise/trajectory一致を保証しない。強制終了後の台帳復旧は、元runtime停止確認と別の明示承認が必要で、再開は新しい計算jobとして課金する。
 - 保存済みColab lockは過去のL4 runtimeのPython 3.13.16 / PyTorch 2.14.1+cu130を記録する。現在割り当てられるruntimeのPython、CUDA、PyTorch, Transformers, driver, GPU/VRAM, diskとの一致、およびoverlay-only dependency check/preflightを再確認するまで、そのlockだけで現在の環境再現性を主張できない。現行のlocal-CUDA環境情報をColabの証拠として代用しない。
-- ユーザーの別Colab sessionは一覧・個別照会・接続・停止の対象にしない。現在のCLI identity/runtime状態は未照会であり、ここではIC-SWPL用runtimeの可用性も断定しない。
+- ユーザーの別Colab sessionは今後も一覧・個別照会・接続・停止の対象にしない。2026-12-09には誤って`colab sessions`を読み取り照会し、0件との結果を得た。session-specific query、接続、変更、停止はしていない。この結果は当時の一覧snapshotに限り、IC-SWPL runtimeやGPU割当を示さない。別セッションのメール/作業内容は記録していない。
 
 ## 結論の更新
 
