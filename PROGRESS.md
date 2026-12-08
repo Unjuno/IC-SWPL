@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 ローカル評価dtype手順の現ホストへの整合
+
+- `LOCAL_EVAL_RUNBOOK.md`はWindowsホストのFP32 memory gate不合格を記録しながら、最初のbaselineをFP32で走らせる記述になっていた。BF16保持評価は実装・専用承認scopeがあり、BF16のmemory preflightのみ通過している事実に合わせ、現ホストではBF16を計測対象候補、FP32を別の感度解析として整理した。
+- BF16 CPU kernel・Qwen forward速度は未測定のため、先に既存の承認付きtiming pilotを使って実測し、その後fresh local BF16 baseline scopeとdeadlineを決める順序を明記。FP32感度解析は実ホストのgate通過と別途時間/予算レビュー後に限定。
+- 文書差分のみ。`git diff --check`通過。実行・評価・model/data download・テストは行っていない。
+
 ## 2026-12-09 通常開発Notebook watcher成果物名の安全化
 
 - `notebooks/06_normal_development.ipynb`のwatcher JSON/log名だけが承認参照の生文字列先頭12文字を使っており、スラッシュ等を含む参照でパス解釈が変わる可能性があった。参照全体のSHA-256先頭12桁からbasenameを作るよう変更し、他のscope/artifact名と統一した。
