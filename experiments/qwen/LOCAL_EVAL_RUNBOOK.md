@@ -25,6 +25,27 @@ Windows RAM and process working-set measurements use `GlobalMemoryStatusEx` and 
 
 Run artifacts now record `torch.backends.cpu.get_cpu_capability()`, intra-op/inter-op thread counts, MKLDNN availability and state, and `torch.__config__.parallel_info()`. A read-only inspection of this host reported AVX2, MKLDNN 3.5.3, MKL 2025.0.1, and 16 intra-op / 16 inter-op threads. Intel's [i7-13700F specifications](https://www.intel.com/content/www/us/en/products/sku/230491/intel-core-i713700f-processor-30m-cache-up-to-5-20-ghz/specifications.html) list SSE4.1, SSE4.2, and AVX2 extensions; no AVX512-BF16 or AMX extension is listed. These values make later timing conditions auditable; they do not establish a fast native BF16 kernel or justify changing thread counts without a measured pilot.
 
+## Bounded CPU timing probe (not an evaluation result)
+
+Before committing to the full local baseline, the `runtime-probe` command can measure the frozen Qwen3-4B BF16 generation path using only the already-cached model and tokenizer. It passes `local_files_only=True`, reads no development/test data, scores no answer, and writes a separate `runtime_probe.json` rather than `eval_items.jsonl` or an evaluation summary. The fixed workload uses a synthetic chat prompt targeting 128 tokens, greedy generation capped at 32 tokens, one warmup and two measured requests at each of 1/4/8/16 intra-op threads. It records model load time, prefill/decode/request timings, generated token count/rate, thread settings, output-token hashes, model-weight hashes, and process peak RSS. It does not choose a winning setting and does not measure IC-SWPL controller overhead or task quality.
+
+This probe requires a new explicit researcher approval for 3,600 seconds total: 1,800 seconds cooperative command deadline, 900 seconds setup margin, and 900 seconds shutdown reserve. The model and tokenizer must already exist in the pinned Hugging Face cache; if absent, the probe fails locally without downloading. Run only from a clean checkout of the committed code, with the locked Windows CPU environment active and all paths outside Git. Do not remove or modify unrelated untracked files to make the checkout clean; use a separate clean worktree. An example PowerShell sequence is shown below, but do not initialize the ledger or launch it until this exact local probe scope is approved. Replace the approval reference and paths with unique values on the local NTFS volume.
+
+```powershell
+$REF = "approved-local-probe-<unique-id>"
+$LEDGER = "D:\IC-SWPL-runtime\approvals\$REF.json"
+$OUT = "D:\IC-SWPL-runtime\runs\$REF"
+$WATCH = "D:\IC-SWPL-runtime\watch\$REF.json"
+$LOG = "D:\IC-SWPL-runtime\logs\$REF.log"
+$scopeJson = & python -c 'import json; from src.approval_budget import initialize_scope; print(json.dumps(initialize_scope(r"D:\IC-SWPL-runtime\approvals\APPROVAL.json", approval_reference="APPROVAL", total_seconds=3600, command_budget_seconds=1800, scope_kind="local_cpu_runtime_probe_bf16")))'
+$scope = $scopeJson | ConvertFrom-Json
+python -m src.job_watch run --record-path $WATCH --log-path $LOG --deadline-seconds 1800 -- python -m src.run runtime-probe --config configs/f3.4b.json --out $OUT --device cpu --seed 101 --thread-counts 1 4 8 16 --prompt-target-tokens 128 --max-new-tokens 32 --warmup-repeats 1 --measurement-repeats 2 --max-job-seconds 1800 --approval-reference $REF --approved-total-runtime-seconds 3600 --approved-command-budget-seconds 1800 --approval-ledger $LEDGER --approval-scope-started-unix-seconds $scope.scope_started_unix_seconds --approval-scope-kind local_cpu_runtime_probe_bf16 --approval-job cpu_runtime_probe_bf16 --execute
+python -m src.job_watch verify --record-path $WATCH --log-path $LOG --deadline-seconds 1800
+python -c 'from src.approval_budget import audit; print(audit(r"D:\IC-SWPL-runtime\approvals\APPROVAL.json", approval_reference="APPROVAL", total_seconds=3600, command_budget_seconds=1800))'
+```
+
+The example's two `APPROVAL` placeholders and the output/ledger paths must be replaced consistently. Keep the runtime available until both the job watcher verification and CLI ledger audit pass. Any failed or interrupted probe consumes this one-attempt scope; preserve its artifacts and do not retry it under the same approval. A passing probe only compares frozen-model CPU throughput under the listed thread settings; it does not establish that a full evaluation is timely or that BF16 is numerically/performantly suitable for the IC-SWPL arms.
+
 ## Establishing the evaluation budget
 
 Do not reuse expired GPU/Colab approvals or guessed local durations. First run only the single frozen-baseline job under a fresh local evaluation approval with CPU FP32 and a cooperative deadline chosen from an actual timing pilot. A 2,700-second deadline is only the current lower guard, not an observed safe duration. Record elapsed time, peak host memory where available, model-cache state, and output length.

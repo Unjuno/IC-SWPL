@@ -286,6 +286,56 @@ def test_local_bf16_eval_audit_binds_dtype_even_at_default_deadline(tmp_path,mon
             command_budget_seconds=command_budget)
 
 
+def test_local_runtime_probe_ledger_requires_data_free_cpu_bf16_artifact(tmp_path,monkeypatch):
+    import src.approval_budget as budget
+    monkeypatch.setattr(budget.time,"time",lambda:1_800_000_000)
+    ledger=tmp_path/"cpu-probe.json"
+    reference="approved-cpu-runtime-probe"
+    total,command_budget=3600,1800
+    scope=initialize_scope(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget,scope_kind=budget.CPU_RUNTIME_PROBE_SCOPE,
+        started_unix_seconds=1_800_000_000)
+    assert scope["remaining_job_reservations_seconds"]==1800
+    assert scope["available_setup_seconds"]==900
+    stage=budget.CPU_RUNTIME_PROBE_JOB
+    run_path=tmp_path/"probe-run"; run_path.mkdir()
+    entry=reserve(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget,reservation_seconds=1800,
+        scope_started_unix_seconds=scope["scope_started_unix_seconds"],
+        command="runtime-probe",approval_job=stage,run_path=run_path,
+        scope_kind=budget.CPU_RUNTIME_PROBE_SCOPE)
+    write_json(run_path/"run.json",{"command":"runtime-probe","device":"cpu",
+        "evaluation_dtype":"bfloat16","job_deadline_seconds":1800,
+        "execution_approval":{"reference":reference,"approved_total_runtime_seconds":total,
+            "approved_command_budget_seconds":command_budget,
+            "scope_kind":budget.CPU_RUNTIME_PROBE_SCOPE,
+            "scope_started_unix_seconds":scope["scope_started_unix_seconds"],
+            "approval_job":stage,"ledger_path":str(ledger.resolve()),"ledger_entry_id":entry}})
+    run=json.loads((run_path/"run.json").read_text(encoding="utf-8"))
+    run["runtime_probe_config"]={"local_files_only":True,"task_scoring":False,
+        "development_data_accessed":False}
+    write_json(run_path/"run.json",run)
+    write_json(run_path/"status.json",{"state":"complete"})
+    write_json(run_path/"environment.json",{"device":"cpu"})
+    write_json(run_path/"runtime_probe.json",{"state":"complete","dtype":"bfloat16",
+        "device":"cpu","prompt_target_tokens":128,"max_new_tokens":32,
+        "warmup_repeats":1,"measurement_repeats":2,
+        "model_weights_unchanged":True,"model_weight_sha256_before":"abc",
+        "model_weight_sha256_after":"abc",
+        "development_data_accessed":False,"answer_scoring_performed":False,
+        "candidate_results":[{"torch_num_threads":n,"samples":[{},{}]}
+            for n in [1,4,8,16]]})
+    finish(ledger,entry_id=entry,elapsed_seconds=120,succeeded=True)
+    assert audit(ledger,approval_reference=reference,total_seconds=total,
+        command_budget_seconds=command_budget)["job_count"]==1
+    artifact=json.loads((run_path/"runtime_probe.json").read_text(encoding="utf-8"))
+    artifact["answer_scoring_performed"]=True
+    write_json(run_path/"runtime_probe.json",artifact)
+    with pytest.raises(ValueError,match="malformed or includes task scoring"):
+        audit(ledger,approval_reference=reference,total_seconds=total,
+            command_budget_seconds=command_budget)
+
+
 def test_normal_local_eval_scopes_bind_seed_order_and_explicit_cpu_deadline(tmp_path,monkeypatch):
     import src.approval_budget as budget
     monkeypatch.setattr(budget.time,"time",lambda:1_800_000_000)

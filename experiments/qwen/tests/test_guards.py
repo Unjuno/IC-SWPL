@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import pytest
 from src.run import read_config, guard, plan_payload
-from src.data import digest, manifest_key, make_row, write_json, write_jsonl, digest_bytes
+from src.data import digest, manifest_key, make_row, write_json, write_jsonl, digest_bytes, read_json
 from src.matrix import commands
 
 CONFIG=Path(__file__).resolve().parents[1]/"configs"
@@ -1070,3 +1070,47 @@ def test_normal_local_bf16_matrix_emits_dtype_bound_seed_jobs(tmp_path):
         f"normal_bf16_dev_eval_{arm}_101" for arm in NORMAL_LOCAL_EVAL_METHOD_ARMS]
     assert all(cmd[cmd.index("--evaluation-dtype")+1]=="bfloat16"
         and cmd[cmd.index("--max-job-seconds")+1]==str(seconds) for cmd in generated)
+
+
+def test_local_cpu_runtime_probe_guard_is_one_hour_bounded_and_data_free():
+    from src.approval_budget import CPU_RUNTIME_PROBE_JOB, CPU_RUNTIME_PROBE_SCOPE
+    c=read_config(CONFIG/"f3.4b.json")
+    args=SimpleNamespace(execute=True,command="runtime-probe",device="cpu",seed=101,
+        approval_reference="local-cpu-runtime-probe",approved_total_runtime_seconds=3600,
+        approved_command_budget_seconds=1800,approval_ledger="probe-ledger.json",
+        approval_scope_started_unix_seconds=int(time.time()),
+        approval_scope_kind=CPU_RUNTIME_PROBE_SCOPE,approval_job=CPU_RUNTIME_PROBE_JOB,
+        max_job_seconds=1800,thread_counts=[1,4,8,16],prompt_target_tokens=128,
+        max_new_tokens=32,warmup_repeats=1,measurement_repeats=2)
+    guard(c,args)
+    args.max_new_tokens=512
+    with pytest.raises(ValueError,match="does not match this approved job stage"):
+        guard(c,args)
+
+
+def test_runtime_probe_writes_timing_only_artifact_with_thread_candidates(tmp_path,monkeypatch):
+    import torch
+    import src.run as run
+    from src.guardrails import Deadline
+    model=torch.nn.Linear(3,2,bias=False)
+    class Tokenizer:
+        def apply_chat_template(self,messages,**kwargs):
+            return list(range(128))
+    monkeypatch.setattr(run,"load_model",lambda *args,**kwargs:
+        (model,Tokenizer(),torch.device("cpu")))
+    monkeypatch.setattr(run,"generate_timed",lambda model,tok,prompt,device,max_new_tokens,
+        detailed=False,**kwargs:(torch.cat((prompt,torch.tensor([[4,5]])),dim=1),
+            .01,.02,3) if detailed else (torch.cat((prompt,torch.tensor([[4,5]])),dim=1),None,None,None))
+    monkeypatch.setattr(torch,"set_num_threads",lambda count:None)
+    args=SimpleNamespace(thread_counts=[1,4,8,16],prompt_target_tokens=128,max_new_tokens=32,
+        warmup_repeats=1,measurement_repeats=2,_deadline=Deadline(60))
+    out=tmp_path/"probe"; out.mkdir()
+    run.runtime_probe(args,read_config(CONFIG/"f3.4b.json"),out)
+    result=read_json(out/"runtime_probe.json")
+    assert result["state"]=="complete"
+    assert result["development_data_accessed"] is False
+    assert result["answer_scoring_performed"] is False
+    assert [row["torch_num_threads"] for row in result["candidate_results"]]==[1,4,8,16]
+    assert all(len(row["samples"])==2 for row in result["candidate_results"])
+    assert result["model_weights_unchanged"] is True
+    assert (out/"resource_metrics.json").is_file()

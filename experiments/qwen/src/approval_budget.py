@@ -59,6 +59,12 @@ for _seed in NORMAL_LOCAL_EVAL_SEEDS:
         JOB_COMMANDS[_job] = "eval"
         JOB_RESERVATIONS[_job] = 2700
 
+CPU_RUNTIME_PROBE_SCOPE = "local_cpu_runtime_probe_bf16"
+CPU_RUNTIME_PROBE_JOB = "cpu_runtime_probe_bf16"
+JOB_SEQUENCES[CPU_RUNTIME_PROBE_SCOPE] = (CPU_RUNTIME_PROBE_JOB,)
+JOB_COMMANDS[CPU_RUNTIME_PROBE_JOB] = "runtime-probe"
+JOB_RESERVATIONS[CPU_RUNTIME_PROBE_JOB] = 1800
+
 for _seed in NORMAL_F3_SEEDS:
     _scope = f"normal_f3_seed_{_seed}"
     _jobs = tuple(f"normal_f3_train_{_arm}_{_seed}" for _arm in NORMAL_F3_ARMS)
@@ -105,6 +111,8 @@ def _scope_job_seconds(scope_kind, local_eval_job_seconds=None):
 
 
 def _local_eval_dtype(scope_kind):
+    if scope_kind == CPU_RUNTIME_PROBE_SCOPE:
+        return "bfloat16"
     if scope_kind == "local_minimum_dev_eval_bf16" or scope_kind.startswith("local_normal_dev_eval_bf16_"):
         return "bfloat16"
     if scope_kind == "local_minimum_dev_eval" or scope_kind.startswith("local_normal_dev_eval_"):
@@ -373,9 +381,10 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
         expected_eval_dtype=_local_eval_dtype(scope_kind)
         precision_bound=(scope_kind=="local_minimum_dev_eval_bf16"
             or scope_kind.startswith("local_normal_dev_eval_bf16_")
+            or scope_kind==CPU_RUNTIME_PROBE_SCOPE
             or expected_reservation>JOB_RESERVATIONS[stage])
         if (precision_bound
-                and (run.get("command")!="eval" or run.get("device")!="cpu"
+                and (run.get("command")!=JOB_COMMANDS[stage] or run.get("device")!="cpu"
                      or run.get("evaluation_dtype")!=expected_eval_dtype
                      or run.get("job_deadline_seconds")!=expected_reservation)):
             message=("CPU FP32 run provenance does not match the extended sensitivity scope"
@@ -386,12 +395,33 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
         if precision_bound and status.get("state")=="complete":
             try:
                 environment=json.loads((run_path/"environment.json").read_text(encoding="utf-8"))
-                summary=json.loads((run_path/"summary.json").read_text(encoding="utf-8"))
+                artifact_name="runtime_probe.json" if scope_kind==CPU_RUNTIME_PROBE_SCOPE else "summary.json"
+                summary=json.loads((run_path/artifact_name).read_text(encoding="utf-8"))
             except (OSError,UnicodeError,json.JSONDecodeError) as exc:
                 raise ValueError("precision-bound evaluation lacks environment/summary evidence") from exc
             if (environment.get("device")!="cpu"
-                    or summary.get("evaluation_dtype")!=expected_eval_dtype):
+                    or (summary.get("evaluation_dtype") if scope_kind!=CPU_RUNTIME_PROBE_SCOPE
+                        else summary.get("dtype"))!=expected_eval_dtype):
                 raise ValueError("completed evaluation artifacts do not confirm scope-matched CPU precision")
+            if scope_kind==CPU_RUNTIME_PROBE_SCOPE and (
+                    summary.get("state")!="complete"
+                    or summary.get("development_data_accessed") is not False
+                    or summary.get("answer_scoring_performed") is not False
+                    or summary.get("device")!="cpu"
+                    or summary.get("prompt_target_tokens")!=128
+                    or summary.get("max_new_tokens")!=32
+                    or summary.get("warmup_repeats")!=1
+                    or summary.get("measurement_repeats")!=2
+                    or summary.get("model_weights_unchanged") is not True
+                    or not summary.get("model_weight_sha256_before")
+                    or summary.get("model_weight_sha256_before")!=summary.get("model_weight_sha256_after")
+                    or [row.get("torch_num_threads") for row in summary.get("candidate_results",[])]
+                        !=[1,4,8,16]
+                    or any(len(row.get("samples",[]))!=2 for row in summary.get("candidate_results",[]))
+                    or run.get("runtime_probe_config",{}).get("local_files_only") is not True
+                    or run.get("runtime_probe_config",{}).get("task_scoring") is not False
+                    or run.get("runtime_probe_config",{}).get("development_data_accessed") is not False):
+                raise ValueError("completed CPU timing probe artifact is malformed or includes task scoring")
         approval=run.get("execution_approval")
         if (run.get("command")!=entry["command"] or status.get("state")!=entry["status"]
                 or not isinstance(approval,dict)

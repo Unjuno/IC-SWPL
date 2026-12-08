@@ -161,9 +161,10 @@ def guard(c,args):
     if not args.execute:
         raise SystemExit("not executed: explicit --execute required")
     protected_dev_eval=(getattr(args,"command",None)=="eval" and getattr(args,"split",None)=="dev")
+    protected_cpu_probe=getattr(args,"command",None)=="runtime-probe"
     if getattr(args,"command",None)=="eval-shards" and getattr(args,"split",None)=="dev":
         raise ValueError("development evaluation shards are not covered by an approved local scope")
-    if getattr(args,"command",None) in {"smoke","profile","train"} or protected_dev_eval:
+    if getattr(args,"command",None) in {"smoke","profile","train"} or protected_dev_eval or protected_cpu_probe:
         approval_reference=getattr(args,"approval_reference",None)
         approved_seconds=getattr(args,"approved_total_runtime_seconds",None)
         if not isinstance(approval_reference,str) or not approval_reference.strip():
@@ -179,8 +180,9 @@ def guard(c,args):
                 or type(scope_started) is not int or scope_started<=0):
             raise ValueError("GPU execution requires a persistent approval ledger, command budget, stage and scope start")
         command_seconds=(getattr(args,"max_seconds",None) if args.command=="profile"
+                         else (getattr(args,"max_job_seconds",None) if protected_cpu_probe
                          else (resolved_evaluation_job_seconds(c,args) if args.command=="eval"
-                               else c.get("max_job_seconds")))
+                               else c.get("max_job_seconds"))))
         if command_seconds is None or command_seconds<=0:
             raise ValueError("GPU execution requires a positive cooperative command deadline")
         if approved_seconds<command_seconds:
@@ -199,6 +201,22 @@ def guard(c,args):
                 and c.get("grad_accum")==4 and getattr(args,"arm",None)=="swpl_corr"
                 and getattr(args,"seed",None)==101,
         }
+        if protected_cpu_probe:
+            from .approval_budget import CPU_RUNTIME_PROBE_JOB, CPU_RUNTIME_PROBE_SCOPE
+            import torch
+            selected_threads=getattr(args,"thread_counts",None)
+            stage_matches[CPU_RUNTIME_PROBE_JOB]=(scope_kind==CPU_RUNTIME_PROBE_SCOPE
+                and c.get("stage")=="dev" and c.get("dtype")=="bfloat16"
+                and c.get("model",{}).get("id")=="Qwen/Qwen3-4B"
+                and c.get("model",{}).get("revision")=="1cfa9a7208912126459214e8b04321603b3df60c"
+                and normal_f3_config_match(c) and args.device=="cpu" and args.seed==101
+                and args.max_job_seconds==1800
+                and args.approved_total_runtime_seconds==3600
+                and args.approved_command_budget_seconds==1800
+                and args.prompt_target_tokens==128 and args.max_new_tokens==32
+                and args.warmup_repeats==1 and args.measurement_repeats==2
+                and isinstance(selected_threads,list) and selected_threads==[1,4,8,16]
+                and 16==torch.get_num_threads())
         if args.command=="train" and c.get("stage")=="dev" and c.get("steps")==100 and c.get("grad_accum")==16:
             arm=getattr(args,"arm",None)
             seed=getattr(args,"seed",None)
@@ -266,13 +284,15 @@ def guard(c,args):
         from .approval_budget import JOB_SEQUENCES
         local_scope=(scope_kind in {"local_minimum_dev_eval","local_minimum_dev_eval_bf16"}
                      or scope_kind.startswith("local_normal_dev_eval_"))
+        probe_scope=(scope_kind=="local_cpu_runtime_probe_bf16")
         if (scope_kind not in JOB_SEQUENCES
                 or approval_job not in JOB_SEQUENCES.get(scope_kind,())
                 or (scope_kind=="minimum_train_resume"
                     and args.command!="train")
                 or (scope_kind.startswith("normal_f3_seed_") and args.command!="train")
                 or (local_scope and not protected_dev_eval)
-                or (protected_dev_eval and not local_scope)):
+                or (protected_dev_eval and not local_scope)
+                or (probe_scope != protected_cpu_probe)):
             raise ValueError("approval scope kind does not permit this GPU job")
         if not stage_matches.get(stage,False):
             raise ValueError("command/config does not match this approved job stage")
@@ -681,7 +701,7 @@ def require_host_weight_memory_floor(model_id, dtype):
 
 
 def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=None,
-               required_host_dtype=None):
+               required_host_dtype=None,local_files_only=False):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device=torch.device(device_name)
@@ -712,7 +732,7 @@ def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=Non
         model=AutoModelForCausalLM.from_pretrained(str(local) if local else cfg["model"]["id"],
                   **({"revision":cfg["model"]["revision"]} if not local else {}),
                   torch_dtype=dtype,attn_implementation=cfg["attention_backend"],trust_remote_code=False,
-                  use_safetensors=True).to(device)
+                  use_safetensors=True,local_files_only=local_files_only).to(device)
         if device.type=="cuda":
             torch.cuda.synchronize(device)
             model._ic_swpl_model_load_memory={**(weight_floor or {}),
@@ -723,7 +743,9 @@ def load_model(cfg,device_name,arm,allow_cpu_bf16_staging=False,artifact_dir=Non
         elif host_weight_floor is not None:
             model._ic_swpl_model_load_memory=host_weight_floor
         phase="tokenizer_load"
-        tok=AutoTokenizer.from_pretrained(cfg["tokenizer"]["id"],revision=cfg["tokenizer"]["revision"],trust_remote_code=False)
+        tok=AutoTokenizer.from_pretrained(cfg["tokenizer"]["id"],
+            revision=cfg["tokenizer"]["revision"],trust_remote_code=False,
+            local_files_only=local_files_only)
         phase="model_finalize"
         model.config.use_cache=False
         model.requires_grad_(False)
@@ -1003,9 +1025,13 @@ def initialize_run(args,c):
          "confirmation_approval":getattr(args,"_confirmation_approval",None),
          "checkpoint":getattr(args,"checkpoint",None),
          "evaluation_dtype":(resolved_evaluation_dtype(c,args) if args.command in {"eval","eval-shards"}
-                             else None),
+                             else ("bfloat16" if args.command=="runtime-probe" else None)),
          "job_deadline_seconds":((getattr(args,"max_job_seconds",None) or c.get("max_job_seconds"))
-                                 if args.command in {"eval","eval-shards"} else None),
+                                 if args.command in {"eval","eval-shards","runtime-probe"} else None),
+         "runtime_probe_config":({"thread_counts":args.thread_counts,"prompt_target_tokens":128,
+             "max_new_tokens":32,"warmup_repeats":1,"measurement_repeats":2,
+             "local_files_only":True,"task_scoring":False,"development_data_accessed":False}
+             if args.command=="runtime-probe" else None),
          "resume_from":getattr(args,"resume_from",None),
          "shard_index":getattr(args,"shard_index",0),"eval_shards":c.get("eval_shards",1),
          "eval_batch_id":getattr(args,"_eval_batch_id",None),
@@ -1017,7 +1043,7 @@ def initialize_run(args,c):
              "approval_job":getattr(args,"approval_job",None),
              "ledger_path":str(Path(args.approval_ledger).resolve()) if getattr(args,"approval_ledger",None) else None,
              "ledger_entry_id":getattr(args,"_approval_ledger_entry_id",None)}
-             if (getattr(args,"command",None) in {"smoke","profile","train"}
+             if (getattr(args,"command",None) in {"smoke","profile","train","runtime-probe"}
                  or (getattr(args,"command",None)=="eval" and getattr(args,"split",None)=="dev"))
              else None),
          "optimization":optimization})
@@ -2222,6 +2248,98 @@ def generate_wall_timed(model,tok,prompt,device,max_new_tokens,attention_mask=No
     return result[0],elapsed,*result[1:]
 
 
+def runtime_probe(args,c,out):
+    """Measure frozen Qwen CPU generation at fixed thread counts; never scores task answers."""
+    import statistics
+    import torch
+    device=torch.device("cpu")
+    host_before=host_memory()
+    write_json(out/"host_memory_preload.json",host_before)
+    model_load_started=time.perf_counter()
+    model,tok,device=load_model(c,"cpu","frozen",allow_cpu_bf16_staging=True,
+        artifact_dir=out,required_host_dtype="bfloat16",local_files_only=True)
+    model_load_seconds=time.perf_counter()-model_load_started
+    model.eval()
+    source_sha=model_hash(model)
+    write_json(out/"environment.json",environment(device))
+
+    prompt_text="Explain the following statement clearly: "
+    prompt_ids=tok.apply_chat_template([{"role":"user","content":prompt_text}],
+        tokenize=True,add_generation_prompt=True,enable_thinking=False)
+    while isinstance(prompt_ids,list) and len(prompt_ids)<args.prompt_target_tokens:
+        prompt_text+="A river passes through a broad valley and supports plants and animals. "
+        prompt_ids=tok.apply_chat_template([{"role":"user","content":prompt_text}],
+            tokenize=True,add_generation_prompt=True,enable_thinking=False)
+    if not isinstance(prompt_ids,list) or not prompt_ids or not all(type(value)is int for value in prompt_ids):
+        raise ValueError("runtime probe tokenizer returned an invalid chat prompt")
+    if len(prompt_ids)<32:
+        raise ValueError("runtime probe prompt is unexpectedly short")
+    prompt=torch.tensor([prompt_ids],dtype=torch.long,device=device)
+    mask=torch.ones_like(prompt)
+    started=resource_start(device)
+    record={"schema":1,"state":"running","purpose":"local CPU timing only; no task outcome",
+        "model_id":c["model"]["id"],"model_revision":c["model"]["revision"],
+        "tokenizer_id":c["tokenizer"]["id"],"tokenizer_revision":c["tokenizer"]["revision"],
+        "dtype":"bfloat16","device":"cpu","model_weight_sha256_before":source_sha,
+        "model_load_seconds":model_load_seconds,"prompt_target_tokens":args.prompt_target_tokens,
+        "prompt_tokens":len(prompt_ids),"max_new_tokens":args.max_new_tokens,
+        "warmup_repeats":args.warmup_repeats,"measurement_repeats":args.measurement_repeats,
+        "default_torch_num_threads":torch.get_num_threads(),
+        "torch_num_interop_threads":torch.get_num_interop_threads(),
+        "development_data_accessed":False,"answer_scoring_performed":False,
+        "generation_settings":{"do_sample":False,"num_beams":1,"use_cache":True},
+        "candidate_results":[]}
+    write_json(out/"runtime_probe.json",record)
+    with torch.inference_mode():
+        for thread_count in args.thread_counts:
+            check_deadline(args)
+            torch.set_num_threads(thread_count)
+            warmup_started=time.perf_counter()
+            warmup=generate_timed(model,tok,prompt,device,args.max_new_tokens,
+                synchronize_after=True,attention_mask=mask,assume_unpadded=True)
+            warmup_seconds=time.perf_counter()-warmup_started
+            del warmup
+            samples=[]
+            for repeat in range(args.measurement_repeats):
+                check_deadline(args)
+                sample_started=time.perf_counter()
+                output,prefill_seconds,decode_seconds,forward_calls=generate_timed(
+                    model,tok,prompt,device,args.max_new_tokens,detailed=True,
+                    synchronize_after=True,attention_mask=mask,assume_unpadded=True)
+                elapsed=time.perf_counter()-sample_started
+                check_deadline(args)
+                generated=output[0,prompt.shape[1]:].detach().cpu().contiguous()
+                generated_tokens=int(generated.numel())
+                sequence_sha=hashlib.sha256(generated.numpy().tobytes()).hexdigest()
+                samples.append({"repeat":repeat,"wall_seconds":elapsed,
+                    "prefill_forward_seconds":prefill_seconds,
+                    "decode_forward_seconds":decode_seconds,
+                    "forward_calls":forward_calls,"generated_tokens":generated_tokens,
+                    "tokens_per_second":(generated_tokens/elapsed if elapsed>0 else None),
+                    "token_sequence_sha256":sequence_sha})
+                del output,generated
+            med_seconds=statistics.median(item["wall_seconds"] for item in samples)
+            candidate={"torch_num_threads":thread_count,"warmup_seconds":warmup_seconds,
+                "samples":samples,"median_wall_seconds":med_seconds,
+                "median_tokens_per_second":statistics.median(
+                    item["tokens_per_second"] for item in samples),
+                "all_sample_token_sequences_identical":len({item["token_sequence_sha256"]
+                    for item in samples})==1}
+            record["candidate_results"].append(candidate)
+            write_json(out/"runtime_probe.json",record)
+    record["model_weight_sha256_after"]=model_hash(model)
+    record["model_weights_unchanged"]=(record["model_weight_sha256_before"]==
+                                        record["model_weight_sha256_after"])
+    all_hashes={sample["token_sequence_sha256"]
+        for candidate in record["candidate_results"] for sample in candidate["samples"]}
+    record["all_measured_token_sequences_identical_across_candidates"]=len(all_hashes)==1
+    record["state"]="complete"
+    write_json(out/"runtime_probe.json",record)
+    resource_end(device,started,out,model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None))
+    if not record["model_weights_unchanged"]:
+        raise RuntimeError("frozen model weights changed during CPU runtime probe")
+
+
 def write_eval_record(stream, result):
     """Append one JSONL result and let the buffered file flush at close."""
     stream.write(json.dumps(result,ensure_ascii=False)+"\n")
@@ -2889,14 +3007,14 @@ def analyze(args,c,out):
               "arms":{arm:{str(s):summarize(rows) for s,rows in seeds.items()} for arm,seeds in groups.items()}})
 
 
-def install_training_sigterm_handler():
+def install_training_sigterm_handler(message="SIGTERM received; finalizing the approved job and preserving completed checkpoints"):
     """Turn SIGTERM into a caught interruption so approved jobs finalize; train keeps its last checkpoint."""
     def stop_at_checkpoint_boundary(signum,frame):
         # Ignore repeated termination requests while the outer handler records
         # failure. Incomplete in-memory work is absent from disk; the last
         # completed optimizer-update generation remains eligible for resume.
         signal.signal(signum,signal.SIG_IGN)
-        raise KeyboardInterrupt("SIGTERM received; finalizing the approved job and preserving completed checkpoints")
+        raise KeyboardInterrupt(message)
     return signal.signal(signal.SIGTERM,stop_at_checkpoint_boundary)
 
 
@@ -2905,7 +3023,7 @@ def main():
     process_started=time.perf_counter()
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
-    for command in ("data","plan","smoke","profile","train","eval","eval-shards","analyze"):
+    for command in ("data","plan","smoke","profile","train","eval","eval-shards","analyze","runtime-probe"):
         a=sub.add_parser(command)
         a.add_argument("--config",required=True)
         a.add_argument("--execute",action="store_true")
@@ -2918,10 +3036,10 @@ def main():
             a.add_argument("--split",choices=["dev","test"],default="dev")
         if command!="data":
             a.add_argument("--out",required=True)
-        if command in {"train","eval","eval-shards","smoke","profile"}:
+        if command in {"train","eval","eval-shards","smoke","profile","runtime-probe"}:
             a.add_argument("--device",default="cuda")
             a.add_argument("--seed",type=int,required=True)
-        if command in {"smoke","profile","train","eval"}:
+        if command in {"smoke","profile","train","eval","runtime-probe"}:
             required=command!="eval"
             a.add_argument("--approval-reference",required=required)
             a.add_argument("--approved-total-runtime-seconds",type=int,required=required)
@@ -2955,6 +3073,14 @@ def main():
                            help="completed F1 smoke run directory on this code and GPU runtime")
         if command=="analyze":
             a.add_argument("--input",required=True)
+        if command=="runtime-probe":
+            a.add_argument("--max-job-seconds",type=int,default=1800)
+            a.add_argument("--thread-counts",type=int,nargs="+",default=[1,4,8,16],
+                           help="fixed local CPU intra-op thread candidates")
+            a.add_argument("--prompt-target-tokens",type=int,default=128)
+            a.add_argument("--max-new-tokens",type=int,default=32)
+            a.add_argument("--warmup-repeats",type=int,default=1)
+            a.add_argument("--measurement-repeats",type=int,default=2)
     args=p.parse_args()
     args._process_started=process_started
     c=read_config(args.config)
@@ -2986,7 +3112,8 @@ def main():
         evaluate_shards(args,c)
         return
     protected_dev_eval=args.command=="eval" and args.split=="dev"
-    if args.command in {"smoke","profile","train"} or protected_dev_eval:
+    protected_cpu_probe=args.command=="runtime-probe"
+    if args.command in {"smoke","profile","train"} or protected_dev_eval or protected_cpu_probe:
         from .approval_budget import SHUTDOWN_RESERVE_SECONDS
         if protected_dev_eval:
             from .approval_budget import initialize_scope
@@ -2996,11 +3123,19 @@ def main():
                 scope_kind=args.approval_scope_kind,
                 started_unix_seconds=args.approval_scope_started_unix_seconds,
                 local_eval_job_seconds=resolved_evaluation_job_seconds(c,args))
+        elif protected_cpu_probe:
+            from .approval_budget import initialize_scope
+            initialize_scope(args.approval_ledger,approval_reference=args.approval_reference,
+                total_seconds=args.approved_total_runtime_seconds,
+                command_budget_seconds=args.approved_command_budget_seconds,
+                scope_kind=args.approval_scope_kind,
+                started_unix_seconds=args.approval_scope_started_unix_seconds)
         args._scope_deadline_unix_seconds=(args.approval_scope_started_unix_seconds
             +args.approved_total_runtime_seconds-SHUTDOWN_RESERVE_SECONDS)
         remaining_scope=args._scope_deadline_unix_seconds-time.time()
         job_limit=(positive(args.max_seconds,"max_seconds") if args.command=="profile"
-                   else resolved_evaluation_job_seconds(c,args))
+                   else (args.max_job_seconds if protected_cpu_probe
+                         else resolved_evaluation_job_seconds(c,args)))
         args._deadline=Deadline(min(job_limit,remaining_scope))
     elif args.command=="eval":
         args._deadline=Deadline(resolved_evaluation_job_seconds(c,args))
@@ -3009,7 +3144,7 @@ def main():
     budget_entry_id=None
     budget_path=None
     budget_started=time.perf_counter()
-    if args.command in {"smoke","profile","train"} or protected_dev_eval:
+    if args.command in {"smoke","profile","train"} or protected_dev_eval or protected_cpu_probe:
         import math
         from .approval_budget import reserve
         budget_path=Path(args.approval_ledger)
@@ -3017,7 +3152,8 @@ def main():
             total_seconds=args.approved_total_runtime_seconds,
             command_budget_seconds=args.approved_command_budget_seconds,
             reservation_seconds=math.ceil(args.max_seconds if args.command=="profile" else
-                (resolved_evaluation_job_seconds(c,args) if args.command=="eval" else c["max_job_seconds"])),
+                (resolved_evaluation_job_seconds(c,args) if args.command=="eval"
+                 else (args.max_job_seconds if protected_cpu_probe else c["max_job_seconds"]))),
             scope_started_unix_seconds=args.approval_scope_started_unix_seconds,
             scope_kind=args.approval_scope_kind,
             command=args.command,approval_job=args.approval_job,run_path=args.out)
@@ -3031,12 +3167,15 @@ def main():
                    elapsed_seconds=time.perf_counter()-budget_started,succeeded=False)
         raise
     previous_sigterm=None
-    if args.command in {"smoke","profile","train"} or protected_dev_eval:
-        previous_sigterm=install_training_sigterm_handler()
+    if args.command in {"smoke","profile","train"} or protected_dev_eval or protected_cpu_probe:
+        previous_sigterm=install_training_sigterm_handler(
+            "SIGTERM received; finalizing the approved local timing probe" if protected_cpu_probe
+            else "SIGTERM received; finalizing the approved job and preserving completed checkpoints")
     succeeded=False
     try:
         check_deadline(args)
-        {"smoke":smoke,"profile":profile_training,"train":train,"eval":evaluate,"analyze":analyze}[args.command](args,c,out)
+        {"smoke":smoke,"profile":profile_training,"train":train,"eval":evaluate,
+         "analyze":analyze,"runtime-probe":runtime_probe}[args.command](args,c,out)
         check_deadline(args)
     except BaseException as exc:
         write_json(out/"status.json",{"state":"failed","error":type(exc).__name__,"message":str(exc)})

@@ -1,5 +1,12 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 CPU BF16 runtime timing probeの準備
+
+- frozen Qwen3-4BのローカルBF16生成経路について、キャッシュ済みモデル限定・合成prompt限定・採点なしの計時CLI `runtime-probe` を追加。1/4/8/16 intra-op threadを各2回測り、1回warmup、128-token目標prompt、32-token上限、モデルload/生成速度/forward時間/peak RSS/weight fingerprintを別artifactへ記録する。thread候補の自動選択はしない。
+- 新しい実行承認scopeは総3,600秒（job deadline 1,800秒、setup 900秒、shutdown reserve 900秒）。CLIとledger監査はCPU BF16、data非接触、固定条件、全候補/反復、weight不変性を照合する。未承認のためコマンド実行・モデル/Tokenizerロード・downloadはしていない。
+- Windows CPU fixture全体: 311 passed / 3 skipped / 106.14秒。`compileall` と `git diff --check` も通過。Qwen実forward・CPU BF16性能・RAMピーク、IC-SWPL controller overheadはいずれも未測定。このsource変更はtraining code hashを変えるため、将来の学習前に最新commit上でF1/profileを改めて取得する。
+- 既存の `experiments/qwen/pytest-of-user/` と `tmpoxq9jsw_/` は触れていない。現worktreeのclean-checkout gateを満たさないため、将来の承認済み実行では別のclean worktreeを使う。
+
 ## 2026-12-09 BF16 CPUメモリ事前検査
 
 - Windows read-only BF16 memory preflight: available physical RAM 25,914,232,832 bytes、available process commit 14,867,034,112 bytes、必要weight floor + headroom 9,060,000,000 bytes。guardを通過したが`execution_fit_proven=false`のまま記録。環境はWindows 11 Pro / i7-13700F (16C/24T) / PyTorch 2.6.0+cpu / Python 3.12.12、PyTorch CPU capabilityはAVX2。
