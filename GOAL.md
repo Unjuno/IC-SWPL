@@ -21,6 +21,14 @@ Colab環境再現、実装・実機の妥当性検査、中断後の再開可能
 
 ## 最新状態（2026-12-09）
 
+### 確認試験の合成統計校正（2026-12-09）
+
+20 seed、確認候補例数1,319/1,172、16 draw、task効果offset ±8ポイントのBernoulli合成DGPを1000 simulation × 200 bootstrapで校正した。null時のprimary CI coverageは95% CIで93.9%（Wilson MC区間92.2–95.2%）、97.5% CIで97.5%（96.3–98.3%）。97.5% CI family FWERは独立family 4.8%（3.6–6.3%）、共有target family 2.8%（1.9–4.0%）。5%真効果で現行PASS率は48.5%/50.9%。この限定DGPだけでは確認seed数やQwen上の検出力を決められず、統計的結論はUNCERTAIN。詳細は[`experiments/qwen/PROTOCOL.md`](experiments/qwen/PROTOCOL.md)、raw provenanceは[`confirmation_statistical_calibration_2026-12-09.json`](experiments/qwen/results/confirmation_statistical_calibration_2026-12-09.json)。
+
+### Colab外GPU準備（2026-12-09）
+
+Colab CU残高がGPU割当を保証しないため、Linux GPU VM用の準備手順[`experiments/qwen/CLOUD_GPU_RUNBOOK.md`](experiments/qwen/CLOUD_GPU_RUNBOOK.md)を追加し、F1/profileを監視する`src.job_watch run|verify` CLIを実装した。Colab NotebookはDrive/session依存のため別providerでは使わない。A100価格は公開表示の参考のみで、GPU instance、課金、Qwen実験は未実施。新しいprovider/計算上限の承認が必要。
+
 ### CPU FP32評価メモリゲートの再判定
 
 2026-12-08T21:36:20Z（2026-12-09 JST）のWindows CPU-only preflightはavailable RAM 25,556,209,664 bytes、per-process commit 15,962,230,784 bytesを記録した。FP32 raw-weight floorは16,120,000,000 bytes。raw floorに10%（最低1 GB）の事前headroomを追加するguardを実装し、required 17,732,000,000 bytesを満たさずmodel/tokenizer/data load前に停止した。focused 4 testsとguard suite 32 tests PASS。これはmemory preflightで、実推論・評価は未実施。JSON: `experiments/qwen/results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`。以前の「約507 MB floor不足」は古いmemory snapshotとして扱い、最新状態には使わない。

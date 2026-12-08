@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 確認試験形状の合成統計校正
+
+- 20 seeds、task例数1,319/1,172、16 draw、shared seed/example heterogeneity、task効果offset ±8ptのsynthetic Bernoulli DGPで、1000 simulations × 200 interval-bootstrapを実行。効果0/5/7.5%、95%/97.5% CIを校正した。Windows 11 CPU / Python 3.12.12 / NumPy 2.3.5、wall 1,853.43秒。Qwen・benchmark実データ・GPU・公式testなし。source commit `48eec8f5ea41526c28144e1fd8652f67f189f8c2`、clean worktree、raw artifact SHA-256 `2554a4244a21348a863844c6925ee134bf18c03d18c50eb0869583c0e1da1d8d`。
+- null時primary CI coverage: 95% CI 93.9% (Wilson MC 95% .922–.952)、97.5% CI 97.5% (.963–.983)。97.5% CIのfamily FWER: independent 4.8% (.036–.063)、shared-target 2.8% (.019–.040)。Monte Carlo区間/合成DGPの限界からmethod保証はせずUNCERTAIN。
+- 真効果5%で現行判定PASSは95% CI 48.5% (.454–.516)、97.5% CI 50.9% (.478–.540)。点推定≥5%かつCI下限>0という判定規則の結果であり、Qwen上の検出力推定ではない。7.5%は1000/1000 PASSだがこの限定DGP内のみ。結果と限界は[`experiments/qwen/PROTOCOL.md`](experiments/qwen/PROTOCOL.md)と[`experiments/qwen/results/confirmation_statistical_calibration_2026-12-09.json`](experiments/qwen/results/confirmation_statistical_calibration_2026-12-09.json)に記録。
+
 ## 2026-12-09 Colab外Linux GPU準備経路
 
 - Colab FAQを再確認。CUが残っていてもGPU割当は保証されず、有料tierでも可用性は動的。GCP Marketplace/Colab Enterpriseが専用hardwareの選択肢として案内される。出典と候補provider価格は[`CLOUD_GPU_RUNBOOK.md`](experiments/qwen/CLOUD_GPU_RUNBOOK.md)に記録。

@@ -154,6 +154,21 @@ uncertainty report: task別のmethod-of-moments推定値はraw/nonnegative両方
 
 この2条件のMonte Carlo区間は名目5%を含む。DGPは、実Qwenで得る比較ごとの対応構造や効果・残差分散を推定したものではない。Bonferroni補正の誤差率上界は比較依存を仮定しないため、この診断は上界の証明ではなく、有限simulationでFWER実装をストレス確認する目的に限る。統計レビュー、他の相関/異質性条件、Qwen由来分散と実データ校正は未実施。結論はUNCERTAIN。rawは[`results/shared_target_family_independent.json`](results/shared_target_family_independent.json)と[`results/shared_target_family_shared_target.json`](results/shared_target_family_shared_target.json)。
 
+#### task異質性・共有arm null校正の高反復再実施（2026-12-09 CPU）
+
+確認候補と同じ20 seed、task例数1,319/1,172、各例16 draw、shared seed/example heterogeneityとtask効果offset ±8ポイントを用い、1000 simulation × 200 interval-bootstrap反復で再実施した。平均効果0/5/7.5%、95%/97.5% CI、独立比較familyと共有target familyを記録した。Windows 11 / Python 3.12.12 / NumPy 2.3.5のCPUで1,853.43秒。Qwen、benchmark実データ、GPU、公式testデータは使っていない。
+
+| 真の効果 | CI水準 | primary CI coverage (Wilson 95% MC区間) | 現行PASS率 (Wilson 95% MC区間) |
+|---:|---:|---:|---:|
+| 0% | 95% | 93.9% (92.2–95.2%) | 0% |
+| 0% | 97.5% | 97.5% (96.3–98.3%) | 0% |
+| 5% | 95% | 95.6% (94.1–96.7%) | 48.5% (45.4–51.6%) |
+| 5% | 97.5% | 96.7% (95.4–97.6%) | 50.9% (47.8–54.0%) |
+| 7.5% | 95% | 93.1% (91.4–94.5%) | 100% (99.6–100%) |
+| 7.5% | 97.5% | 97.2% (96.0–98.1%) | 100% (99.6–100%) |
+
+null時の97.5% CIで、2つの独立比較familyのFWERは48/1000=4.8% (3.6–6.3%)、共有targetを使うfamilyは28/1000=2.8% (1.9–4.0%)。独立familyのMonte Carlo区間は5%をまたぐ。共有targetの値はこの特定のBernoulli DGPでは名目値未満だが、Bonferroni妥当性の一般証明や実QwenデータでのFWER保証ではない。95% CIのnull coverageは名目95%より点推定が低くMonte Carlo区間は95%を含む。task offset ±8pt以外の異質性、欠損・非Bernoulli outcome、実Qwen効果分散には一般化できない。5%真効果で約半数がPASSするのは、現行基準がCI下限>0に加えて点推定≥5%を要求するためであり、真効果5%を検出するpowerが約50%という主張と同一ではない。seed数・確認予算は依然UNCERTAINで、Qwen開発結果による分散仮定、異なるDGP感度、統計レビューが必要。結果/provenanceは[`results/confirmation_statistical_calibration_2026-12-09.json`](results/confirmation_statistical_calibration_2026-12-09.json)（校正時commit `48eec8f5ea41526c28144e1fd8652f67f189f8c2`、clean worktree、source hashesを含む）。
+
 ## 6. 限界
 
 タスク・モデルサイズ・対象行列・分布族・学習量・評価形式が限定される。動作成功と性能改善、協調の寄与、確率性固有の寄与を別々に判定する。H-F4は総係数でなく実際の保存バイト（基準・生成器・補助メタデータを含む）と機能数を統制して別途実施。いずれも未実施。
