@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "model_id": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "snapshot_manifest": "local_qwen3_4b_snapshot_2026-12-07.json",
+  "load_probe": {
+    "started_at_utc": "2026-12-08T21:16:13.544927+00:00",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.12",
+    "torch": "2.6.0+cpu",
+    "transformers": "4.52.4",
+    "offline": true,
+    "dtype": "bfloat16",
+    "attention_backend": "sdpa",
+    "low_cpu_mem_usage": false,
+    "load_seconds": 74.66989010001998,
+    "process_elapsed_seconds": 78.09486409998499,
+    "parameters": 4022468096,
+    "parameter_bytes": 8044936192,
+    "model_config": {
+      "model_type": "qwen3",
+      "layers": 36,
+      "hidden_size": 2560
+    },
+    "system_memory_before_load": {
+      "available_ram_bytes": 25186078720,
+      "available_commit_bytes": 14791753728
+    },
+    "system_memory_after_load_before_release": {
+      "available_ram_bytes": 25351225344,
+      "available_commit_bytes": 5940355072
+    },
+    "process_peak_rss_bytes": null,
+    "state": "loaded",
+    "inference_or_training_run": false
+  },
+  "local_fp32_evaluation_preflight": {
+    "observed_date_jst": "2026-12-09",
+    "total_ram_bytes": 68542832640,
+    "available_ram_bytes": 25289322496,
+    "available_commit_bytes": 15613247488,
+    "required_fp32_raw_weight_floor_bytes": 16120000000,
+    "commit_shortfall_bytes": 506752512,
+    "decision": "do_not_load_fp32",
+    "note": "Physical RAM exceeds the raw-weight floor, but current Windows per-process commit allowance (MEMORYSTATUSEX.ullAvailPageFile) is below it. The floor excludes model-loading temporaries and is necessary, not sufficient."
+  },
+  "scope_note": "CPU load-only preparation diagnostic; no model forward, generation, scoring, dataset access, CUDA model operation, Colab runtime, or training."
+}

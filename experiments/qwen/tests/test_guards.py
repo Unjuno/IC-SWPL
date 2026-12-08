@@ -75,12 +75,32 @@ def test_qwen4b_cpu_evaluation_floor_uses_requested_precision_before_download(mo
     assert failure["weight_memory_floor"]["available_host_memory_bytes"] == 12_000_000_000
 
 
+def test_qwen4b_cpu_floor_rejects_insufficient_windows_commit_even_with_free_ram(monkeypatch):
+    import src.run as run
+
+    monkeypatch.setattr(run, "host_memory", lambda: {
+        "source": "Windows GlobalMemoryStatusEx",
+        "available_bytes": 24_000_000_000,
+        "total_bytes": 68_000_000_000,
+        "available_commit_bytes": 15_000_000_000,
+    })
+
+    with pytest.raises(RuntimeError, match="available process commit.*refusing model download/load") as exc:
+        run.require_host_weight_memory_floor("Qwen/Qwen3-4B", "float32")
+
+    assert exc.value.memory_floor["required_weight_bytes_floor"] == 16_120_000_000
+    assert exc.value.memory_floor["available_host_memory_bytes"] == 24_000_000_000
+    assert exc.value.memory_floor["available_commit_bytes"] == 15_000_000_000
+    assert exc.value.memory_floor["commit_floor_checked"] is True
+
+
 def test_qwen4b_cpu_floor_records_target_dtype_without_claiming_fit(monkeypatch):
     import sys
     import src.run as run
 
     monkeypatch.setattr(run, "host_memory", lambda: {
-        "available_bytes": 24_000_000_000, "total_bytes": 25_000_000_000})
+        "available_bytes": 24_000_000_000, "total_bytes": 25_000_000_000,
+        "available_commit_bytes": 20_000_000_000})
     fake_torch = SimpleNamespace(device=lambda name: SimpleNamespace(type="cpu"),
                                  bfloat16="bfloat16", float32="float32")
     class FakeModel:
@@ -116,7 +136,9 @@ def test_qwen4b_cpu_floor_records_target_dtype_without_claiming_fit(monkeypatch)
         "parameter_count_upper_estimate": 4_030_000_000, "dtype": "float32",
         "required_weight_bytes_floor": 16_120_000_000,
         "available_host_memory_bytes": 24_000_000_000,
-        "total_host_memory_bytes": 25_000_000_000, "execution_fit_proven": False}
+        "total_host_memory_bytes": 25_000_000_000,
+        "available_commit_bytes": 20_000_000_000, "commit_floor_checked": True,
+        "execution_fit_proven": False}
 
 
 def test_qwen4b_cuda_loader_records_load_peak_separately(monkeypatch):

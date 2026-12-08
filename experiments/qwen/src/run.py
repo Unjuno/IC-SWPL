@@ -521,10 +521,13 @@ def host_memory():
                 raise OSError(ctypes.get_last_error(), "GlobalMemoryStatusEx failed")
             return {"source": "Windows GlobalMemoryStatusEx",
                     "total_bytes": int(status.ullTotalPhys),
-                    "available_bytes": int(status.ullAvailPhys), "process": process}
+                    "available_bytes": int(status.ullAvailPhys),
+                    "available_commit_bytes": int(status.ullAvailPageFile),
+                    "process": process}
         except (AttributeError, OSError, TypeError, ValueError):
             return {"source": "unavailable", "total_bytes": None,
-                    "available_bytes": None, "process": process}
+                    "available_bytes": None, "available_commit_bytes": None,
+                    "process": process}
     try:
         fields={}
         with open("/proc/meminfo",encoding="ascii") as stream:
@@ -534,12 +537,13 @@ def host_memory():
                     fields[name]=int(raw.strip().split()[0])*1024
         if set(fields)!={"MemTotal","MemAvailable"}:
             return {"source":"/proc/meminfo","total_bytes":None,"available_bytes":None,
-                    "process":process_memory()}
+                    "available_commit_bytes":None,"process":process_memory()}
         return {"source":"/proc/meminfo","total_bytes":fields["MemTotal"],
-                "available_bytes":fields["MemAvailable"],"process":process_memory()}
+                "available_bytes":fields["MemAvailable"],
+                "available_commit_bytes":None,"process":process_memory()}
     except (OSError,ValueError,IndexError):
         return {"source":"unavailable","total_bytes":None,"available_bytes":None,
-                "process":process_memory()}
+                "available_commit_bytes":None,"process":process_memory()}
 
 
 def model_hash(model):
@@ -614,7 +618,7 @@ def require_cuda_weight_memory_floor(torch, model_id, dtype, device):
 
 
 def require_host_weight_memory_floor(model_id, dtype):
-    """Fail before Qwen3-4B download when available host RAM is below raw weights."""
+    """Fail before Qwen3-4B download when RAM or reported commit cannot hold raw weights."""
     if model_id != "Qwen/Qwen3-4B":
         return None
     dtype_bytes = {"bfloat16": 2, "float32": 4}
@@ -625,15 +629,20 @@ def require_host_weight_memory_floor(model_id, dtype):
     available = memory.get("available_bytes")
     total = memory.get("total_bytes")
     required = QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE * dtype_bytes[dtype_name]
+    available_commit = memory.get("available_commit_bytes")
+    commit_short = (type(available_commit) is int and available_commit < required)
     record = {"parameter_count_upper_estimate": QWEN3_4B_PARAMETER_COUNT_UPPER_ESTIMATE,
               "dtype": dtype_name, "required_weight_bytes_floor": required,
               "available_host_memory_bytes": available, "total_host_memory_bytes": total,
+              "available_commit_bytes": available_commit,
+              "commit_floor_checked": type(available_commit) is int,
               "execution_fit_proven": False}
-    if type(available) is not int or available < required:
+    if type(available) is not int or available < required or commit_short:
         observed = "unavailable" if type(available) is not int else str(available)
         error = RuntimeError(
-            f"Qwen3-4B {dtype_name} raw-weight floor is about {required} host bytes, but only "
-            f"{observed} are available (total {total}); refusing model download/load. "
+            f"Qwen3-4B {dtype_name} raw-weight floor is about {required} bytes, but "
+            f"available host RAM is {observed} (total {total}) and available process commit is "
+            f"{available_commit}; refusing model download/load. "
             "This floor is necessary, not sufficient, for CPU inference."
         )
         error.memory_floor = record

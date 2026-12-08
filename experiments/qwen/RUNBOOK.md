@@ -10,7 +10,7 @@ Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1
 
 通常学習済みcheckpointをローカル採点する手順は[`LOCAL_EVAL_RUNBOOK.md`](LOCAL_EVAL_RUNBOOK.md)。CPU FP32のrun timeとメモリを測る前に評価期限を決め打ちしない。
 
-## 現行実行ゲート（2026-12-07更新）
+## 現行実行ゲート（2026-12-09更新）
 
 ### 2026-12-09 ローカルRTX 4060確認
 

@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 Qwen3-4B local load-onlyとFP32 guard
+
+- Pinned Qwen3-4Bを外部snapshotからoffline CPU BF16でロードし、4.02B parameters / 8.04GBの実重みが74.67秒でロードされることを確認。モデルforward、task評価、学習なし。詳細とmemory snapshotsは`experiments/qwen/results/local_qwen3_4b_cpu_load_probe_2026-12-09.json`。
+- Windows CPU FP32評価経路では、RAM空きだけでは不足で、process commit allowanceもFP32重み床を満たす必要があると判明。事前guardへavailable commit検査を追加し、host-memory/guard関連32 testsがPASS。現在のprocess commit allowanceはfloor未満のためFP32実評価は未開始。
+- RTX 4060は8GB全量でも4B BF16重み床との差が約501 MiBしかないため現行4B学習候補から除外。別GPU要求、課金、他プロセス停止なし。
+
 ## 2026-12-07 Windows CPUローカル評価環境
 
 - WSL `/mnt/d` のPython拡張読込でEIOが出たため、Git外の`D:\IC-SWPL-runtime`にWindows CPython 3.12.12のCPU環境を構築。Windows専用hash lock、再現用setupスクリプト、`cpu-windows` preflightを追加した。
