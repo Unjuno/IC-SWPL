@@ -1,4 +1,4 @@
-"""Supervise a non-training CLI job without stopping its Colab runtime."""
+"""Supervise a non-training CLI job without stopping its parent runtime."""
 import hashlib
 import json
 import math
@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 
@@ -212,3 +213,40 @@ def run_watched(command, *, record_path, log_path, deadline_seconds,
     if state!="complete":
         return 124 if timed_out else (130 if interrupted else (return_code or 1))
     return 0
+
+
+def main(argv=None):
+    """CLI entry point for supervised F1/profile jobs on Linux GPU VMs."""
+    import argparse
+
+    parser=argparse.ArgumentParser(description=__doc__)
+    subparsers=parser.add_subparsers(dest="action",required=True)
+    run_parser=subparsers.add_parser("run",help="run one command under a cooperative deadline")
+    run_parser.add_argument("--record-path",required=True)
+    run_parser.add_argument("--log-path",required=True)
+    run_parser.add_argument("--deadline-seconds",required=True,type=int)
+    run_parser.add_argument("--poll-seconds",type=int,default=15)
+    run_parser.add_argument("--graceful-seconds",type=int,default=30)
+    run_parser.add_argument("--cwd")
+    run_parser.add_argument("command",nargs=argparse.REMAINDER,
+                            help="command argv after --; no shell is used")
+    verify_parser=subparsers.add_parser("verify",help="verify a completed watch record and exact log")
+    verify_parser.add_argument("--record-path",required=True)
+    verify_parser.add_argument("--log-path",required=True)
+    verify_parser.add_argument("--deadline-seconds",required=True,type=int)
+    args=parser.parse_args(argv)
+    if args.action=="verify":
+        record=verify_watched_job(args.record_path,args.log_path,
+                                  deadline_seconds=args.deadline_seconds)
+        print(json.dumps(record,ensure_ascii=False,sort_keys=True))
+        return 0
+    command=args.command[1:] if args.command[:1]==["--"] else args.command
+    if not command:
+        parser.error("run requires a command argv after --")
+    return run_watched(command,record_path=args.record_path,log_path=args.log_path,
+                       deadline_seconds=args.deadline_seconds,poll_seconds=args.poll_seconds,
+                       graceful_seconds=args.graceful_seconds,cwd=args.cwd)
+
+
+if __name__=="__main__":
+    raise SystemExit(main())

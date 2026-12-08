@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.job_watch import run_watched, verify_watched_job
+from src.job_watch import main as job_watch_main, run_watched, verify_watched_job
 
 
 def test_watched_command_persists_terminal_status_and_log_hash(tmp_path):
@@ -41,6 +41,20 @@ def test_watched_command_failure_is_recorded(tmp_path):
     assert result==7
     assert saved["state"]=="failed"
     assert saved["command_exit_code"]==7
+
+
+def test_job_watch_cli_runs_and_verifies_argv_without_a_shell(tmp_path,capsys):
+    record=tmp_path/"cli-watch.json"
+    log=tmp_path/"cli-job.log"
+    result=job_watch_main(["run","--record-path",str(record),"--log-path",str(log),
+        "--deadline-seconds","5","--poll-seconds","1","--graceful-seconds","1",
+        "--",sys.executable,"-c","print('cli argv preserved')"])
+    assert result==0
+    assert "cli argv preserved" in log.read_text(encoding="utf-8")
+    capsys.readouterr()
+    assert job_watch_main(["verify","--record-path",str(record),"--log-path",str(log),
+                           "--deadline-seconds","5"])==0
+    assert json.loads(capsys.readouterr().out)["state"]=="complete"
 
 
 def test_watched_deadline_terminates_only_child_and_records_timeout(tmp_path):
