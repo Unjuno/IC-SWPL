@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 minimum 4B対照matrixの静的監査
+
+- 現行`f3.minimum.4b.json`と`src.matrix.commands()`を照合。minimumは固定Qwen、相関IC-SWPL、同じ相関controller checkpointを使う相関除去、期待重み推論の4方式、seed 101、同一dev data artifact、各確率群2抽出。10更新の試験は経路/資源smokeであり研究仮説の有意差判定ではない。
+- matrixはprofile証拠とhash-bound decisionを学習コマンド生成前に要求する。local evaluationは4 armすべての明示CPU precision/deadline/別approval scopeを要求し、Colab training scopeと分離。通常F3は専用scopeと5 armに分離。
+- これはconfig/codeの静的照合であり、Qwen/CUDAの実際の重み値・抽出固定・数値公平性・scoreを検証したものではない。テスト/実験は未実行。
+
 ## 2026-12-09 ローカル評価ストレージの読み取り再確認
 
 - WindowsでC: free space 0 bytes、D: free 1,955,997,585,408 bytes / HealthStatus Healthyを観測。PowerShell `TEMP`/`TMP`はD:。CPU evaluation venvがD:に存在し、HF cacheのpinned snapshot folderには指定revisionのweight shard 3本とconfig/index/tokenizer等7ファイルが見えた。
