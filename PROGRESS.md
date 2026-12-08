@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 ローカル評価ストレージの読み取り再確認
+
+- WindowsでC: free space 0 bytes、D: free 1,955,997,585,408 bytes / HealthStatus Healthyを観測。PowerShell `TEMP`/`TMP`はD:。CPU evaluation venvがD:に存在し、HF cacheのpinned snapshot folderには指定revisionのweight shard 3本とconfig/index/tokenizer等7ファイルが見えた。
+- 存在確認のみで、今回checksum/HF resolver/venv packageの再検査・モデルload・推論はしていない。過去のBF16 load-only成功記録とは分けて扱う。C:が満杯で新しいlocal approvalもないため、CPU評価・timing probeを起動していない。
+
 ## 2026-12-09 ローカル評価dtype手順の現ホストへの整合
 
 - `LOCAL_EVAL_RUNBOOK.md`はWindowsホストのFP32 memory gate不合格を記録しながら、最初のbaselineをFP32で走らせる記述になっていた。BF16保持評価は実装・専用承認scopeがあり、BF16のmemory preflightのみ通過している事実に合わせ、現ホストではBF16を計測対象候補、FP32を別の感度解析として整理した。
