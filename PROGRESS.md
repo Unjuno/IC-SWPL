@@ -1,5 +1,13 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 Colab外Linux GPU準備経路
+
+- Colab FAQを再確認。CUが残っていてもGPU割当は保証されず、有料tierでも可用性は動的。GCP Marketplace/Colab Enterpriseが専用hardwareの選択肢として案内される。出典と候補provider価格は[`CLOUD_GPU_RUNBOOK.md`](experiments/qwen/CLOUD_GPU_RUNBOOK.md)に記録。
+- Colab外のLinux VMでは既存Notebookの`/content`/Drive/session依存部分は使わず、CLI経路を使う方針を文書化。WSL由来local-CUDA lockをcloud hostで検証せず流用しない。A100 PCIe 40GBの公開表示単価はRunPod Secure $2.09/GPU-hour、Lambda $1.99/GPU-hourで、単純6 GPU-hour換算はそれぞれ$12.54/$11.94。storage/tax/setupを含まず、available SKUのcheckout価格でも全費用上限でもない。
+- cloud VMでF1/profileを追跡実行するため`src.job_watch run|verify` CLIを実装。runはargvをshell経由せず子process groupへ渡し、terminal status/log hashを保存。verifyは成功状態、deadline、log SHAを照合する。trainingは従来どおり`src.checkpoint_watch`でCLI auditと独立restore auditを照合する。
+- `tests/test_job_watch.py`: 6 passed / 1 skipped（Windows上でPOSIX process-group kill testをskip）。GPU/model/data executionなし。変更はcommit `a4870ab711b7b4c1397de356e63c87aa197e3cf8`としてGitHub mainへpush済み。
+- 新しいGPU instance、費用、F1/profile/trainingは実行していない。approval ledgerは時間しか管理せずUSD・provider invoiceを自動集計/上限執行しないため、実費は実行後にprovider billing evidenceから別途記録する必要がある。A100適合性、CUDA/driver lock、persistent volume durabilityは未検証。
+
 ## 2026-12-09 CPU FP32評価ゲート再判定
 
 - Windows CPUの読み取り事前検査でavailable RAM 25,556,209,664 bytes、per-process commit 15,962,230,784 bytesを観測。FP32 Qwen3-4B weight floor 16,120,000,000 bytesに対し、追加10%（1,612,000,000 bytes）または最低1 GBのheadroomを要求するguardを実装。required 17,732,000,000 bytesに届かず、モデル/Tokenizer/dataロード前にBLOCK。
