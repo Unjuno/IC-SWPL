@@ -36,6 +36,8 @@ CLIのGPU候補表示はQwen3-4B実験の適格性を保証しない。T4はCUDA
 
 **計算はGoogle Colab上で行います。** ローカル側のColab CLIは専用runtimeの作成、Drive mount、Notebook転送・実行を制御します。`colab exec -f notebooks/03_development.ipynb`はNotebookをColabのリモートkernelへ送り、ローカルPCでQwen学習を実行するコマンドではありません。GPU Controlは使いません。学習後artifactを使うtask評価はローカルで実行します。
 
+ColabのGPU割当が得られない場合に備えたLinux GPU VMの準備手順は[`CLOUD_GPU_RUNBOOK.md`](CLOUD_GPU_RUNBOOK.md)。ColabのCU残高はGPU確保を保証せず、第三者VM経路もまだ未検証。既存NotebookはColab Drive/session前提のため別providerでそのまま実行しない。インスタンス作成とGPU処理は別途明示承認が必要。
+
 ## 履歴: 2026-12-06 Qwen3-4B大きめモデル開発scope
 
 【履歴・予算の再監査】研究者はWSL ADC経由でColab CLIへ認証し（当時`colab --auth=adc whoami` exit 0、identity一致を画面確認）、専用runtime上の約6時間開発scopeを承認したが、専用L4割当は拒否されruntime未作成、scopeは失効した。Notebook 03に残る21,600秒のColab runtime枠は、GPU job deadline合計9,000秒（F1 2,700秒、minimum/F3 profile各1,800秒、minimum training 2,700秒）、setup/download/overrun allowance 11,700秒、停止監査900秒の候補内訳だった。これは現在の承認でも実測budgetでもなく、11,700秒の取得・setup所要を裏付ける実測はない。
