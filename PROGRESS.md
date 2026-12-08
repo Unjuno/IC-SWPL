@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 通常開発Notebook watcher成果物名の安全化
+
+- `notebooks/06_normal_development.ipynb`のwatcher JSON/log名だけが承認参照の生文字列先頭12文字を使っており、スラッシュ等を含む参照でパス解釈が変わる可能性があった。参照全体のSHA-256先頭12桁からbasenameを作るよう変更し、他のscope/artifact名と統一した。
+- Notebook JSONの読込と該当コード文字列、`git diff --check`を確認。これは静的確認のみで、Notebookセル・テスト・Qwen・Colabを実行していない。GitはNotebookのCRLF→LF正規化警告を表示したため、commit後の差分を確認する。
+
 ## 2026-12-09 RUNBOOKとNotebook実行scopeの同期
 
 - Notebook 01–06のJSONと実行出力を読み取り監査。全Notebookは出力0で、Colab実行済み結果を含まない。
