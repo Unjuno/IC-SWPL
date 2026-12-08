@@ -329,27 +329,16 @@ F3_CONFIG=configs/f3.4b.json
 # MIN_CONFIG=configs/f3.minimum.fp32.4b.json
 # F3_CONFIG=configs/f3.fp32.4b.json
 python -m src.run data --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --split dev --execute
-# F1 PASS後、最小条件と通常F3条件のprofileを、同じclean commit・同じF1受け入れrunの下で続けて実施する。
-# 各profileは16候補×(warmup 1 + 計測2)=最大48 optimizer updates。grad_accum=4/16なので両方で最大960 micro-forwards。
-# 各1,800秒の協調deadline（合計3,600秒/60分）。F1・model/data取得/読込・起動/後処理は別枠。deadlineはhard timeoutではない。
-# task評価は行わない。Colab実時間・費用の総上限と超過余裕を承認後に開始し、決定/configは両profile完了後に作る。
+# F1 PASS後に行うのは、minimum条件のprofileだけ。Notebook 03のminimum_development scopeは
+# f1_smoke → minimum_profile → minimum_train（job deadline合計7,200秒）で、通常F3 profileを含まない。
+# このprofileは16候補×(warmup 1 + 計測2)=最大48 optimizer updates、grad_accum=4で最大192 micro-forwards。
+# profileの1,800秒は協調deadlineでありhard timeoutではない。model/data取得・runtime起動等は別途総上限に含める。
+# task評価は行わない。通常F3 profileはminimum学習とローカルdev評価のレビュー後、Notebook 06の
+# normal_f3_profile scopeで新たに明示承認を得て実施する。最適化decision/configは各profile結果のレビュー後に作る。
 python -m src.run profile --config ${MIN_CONFIG} --data ${RUNS}/minimum_data --out ${RUNS}/pretrain-profile --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 1800 --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job minimum_profile --execute
 ~~~
 
-以下は通常F3へ進む場合の別構成。
-
-~~~bash
-python -m src.run data --config ${F3_CONFIG} --data ${RUNS}/data --split dev --execute
-# f3.minimumとはgrad_accumが異なるため、通常F3と同じconfig/dataで別途train-only profileする。
-python -m src.run profile --config ${F3_CONFIG} --data ${RUNS}/data --out ${RUNS}/pretrain-profile-f3 --seed 101 --device cuda --f1-run ${RUNS}/f1-smoke --max-seconds 1800 --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job f3_profile --execute
-# 両profile結果をレビュー後、それぞれのprofile_results.json SHA・採用chunk/recompute/AdamW/attention backend・理由を記録した決定ファイルと選択済configを作る。
-# ${MIN_CONFIG}からf3.minimum.optimized.json、${F3_CONFIG}からf3.optimized.jsonへ測定済みchunk/recompute/AdamW/attention backendを反映する。
-# decision templateからoptimization_decision.minimum.jsonとoptimization_decision.f3.jsonを作り、4ファイルをcommitする。
-# 学習matrixはprofile結果と決定ファイルを要求する。task評価はWSLローカルで別途実行。
-python -m src.matrix --config configs/f3.minimum.optimized.json --data ${RUNS}/minimum_data --out ${RUNS}/f3_minimum --phase train --profile-results ${RUNS}/pretrain-profile/profile_results.json --optimization-decision configs/optimization_decision.minimum.json --approval-reference ${APPROVAL_REFERENCE} --approved-total-runtime-seconds ${APPROVED_TOTAL_RUNTIME_SECONDS} --approved-command-budget-seconds ${APPROVED_COMMAND_BUDGET_SECONDS} --approval-ledger ${APPROVAL_LEDGER} --approval-job minimum_train
-# Normal F3 training was outside the expired 2026-12-05 scope. Any future F3 work requires fresh explicit approval and a reviewed ledger job sequence/deadline; do not reuse the old minimum_train stage or approval.
-# 固定基準Qwenの評価はColabでなくWSLのlocal-cuda環境から実施する（後述のローカル評価手順）。
-~~~
+通常F3のprofile・開発学習には、Notebook 03のminimum scopeを流用しないでください。別scope・別Notebookでの順序、承認job、checkpoint監視、Colab停止前監査は[`notebooks/06_normal_development.ipynb`](../../notebooks/06_normal_development.ipynb)と[`NORMAL_DEVELOPMENT_PLAN.md`](NORMAL_DEVELOPMENT_PLAN.md)に従います。通常F3のtask評価はColabで行わず、承認済みのWSL local-cuda評価scopeで実施します。
 
 dev生成はtrain/devだけを要求する（公式testの採点・利用なし）。公式revisionはconfigに固定。ID・正規化hash・近重複監査・SHA-256で管理する。長すぎる入力は評価分母から黙って除外せず失敗として記録する。GSM8Kは最終数値、ARCは選択肢ラベルを厳格採点。独自の短答greedy評価であり、標準ベンチマークスコアとは区別する。
 
