@@ -1,5 +1,12 @@
 # Phase F 再監査：数値精度・計算予算・分割評価
 
+## 最新状態追記（2026-12-09）
+
+- Local Qwen3-4B snapshotはWindows外部cacheでSHA検証済み。CPU BF16のload-only probeは74.67秒で成功したが、model forward/generationは未実施。
+- Windows CPU FP32評価の現在preflightはavailable RAM 25,556,209,664 bytes、per-process commit 15,962,230,784 bytes。raw weight floor 16,120,000,000 bytesに対し、headroom付き要求値17,732,000,000 bytesを満たさず、model/tokenizer/data load前に停止。CPU guard suite 32 tests passed。headroomはfit保証ではない。詳細: `results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`。
+- Qwen/Colab GPU F1、profile、学習、local inference/evaluationは未実施。Colabの過去allocation refusalは原因未特定、失敗scopeは失効。新しい明示的なGPUまたはlocal evaluation budgetなしに計算を始めない。
+- Colab CLIのread-only usageは111.73 CU/0.00 CU per hourを報告した。`colab sessions`の全体一覧を誤って一度実行した結果は0件で、session固有の照会・接続・変更・停止はしていない。今後、別セッションの一覧や状態を照会しない。
+
 ## 最新実行準備スナップショット（2026-12-07）
 
 > CLI 0.8.1/ADC認証を確認し、研究者承認済みの6時間上限内でG4を一度要求。Colab backendはHTTP 503を返し、要求した固有sessionへのstatusは`Session not found`。runtime未作成、GPU実験なし。scopeと要求記録はGit外の`D:\IC-SWPL-runtime\approvals\profile-20261206T202416Z.json`に保持し、同じscopeを再利用しない。CLIの既定WSL HOMEはread-only。`/dev/shm` HOMEではCLIがbackendまで到達した。別sessionは列挙していない。

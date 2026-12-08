@@ -48,6 +48,6 @@ Run one job at a time in ledger order. Each `src.run eval` invocation independen
 - Normal local evaluation code and handoff extraction have CPU/fixture coverage. A pinned Qwen3-4B BF16 CPU load-only preparation probe passed, but no model forward, generation, scoring, or evaluation has been performed.
 - CPU FP32 load peak memory, generations per second, reliable deadline, total completion time, and host cost are unknown.
 - The previous WSL report recorded insufficient C: free space and filesystem/cache errors. Recheck current storage and cache integrity before any approval request.
-- The Windows CPU package environment and preflight now pass. BF16 weight loading works in the measured host state, but FP32 conversion/evaluation currently fails its conservative Windows commit-headroom gate; model forward/generation remain unverified. The native argv matrix wrapper has fixture coverage only.
+- Windows CPU dependency preflight passes and the pinned BF16 weight load succeeded, but current FP32 memory preflight is blocked by the explicit headroom gate. Model forward/generation remain unverified. The native argv matrix wrapper has fixture coverage only.
 - Notebook-to-local artifact transfer, local filesystem durability, and practical 4B inference have not been exercised end-to-end.
 - This development evaluation only informs F1-F3. It does not establish H-F4, and it is not independent confirmation or a test-set result.
