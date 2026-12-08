@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 BF16期待重み数値診断のfocused test
+
+- Commit `9f912a450cfaea242ea99aa8d447091797fa5522`で`tests/test_readiness.py`の丸め期待値・積分・FP32対照に絞り7 passed / 8 deselected / 4.38秒。Windows CPU env (Python 3.12.12 / Torch 2.6.0 CPU)、HF offline、pytest tempはD:上のrepo外に分離。
+- これは合成座標で、BF16の丸め後確率期待値が期待重み経路と一致しないこと、数値積分の選択解像度、FP32感度対照を確認した。Qwen/実データ/Colab/GPUなし。実機のH-F3帰属は引き続きUNCERTAIN。
+
 ## 2026-12-09 minimum 4B対照matrixの静的監査
 
 - 現行`f3.minimum.4b.json`と`src.matrix.commands()`を照合。minimumは固定Qwen、相関IC-SWPL、同じ相関controller checkpointを使う相関除去、期待重み推論の4方式、seed 101、同一dev data artifact、各確率群2抽出。10更新の試験は経路/資源smokeであり研究仮説の有意差判定ではない。
