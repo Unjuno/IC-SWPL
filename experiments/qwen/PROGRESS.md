@@ -25,6 +25,13 @@
 
 # IC-SWPL Qwen progress
 
+## 2026-12-09 Colab CLI allocation read-only check
+
+- WSL ADC-authenticated CLI read-only commands report 111.73 CU, 0.00 CU/hour, zero active assignments, and no active server sessions. No new runtime/allocation was requested in this check. A positive CU balance is not a GPU allocation guarantee.
+- Google’s current FAQ states that Colab resources and GPU types are not guaranteed and availability/usage limits fluctuate; paid access also depends on availability and CU. Prior G4 HTTP 503 therefore establishes an allocation failure at that attempt, not that the account lacks CU or that all GPU allocation is impossible.
+- If an experiment is authorized, the next bounded action is one short allocation probe under a separately reviewed budget; only after successful allocation should environment inspection and the already-defined checkpointed profile begin. No automatic retries or accelerator fallback. If allocation fails, compare a GCP Marketplace/Colab Enterprise VM (requires regional/global GPU quota and direct cloud billing) with an independent GPU host. No probe, purchase, or new charge was made here.
+- Official sources: [Colab FAQ](https://research.google.com/colaboratory/faq.html), [Colab on GCP Marketplace](https://research.google.com/colaboratory/marketplace.html).
+
 ## 2026-12-08 Qwen3-4B local snapshot preparation
 
 - Downloaded the pinned Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c` into the external `D:\IC-SWPL-runtime\hf-cache`; all 10 requested snapshot files are present (8,060,896,856 bytes). The HF CLI returned exit 1 because Windows could not create a symlink for the small index file. Copied that file from its completed Hub cache blob, then independently verified its SHA-256 and all 10 manifest file hashes.

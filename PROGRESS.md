@@ -1,5 +1,12 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 Colab割当て状況と実行経路の選択肢
+
+- WSLからColab CLIをADCで読み取り照会。残高111.73 CU、使用率0.00 CU/時、アクティブ割当0、サーバー上のアクティブsessionなし。ここでは`new`/`run`を呼んでおらず、新規GPUを要求していない。残高があっても割当ての保証ではない。
+- 公式Colab FAQは、利用枠・GPU型番・availabilityが変動し、リソースは保証/無制限ではないと説明。有料プランでも可用性とCUに依存する。前回のG4 503はCU不足の証拠ではなく、その要求時の割当失敗を示すだけ。FAQ: https://research.google.com/colaboratory/faq.html
+- 次の運用判断: Colabで試す場合、承認済み計算枠内で短い単発G4/T4 allocation probeを一度行い、割当成功時のみ環境診断とcheckpointed profileを続ける。失敗すれば連続リトライや別GPUの自動fallbackをせず、GCP Marketplace/Colab Enterprise（GPU quota・zone・費用管理が必要）か独立したGPUホストへの移行を比較する。ローカルRTX 4060は8GBで4B BF16モデル重みだけで約7.5GiBを要し、現行学習候補には適さない。
+- GPU割当probe、CU追加、Marketplace/GCP請求は今回行っていない。現在のCU値は観測時スナップショットであり、将来の料金・GPU在庫を示さない。
+
 ## 2026-12-09 Qwen3-4B local load-onlyとFP32 guard
 
 - Pinned Qwen3-4Bを外部snapshotからoffline CPU BF16でロードし、4.02B parameters / 8.04GBの実重みが74.67秒でロードされることを確認。モデルforward、task評価、学習なし。詳細とmemory snapshotsは`experiments/qwen/results/local_qwen3_4b_cpu_load_probe_2026-12-09.json`。
