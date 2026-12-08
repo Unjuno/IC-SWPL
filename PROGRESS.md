@@ -6,6 +6,7 @@
 - 新しい実行承認scopeは総3,600秒（job deadline 1,800秒、setup 900秒、shutdown reserve 900秒）。CLIとledger監査はCPU BF16、data非接触、固定条件、全候補/反復、weight不変性を照合する。未承認のためコマンド実行・モデル/Tokenizerロード・downloadはしていない。
 - Windows CPU fixture全体: 311 passed / 3 skipped / 106.14秒。`compileall` と `git diff --check` も通過。Qwen実forward・CPU BF16性能・RAMピーク、IC-SWPL controller overheadはいずれも未測定。このsource変更はtraining code hashを変えるため、将来の学習前に最新commit上でF1/profileを改めて取得する。
 - 既存の外部snapshot配置は標準HF cache直下（`D:\IC-SWPL-runtime\hf-cache\models--Qwen--Qwen3-4B`）で、`HF_HUB_CACHE`未設定のままではCLIから解決できないことを確認。環境変数を明示し、pinned revisionのmodel shard 3本・config/index・tokenizer等10ファイル全てがHubのoffline cache resolverで見つかることを読み取り検査した。runbookへ実行前の同じpreflightを追加し、不足時はapproval初期化前に停止する。これはfile-resolution検査のみで、モデルをロード/生成していない。
+- 承認後に既存の未追跡フォルダを避けて使うclean detached worktreeを`D:\IC-SWPL-runtime\worktrees\local-cpu-probe-3d2cf58`へ作成。`require_clean_checkout()`がcommit `3d2cf584fdcb29c2f78ffb68b59f212c352f32c0`を返し、`runtime-probe --help`と`job_watch run --help`、Windows CPU venvの`pip check`が通過（Python 3.12.12 / Torch 2.6.0+cpu / Transformers 4.52.4 / Hub 0.36.2）。model/tokenizerは開いていない。
 - 既存の `experiments/qwen/pytest-of-user/` と `tmpoxq9jsw_/` は触れていない。現worktreeのclean-checkout gateを満たさないため、将来の承認済み実行では別のclean worktreeを使う。
 
 ## 2026-12-09 BF16 CPUメモリ事前検査
