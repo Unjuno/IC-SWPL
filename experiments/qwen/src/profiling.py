@@ -369,8 +369,14 @@ def validate_f1_artifacts(folder, profile_config, commit, code_sha, seed):
     rounding = summary.get("rounding_audit") or {}
     if not all(summary.get(key) is True for key in
                ("zero_exact", "cache_greedy_equal", "generation_weight_fixed",
-                "controller_gradient_finite", "base_frozen")):
+                 "input_conditioning_changes", "controller_gradient_finite", "base_frozen")):
         raise ValueError("F1 smoke did not pass required integration checks")
+    condition_delta=summary.get("input_condition_max_abs_diff")
+    marginal_delta=summary.get("marginal_knots_max_abs_diff")
+    if (type(condition_delta) not in {int,float} or not math.isfinite(condition_delta)
+            or condition_delta<=0 or type(marginal_delta) not in {int,float}
+            or not math.isfinite(marginal_delta) or marginal_delta<=0):
+        raise ValueError("F1 smoke lacks finite input-dependent controller marginals")
     if cache.get("greedy_sequence_equal") is not True or cache.get("argmax_steps", 0) < 2:
         raise ValueError("F1 smoke lacks a passing cached/uncached logits comparison")
     if (stats.get("changed_fraction", 0) <= 0 or stats.get("delta_max", float("inf")) > stats.get("cap_abs", -1)

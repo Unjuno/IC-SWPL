@@ -114,6 +114,9 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
                    "cuda_arch_list": ["sm_89"],
                    "nvidia_smi": "RTX 4060, 621.01, 1000 MHz, 8000 MHz, 8192 MiB"}
     summary = {"zero_exact": True, "cache_greedy_equal": True,
+               "input_conditioning_changes": True,
+               "input_condition_max_abs_diff": 0.125,
+               "marginal_knots_max_abs_diff": 0.0001,
                "generation_weight_fixed": True, "base_sha": "b" * 64,
                "controller_gradient_finite": True, "base_frozen": True,
                "generation_weight_trace": {mode:{"bind_count_delta":1,"forward_calls":3,
@@ -134,6 +137,12 @@ def test_profile_requires_completed_matching_f1_smoke(tmp_path):
     result = validate_f1_artifacts(tmp_path, recorded_profile_config, "commit", "tree", 101)
     assert len(result["run_sha256"]) == 64
     assert len(result["summary_sha256"]) == 64
+    summary["marginal_knots_max_abs_diff"]=0.0
+    (tmp_path/"summary.json").write_text(json.dumps(summary),encoding="utf-8")
+    with pytest.raises(ValueError,match="input-dependent controller marginals"):
+        validate_f1_artifacts(tmp_path,recorded_profile_config,"commit","tree",101)
+    summary["marginal_knots_max_abs_diff"]=0.0001
+    (tmp_path/"summary.json").write_text(json.dumps(summary),encoding="utf-8")
     summary["generation_weight_fixed"]=False
     (tmp_path/"summary.json").write_text(json.dumps(summary),encoding="utf-8")
     with pytest.raises(ValueError,match="required integration checks"):

@@ -2789,6 +2789,7 @@ def smoke(args,c,out):
     import torch
     from types import SimpleNamespace
     from .distribution import stats
+    from .precision import stratified_coordinate_indices
     seed_all(args.seed)
     model,tok,device=load_model(c,args.device,"swpl_corr",artifact_dir=out)
     model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
@@ -2798,6 +2799,18 @@ def smoke(args,c,out):
     base_sha=model_hash(model)
     start=resource_start(device)
     with torch.no_grad():
+        alternate_prompt=ids_for(tok,{"prompt":"Answer only the number: 7*6?"},device)
+        condition=prompt_condition(model,prompt)
+        alternate_condition=prompt_condition(model,alternate_prompt)
+        condition_delta=(condition-alternate_condition).abs().max().item()
+        indices=stratified_coordinate_indices(h.wrapper.base.weight.shape,128,device=device)
+        knots=h.controller.marginal_knots(h.wrapper.base.weight,condition,h.cap,indices)
+        alternate_knots=h.controller.marginal_knots(
+            h.wrapper.base.weight,alternate_condition,h.cap,indices)
+        marginal_delta=(knots-alternate_knots).abs().max().item()
+        if (not math.isfinite(condition_delta) or condition_delta<=0
+                or not math.isfinite(marginal_delta) or marginal_delta<=0):
+            raise RuntimeError("different prompts did not produce different finite controller marginals")
         ref=model(input_ids=prompt,use_cache=False).logits
         zero=h.effective(prompt,rng_for(device,args.seed,"zero"),cap=0)
         with h.bind(zero):
@@ -2855,6 +2868,9 @@ def smoke(args,c,out):
     precision=h.precision_audit(prompt)
     check_deadline(args)
     write_json(out/"summary.json",{"zero_exact":True,"cache_greedy_equal":True,"cache_logits":cache_audit,
+               "input_conditioning_changes":True,
+               "input_condition_max_abs_diff":condition_delta,
+               "marginal_knots_max_abs_diff":marginal_delta,
                "generation_weight_fixed":generation_weight_fixed,
                "generation_weight_trace":{"cached":cached_weight_trace,"uncached":uncached_weight_trace},
                "controller_gradient_finite":True,

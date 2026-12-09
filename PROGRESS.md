@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 F1に実入力依存性の検査を追加
+
+- 既存smokeは一つのprompt上でゼロ一致・非ゼロ摂動・勾配・固定重みを検査していたが、異なる入力でcontroller分布が変化する実機条件がなかった。F1に回答を含まない第二のsynthetic promptを追加し、mean token-embedding condition差と、target行列のrow-stratified 128座標でのmarginal quantile差が有限かつ正であることを検査する。全行列の二重materializationはしない。
+- `validate_f1_artifacts`とNotebook 03/06がこの指標を必須にする。profile開始前にゼロ差/欠損/非有限を拒否。関連fixture `test_profile_requires_completed_matching_f1_smoke`: 1 passed / 2.24秒。変更PythonのAST・Notebook JSON・required gate静的確認PASS。
+- これは合成fixtureと静的検証であり、Qwenの実prompt条件差、実controller marginal差、GPU時間/VRAMは未検査。新しいtraining code SHAなので、このcommit以降のF1/profileを取り直す必要がある。
+
 ## 2026-12-09 F1 KV-cache gateのNotebook/CLI一致
 
 - `src.profiling.validate_f1_artifacts()`はcached/uncached logits比較で`argmax_steps >= 2`を要求する一方、Notebook 03/06は`> 0`で次段へ進む条件だった。両Notebookを`>= 2`に揃え、1-stepの不完全なKV-cache比較でprofileを開始しないようにした。
