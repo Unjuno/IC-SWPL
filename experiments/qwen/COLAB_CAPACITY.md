@@ -54,11 +54,26 @@ not establish success at the next.
 
 ## Evidence still needed
 
-No current allocation failure response, current authenticated CLI identity,
-Colab tier/CU balance, project quota view, or dedicated-runtime quote is present
-in the repository. Therefore the particular reason the user's earlier GPU
-requests failed is **unknown**. Do not claim the CLI is currently authenticated
-or that any runtime/GPU was created until a fresh command result proves it.
+No current allocation failure response, account email, Colab tier, project quota
+view, or dedicated-runtime quote is present in the repository. Therefore the
+particular reason the user's earlier GPU requests failed is **unknown**. A
+read-only ADC usage query succeeded as recorded below; do not infer from it that
+a GPU runtime was created or that allocation will succeed.
+
+### Read-only WSL check, 2026-12-09
+
+The installed official CLI was `0.8.1`. `colab --auth=adc usage` succeeded and
+reported a nonzero CU balance, `0.00/hr` usage, and `0` active assignments for
+the ADC account queried at that time. The exact balance is intentionally not
+stored in this public repository because it is transient account billing
+information. No `colab sessions` request was made, so this did not enumerate or
+inspect any user's runtime sessions. `colab new --help` confirmed the installed
+CLI accepts T4, L4, G4, H100, and A100 requests; it did not request a GPU.
+
+This proves the ADC credential can query Colab usage. It does not identify the
+account email in the output, prove that every separate Google account/runtime
+is idle, or prove that GPU allocation will succeed. No allocation error was
+captured during this read-only check.
 
 No GPU allocation or paid runtime was started while writing this note.
 
