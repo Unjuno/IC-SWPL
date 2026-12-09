@@ -8,6 +8,7 @@
 
 - WSLで公式Colab CLI `0.8.1`を確認。`colab --auth=adc usage`が成功し、その時点の対象ADCアカウントについて残高あり・使用率0.00 CU/時・Active assignments 0を報告。残高の具体値は公開Gitに保存しない。`colab new --help`でT4/L4/G4/H100/A100要求構文を確認したが、GPU要求は実行していない。`colab sessions`も呼んでおらず、他sessionにアクセスしていない。
 - WSLにある実際のCLI 0.8.1ソースを読み取り専用で追跡。`colab new`はlegacy assignment tunnelの`Client.assign()`を使い、既定で502/503/504/ReadTimeoutに対して最大3回retry（10秒から指数backoff）。412はactive-session/usage/capacityの総称、503はToS承認またはtemporary capacityという一般案内へ変換される。応答bodyはprivate CLI logに記録される実装だが、前回ログと当時の環境変数はrepository evidenceにないので実際のretry数・原因は不明。次の承認済み一回要求では`COLAB_CLI_ASSIGN_RETRIES=0`を使い、response bodyをGit外で保存する方針を追記。
+- RUNBOOKの一回要求例をself-containedにし、揮発CLI HOME・既存ADC file・retry無効化・timestamp付き専用session名を初期化する。`git diff --check` PASS。これは手順文書の整形のみで、CLI command、GPU request、testsは実行していない。commit `74a34c4`。
 - Google public Colab REST APIの`ErrorInfo`説明は、過去のCLI 0.8.1 `new`が使ったtunnel経路と混同できないことを明記。今回の調査はinstalled sourceのread-only inspectionのみで、runtime作成・session一覧・再試行はない。
 - この結果はADCでColab usage APIを照会できた証拠であり、表示アカウントのメール確認・全アカウントの稼働状況・GPU割当て成功は証明しない。前回の専用G4要求はHTTP 503だが、詳細response bodyが未保存で拒否理由は未確定。
 - 履歴上の専用G4要求に対して同じ要求名のstatusは`Session not found`だった。今回のusage確認では割当てを再要求していない。過去のG4拒否は`COLAB_CAPACITY.md`にも明記し、要求なしの現在照会と区別した。
