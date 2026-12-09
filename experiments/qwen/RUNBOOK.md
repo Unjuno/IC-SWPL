@@ -18,6 +18,16 @@ Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1
 
 GPU作成要求は無料のavailability probeではなく、成功すればCU利用が始まり得る資源要求のため、新しい承認scopeより前に実行しない。次回はユーザーの新しい明示scope内で一意のsession名を使った要求を最大1回だけ行う。拒否が明示されたら記録してscope内の後続処理を停止する。timeoutなど結果が曖昧なら重複要求せず、そのsession名に対する個別statusだけを照会する。別sessionの一覧/個別照会、無承認GPU fallback、連続retryはしない。実行可否の事前確認には、ユーザーがColab Settings/Subscriptionで同じGoogle account、tier、CU、初回規約案内を確認する。GPU optionの表示は割当可能性を保証しない。公式APIの失敗原因分類と運用判断は[`PRETRAIN_OPTIMIZATION.md`](PRETRAIN_OPTIMIZATION.md#2026-12-09-colab割当拒否の解釈と再開手順)を参照。
 
+**CLI 0.8.1の一回要求設定:** `colab new`は`Client.assign()`内部でHTTP 502/503/504とread timeoutを既定最大3回再試行する。手順上の「一度だけ」を実効化するため、新scope承認・ledger永続化・専用session名確定後の要求直前に、WSL terminalで`export COLAB_CLI_ASSIGN_RETRIES=0`を設定する。そのterminalから対象CLIを一回だけ起動する。コマンド例（承認なしでは実行禁止）:
+
+~~~bash
+export COLAB_CLI_ASSIGN_RETRIES=0
+HOME="$CLI_HOME" GOOGLE_APPLICATION_CREDENTIALS="$ADC_FILE" \
+  colab --auth=adc new --session "$DEDICATED_SESSION" --gpu G4
+~~~
+
+この環境変数はColabの請求上限ではなく、CLI側のassignment retryだけを無効化する。CLI 0.8.1の応答本文はprivate `~/.config/colab-cli/colab.log`へ記録されるため、`HOME`が揮発領域なら要求直後にそのログをGit外の保護された保存先へ移し、内容をsanitizationしてから拒否分類へ使う。生ログやaccount情報をGitへ置かない。HTTP 503はCLI上で規約受諾または一時容量という一般案内になる。曖昧なtimeoutでは同じsession名を再要求せず、そのIDだけを照会する。
+
 ### 2026-12-09 ローカルRTX 4060確認
 
 研究者がローカルGPU経路を選択した。既存WSL CUDA環境の小規模kernel smokeは通過したが、実験時点のRTX 4060は8,188 MiB中2,192 MiB空きで、コード上の保守的Qwen3-4B BF16重み下限8,060,000,000 bytes（約7,687 MiB）を満たさない。仮にGPUの他用途をすべて空けても、重み床を差し引くと約501 MiBしか残らず、forward/backward用activationや一時tensorの余地がない。よってこの8GBカードは現行4B BF16学習経路の候補から除外し、他プロセスを止めたりQwenをロードしたりしない。小型kernel smokeはQwen実機受入れPASSではない。次の候補は24GB以上の専用GPUを優先するが、容量のみで実行可能と断定せず、利用前に正確なVRAM・dtype・free memoryを測定しF1で確認する。追加課金GPUは新たな明示予算scopeの承認後にのみ手配する。
