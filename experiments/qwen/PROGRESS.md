@@ -3,6 +3,7 @@
 - WSLで公式Colab CLI `0.8.1`を確認。`colab --auth=adc usage`が成功し、その時点の対象ADCアカウントについて残高あり・使用率0.00 CU/時・Active assignments 0を報告。残高の具体値は公開Gitに保存しない。`colab new --help`でT4/L4/G4/H100/A100要求構文を確認したが、GPU要求は実行していない。`colab sessions`も呼んでおらず、他sessionにアクセスしていない。
 - この結果はADCでColab usage APIを照会できた証拠であり、表示アカウントのメール確認・全アカウントの稼働状況・GPU割当て成功は証明しない。新規GPU要求の拒否理由は未取得で、GPU実験は未開始。
 - 履歴上の専用G4要求はHTTP 503、同じ要求IDへの状態照会は`Session not found`。完全なserver error detailが保存されておらず原因は未確定。今回のusage確認では割当てを再要求していない。過去のG4拒否は`COLAB_CAPACITY.md`にも明記し、要求なしの現在照会と区別した。
+- Colab CU予算は公開第三者の固定GPU単価を使わず、割当て後の`colab usage` live rateで残高とruntime ceilingを計算する手順を追加。no-session時の0.00 CU/時はGPU料金見積りではない。Google FAQはCU/availabilityをdynamicとしており、公式CLIは現在のusage rateと残高を表示する。
 - Google公式FAQ・Colab CLI・runtime create API・Compute Engine quota・Colab Enterprise pricingを確認し、`COLAB_CAPACITY.md`に要点と運用順を記録。公式Colab CLIはLinux/macOSをサポートし、handoffで実施したADC scopeはCLIの公式例と一致する。認証成功はGPU割当ての証拠ではなく、CU残量もGPU容量の保証ではない。
 - runtime create APIの`FAILED_PRECONDITION`には詳細理由が含まれ、API request-rate quotaもある。過去の完全なエラー詳細が保存されていないため、以前の割当て失敗原因は未確定。今後は非割当て認証確認後、単一の専用sessionを要求し、完全なsanitized errorを記録する。
 - Colab Enterprise / GCP MarketplaceまたはGPU VMは代替候補だが、地域・GPU構成・稼働時間を決めた実見積りと承認が必要。Compute Engine GPU quotaは必要条件であり、zone容量保証ではない。専用runtime経路でDrive mountを永続化手段にできないため、実施する場合は永続object storageと検証済みhandoff packを使う。

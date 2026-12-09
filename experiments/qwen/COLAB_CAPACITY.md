@@ -39,6 +39,12 @@ not establish success at the next.
    minimum development workload. Start with a single named session; do not
    request T4, L4, G4, and A100 in a retry loop. Stop only this project's
    session after terminal status and both checkpoint audits pass.
+   Before starting work, record the account's current CU balance and the live
+   usage rate shown by `colab usage`. The no-session rate of `0.00/hr` is not a
+   GPU price quote. For an approved CU spend ceiling `C` and reserved balance
+   `R`, the initial runtime ceiling is `(C - R) / live_CU_per_hour`; recheck
+   the displayed rate and remaining balance during the run. Do not substitute
+   a rate quoted in third-party posts or infer a future rate from a past run.
 4. If Colab's dynamic service continues to refuse allocation, compare a
    dedicated Colab Enterprise / GCP Marketplace runtime with a rented GPU VM.
    These are paid choices: calculate the complete VM, accelerator, disk, and
