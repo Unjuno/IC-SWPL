@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 Windows BF16評価キャッシュ事前確認
+
+- Windowsの隔離CPU環境と`HF_HUB_CACHE=D:\IC-SWPL-runtime\hf-cache`を使い、Qwen3-4B固定revisionの必要cache entry 10/10がローカル解決できることを読み取り確認。D:空きは1,821.52 GB。新規ダウンロードやモデルロードはしていない。過去の2026-12-07 snapshot hash検証を内容整合性の根拠として維持し、今回の存在確認と混同しない。
+- 実測したのはcache readinessだけで、CPU BF16 forward/generation速度は未測定。別途明示承認が必要なbounded runtime probeは未起動。
+
 ## 2026-12-09 CUDA profileのoptimizer時間計測を修正
 
 - `profile_training()`は候補ごとの計測をCUDA同期なしで終えていた。非同期CUDA実行ではoptimizer kernel完了前の値となり、default/fused AdamW比較と設定選択を誤らせるおそれがあるため、候補optimizer更新後・elapsed記録前に`sync(device)`を追加し、本学習loopの計時境界に揃えた。

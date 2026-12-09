@@ -1,5 +1,10 @@
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
+## Windows BF16 local-evaluation cache read-only check
+
+- 2026-12-09のローカル事前確認で、固定Qwen3-4B revisionのモデル・tokenizer必要ファイルがHF cacheから10/10解決し、D:空き1,821.52 GBを観測。ファイルを再hashしていないため、2026-12-07 manifest hash検証とは別の存在確認に限定する。model/data load、forward、download、generationなし。
+- これにより承認済みprobeに必要なno-download cache preconditionは現時点で満たす。CPU BF16実推論速度・評価所要時間は未確認であり、CPU timing probeは承認待ちのまま。
+
 ## 2026-12-09 CUDA profile計時境界の修正
 
 - 候補更新後のCUDA optimizer kernelが非同期で残ると、profileの`elapsed_seconds`がoptimizer backend差を正しく含まない可能性があった。`src/run.py`でoptimizer後にdevice同期してからelapsedを記録し、trainerの計時境界に揃えた。

@@ -51,6 +51,8 @@ Keep the runtime available until both the job watcher verification and CLI ledge
 
 ## Establishing the evaluation budget
 
+Read-only Windows cache check on 2026-12-09 resolved all 10 required files for the pinned model/tokenizer revision through `HF_HUB_CACHE=D:\IC-SWPL-runtime\hf-cache`; D: reported 1,821.52 GB free. This confirms the no-download cache precondition at that time. It checked cache resolution/file presence, not fresh content hashes; the separate 2026-12-07 snapshot manifest hash check remains the content-integrity evidence. No model process was started in this cache check.
+
 Do not reuse expired GPU/Colab approvals or guessed local durations. The bounded BF16 timing probe above is the candidate timing pilot for this host; it is not an evaluation result. If that probe is explicitly approved and completes, review its throughput and memory evidence, then run only the single frozen-baseline job under a fresh local BF16 evaluation approval with a deadline justified by measured timing. A 2,700-second deadline is only the current lower guard, not an observed safe duration. Record elapsed time, peak host memory where available, model-cache state, and output length. If FP32 sensitivity is desired, require a passing FP32 memory gate on the actual host and a separate FP32 timing/budget review before creating its evaluation scope.
 
 For each later scope, explicitly set one per-job deadline `J` (at least 2,700 seconds in the present guard), setup allowance `S`, and total ceiling `T`. A scope must reserve exactly `job_count × J` for commands and at least `S + 900` seconds for setup plus the fixed audit reserve:
