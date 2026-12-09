@@ -98,6 +98,42 @@ made during this read-only check.
 
 No GPU allocation or paid runtime was started while writing this note.
 
+### Public report of a similar CLI assignment failure, 2026-12-09
+
+The official `googlecolab/google-colab-cli` repository has an open issue
+[#282](https://github.com/googlecolab/google-colab-cli/issues/282) describing
+repeated HTTP 503 responses from `POST /tun/m/assign` for L4, A100, and G4
+requests, while the reporter could allocate an L4 through the Colab browser
+UI. Other commenters reported remaining CUs, valid OAuth/Colab scopes, no
+active sessions, and the same symptom from Japan. This is consistent with a
+CLI assignment-path or backend problem and shows that a nonzero CU balance
+does not rule it out. It does not establish the cause of this project's earlier
+503: issue reports are user evidence, not a Google incident diagnosis, and the
+reported CLI versions (0.7.4/0.8.0) differ from this machine's 0.8.1. The issue
+was still open when checked; no official fix or supported browser-runtime to
+CLI attach procedure was confirmed.
+
+For this project, the lowest-friction diagnostic is one explicitly approved,
+single CLI allocation attempt with retries disabled and the selected account
+verified first. If that returns 503 again, stop requesting other GPU types in
+sequence. Preserve the sanitized response, timestamp, CLI version and exact
+session name. At that point there are two choices requiring researcher
+direction: wait for the CLI allocation path to recover, or use a separately
+named Colab browser runtime and run the prepared notebook there. The latter is
+a change from the CLI-only operating preference and has not been started.
+There is no confirmed supported handoff that lets this CLI manage an already
+browser-created runtime; do not assume the two paths can share one runtime.
+
+If a predictable runtime is more important than keeping the run on Colab,
+Google identifies Colab Enterprise and GCP Marketplace as guaranteed-resource
+options, subject to their separate billing and setup. A rented GPU VM is another
+option: the provider's current rate card is only an estimate until region,
+machine, storage and shutdown behavior are selected. For example, RunPod's
+rate card lists L4 and 48 GB RTX 6000 Ada offerings, but their displayed rates
+vary by cloud tier and do not include every storage/network cost. These paid
+paths need a new explicit budget approval. None is authorized or provisioned
+by this note.
+
 ## Official references
 
 - [Google Colab FAQ: resource limits and GPU availability](https://research.google.com/colaboratory/faq.html)
@@ -106,3 +142,5 @@ No GPU allocation or paid runtime was started while writing this note.
 - [Google Cloud GPU quotas](https://docs.cloud.google.com/compute/resource-usage)
 - [Google Colab local runtimes](https://research.google.com/colaboratory/local-runtimes.html)
 - [Colab Enterprise pricing](https://cloud.google.com/colab/pricing)
+- [Colab CLI issue #282: allocation returns 503 while browser UI connects](https://github.com/googlecolab/google-colab-cli/issues/282)
+- [RunPod official GPU rate card](https://www.runpod.io/pricing)

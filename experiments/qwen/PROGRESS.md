@@ -1,5 +1,8 @@
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
+- 2026-12-09に公式Colab CLI issue #282を確認。同じ`/tun/m/assign` HTTP 503がL4/A100/G4で続き、投稿者はCU残高・OAuth scope・active sessionなしを確認しつつWeb UIからL4接続できたと報告している。CLI 0.7.4/0.8.0の報告で、当環境の0.8.1や過去の失敗原因を確定しない。Issueは未解決で公式修正告知なし。`COLAB_CAPACITY.md`へこの根拠と判断分岐を記録した。
+- 次の段階はGPU要求を繰り返すことではない。実験承認後に、retry無効・専用名でCLI要求を一度だけ診断し、再度503なら証拠を保存して停止する。ColabブラウザNotebookは別経路の候補だが、CLI専用方針からの切替は未承認で未実施。Colab Enterprise/GCP Marketplace/レンタルGPUも有料候補で、見積りと新しい予算承認が必要。調査中にruntime/session/課金GPUは起動していない。
+
 ## Qwen評価の主要条件をソース静的監査
 
 - `src/run.py`の入力条件は`prompt_condition()`が入力token embeddingの平均だけから作り、評価経路では各例・各抽出で`h.effective()`を一度呼び、`h.bind(eff)`を自己回帰生成全体へ適用する。各出力は生成後にreference scorerで個別採点するため、答えを重み選択へ渡す経路は見つからなかった。
