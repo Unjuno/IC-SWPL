@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from src.distribution import Controller, bounded_cast, knots_from_logits, expected
 from src.precision import (rounding_audit, controller_rounding_audit,
-                           stratified_coordinate_indices)
+                           rounded_marginal_difference, stratified_coordinate_indices)
 from src.planning import workload, PRIMARY
 
 
@@ -50,6 +50,18 @@ def test_bf16_rounded_expectation_and_fp32_control():
     assert fp32["rounded_mean_vs_ideal_rms"] < 2e-9
     assert fp32["rounded_mean_vs_mean_path_rms"] < 2e-7
     assert fp32["max_realized_delta"] <= .01
+
+
+def test_rounded_marginals_detect_bf16_effective_input_dependence():
+    base=torch.tensor([1.],dtype=torch.bfloat16)
+    unchanged=torch.zeros((1,9))
+    sub_ulp=torch.linspace(0,.001,9)[None,:]
+    no_effect=rounded_marginal_difference(base,unchanged,sub_ulp,.01,grid=65536)
+    assert no_effect["changed_fraction"]==0
+    changed=torch.linspace(0,.007,9)[None,:]
+    effect=rounded_marginal_difference(base,unchanged,changed,.01,grid=65536)
+    assert effect["changed_fraction"]>0
+    assert effect["max_abs_effective_weight_difference"]==pytest.approx(1/128)
 
 
 def test_bf16_rounding_audit_retains_coordinate_scale_heterogeneity():

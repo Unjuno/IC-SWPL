@@ -44,6 +44,29 @@ def rounding_audit(base, knots, cap, grid=1024):
             "note": "midpoint quadrature on selected coordinates; not a model-wide certified bound"}
 
 
+@torch.no_grad()
+def rounded_marginal_difference(base, knots_a, knots_b, cap, grid=8192):
+    """Compare two sampled marginal quantile curves after the actual dtype/cap map."""
+    if (base.ndim!=1 or knots_a.shape!=(base.numel(),9) or knots_b.shape!=knots_a.shape
+            or type(grid)is not int or grid<16 or cap<0):
+        raise ValueError("expected coordinates, matching nine-knot marginals, nonnegative cap and grid >= 16")
+    if (not torch.isfinite(base).all() or not torch.isfinite(knots_a).all()
+            or not torch.isfinite(knots_b).all()):
+        raise ValueError("rounded marginal inputs must be finite")
+    work_dtype=torch.float64 if knots_a.dtype==torch.float64 or knots_b.dtype==torch.float64 else torch.float32
+    u=(torch.arange(grid,device=base.device,dtype=work_dtype)+.5)/grid
+    ua=u.expand(base.numel(),-1)
+    qa=quantile(knots_a.to(work_dtype)[:,None,:].expand(-1,grid,-1),ua)
+    qb=quantile(knots_b.to(work_dtype)[:,None,:].expand(-1,grid,-1),ua)
+    wa=bounded_cast(base[:,None],qa,cap)
+    wb=bounded_cast(base[:,None],qb,cap)
+    difference=(wa.float()-wb.float()).abs()
+    return {"coordinates":base.numel(),"quantile_grid":grid,
+            "changed_fraction":difference.ne(0).float().mean().item(),
+            "max_abs_effective_weight_difference":difference.max().item(),
+            "note":"midpoint quantile-grid comparison after dtype rounding/cap; not an exact distribution-distance bound"}
+
+
 def stratified_coordinate_indices(shape, coordinates=128, device="cpu"):
     """Deterministically stratify rows and spread samples across matrix columns."""
     if len(shape)!=2 or min(shape)<1 or coordinates<1:

@@ -1,10 +1,11 @@
 # IC-SWPL Qwen移植 進捗
 
-## 2026-12-09 F1に実入力依存性の検査を追加
+## 2026-12-09 F1に丸め後の実入力依存性検査を追加
 
-- 既存smokeは一つのprompt上でゼロ一致・非ゼロ摂動・勾配・固定重みを検査していたが、異なる入力でcontroller分布が変化する実機条件がなかった。F1に回答を含まない第二のsynthetic promptを追加し、mean token-embedding condition差と、target行列のrow-stratified 128座標でのmarginal quantile差が有限かつ正であることを検査する。全行列の二重materializationはしない。
-- `validate_f1_artifacts`とNotebook 03/06がこの指標を必須にする。profile開始前にゼロ差/欠損/非有限を拒否。関連fixture `test_profile_requires_completed_matching_f1_smoke`: 1 passed / 2.24秒。変更PythonのAST・Notebook JSON・required gate静的確認PASS。
-- これは合成fixtureと静的検証であり、Qwenの実prompt条件差、実controller marginal差、GPU時間/VRAMは未検査。新しいtraining code SHAなので、このcommit以降のF1/profileを取り直す必要がある。
+- 既存smokeは一つのprompt上でゼロ一致・非ゼロ摂動・勾配・固定重みを検査していたが、異なる入力でcontroller分布が変わる実機条件がなかった。F1に回答を含まない第二synthetic promptを加え、mean token-embedding condition、target行列のrow-stratified 128座標のmarginal knots、さらにBF16/FP32 dtypeと摂動capを通したquantile格子上の実効重み差を記録する。全行列の二重materializationはしない。
+- 8192 midpoint quantile gridで丸め後の差がゼロ、欠損、非有限ならF1をfailし、profile開始を拒否する。これは格子上の診断で、正確な分布距離やモデル全体の保証ではない。`validate_f1_artifacts`とNotebook 03/06がF1 passを必須化。
+- `test_rounded_marginals_detect_bf16_effective_input_dependence`と`test_profile_requires_completed_matching_f1_smoke`: 2 passed / 3.49秒。前者は1.0 BF16 baseでsub-ULP shiftが丸め後差0となる一方、十分なshiftは実効重み分位点を変えることを検査。Python AST、Notebook JSON/gates、`git diff --check`もPASS。
+- Qwen実入力/実controllerでの差、GPU時間/VRAMは未検査。新training code SHAに対応するF1/profileを実機で取り直す必要がある。
 
 ## 2026-12-09 F1 KV-cache gateのNotebook/CLI一致
 

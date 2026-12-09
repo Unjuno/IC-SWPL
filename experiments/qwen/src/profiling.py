@@ -377,6 +377,13 @@ def validate_f1_artifacts(folder, profile_config, commit, code_sha, seed):
             or condition_delta<=0 or type(marginal_delta) not in {int,float}
             or not math.isfinite(marginal_delta) or marginal_delta<=0):
         raise ValueError("F1 smoke lacks finite input-dependent controller marginals")
+    rounded=summary.get("rounded_marginal_difference") or {}
+    rounded_fraction=rounded.get("changed_fraction")
+    rounded_max=rounded.get("max_abs_effective_weight_difference")
+    if (type(rounded_fraction) not in {int,float} or not math.isfinite(rounded_fraction)
+            or not 0<rounded_fraction<=1 or type(rounded_max) not in {int,float}
+            or not math.isfinite(rounded_max) or rounded_max<=0):
+        raise ValueError("F1 smoke lacks input-dependent rounded effective-weight marginals")
     if cache.get("greedy_sequence_equal") is not True or cache.get("argmax_steps", 0) < 2:
         raise ValueError("F1 smoke lacks a passing cached/uncached logits comparison")
     if (stats.get("changed_fraction", 0) <= 0 or stats.get("delta_max", float("inf")) > stats.get("cap_abs", -1)

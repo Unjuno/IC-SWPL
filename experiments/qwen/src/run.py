@@ -2789,7 +2789,7 @@ def smoke(args,c,out):
     import torch
     from types import SimpleNamespace
     from .distribution import stats
-    from .precision import stratified_coordinate_indices
+    from .precision import rounded_marginal_difference, stratified_coordinate_indices
     seed_all(args.seed)
     model,tok,device=load_model(c,args.device,"swpl_corr",artifact_dir=out)
     model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None)
@@ -2808,9 +2808,13 @@ def smoke(args,c,out):
         alternate_knots=h.controller.marginal_knots(
             h.wrapper.base.weight,alternate_condition,h.cap,indices)
         marginal_delta=(knots-alternate_knots).abs().max().item()
+        rounded_marginal=rounded_marginal_difference(
+            h.wrapper.base.weight.flatten()[indices],knots,alternate_knots,h.cap)
         if (not math.isfinite(condition_delta) or condition_delta<=0
-                or not math.isfinite(marginal_delta) or marginal_delta<=0):
-            raise RuntimeError("different prompts did not produce different finite controller marginals")
+                or not math.isfinite(marginal_delta) or marginal_delta<=0
+                or rounded_marginal["changed_fraction"]<=0
+                or rounded_marginal["max_abs_effective_weight_difference"]<=0):
+            raise RuntimeError("different prompts did not produce different finite rounded controller marginals")
         ref=model(input_ids=prompt,use_cache=False).logits
         zero=h.effective(prompt,rng_for(device,args.seed,"zero"),cap=0)
         with h.bind(zero):
@@ -2871,6 +2875,7 @@ def smoke(args,c,out):
                "input_conditioning_changes":True,
                "input_condition_max_abs_diff":condition_delta,
                "marginal_knots_max_abs_diff":marginal_delta,
+               "rounded_marginal_difference":rounded_marginal,
                "generation_weight_fixed":generation_weight_fixed,
                "generation_weight_trace":{"cached":cached_weight_trace,"uncached":uncached_weight_trace},
                "controller_gradient_finite":True,
