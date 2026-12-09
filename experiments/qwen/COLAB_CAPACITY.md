@@ -16,11 +16,17 @@ not establish success at the next.
   says GPU types, access, usage limits, and runtime duration vary dynamically;
   even paid plans do not guarantee a particular GPU. Google does not publish
   the dynamic usage limits.
-- Colab's runtime-create API can reject requests with `FAILED_PRECONDITION`
-  and a more specific reason in the returned `google.rpc.ErrorInfo` details.
-  The API also has per-project and per-user request-rate quotas. Preserve the
-  complete sanitized error response instead of inferring that a request failed
-  because the GPU is unavailable or the account lacks CU.
+- Google's public Colab runtime-create API documents structured
+  `FAILED_PRECONDITION` details and per-project/per-user request-rate quotas.
+  However, source inspection of installed CLI 0.8.1 shows `colab new` calls its
+  legacy assignment-tunnel endpoint; its `--public-api` switch does not change
+  that `assign()` path. The public API's `ErrorInfo` therefore cannot be
+  assumed to explain the earlier CLI request.
+- In CLI 0.8.1, HTTP 412 is collapsed to a generic active-session/usage/capacity
+  hint, HTTP 400 to an entitlement/quota hint, and HTTP 502/503/504 to generic
+  terms-of-service-or-temporary-capacity guidance. The source keeps the
+  response body in its private CLI log, but the repository does not contain
+  the prior response body. The prior HTTP 503's precise cause remains unknown.
 - The runtime-type picker showing a GPU option only establishes that the option
   is presented in the UI. It is not allocation evidence.
 
@@ -32,9 +38,13 @@ not establish success at the next.
    stop them; use a named, dedicated session for this project.
 2. Before another GPU allocation attempt, capture the CLI version, UTC time,
    requested accelerator, account identity (redact addresses in Git), Colab
-   subscription tier/CU balance, and full sanitized API error including
-   `ErrorInfo` details. Avoid repeated rapid requests because the API itself
-   has request-rate quotas.
+   subscription tier/CU balance, exact CLI classification, and sanitized
+   response body. For a deliberate single CLI allocation attempt, set
+   `COLAB_CLI_ASSIGN_RETRIES=0`; CLI 0.8.1 otherwise defaults to three retries
+   for 502/503/504 and read timeouts, with exponential backoff. Do not add
+   automatic accelerator fallbacks. If calling Google's public REST API
+   directly in a separately reviewed implementation, preserve its
+   `ErrorInfo` details and request quota metadata.
 3. Request only the smallest accelerator that can establish the F1 gate and
    minimum development workload. Start with a single named session; do not
    request T4, L4, G4, and A100 in a retry loop. Stop only this project's
@@ -62,12 +72,14 @@ not establish success at the next.
 
 The previous dedicated G4 request is documented in `PROGRESS.md`: it returned
 HTTP 503 and a query for that exact requested session returned `Session not
-found`. The complete server error details were not preserved, so the precise
-refusal cause remains **unknown**; it cannot be attributed to CU shortage or
-GPU capacity from the status code alone. A read-only ADC usage query succeeded
-as recorded below; it does not show that a runtime was created or guarantee
-that a future request will succeed. The account email, subscription tier,
-project quota view, and dedicated-runtime quote are not recorded.
+found`. The installed CLI source maps that response to terms-acceptance or
+temporary-capacity guidance, but the complete response body and effective retry
+environment were not preserved. The precise refusal cause and actual number of
+POST attempts therefore remain **unknown**; it cannot be attributed to CU
+shortage or GPU capacity from status alone. A read-only ADC usage query
+succeeded as recorded below; it does not show that a runtime was created or
+guarantee that a future request will succeed. The account email, subscription
+tier, project quota view, and dedicated-runtime quote are not recorded.
 
 ### Read-only WSL check, 2026-12-09
 

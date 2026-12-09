@@ -7,13 +7,15 @@
 - これはソース経路の確認であり、Qwen/CUDA integration、runtimeにおける一回bind、実重みの有効性、数値/性能、公平な成果物転送は未検証。静的監査では修正必要な逸脱を確認していない。local CPU runtime-probeは研究者承認待ちで未起動。
 
 - WSLで公式Colab CLI `0.8.1`を確認。`colab --auth=adc usage`が成功し、その時点の対象ADCアカウントについて残高あり・使用率0.00 CU/時・Active assignments 0を報告。残高の具体値は公開Gitに保存しない。`colab new --help`でT4/L4/G4/H100/A100要求構文を確認したが、GPU要求は実行していない。`colab sessions`も呼んでおらず、他sessionにアクセスしていない。
-- この結果はADCでColab usage APIを照会できた証拠であり、表示アカウントのメール確認・全アカウントの稼働状況・GPU割当て成功は証明しない。新規GPU要求の拒否理由は未取得で、GPU実験は未開始。
-- 履歴上の専用G4要求はHTTP 503、同じ要求IDへの状態照会は`Session not found`。完全なserver error detailが保存されておらず原因は未確定。今回のusage確認では割当てを再要求していない。過去のG4拒否は`COLAB_CAPACITY.md`にも明記し、要求なしの現在照会と区別した。
+- WSLにある実際のCLI 0.8.1ソースを読み取り専用で追跡。`colab new`はlegacy assignment tunnelの`Client.assign()`を使い、既定で502/503/504/ReadTimeoutに対して最大3回retry（10秒から指数backoff）。412はactive-session/usage/capacityの総称、503はToS承認またはtemporary capacityという一般案内へ変換される。応答bodyはprivate CLI logに記録される実装だが、前回ログと当時の環境変数はrepository evidenceにないので実際のretry数・原因は不明。次の承認済み一回要求では`COLAB_CLI_ASSIGN_RETRIES=0`を使い、response bodyをGit外で保存する方針を追記。
+- Google public Colab REST APIの`ErrorInfo`説明は、過去のCLI 0.8.1 `new`が使ったtunnel経路と混同できないことを明記。今回の調査はinstalled sourceのread-only inspectionのみで、runtime作成・session一覧・再試行はない。
+- この結果はADCでColab usage APIを照会できた証拠であり、表示アカウントのメール確認・全アカウントの稼働状況・GPU割当て成功は証明しない。前回の専用G4要求はHTTP 503だが、詳細response bodyが未保存で拒否理由は未確定。
+- 履歴上の専用G4要求に対して同じ要求名のstatusは`Session not found`だった。今回のusage確認では割当てを再要求していない。過去のG4拒否は`COLAB_CAPACITY.md`にも明記し、要求なしの現在照会と区別した。
 - Colab CU予算は公開第三者の固定GPU単価を使わず、割当て後の`colab usage` live rateで残高とruntime ceilingを計算する手順を追加。no-session時の0.00 CU/時はGPU料金見積りではない。Google FAQはCU/availabilityをdynamicとしており、公式CLIは現在のusage rateと残高を表示する。
 - Google公式FAQ・Colab CLI・runtime create API・Compute Engine quota・Colab Enterprise pricingを確認し、`COLAB_CAPACITY.md`に要点と運用順を記録。公式Colab CLIはLinux/macOSをサポートし、handoffで実施したADC scopeはCLIの公式例と一致する。認証成功はGPU割当ての証拠ではなく、CU残量もGPU容量の保証ではない。
-- runtime create APIの`FAILED_PRECONDITION`には詳細理由が含まれ、API request-rate quotaもある。過去の完全なエラー詳細が保存されていないため、以前の割当て失敗原因は未確定。今後は非割当て認証確認後、単一の専用sessionを要求し、完全なsanitized errorを記録する。
+- Google public runtime-create REST APIの`FAILED_PRECONDITION`には詳細理由とrequest-rate quotaがある。一方CLI 0.8.1の`new`はlegacy tunnel経路のため、そのstructured errorを前回失敗に当てはめない。過去response bodyがなく原因は未確定。将来の単一CLI要求ではauto-retryを0にし、CLI response bodyをGit外へ保存する。
 - Colab Enterprise / GCP MarketplaceまたはGPU VMは代替候補だが、地域・GPU構成・稼働時間を決めた実見積りと承認が必要。Compute Engine GPU quotaは必要条件であり、zone容量保証ではない。専用runtime経路でDrive mountを永続化手段にできないため、実施する場合は永続object storageと検証済みhandoff packを使う。
-- 調査中にGPU runtime、Colab session、課金リソースは起動していない。アカウント認証状態・CU残量・個別API error・現在のGPU容量は再確認しておらず不明。研究者承認前のGPU実験は未実施。
+- 今回の調査中にGPU runtime、Colab session、課金リソースは起動していない。ADC usage照会は成功したが、表示アカウントのメール、subscription tier、個別拒否のresponse body、現在のGPU容量は不明。研究者承認前のGPU実験は未実施。
 
 ## 2026-12-09 Windows CPU FP32 preflight headroom update
 
