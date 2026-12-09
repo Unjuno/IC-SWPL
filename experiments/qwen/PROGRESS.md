@@ -1,5 +1,10 @@
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
+## Synthetic controller checkpoint size (CPU only)
+
+- Used the actual `Controller(rows=2560, cols=9728, hidden=2560, d=4)` shape and `save_training_state()` serializer without loading Qwen, reading data, or using a GPU. The controller has 90,782 FP32 parameters. A synthetic step-0 payload measured 383,612 bytes; after one synthetic AdamW update the payload measured 1,115,955 bytes. A simple step-0 plus ten-update-payload estimate is 11,543,162 bytes (~11.0 MiB).
+- This fixture used a 32-element synthetic order and fixed-length provenance hashes. It does not measure real training logs/order/RNG metadata, Drive durability, checkpoint I/O latency, or actual Qwen training storage. Temporary files were isolated outside the repo and removed on exit.
+
 ## Minimum-development profile setting propagation audit
 
 - The reviewed `chunk`, `recompute`, AdamW backend and attention backend flow from profile measurements into the decision, selected config, generated training command and checkpoint provenance. Guards bind profile/dependency SHA, train split SHA and same-GPU environment, and reject any config/decision mismatch. Test fixtures also confirm the complete profile and decision records are copied into the training run.

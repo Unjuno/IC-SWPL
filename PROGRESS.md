@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 合成controller checkpoint容量のCPU計測
+
+- Qwen本体・データ・GPUを使わず、実験と同じcontroller形状（90,782 FP32パラメータ）と`save_training_state()`でstep 0およびAdamW初期化後のstep 1 checkpointを一時ディレクトリへ保存。実測payloadはそれぞれ383,612 bytesと1,115,955 bytes。step 0 + 10個の更新checkpointを単純加算した容量見積りは11,543,162 bytes（約11.0 MiB）。
+- 合成order 32要素と固定長provenance hashを含むfixture。実験時のdata order、metrics、CUDA RNG、実行時間、Drive同期を測ったものではなく、Qwen学習の実保存容量やI/O性能を示さない。作業ディレクトリ外の一時ファイルは計測終了時に削除された。
+
 ## 2026-12-09 最小開発profile設定の受け渡し監査
 
 - profile選択のchunk/recompute/AdamW/attention四設定が、profile SHA・学習コード指紋・train split指紋・GPU環境・手動decisionと照合され、training configに完全一致しない限りコマンド生成/実行されないことを追跡。checkpointにもprofile/decisionの完全なcopyとSHAを保存するfixtureを確認。
