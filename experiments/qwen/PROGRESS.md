@@ -1,5 +1,11 @@
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
+## Qwen評価の主要条件をソース静的監査
+
+- `src/run.py`の入力条件は`prompt_condition()`が入力token embeddingの平均だけから作り、評価経路では各例・各抽出で`h.effective()`を一度呼び、`h.bind(eff)`を自己回帰生成全体へ適用する。各出力は生成後にreference scorerで個別採点するため、答えを重み選択へ渡す経路は見つからなかった。
+- `swpl_corr_ind_eval`と`swpl_corr_mean_eval`はcheckpoint validation/load両方で`swpl_corr`の同一controller artifactを使う。`distribution.Controller`は`ind`で依存係数`b`を0化し周辺knotsを保ち、`mean`は同じknotsの期待値を使う。評価ログに各drawの応答を保持し、draw平均・投票・best-of-Nは選択に使わない。
+- これはソース経路の確認であり、Qwen/CUDA integration、runtimeにおける一回bind、実重みの有効性、数値/性能、公平な成果物転送は未検証。静的監査では修正必要な逸脱を確認していない。local CPU runtime-probeは研究者承認待ちで未起動。
+
 - WSLで公式Colab CLI `0.8.1`を確認。`colab --auth=adc usage`が成功し、その時点の対象ADCアカウントについて残高あり・使用率0.00 CU/時・Active assignments 0を報告。残高の具体値は公開Gitに保存しない。`colab new --help`でT4/L4/G4/H100/A100要求構文を確認したが、GPU要求は実行していない。`colab sessions`も呼んでおらず、他sessionにアクセスしていない。
 - この結果はADCでColab usage APIを照会できた証拠であり、表示アカウントのメール確認・全アカウントの稼働状況・GPU割当て成功は証明しない。新規GPU要求の拒否理由は未取得で、GPU実験は未開始。
 - 履歴上の専用G4要求はHTTP 503、同じ要求IDへの状態照会は`Session not found`。完全なserver error detailが保存されておらず原因は未確定。今回のusage確認では割当てを再要求していない。過去のG4拒否は`COLAB_CAPACITY.md`にも明記し、要求なしの現在照会と区別した。
