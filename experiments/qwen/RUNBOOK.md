@@ -21,9 +21,13 @@ GPU作成要求は無料のavailability probeではなく、成功すればCU利
 **CLI 0.8.1の一回要求設定:** `colab new`は`Client.assign()`内部でHTTP 502/503/504とread timeoutを既定最大3回再試行する。手順上の「一度だけ」を実効化するため、新scope承認・ledger永続化・専用session名確定後の要求直前に、WSL terminalで`export COLAB_CLI_ASSIGN_RETRIES=0`を設定する。そのterminalから対象CLIを一回だけ起動する。コマンド例（承認なしでは実行禁止）:
 
 ~~~bash
+CLI_HOME=/dev/shm/ic-swpl-colab-cli
+mkdir -p "$CLI_HOME"
+export HOME="$CLI_HOME"
+export GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_default_credentials.json
 export COLAB_CLI_ASSIGN_RETRIES=0
-HOME="$CLI_HOME" GOOGLE_APPLICATION_CREDENTIALS="$ADC_FILE" \
-  colab --auth=adc new --session "$DEDICATED_SESSION" --gpu G4
+DEDICATED_SESSION="ic-swpl-qwen4b-$(date -u +%Y%m%dT%H%M%SZ)"
+colab --auth=adc new --session "$DEDICATED_SESSION" --gpu G4
 ~~~
 
 この環境変数はColabの請求上限ではなく、CLI側のassignment retryだけを無効化する。CLI 0.8.1の応答本文はprivate `~/.config/colab-cli/colab.log`へ記録されるため、`HOME`が揮発領域なら要求直後にそのログをGit外の保護された保存先へ移し、内容をsanitizationしてから拒否分類へ使う。生ログやaccount情報をGitへ置かない。HTTP 503はCLI上で規約受諾または一時容量という一般案内になる。曖昧なtimeoutでは同じsession名を再要求せず、そのIDだけを照会する。
