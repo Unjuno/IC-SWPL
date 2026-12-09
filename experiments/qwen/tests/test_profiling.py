@@ -40,6 +40,17 @@ def test_cuda_profile_preparation_timer_is_assigned_before_first_read():
     assert min(stores)<min(loads)
 
 
+def test_cuda_profile_synchronizes_optimizer_before_timing_candidate():
+    # CUDA optimizer.step() is asynchronous. The measured update must include
+    # completion of its optimizer kernels, as the production trainer does.
+    source=textwrap.dedent(inspect.getsource(run_module.profile_training))
+    measurement=source.rsplit("started=time.perf_counter()",1)[1].split(
+        'result={"chunk"',1)[0]
+    assert measurement.index("optimizer.step()") < measurement.index("sync(device)")
+    assert measurement.index("sync(device)") < measurement.index(
+        "elapsed=time.perf_counter()-started")
+
+
 def test_profile_schema_rejects_artifacts_with_the_old_mask_buffer_layout():
     with pytest.raises(ValueError,match="unsupported profile result schema"):
         validate_profile_decision({"schema":5},{})

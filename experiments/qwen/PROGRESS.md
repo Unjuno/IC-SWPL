@@ -1,5 +1,10 @@
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
+## 2026-12-09 CUDA profile計時境界の修正
+
+- 候補更新後のCUDA optimizer kernelが非同期で残ると、profileの`elapsed_seconds`がoptimizer backend差を正しく含まない可能性があった。`src/run.py`でoptimizer後にdevice同期してからelapsedを記録し、trainerの計時境界に揃えた。
+- 新しいソース回帰テストを含む`tests/test_profiling.py`: 18 passed / 3.00秒（Windows CPU）。Qwen/CUDA profile実行や測定結果はない。今回のコード変更後にはF1/profileを新commit上で取得する必要がある。
+
 - 2026-12-09に公式Colab CLI issue #282を確認。同じ`/tun/m/assign` HTTP 503がL4/A100/G4で続き、投稿者はCU残高・OAuth scope・active sessionなしを確認しつつWeb UIからL4接続できたと報告している。CLI 0.7.4/0.8.0の報告で、当環境の0.8.1や過去の失敗原因を確定しない。Issueは未解決で公式修正告知なし。`COLAB_CAPACITY.md`へこの根拠と判断分岐を記録した。
 - 次の段階はGPU要求を繰り返すことではない。実験承認後に、retry無効・専用名でCLI要求を一度だけ診断し、再度503なら証拠を保存して停止する。ColabブラウザNotebookは別経路の候補だが、CLI専用方針からの切替は未承認で未実施。Colab Enterprise/GCP Marketplace/レンタルGPUも有料候補で、見積りと新しい予算承認が必要。調査中にruntime/session/課金GPUは起動していない。
 

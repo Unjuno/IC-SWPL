@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 CUDA profileのoptimizer時間計測を修正
+
+- `profile_training()`は候補ごとの計測をCUDA同期なしで終えていた。非同期CUDA実行ではoptimizer kernel完了前の値となり、default/fused AdamW比較と設定選択を誤らせるおそれがあるため、候補optimizer更新後・elapsed記録前に`sync(device)`を追加し、本学習loopの計時境界に揃えた。
+- 回帰テストを追加。`tests/test_profiling.py`: 18 passed / 3.00秒（Windows CPU、ソース制御フロー）。`git diff --check`もPASS。Qwen/CUDA profileは実行していない。次のprofile結果は修正後コードcommitで取得し、既存pilot結果があれば書き換えず別扱いにする。
+
 ## 2026-12-09 F1に丸め後の実入力依存性検査を追加
 
 - 既存smokeは一つのprompt上でゼロ一致・非ゼロ摂動・勾配・固定重みを検査していたが、異なる入力でcontroller分布が変わる実機条件がなかった。F1に回答を含まない第二synthetic promptを加え、mean token-embedding condition、target行列のrow-stratified 128座標のmarginal knots、さらにBF16/FP32 dtypeと摂動capを通したquantile格子上の実効重み差を記録する。全行列の二重materializationはしない。

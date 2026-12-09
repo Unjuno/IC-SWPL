@@ -2081,6 +2081,9 @@ def profile_training(args,c,out):
                         h.parameters(),c["grad_clip"],error_if_nonfinite=False)
                     require_finite_update(finite_losses,gradient_norm)
                     optimizer.step()
+                    # Match train() timing: CUDA optimizer kernels are async, so
+                    # synchronize before recording the candidate's elapsed time.
+                    sync(device)
                     loss_diagnostic,gradient_norm_diagnostic=update_diagnostic_values(
                         losses,gradient_norm)
                     elapsed=time.perf_counter()-started
