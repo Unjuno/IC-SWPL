@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 最小開発profile設定の受け渡し監査
+
+- profile選択のchunk/recompute/AdamW/attention四設定が、profile SHA・学習コード指紋・train split指紋・GPU環境・手動decisionと照合され、training configに完全一致しない限りコマンド生成/実行されないことを追跡。checkpointにもprofile/decisionの完全なcopyとSHAを保存するfixtureを確認。
+- Colab lockのTransformers 4.52.4 `Qwen3Attention.forward`は各forwardで`self.config._attn_implementation`を読み、attention interfaceを選択する。profileはモデルconfigの値を候補ごとに変更しているため、実装ソース上はSDPA/eager切替が反映される。対象fixture 2 passed / 1.97秒（Windows locked CPU env）。Colab Qwen実forward、CUDA性能・数値同値は未検証。
+
 ## 2026-12-09 ローカルBF16 runtime probeの途中成果保存
 
 - bounded CPU probeは各thread候補の全repeat完了後に初めてJSON保存していたため、deadline直前に完了したsampleも失われ、例外後に`runtime_probe.json`が`running`のまま残る可能性があった。schema 2にし、候補開始・warmup・sampleごとにatomic publish、完了済みsampleを保存してから次のdeadline確認、失敗状態/例外/resourcesを保存するよう変更。

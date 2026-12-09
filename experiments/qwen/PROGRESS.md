@@ -1,5 +1,10 @@
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
+## Minimum-development profile setting propagation audit
+
+- The reviewed `chunk`, `recompute`, AdamW backend and attention backend flow from profile measurements into the decision, selected config, generated training command and checkpoint provenance. Guards bind profile/dependency SHA, train split SHA and same-GPU environment, and reject any config/decision mismatch. Test fixtures also confirm the complete profile and decision records are copied into the training run.
+- The hash-locked Colab Transformers 4.52.4 `Qwen3Attention.forward` dynamically reads `self.config._attn_implementation` and selects the configured attention interface; the profile mutates that config field for each variant. Two relevant CPU fixtures passed / 1.97 s. This is source/fixture evidence only; no Qwen/Colab forward, CUDA measurement or numerical comparison has validated the live path.
+
 ## Local CPU BF16 probe partial-artifact safety
 
 - `runtime_probe()` now atomically writes a candidate before warmup and publishes each completed generation sample before the next deadline check. A handled timeout/exception marks the probe artifact `failed`, preserves partial samples and the exception, and attempts to save resource metrics before re-raising. Probe artifact schema advanced to 2. Partial candidates cannot be mistaken for a completed thread comparison; the one-attempt approval ledger remains failed.
