@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 F1 KV-cache gateのNotebook/CLI一致
+
+- `src.profiling.validate_f1_artifacts()`はcached/uncached logits比較で`argmax_steps >= 2`を要求する一方、Notebook 03/06は`> 0`で次段へ進む条件だった。両Notebookを`>= 2`に揃え、1-stepの不完全なKV-cache比較でprofileを開始しないようにした。
+- Notebook JSON/閾値静的確認PASS。`tests/test_profiling.py::test_profile_requires_completed_matching_f1_smoke`: 1 passed / 2.24秒（Windows CPU fixture）。Qwen/Colab/GPU実機は未実行。
+
 ## 2026-12-09 BF16期待重み数値診断のfocused test
 
 - Commit `9f912a450cfaea242ea99aa8d447091797fa5522`で`tests/test_readiness.py`の丸め期待値・積分・FP32対照に絞り7 passed / 8 deselected / 4.38秒。Windows CPU env (Python 3.12.12 / Torch 2.6.0 CPU)、HF offline、pytest tempはD:上のrepo外に分離。
