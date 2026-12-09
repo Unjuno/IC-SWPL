@@ -1,0 +1,72 @@
+# Colab GPU capacity and execution path
+
+Checked against Google documentation on 2026-12-09. This note distinguishes
+authentication, runtime allocation, and GPU capacity; success at one stage does
+not establish success at the next.
+
+## What the current evidence means
+
+- The official `googlecolab/google-colab-cli` supports Linux and macOS, can
+  request GPU runtimes, and supports ADC authentication. The documented ADC
+  login scopes include `openid`, `cloud-platform`, `userinfo.email`, and
+  `colaboratory`, matching the login command used in the handoff. A successful
+  `gcloud auth application-default login` means credentials were saved; it
+  does not show that a runtime was allocated or that a GPU was attached.
+- A remaining Colab compute-unit balance is not a reservation. Google's FAQ
+  says GPU types, access, usage limits, and runtime duration vary dynamically;
+  even paid plans do not guarantee a particular GPU. Google does not publish
+  the dynamic usage limits.
+- Colab's runtime-create API can reject requests with `FAILED_PRECONDITION`
+  and a more specific reason in the returned `google.rpc.ErrorInfo` details.
+  The API also has per-project and per-user request-rate quotas. Preserve the
+  complete sanitized error response instead of inferring that a request failed
+  because the GPU is unavailable or the account lacks CU.
+- The runtime-type picker showing a GPU option only establishes that the option
+  is presented in the UI. It is not allocation evidence.
+
+## Recommended sequence for this repository
+
+1. Use the official `google-colab-cli` from WSL/Linux. Confirm its version and
+   perform a non-allocating authentication/usage check with the intended
+   Google account. Do not use `colab sessions` against unrelated sessions or
+   stop them; use a named, dedicated session for this project.
+2. Before another GPU allocation attempt, capture the CLI version, UTC time,
+   requested accelerator, account identity (redact addresses in Git), Colab
+   subscription tier/CU balance, and full sanitized API error including
+   `ErrorInfo` details. Avoid repeated rapid requests because the API itself
+   has request-rate quotas.
+3. Request only the smallest accelerator that can establish the F1 gate and
+   minimum development workload. Start with a single named session; do not
+   request T4, L4, G4, and A100 in a retry loop. Stop only this project's
+   session after terminal status and both checkpoint audits pass.
+4. If Colab's dynamic service continues to refuse allocation, compare a
+   dedicated Colab Enterprise / GCP Marketplace runtime with a rented GPU VM.
+   These are paid choices: calculate the complete VM, accelerator, disk, and
+   storage estimate for a fixed region and wall-time budget before approval.
+   Direct Compute Engine also requires the relevant regional and global GPU
+   quotas, and quota does not itself guarantee zonal capacity.
+5. Keep the experiment code and local evaluation path unchanged. For a
+   non-Colab runtime, save checkpoints and logs to durable object storage and
+   retrieve a verified handoff pack for evaluation on the researcher's local
+   machine. Google's local-runtime and dedicated-runtime options do not support
+   mounting Google Drive as the runtime filesystem, so do not make Drive FUSE
+   a durability assumption.
+
+## Evidence still needed
+
+No current allocation failure response, current authenticated CLI identity,
+Colab tier/CU balance, project quota view, or dedicated-runtime quote is present
+in the repository. Therefore the particular reason the user's earlier GPU
+requests failed is **unknown**. Do not claim the CLI is currently authenticated
+or that any runtime/GPU was created until a fresh command result proves it.
+
+No GPU allocation or paid runtime was started while writing this note.
+
+## Official references
+
+- [Google Colab FAQ: resource limits and GPU availability](https://research.google.com/colaboratory/faq.html)
+- [Google Colab CLI source and usage](https://github.com/googlecolab/google-colab-cli)
+- [Colab API: create a runtime and inspect refusal details](https://developers.google.com/colab/api/reference/rest/v1beta/runtimes/create)
+- [Google Cloud GPU quotas](https://docs.cloud.google.com/compute/resource-usage)
+- [Google Colab local runtimes](https://research.google.com/colaboratory/local-runtimes.html)
+- [Colab Enterprise pricing](https://cloud.google.com/colab/pricing)

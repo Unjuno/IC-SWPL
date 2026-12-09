@@ -1,4 +1,11 @@
-# 2026-12-09 Windows CPU FP32 preflight headroom update
+# 2026-12-09 Colab GPU割当て経路の一次資料調査
+
+- Google公式FAQ・Colab CLI・runtime create API・Compute Engine quota・Colab Enterprise pricingを確認し、`COLAB_CAPACITY.md`に要点と運用順を記録。公式Colab CLIはLinux/macOSをサポートし、handoffで実施したADC scopeはCLIの公式例と一致する。認証成功はGPU割当ての証拠ではなく、CU残量もGPU容量の保証ではない。
+- runtime create APIの`FAILED_PRECONDITION`には詳細理由が含まれ、API request-rate quotaもある。過去の完全なエラー詳細が保存されていないため、以前の割当て失敗原因は未確定。今後は非割当て認証確認後、単一の専用sessionを要求し、完全なsanitized errorを記録する。
+- Colab Enterprise / GCP MarketplaceまたはGPU VMは代替候補だが、地域・GPU構成・稼働時間を決めた実見積りと承認が必要。Compute Engine GPU quotaは必要条件であり、zone容量保証ではない。専用runtime経路でDrive mountを永続化手段にできないため、実施する場合は永続object storageと検証済みhandoff packを使う。
+- 調査中にGPU runtime、Colab session、課金リソースは起動していない。アカウント認証状態・CU残量・個別API error・現在のGPU容量は再確認しておらず不明。研究者承認前のGPU実験は未実施。
+
+## 2026-12-09 Windows CPU FP32 preflight headroom update
 
 - A read-only preflight on the Windows CPU environment observed 25,556,209,664 bytes available physical RAM and 15,962,230,784 bytes per-process commit allowance. The FP32 Qwen3-4B raw-weight floor is 16,120,000,000 bytes; this snapshot was 157,769,216 bytes below that raw floor.
 - Hardened the host guard to require the raw floor plus max(10% of the floor, 1 GB). For FP32 this is 17,732,000,000 bytes, leaving the observed commit allowance 1,769,769,216 bytes below the guard. The guard blocked before model/tokenizer/data load. Evidence: `results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`.
