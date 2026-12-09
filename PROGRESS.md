@@ -1,5 +1,10 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-09 ローカルBF16 runtime probeの途中成果保存
+
+- bounded CPU probeは各thread候補の全repeat完了後に初めてJSON保存していたため、deadline直前に完了したsampleも失われ、例外後に`runtime_probe.json`が`running`のまま残る可能性があった。schema 2にし、候補開始・warmup・sampleごとにatomic publish、完了済みsampleを保存してから次のdeadline確認、失敗状態/例外/resourcesを保存するよう変更。
+- timeout fixtureを追加。正規の隔離Windows評価venvで`tests/test_guards.py -k runtime_probe`: 3 passed / 37 deselected / 2.37秒。最初のシステムPythonではTransformers metadataがなく2件失敗したため、隔離venvで再実行しPASSを確認。Qwen実モデル・生成・CPU性能probeなし。
+
 ## 2026-12-09 Windows BF16評価キャッシュ事前確認
 
 - Windowsの隔離CPU環境と`HF_HUB_CACHE=D:\IC-SWPL-runtime\hf-cache`を使い、Qwen3-4B固定revisionの必要cache entry 10/10がローカル解決できることを読み取り確認。D:空きは1,821.52 GB。新規ダウンロードやモデルロードはしていない。過去の2026-12-07 snapshot hash検証を内容整合性の根拠として維持し、今回の存在確認と混同しない。

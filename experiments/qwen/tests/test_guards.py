@@ -1114,9 +1114,49 @@ def test_runtime_probe_writes_timing_only_artifact_with_thread_candidates(tmp_pa
     run.runtime_probe(args,read_config(CONFIG/"f3.4b.json"),out)
     result=read_json(out/"runtime_probe.json")
     assert result["state"]=="complete"
+    assert result["schema"]==2
     assert result["development_data_accessed"] is False
     assert result["answer_scoring_performed"] is False
     assert [row["torch_num_threads"] for row in result["candidate_results"]]==[1,4,8,16]
+    assert all(row["state"]=="complete" for row in result["candidate_results"])
     assert all(len(row["samples"])==2 for row in result["candidate_results"])
     assert result["model_weights_unchanged"] is True
+    assert (out/"resource_metrics.json").is_file()
+
+
+def test_runtime_probe_preserves_completed_sample_when_deadline_expires(tmp_path,monkeypatch):
+    import torch
+    import src.run as run
+    model=torch.nn.Linear(3,2,bias=False)
+    class Tokenizer:
+        def apply_chat_template(self,messages,**kwargs):
+            return list(range(128))
+    monkeypatch.setattr(run,"load_model",lambda *args,**kwargs:
+        (model,Tokenizer(),torch.device("cpu")))
+    monkeypatch.setattr(run,"generate_timed",lambda model,tok,prompt,device,max_new_tokens,
+        detailed=False,**kwargs:(torch.cat((prompt,torch.tensor([[4,5]])),dim=1),
+            .01,.02,3) if detailed else (torch.cat((prompt,torch.tensor([[4,5]])),dim=1),None,None,None))
+    monkeypatch.setattr(torch,"set_num_threads",lambda count:None)
+    deadline_checks=0
+    def expire_after_first_sample(args):
+        nonlocal deadline_checks
+        deadline_checks+=1
+        if deadline_checks==3:
+            raise TimeoutError("probe deadline")
+    monkeypatch.setattr(run,"check_deadline",expire_after_first_sample)
+    args=SimpleNamespace(thread_counts=[1,4],prompt_target_tokens=128,max_new_tokens=32,
+        warmup_repeats=1,measurement_repeats=2,_deadline=None)
+    out=tmp_path/"probe"; out.mkdir()
+    with pytest.raises(TimeoutError,match="probe deadline"):
+        run.runtime_probe(args,read_config(CONFIG/"f3.4b.json"),out)
+    result=read_json(out/"runtime_probe.json")
+    assert result["schema"]==2
+    assert result["state"]=="failed"
+    assert result["failure"]=={"type":"TimeoutError","message":"probe deadline"}
+    assert len(result["candidate_results"])==1
+    candidate=result["candidate_results"][0]
+    assert candidate["state"]=="running"
+    assert candidate["torch_num_threads"]==1
+    assert len(candidate["samples"])==1
+    assert candidate["samples"][0]["repeat"]==0
     assert (out/"resource_metrics.json").is_file()

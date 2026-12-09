@@ -2281,7 +2281,7 @@ def runtime_probe(args,c,out):
     prompt=torch.tensor([prompt_ids],dtype=torch.long,device=device)
     mask=torch.ones_like(prompt)
     started=resource_start(device)
-    record={"schema":1,"state":"running","purpose":"local CPU timing only; no task outcome",
+    record={"schema":2,"state":"running","purpose":"local CPU timing only; no task outcome",
         "model_id":c["model"]["id"],"model_revision":c["model"]["revision"],
         "tokenizer_id":c["tokenizer"]["id"],"tokenizer_revision":c["tokenizer"]["revision"],
         "dtype":"bfloat16","device":"cpu","model_weight_sha256_before":source_sha,
@@ -2294,43 +2294,59 @@ def runtime_probe(args,c,out):
         "generation_settings":{"do_sample":False,"num_beams":1,"use_cache":True},
         "candidate_results":[]}
     write_json(out/"runtime_probe.json",record)
-    with torch.inference_mode():
-        for thread_count in args.thread_counts:
-            check_deadline(args)
-            torch.set_num_threads(thread_count)
-            warmup_started=time.perf_counter()
-            warmup=generate_timed(model,tok,prompt,device,args.max_new_tokens,
-                synchronize_after=True,attention_mask=mask,assume_unpadded=True)
-            warmup_seconds=time.perf_counter()-warmup_started
-            del warmup
-            samples=[]
-            for repeat in range(args.measurement_repeats):
+    try:
+        with torch.inference_mode():
+            for thread_count in args.thread_counts:
                 check_deadline(args)
-                sample_started=time.perf_counter()
-                output,prefill_seconds,decode_seconds,forward_calls=generate_timed(
-                    model,tok,prompt,device,args.max_new_tokens,detailed=True,
+                torch.set_num_threads(thread_count)
+                candidate={"torch_num_threads":thread_count,"state":"running",
+                           "warmup_seconds":None,"samples":[]}
+                record["candidate_results"].append(candidate)
+                write_json(out/"runtime_probe.json",record)
+                warmup_started=time.perf_counter()
+                warmup=generate_timed(model,tok,prompt,device,args.max_new_tokens,
                     synchronize_after=True,attention_mask=mask,assume_unpadded=True)
-                elapsed=time.perf_counter()-sample_started
-                check_deadline(args)
-                generated=output[0,prompt.shape[1]:].detach().cpu().contiguous()
-                generated_tokens=int(generated.numel())
-                sequence_sha=hashlib.sha256(generated.numpy().tobytes()).hexdigest()
-                samples.append({"repeat":repeat,"wall_seconds":elapsed,
-                    "prefill_forward_seconds":prefill_seconds,
-                    "decode_forward_seconds":decode_seconds,
-                    "forward_calls":forward_calls,"generated_tokens":generated_tokens,
-                    "tokens_per_second":(generated_tokens/elapsed if elapsed>0 else None),
-                    "token_sequence_sha256":sequence_sha})
-                del output,generated
-            med_seconds=statistics.median(item["wall_seconds"] for item in samples)
-            candidate={"torch_num_threads":thread_count,"warmup_seconds":warmup_seconds,
-                "samples":samples,"median_wall_seconds":med_seconds,
-                "median_tokens_per_second":statistics.median(
-                    item["tokens_per_second"] for item in samples),
-                "all_sample_token_sequences_identical":len({item["token_sequence_sha256"]
-                    for item in samples})==1}
-            record["candidate_results"].append(candidate)
+                candidate["warmup_seconds"]=time.perf_counter()-warmup_started
+                del warmup
+                write_json(out/"runtime_probe.json",record)
+                for repeat in range(args.measurement_repeats):
+                    check_deadline(args)
+                    sample_started=time.perf_counter()
+                    output,prefill_seconds,decode_seconds,forward_calls=generate_timed(
+                        model,tok,prompt,device,args.max_new_tokens,detailed=True,
+                        synchronize_after=True,attention_mask=mask,assume_unpadded=True)
+                    elapsed=time.perf_counter()-sample_started
+                    generated=output[0,prompt.shape[1]:].detach().cpu().contiguous()
+                    generated_tokens=int(generated.numel())
+                    sequence_sha=hashlib.sha256(generated.numpy().tobytes()).hexdigest()
+                    candidate["samples"].append({"repeat":repeat,"wall_seconds":elapsed,
+                        "prefill_forward_seconds":prefill_seconds,
+                        "decode_forward_seconds":decode_seconds,
+                        "forward_calls":forward_calls,"generated_tokens":generated_tokens,
+                        "tokens_per_second":(generated_tokens/elapsed if elapsed>0 else None),
+                        "token_sequence_sha256":sequence_sha})
+                    del output,generated
+                    # Publish completed work before checking the deadline again.
+                    write_json(out/"runtime_probe.json",record)
+                    check_deadline(args)
+                med_seconds=statistics.median(item["wall_seconds"] for item in candidate["samples"])
+                candidate.update(state="complete",median_wall_seconds=med_seconds,
+                    median_tokens_per_second=statistics.median(
+                        item["tokens_per_second"] for item in candidate["samples"]),
+                    all_sample_token_sequences_identical=len({item["token_sequence_sha256"]
+                        for item in candidate["samples"]})==1)
+                write_json(out/"runtime_probe.json",record)
+    except BaseException as exc:
+        record.update(state="failed",failure={"type":type(exc).__name__,"message":str(exc)})
+        write_json(out/"runtime_probe.json",record)
+        try:
+            resource_end(device,started,out,
+                model_load_memory=getattr(model,"_ic_swpl_model_load_memory",None))
+        except BaseException as metrics_exc:
+            record["resource_metrics_failure"]={"type":type(metrics_exc).__name__,
+                                                 "message":str(metrics_exc)}
             write_json(out/"runtime_probe.json",record)
+        raise
     record["model_weight_sha256_after"]=model_hash(model)
     record["model_weights_unchanged"]=(record["model_weight_sha256_before"]==
                                         record["model_weight_sha256_after"])

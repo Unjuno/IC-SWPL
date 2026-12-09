@@ -1,5 +1,10 @@
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
+## Local CPU BF16 probe partial-artifact safety
+
+- `runtime_probe()` now atomically writes a candidate before warmup and publishes each completed generation sample before the next deadline check. A handled timeout/exception marks the probe artifact `failed`, preserves partial samples and the exception, and attempts to save resource metrics before re-raising. Probe artifact schema advanced to 2. Partial candidates cannot be mistaken for a completed thread comparison; the one-attempt approval ledger remains failed.
+- Added timeout regression fixture. Isolated Windows evaluation venv: `tests/test_guards.py -k runtime_probe` 3 passed / 37 deselected / 2.37 s. An initial run under system Python 3.11 lacked Transformers package metadata and failed 2 tests; rerunning in the repository's locked venv passed. No real model inference, data access, or performance probe.
+
 ## Windows BF16 local-evaluation cache read-only check
 
 - 2026-12-09のローカル事前確認で、固定Qwen3-4B revisionのモデル・tokenizer必要ファイルがHF cacheから10/10解決し、D:空き1,821.52 GBを観測。ファイルを再hashしていないため、2026-12-07 manifest hash検証とは別の存在確認に限定する。model/data load、forward、download、generationなし。
