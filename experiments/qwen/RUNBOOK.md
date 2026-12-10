@@ -8,9 +8,11 @@ CLI 0.8.1のcold runtimeではkernel WebSocket handshakeが10秒を超え、`col
 
 ### 新しい承認scopeでの割当監視ゲート
 
-scope時計は最初のColab割当要求より前に開始し、監視時間も14,400秒の総上限へ算入する。既定の最小開発scopeではF1/profile/10-update学習に7,200秒、停止監査に900秒、割当後setupに最低4,200秒を予約し、監視窓は最大1,800秒とする。これらは計14,100秒で、残り300秒はCLI要求・状態確認の遅延余裕となる。新scopeのtimestampを過去の承認から引き継がない。
+scope時計は最初のColab割当要求より前に開始し、監視時間も14,400秒の総上限へ算入する。既定の最小開発scopeではF1/profile/10-update学習に7,200秒、停止監査に900秒、割当後setupに最低4,200秒を予約し、割当要求を含む監視窓は最大1,800秒とする。合計14,100秒で、300秒は余裕となる。各割当要求timeoutはこの監視窓内に収める。新scopeのtimestampを過去の承認から引き継がない。
 
-`tools/colab_cli_watch.py`は、Git外のscope JSONで`approved: true`、固有の参照、専用session名、GPU、scope開始Unix秒、総時間、7,200秒のjob予約、900秒の監査予約、4,200秒のsetup最低値、1,800秒の監視窓、240秒の間隔、180秒の割当要求timeout、60秒のstatus timeoutを検証する。4分ごとに指定sessionだけを`colab new`で要求し、空きGPU照会やsession一覧は使わない。要求前に全予約とrequest/status timeoutを差し引いた残時間を再計算し、満たさなければ割当要求を送らず停止する。raw CLI出力はログに保存しない。
+**Colab CLI 0.8.1にGPU空きを返す読み取り専用コマンドはありません:** インストール済みCLIの`--help`と公式command一覧では`colab usage`はCU残高/使用率、`colab sessions/status`は既存session情報、`colab new`はruntime割当です。active assignments 0やCU残高からGPU availabilityを推定できません。したがって4分おきの`colab new`はread-only pollingではなく、成功時に課金される割当要求です。割当試行・監視時間・実験・監査を全て同じ承認scopeへ算入します。詳細は[CLI README](https://github.com/googlecolab/google-colab-cli/blob/main/README.md)と[session management docs](https://github.com/googlecolab/google-colab-cli/blob/main/docs/01_session_management.md)。
+
+`tools/colab_cli_watch.py`は、Git外のscope JSONで`approved: true`、固有の参照、専用session名、GPU、scope開始Unix秒、総時間、7,200秒のjob予約、900秒の監査予約、4,200秒のsetup最低値、1,800秒の監視窓、240秒の間隔、180秒の割当要求timeoutを検証する。同一scopeのmonitor logが既にある場合も再実行を拒否する。4分ごとに指定session名/GPUの`colab new`割当要求を送り、`status`/`sessions`のassignment metadata同期は使わない。成功応答の`Session READY.`のみを確認し、実GPUはNotebook 01で検査する。要求前にjob/setup/auditの予約を差し引き、割当要求timeoutが総scopeと監視窓の両方に収まるか確認する。余裕がなければ要求を送らず停止し、raw CLI出力はログに保存しない。明示的なHTTP 502/503/504拒否のみ4分後にscope内で再試行する。timeoutや曖昧な応答は重複割当を避けて停止する。
 
 実行例（JSONはscopeごとに新規作成し、秘密情報を入れず、GPU操作前に研究者承認を記録する）：
 
@@ -27,7 +29,6 @@ scope時計は最初のColab割当要求より前に開始し、監視時間も1
   "max_monitor_seconds": 1800,
   "poll_interval_seconds": 240,
   "request_timeout_seconds": 180,
-  "status_timeout_seconds": 60,
   "gpu": "L4",
   "session_name": "ic-swpl-qwen3-4b-l4-<fresh-scope>"
 }
@@ -42,7 +43,7 @@ python tools/colab_cli_watch.py \
   --log /mnt/d/IC-SWPL-runtime/monitor/<new-scope>.jsonl
 ~~~
 
-exit code 0は指定sessionのstatusが承認GPUの`IDLE`、2は非一時的な拒否またはCLI不在、3/4はremote状態不確定、5は監視窓終了、6は残時間不足を示す。不確定・失敗時は同じscopeで再割当しない。statusが不確定ならremote sessionを別経路で明確に確認するまで計算・停止操作を行わない。この監視helperはVM停止やjob監視をしない。
+exit code 0は指定した割当要求が`Session READY.`を返した状態（実GPU実機情報は未確認）、2は非一時的拒否またはCLI不在、3/4は応答不確定、5は監視窓終了、6は総scopeの残時間不足を示す。timeout/曖昧応答は同じscopeで再要求しない。同一monitor logを使ったwatcher再実行も拒否する。この監視helperはVM停止やjob監視をしない。
 
 WSL terminalで専用sessionに対し、repoのNotebookをGit外の作業copyへ置いてから実行する。作業環境とcredentialsはGit管理外に置く。
 

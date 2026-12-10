@@ -1154,3 +1154,9 @@
 
 - 12:34 UTCにWSL上のADC認証済みColab CLI `usage`を読み取り専用で実行: balance 109.68 CU、usage rate 0.00 CU/hr、active assignments 0。GPU availabilityや割当成功を示す値ではない。session一覧/statusやruntime作成要求は行っていない。
 - 旧14,400秒scopeは11:53:22 UTCにheadroom不足で終了済み。再利用不可。ユーザーへ監視開始〜停止前監査を含む新規4時間枠の明示確認を依頼中。確認が届くまでallocation/retry/trainingは行わない。
+
+## 2026-12-10 Colab GPU availability read-only API audit
+
+- Installed Colab CLI 0.8.1 `--help` has no GPU availability command. Official docs list `usage` as CU balance/rate, `sessions` and `status` as session inspection, and `new` as runtime provisioning; docs show no read-only GPU availability endpoint. Therefore 4-minute `colab new` retries are allocation requests that can create a billable runtime, not read-only polls. The watcher budget must include each attempt, monitor window, experiments and shutdown audit.
+- Sources: https://github.com/googlecolab/google-colab-cli/blob/main/README.md and https://github.com/googlecolab/google-colab-cli/blob/main/docs/01_session_management.md (consulted 2026-12-10 UTC).
+- Added a guard so a `colab new` request is never started unless its full 180-second timeout fits inside both the polling-window and total-scope reserves. CPU-only watcher/budget tests: 34 passed / 11.69 seconds; `compileall` and `git diff --check` passed. No allocation request was made; the prior scope remains expired and confirmation of a new integrated 4-hour scope is pending.

@@ -129,6 +129,16 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
                                + request_timeout))
             return 6
 
+        # The request itself is an allocation attempt and must fit inside the
+        # polling window. Otherwise a slow 503/timeout could silently extend
+        # monitoring beyond the approved ceiling.
+        if now() + request_timeout > max_end:
+            _append_record(log_path, attempt, "stopped_no_request_window",
+                           remaining_monitor_seconds=max(0, int(max_end - now())),
+                           request_timeout_seconds=request_timeout,
+                           session=session)
+            return 5
+
         attempt += 1
         try:
             result = run([cli, "--auth=adc", "new", "-s", session, "--gpu", gpu],

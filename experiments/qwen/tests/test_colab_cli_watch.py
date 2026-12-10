@@ -74,6 +74,17 @@ def test_monitor_does_not_allocate_if_scope_has_no_headroom(tmp_path):
     assert row["event"] == "stopped_no_headroom"
 
 
+def test_monitor_does_not_start_request_that_cannot_finish_before_window(tmp_path):
+    record = approval()
+    calls = []
+    code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           run=lambda *a, **k: calls.append(a), now=lambda: 2700)
+    assert code == 5
+    assert calls == []
+    rows = [json.loads(line) for line in (tmp_path / "watch.jsonl").read_text().splitlines()]
+    assert rows[-1]["event"] == "stopped_no_request_window"
+
+
 def test_monitor_refuses_to_reuse_an_existing_scope_log(tmp_path):
     record = approval()
     log = tmp_path / "watch.jsonl"
