@@ -175,7 +175,10 @@ class BoundLinear(nn.Module):
         if not isinstance(base, nn.Linear):
             raise TypeError("expected nn.Linear")
         self.base = base
-        self._effective = None
+        # Effective weights are per-request autograd tensors, not parameters or
+        # persistent state. A non-persistent buffer accepts tensors on PyTorch
+        # builds that reject replacing a registered parameter with a plain tensor.
+        self.register_buffer("_effective", None, persistent=False)
         self.bind_count = 0
 
     @contextmanager
