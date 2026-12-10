@@ -2,7 +2,7 @@
 
 ## 2026-12-10 Colab CLI L4 monitor (in progress)
 
-- The researcher authorized one monitoring-through-execution scope. It is bounded to 14,400 total seconds, 9,000 seconds of approved GPU jobs, a 900-second shutdown-audit reserve, one dedicated L4 session, and a 240-second retry interval. The allocation polling window is capped at 1,800 seconds to retain setup and job time.
+- The researcher authorized one monitoring-through-execution scope. It is bounded to 14,400 total seconds, 7,200 seconds of approved GPU jobs (F1 2,700 s, minimum profile 1,800 s, and 10-update training 2,700 s), a 900-second shutdown-audit reserve, one dedicated L4 session, and a 240-second retry interval. The allocation polling window is capped at 1,800 seconds to retain setup and job time.
 - WSL Colab CLI 0.8.1 authenticated with ADC. Read-only `usage` reported 111.73 CU, 0.00 CU/hour, and 0 active assignments; the exact balance is retained outside Git. These read-only commands do not report free GPU capacity. `colab new --gpu L4` is an actual allocation request, not a passive availability query.
 - Four dedicated-name allocation requests have returned HTTP 503 as of 2026-12-10 10:23 UTC. A status query for only the dedicated name returned `not found` after each refusal. The CU snapshot was unchanged; no model, dataset, training, generation or evaluation was run, and no other session was listed or touched. Monitoring remains active; outcomes and approval ledger are preserved under `D:\IC-SWPL-runtime` outside the repository.
 
