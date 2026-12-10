@@ -79,7 +79,7 @@ def test_cuda_kernel_smoke_is_not_run_before_approval():
     assert f1_code.index("--cuda-kernel-smoke") < f1_code.index("run_approval_job(")
     assert 'scope["available_setup_seconds"]' in f1_code
     assert "write_json(preflight_path,preflight_record)" in f1_code
-    assert 'preflight_report.get("cuda_kernel_smoke")!="pass"' in f1_code
+    assert 'preflight_report.get("cuda_kernel_smoke") not in {"pass","pass_compatible_cubin"}' in f1_code
     assert "A preflight artifact already exists for this approval" in f1_code
     compile(f1_code,"03_approved_f1_preflight","exec")
 
@@ -91,7 +91,7 @@ def test_development_environment_provenance_matches_selected_4b_precision_config
                      if cell.get("cell_type") == "code")
     assert "RUNTIME=environment_record()" in code
     assert "if RUNTIME['bf16_supported']:" in code
-    assert "ENV=environment_record(CFG_MIN)" in code
+    assert "ENV=json.loads(subprocess.check_output([str(Q/'.venv-cuda/bin/python')" in code
     assert "F1_WEIGHT_FLOOR=require_gpu_weight_memory_floor" in code
     assert "F1_DTYPES=[SMOKE_CONFIG['dtype']]  # F1 executes only the swpl_corr smoke arm" in code
     assert "F1_DTYPES=[SMOKE_CONFIG['dtype']] +" not in code
