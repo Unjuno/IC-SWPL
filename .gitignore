@@ -9,3 +9,4 @@ experiments/qwen/runs/
 experiments/phase3/groups/
 experiments/phase3/phase2_inputs/groups/
 experiments/phase3/phase2_inputs/all_results.csv
+/artifacts/
