@@ -3,8 +3,8 @@
 ## 2026-12-10 Colab CLI L4監視を開始
 
 - 研究者の許可を「監視から実験実行まで」一体のscopeとして記録。総上限14,400秒、最新mainの承認済みGPU job上限7,200秒（F1 2,700秒、minimum profile 1,800秒、10-update training 2,700秒）、停止監査reserve 900秒。対象はQwen3-4B、専用L4だけ。4分間隔、最大30分の取得監視後も実行・setup・監査の余裕を残す。
-- WSLの認証済みColab CLI 0.8.1で読み取り専用`usage`を確認し、残高111.73 CU、使用率0.00 CU/時、割当VM 0を観測（残高の詳細はGit外の承認記録に保存）。読み取りAPIは空きGPU数を返さず、空き確認には実際の`colab new --gpu L4`要求が必要。
-- 2026-12-10 19:23 JSTまでに専用名で4回要求、すべてHTTP 503。各失敗後の同名`status`は`not found`。CU変化なし、Qwen/データ/学習/評価なし。他セッションの一覧取得・操作もなし。4分監視は読み取りだけでなく実割当要求を送ることを明記して実施中。残り結果は`D:\IC-SWPL-runtime\monitor`と承認記録へ保持。
+- 認証済みColab CLI 0.8.1で`usage`を確認し、割当前は111.73 CU・0.00 CU/時・割当0。5回目の専用L4要求は成功したが、CLI状態を置いたWSL一時HOMEが消えて名前で再接続不能となった。読み取りの`colab sessions`で唯一の割当が直前に要求したL4 endpointであると照合し、そのendpointだけ停止。停止後は111.60 CU・0.00 CU/時・割当0となり、この短時間割当の残高差は0.13 CU。残高の詳細と割当記録はGit外に保存。
+- 実験はまだ未開始。要求1–4、6–8はHTTP 503で、各専用名statusは`not found`。2026-12-10 19:42 JSTの読み取りusageは111.60 CU・0.00 CU/時・割当0。WSL keepaliveで一時HOMEを保持した状態で2回目の監視を継続中。読み取りAPIは空きGPU数を返さず、4分ごとの`colab new --gpu L4`は実割当要求である。他セッションを操作していない。結果・承認記録は`D:\IC-SWPL-runtime\monitor`に保持。
 
 ## 2026-12-09 合成controller checkpoint容量のCPU計測
 
