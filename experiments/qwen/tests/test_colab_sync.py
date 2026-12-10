@@ -102,14 +102,16 @@ def test_development_environment_provenance_matches_selected_4b_precision_config
     compile(setup_cell, "03_development_setup", "exec")
 
 
-def test_g4_candidate_documents_shape_uncertainty_and_keeps_execution_disabled():
+def test_current_l4_scope_is_pinned_and_committed_template_stays_disabled():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
     introduction = "".join(notebook["cells"][0]["source"])
     setup = "".join(notebook["cells"][1]["source"])
-    assert "RTX PRO 6000 Blackwell" in introduction
-    assert "actual Colab shape" in introduction
-    assert "compute capability" in introduction
+    assert "current researcher-approved L4 scope" in introduction
+    assert "21,600 seconds total" in introduction
+    assert "compute capability 8.9" in introduction
+    assert "compatible" in introduction
+    assert "ic-swpl-qwen3-4b-l4-cu-20261210T220133Z" in introduction
     assert '"approved": False' in setup
     assert "scope_started_unix_seconds\": None" in setup
 
