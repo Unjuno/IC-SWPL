@@ -232,7 +232,7 @@ def test_rounding_and_binding():
     base.requires_grad_(False)
     old = base.weight.clone()
     wrapper = BoundLinear(base)
-    assert "_effective" in wrapper._buffers and "_effective" not in wrapper._parameters
+    assert "_effective" not in wrapper._parameters and "_effective" not in wrapper._buffers
     assert "_effective" not in wrapper.state_dict()
     x = torch.randn(2,7).bfloat16()
     eff = bounded_cast(base.weight, torch.full_like(base.weight.float(), .001), .001)

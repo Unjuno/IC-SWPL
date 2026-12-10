@@ -175,11 +175,16 @@ class BoundLinear(nn.Module):
         if not isinstance(base, nn.Linear):
             raise TypeError("expected nn.Linear")
         self.base = base
-        # Effective weights are per-request autograd tensors, not parameters or
-        # persistent state. A non-persistent buffer accepts tensors on PyTorch
-        # builds that reject replacing a registered parameter with a plain tensor.
-        self.register_buffer("_effective", None, persistent=False)
+        # Keep request-local autograd tensors outside nn.Module's parameter and
+        # buffer registries. Some model/runtime combinations may reserve names
+        # on the wrapped module; a plain dict avoids PyTorch __setattr__ treating
+        # an effective weight as a replacement Parameter.
+        self._binding_state = {"effective": None}
         self.bind_count = 0
+
+    @property
+    def _effective(self):
+        return self._binding_state["effective"]
 
     @contextmanager
     def bind(self, weight):
@@ -187,14 +192,15 @@ class BoundLinear(nn.Module):
             raise RuntimeError("nested/concurrent binding is not supported")
         if weight.shape != self.base.weight.shape or weight.dtype != self.base.weight.dtype:
             raise ValueError("effective weight shape or dtype")
-        self._effective = weight
+        self._binding_state["effective"] = weight
         self.bind_count += 1
         try:
             yield
         finally:
-            self._effective = None
+            self._binding_state["effective"] = None
 
     def forward(self, x):
-        if self._effective is None:
+        weight = self._binding_state["effective"]
+        if weight is None:
             return self.base(x)
-        return F.linear(x, self._effective, self.base.bias)
+        return F.linear(x, weight, self.base.bias)
