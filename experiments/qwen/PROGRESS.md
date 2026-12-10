@@ -820,3 +820,10 @@
 
 - D: Windows CPU / Hub offlineで`test_core.py` + `test_provenance.py`: 53 passed / 25.96秒。H-F1の95% CIと二比較H-F2/H-F3の各97.5% CI、missing shard/不足seedのUNCERTAIN、BF16 H-F3 attribution保留、dev結果をhypothesis PASSにしないprovenance処理をfixtureで再確認。
 - 合成/人工fixture上の実装検査で、Qwen性能・実データ上の被覆/検出力・研究結論ではない。Satterthwaite近似のcoverage/FWERは限定合成DGPでUNCERTAIN記録、統計レビューは未実施。
+
+## 2026-12-10 Colab CLI L4確保・Drive認可待ち
+
+- 4分間隔の読み取り監視で専用 `ic-swpl-qwen4b-l4-run-20261210` を確認。割当sessionはL4 Standard、endpoint `gpu-l4-s-ass1a1-1w905hb4x5cl4`。現時点のColab表示はBUSY (`automation(drivemount)`)、CU残高111.27、表示消費速度2.73 CU/時、割当1。
+- `colab drivemount` はTTYでDrive認可要求を出したが、Google OAuth認可はまだ完了していない。重複していた認可待ちを整理し、現在はTTY付きプロセス1本のみ稼働。URL・認可token・個人メールは記録しない。
+- モデル/データ取得、F1実機検査、profile計測、学習、評価はいずれも未開始。Drive認可後、同じ専用sessionでNotebookのF1 smokeとminimum profileを順に実施し、profile決定ゲート通過後にのみ10-update最小学習へ進む。総4時間上限、承認済みjob枠7,200秒と停止監査reserveを維持。
+- Drive mountの認可は、画面上の要求scopeを研究者が確認・承認する必要がある。許可を得るまでは認可ボタン操作・実験起動を行わない。
