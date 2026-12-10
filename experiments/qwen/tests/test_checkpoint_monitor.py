@@ -1,3 +1,4 @@
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -6,6 +7,15 @@ import sys
 import pytest
 
 import src.checkpoint_watch as watch
+
+
+def test_deadline_parser_accepts_integral_decimal_and_rejects_fractional_seconds():
+    assert watch._deadline_seconds("2700.0") == 2700
+    assert watch._deadline_seconds("2700") == 2700
+    with pytest.raises(argparse.ArgumentTypeError, match="whole number of seconds"):
+        watch._deadline_seconds("2700.5")
+    with pytest.raises(argparse.ArgumentTypeError, match="whole number of seconds"):
+        watch._deadline_seconds("0")
 
 
 def test_observe_latest_checkpoint_requires_published_pointer_and_valid_sidecar(tmp_path):

@@ -1,6 +1,7 @@
 """Run one training command while monitoring its durable checkpoint generations."""
 import argparse
 import json
+from decimal import Decimal, InvalidOperation
 import os
 from pathlib import Path
 import re
@@ -12,6 +13,17 @@ from .run import audit_training_checkpoint, read_json, write_json
 
 
 GENERATION = re.compile(r"^training_state\.step(\d{8})\.(\d{20})\.pt$")
+
+
+def _deadline_seconds(value):
+    """Accept positive whole-second values emitted as either 2700 or 2700.0."""
+    try:
+        seconds = Decimal(value)
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise argparse.ArgumentTypeError("deadline must be a positive whole number of seconds") from exc
+    if not seconds.is_finite() or seconds <= 0 or seconds != seconds.to_integral_value():
+        raise argparse.ArgumentTypeError("deadline must be a positive whole number of seconds")
+    return int(seconds)
 
 
 def observe_latest_checkpoint(run_dir):
@@ -183,7 +195,7 @@ def run_monitored(command, run_dir, *, deadline_seconds, poll_seconds=30,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", required=True)
-    parser.add_argument("--deadline-seconds", required=True, type=int)
+    parser.add_argument("--deadline-seconds", required=True, type=_deadline_seconds)
     parser.add_argument("--poll-seconds", type=int, default=30)
     parser.add_argument("command", nargs=argparse.REMAINDER,
                         help="training command after --")
