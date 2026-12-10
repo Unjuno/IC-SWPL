@@ -1165,3 +1165,8 @@
 
 - 12:44 UTC、Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c`のWindows HF cache snapshotと隔離CPU evaluation venvの存在を確認。snapshotには3つのsafetensors shardとtokenizer/configファイルが見える。
 - これはpath/file existenceのみ。今回のhash再照合、fresh write、model reload、forward/generation、task evaluationは未実施。`LOCAL_EVAL_RUNBOOK.md`のBF16 timing probeは1,800秒job/3,600秒totalの独立local scopeを要求するため起動していない。訓練checkpoint handoffもまだ存在しない。
+
+## 2026-12-10 03_developmentの単一scope遷移確認
+
+- Notebook 03のcell 1/11/12を照合。F1・minimum profile・10-update trainingは同じapproval reference/start/ledgerを再利用する設計で、training jobは初回承認の7,200秒枠に含まれる。profile測定の選択・decision/config commit後も、この既承認jobについて二度目のGPU予算承認を要求しないことをNotebook説明に明記。setup/job/shutdown reserve不足時は停止する。
+- Notebook JSONと11個のPython cellをparseし、single-scope説明を検証。コード挙動は変更していない。Colab/GPU/評価実行はなし。新scope回答待ちは継続。
