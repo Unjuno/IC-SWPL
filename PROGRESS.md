@@ -1170,3 +1170,9 @@
 
 - Notebook 03のcell 1/11/12を照合。F1・minimum profile・10-update trainingは同じapproval reference/start/ledgerを再利用する設計で、training jobは初回承認の7,200秒枠に含まれる。profile測定の選択・decision/config commit後も、この既承認jobについて二度目のGPU予算承認を要求しないことをNotebook説明に明記。setup/job/shutdown reserve不足時は停止する。
 - Notebook JSONと11個のPython cellをparseし、single-scope説明を検証。コード挙動は変更していない。Colab/GPU/評価実行はなし。新scope回答待ちは継続。
+
+## 2026-12-11 実験状況の読み取り専用再確認
+
+- 2026-12-11 UTC、WSL ADC経由のColab CLI `usage`: 109.68 CU、0.00 CU/hr、active assignments 0。read-only usageはGPU availabilityを示さない。
+- GitHub mainとworktreeはいずれも`5b20a65`で同期し、未コミット差分なし。Git外のapproval directoryに新しいscope recordはなく、2026-12-10の14,400秒scopeは11:53:22 UTCに停止済みのまま。
+- Qwen取得、GPU実機検査、F1/profile/train、checkpoint生成、評価は未実施。新scopeの明示承認がないため、割当要求は送っていない。
