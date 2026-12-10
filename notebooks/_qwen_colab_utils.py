@@ -76,7 +76,7 @@ def assert_clean_checkout(repo=ROOT):
 
 
 def archive_and_remove_lock_set(repo, archive_root):
-    """Archive and verify all committed Colab locks before clearing them for re-resolution."""
+    """Archive and verify committed Colab locks before clearing them for re-resolution."""
     repo = Path(repo).resolve()
     archive_root = Path(archive_root)
     rel_lock_files = (
@@ -107,7 +107,7 @@ def archive_and_remove_lock_set(repo, archive_root):
         for rel, source in sources.items():
             shutil.copy2(source, temporary / Path(rel).name)
         if not matches(temporary):
-            raise IOError("Drive lock archive checksum verification failed; original lock files kept")
+            raise IOError("runtime lock archive checksum verification failed; original lock files kept")
         temporary.replace(archive)
     if not matches(archive):
         raise RuntimeError(f"Existing pre-refresh lock archive differs; original lock files kept: {archive}")
@@ -121,10 +121,10 @@ def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
     """Fast-forward a Colab clone, preserving generated lock files unless verified safe.
 
     A first setup resolves three untracked lock/provenance files. After those files
-    are archived to Drive and committed from another checkout, the existing Colab
-    clone must be refreshed. A later runtime-specific re-resolution may modify the
-    tracked lock files; those worktree-only edits are reset only when they exactly
-    match both the fetched remote commit and a complete Drive archive.
+    are archived and committed from another checkout, the existing Colab clone must
+    be refreshed. A later runtime-specific re-resolution may modify the tracked lock
+    files; those worktree-only edits are reset only when they exactly match both the
+    fetched remote commit and a complete archive under the supplied artifact root.
     """
     repo = Path(repo).resolve()
     run(["git", "fetch", "origin", branch], cwd=repo)
@@ -170,7 +170,7 @@ def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
             if local_blob_id != remote_blob_ids[rel]:
                 raise RuntimeError(f"Local lock differs from fetched commit: {rel}")
         if lock_archive_root is None:
-            raise RuntimeError("Drive lock archive root is required before replacing local locks")
+            raise RuntimeError("lock archive root is required before replacing local locks")
         archive_root = Path(lock_archive_root)
         backed_up = False
         if archive_root.is_dir():
@@ -189,7 +189,7 @@ def sync_checkout(repo=ROOT, lock_archive_root=None, branch="main"):
                     backed_up = True
                     break
         if not backed_up:
-            raise RuntimeError("No complete matching lock archive found on Drive; local files kept")
+            raise RuntimeError("No complete matching lock archive found; local files kept")
         for code, rel in entries:
             if code == "??":
                 (repo / rel).unlink()
@@ -282,10 +282,10 @@ def environment_record(config_path=None):
     return record
 
 
-def persist_run(run_dir, drive_root):
-    """Copy one completed immutable run atomically onto mounted Drive."""
+def persist_run(run_dir, artifact_root):
+    """Copy one completed immutable run atomically into an artifact root."""
     src = Path(run_dir).resolve()
-    dest_root = Path(drive_root).resolve()
+    dest_root = Path(artifact_root).resolve()
     dest_root.mkdir(parents=True, exist_ok=True)
     dest = dest_root / src.name
     temp = dest_root / (src.name + ".uploading")
@@ -299,6 +299,6 @@ def persist_run(run_dir, drive_root):
         original = src / rel
         if sha256(path) != sha256(original):
             shutil.rmtree(temp)
-            raise IOError(f"Drive copy checksum mismatch: {rel}")
+            raise IOError(f"artifact copy checksum mismatch: {rel}")
     temp.replace(dest)
     return dest

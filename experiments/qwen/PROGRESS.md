@@ -827,3 +827,14 @@
 - `colab drivemount` はTTYでDrive認可要求を出したが、Google OAuth認可はまだ完了していない。重複していた認可待ちを整理し、現在はTTY付きプロセス1本のみ稼働。URL・認可token・個人メールは記録しない。
 - モデル/データ取得、F1実機検査、profile計測、学習、評価はいずれも未開始。Drive認可後、同じ専用sessionでNotebookのF1 smokeとminimum profileを順に実施し、profile決定ゲート通過後にのみ10-update最小学習へ進む。総4時間上限、承認済みjob枠7,200秒と停止監査reserveを維持。
 - Drive mountの認可は、画面上の要求scopeを研究者が確認・承認する必要がある。許可を得るまでは認可ボタン操作・実験起動を行わない。
+
+## 2026-12-10 Colab CLI kernel接続・Drive不要の成果物回収
+
+- 既存のDrive認可待ちを解除。Drive OAuthは実験に不要と判断し、Google Driveへの認可は行わず、他sessionにも触れていない。Colab CLIの`ls /content`と`download`は専用sessionだけに対して成功。
+- CLI 0.8.1の初回`exec`がkernel接続で停止した。remote statusがIDLEでモデル/データ処理が始まっていないことを確認し、Google Colab CLIのprimary issue #285にあるcold WebSocket対策`REQUEST_TIMEOUT=60`を設定すると`colab exec`が成功。公式CLI READMEとissueをRUNBOOKへ記録。CLIのREADME.md downloadはNotebook形式へ変換され、SHA試験には不適だった。
+- 専用L4上に39-byte binary probeを作成し、CLIでlocal D:へdownload。remote/local SHA-256が両方`45c1eff6e959919f870884a7de5b065a2a09b05661c2f8b4ef04cd20a46991a5`となることを確認。Qwen、dataset、研究checkpoint転送はまだ未検証。
+- Google Drive依存のsetup/development notebookをruntime-local `/content/IC-SWPL/artifacts`保存へ切替。部分・失敗runのcheckpointも包含するmanifest/SHA-256付きatomic artifact bundle (`src.artifact_transfer`) と`notebooks/07_artifact_export.ipynb`を追加。CLI transfer後にZIP全体・全memberを検証し、安全に新規directoryへ展開する。
+- `tests/test_artifact_transfer.py`: 5 passed, 1 skipped。`tests/test_colab_sync.py` + artifact transfer suite: 42 passed, 1 skipped。Notebook JSON 4件・`compileall`・`git diff --check` PASS。Colab artifact bundleの実出力/再読込は未試験。
+- 実験scope開始`2026-12-10T10:07:45Z`、絶対期限`14:07:45Z`、承認job枠7,200秒、停止監査reserve900秒。2026-12-10 11:37Z時点では残り約2時間30分であり、job枠+監査後に準備・profiling decision commitへ使える余裕は約15分。期限を変更せず、各gateで実測余裕が足りない場合は後続stageを開始しない。
+- Qwen/model/data取得、F1、profile、最小学習、local evaluationはいずれも未開始。専用L4はIDLE、表示残高109.91 CU、2.73 CU/時、割当1。
+- 追加のCLI転送ゲート検証: synthetic 2-file bundle ZIP/manifestをlocalで生成し、専用L4へ`colab upload`、別local directoryへ同じbasenameで`colab download`。`src.artifact_transfer verify`が全file/hashをPASSし、安全な`extract`でcheckpoint相当binaryとstatusを復元。異なるbasenameはmanifest identity検証により拒否され、basenameを合わせた転送ではarchive/manifestのSHA一致を確認した。synthetic artifactだけで、実Qwen checkpointの転送証明ではない。

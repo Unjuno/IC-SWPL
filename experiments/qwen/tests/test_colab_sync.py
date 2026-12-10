@@ -19,7 +19,7 @@ LOCK_PATHS = (
 )
 
 
-def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
+def test_setup_notebook_uses_runtime_local_artifacts_and_actual_runtime():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/01_setup.ipynb").read_text(encoding="utf-8"))
     code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
@@ -27,8 +27,10 @@ def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
     markdown = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
                          if cell.get("cell_type") == "markdown")
     assert "google.colab" not in code and "drive.mount(" not in code
-    assert "if not DRIVE.is_dir()" in code
-    assert "colab drivemount -s <your-dedicated-session>" in code
+    assert "ARTIFACT_ROOT = ROOT/'artifacts'" in code
+    assert "Path('/content/IC-SWPL/artifacts/locks')" in code
+    assert "/content/drive" not in code
+    assert "colab download" in markdown and "No Google Drive mount is required" in markdown
     assert "does not select a past runtime version" in markdown
     assert "resolve the overlay lock in that exact runtime" in markdown
     assert "experiments/qwen/configs/f3.minimum.4b.json" in code
@@ -39,6 +41,21 @@ def test_setup_notebook_uses_pre_mounted_cli_drive_and_actual_runtime():
     assert "PREPARE_RUNTIME_LOCK_REFRESH = False" in refresh_cells[0]
     assert "archive_and_remove_lock_set" in refresh_cells[0]
     compile(refresh_cells[0], "01_setup_lock_refresh", "exec")
+
+
+def test_artifact_export_notebook_bundles_partial_runs_without_scoring():
+    repo = Path(__file__).resolve().parents[3]
+    notebook = json.loads((repo / "notebooks/07_artifact_export.ipynb").read_text(encoding="utf-8"))
+    markdown = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                         if cell.get("cell_type") == "markdown")
+    code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
+                     if cell.get("cell_type") == "code")
+    assert "complete, partial, and failed run directories" in markdown
+    assert "pack_runtime_artifacts" in code
+    assert "ROOT/'artifacts'/'runs'" in code
+    assert "ROOT/'artifacts'/'exports'" in code
+    assert "evaluate" not in code.lower() and "score" not in code.lower()
+    compile(code, "07_artifact_export", "exec")
 
 
 def test_cuda_kernel_smoke_is_not_run_before_approval():
@@ -271,17 +288,19 @@ def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_
     repo = Path(__file__).resolve().parents[3]
     runbook = (repo / "experiments/qwen/RUNBOOK.md").read_text(encoding="utf-8")
     commands = [line.strip() for line in runbook.splitlines()
-                if line.strip().startswith('"$COLAB" exec -s ')]
+                if line.strip().startswith("$COLAB --auth=adc exec -s ")]
     assert commands and all("--timeout 0" in command for command in commands)
     assert 'pip install google-colab-cli==0.8.1' in runbook
     assert 'exec --help' in runbook
     assert "既定idle timeoutは30秒" in runbook
     assert "Google provider hard-stopではない" in runbook
-    setup = runbook.split('```bash', 1)[1].split('```', 1)[0]
-    assert setup.index('"$COLAB" whoami') < setup.index('"$COLAB" new')
-    assert '"$COLAB" new -s NEW_UNIQUE_DEDICATED_SESSION --gpu G4' in setup
-    assert '"$COLAB" sessions' not in setup
-    assert "If it differs or cannot be verified, stop here" in setup
+    setup = runbook.split('~~~bash', 1)[1].split('~~~', 1)[0]
+    assert "export REQUEST_TIMEOUT=60" in setup
+    assert 'SESSION=ic-swpl-qwen4b-l4-run-20261210' in setup
+    assert "colab download" in runbook
+    assert "src.artifact_transfer verify" in runbook
+    assert "src.artifact_transfer extract" in runbook
+    assert "Google Drive mountは必須ではない" in runbook
     assert "別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない" in runbook
     assert "可用性が変わるまで再試行しない" in runbook
     assert "最新の`colab --auth=adc whoami`はNo valid default credentialsを返し" in runbook
@@ -406,8 +425,8 @@ def test_development_notebook_resume_is_gated_and_preview_only():
     assert "assert not destination.exists()" in code
     assert "print(shlex.join(command))" in code
     assert "subprocess.run(command" not in code
-    assert "File fsync, checksums, and atomic rename do not prove remote Drive persistence" in markdown
-    assert "new runtime can re-read and validate the source checkpoint and log prefix" in markdown
+    assert "File fsync, checksums, and atomic rename protect runtime-local state but do not protect it after runtime loss" in markdown
+    assert "continue only from a locally downloaded and validated source checkpoint and log prefix" in markdown
 
 
 def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
@@ -441,7 +460,7 @@ def test_development_notebook_requires_pre_shutdown_checkpoint_audit():
                           "Package completed runs for local evaluation" in
                           "".join(cell.get("source",[])))
     assert "requires a passed `checkpoint_audit.json`" in handoff_markdown
-    assert "If verification raises an error, keep the runtime" in audit_markdown
+    assert "If verification raises an error, keep the Colab runtime and artifacts intact" in audit_markdown
     assert "audit_training_checkpoint(audit_path)" in audit_code
     assert "recover_interrupted_approval_job" in "".join(cells[17].get("source",[]))
     assert "status==\"failed\"" in "".join(cells[17].get("source",[]))

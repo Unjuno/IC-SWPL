@@ -1219,7 +1219,7 @@ def save_training_state(path,*,controller,optimizer,step,order,cursor,skipped,to
     # The just-published payload is authoritative even if a remote filesystem
     # temporarily delays visibility of its checksum sidecar. The latest
     # pointer already names it; deleting it as an orphan would invalidate that
-    # pointer and can discard the newest recoverable state on Drive FUSE.
+    # pointer and can discard the newest recoverable state on a mounted filesystem.
     keep.add(generation)
     # The previous pointer may name a generation whose sidecar is temporarily
     # invisible during this cleanup pass. Preserve that just-prior candidate
@@ -1240,7 +1240,7 @@ def load_training_state(path,*,controller,optimizer,config_sha,base_sha,data_sha
     path=Path(path)
     # Generation files are written and checksummed before the latest pointer is
     # atomically replaced. A runtime can stop in that gap, or the pointer itself
-    # can be lost on Drive; scan all retained generations and recover the newest
+    # can be lost on a mounted filesystem; scan all retained generations and recover the newest
     # checksum-valid one instead of trusting the pointer as the only index.
     generation_re=re.compile(re.escape(path.stem)+r"\.step(\d{8})\.(\d{20})"+
                              re.escape(path.suffix)+r"$")

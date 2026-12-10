@@ -1,5 +1,45 @@
 # Phase F 実行・停止手順（準備コードあり／本実験未実施）
 
+## 2026-12-10 Colab CLI実行・ローカル成果物回収
+
+この手順が現在のColab運用方法。GPU Controlは使わず、ユーザー専用sessionに限りGoogle Colab CLIを使う。Google Drive mountは必須ではない。Notebookは`colab exec`でremote kernelへ送り、CLIが作る`*_output.ipynb`を`D:\IC-SWPL-runtime\monitor`などGit外に保存する。モデル、データ、ログ、checkpoint、approval ledgerはColab runtimeの`/content/IC-SWPL/artifacts/`に置き、計画停止前に`notebooks/07_artifact_export.ipynb`で完全・部分・失敗runを含むchecksum-bound ZIPへまとめる。runtime終了前にZIPとmanifestをColab CLIでlocal D:へdownloadし、`src.artifact_transfer`でarchive全体・全memberを照合して新規directoryへextractする。転送検証に失敗したらruntimeを停止しない。unexpected runtime lossより前にlocalへ転送できなかったファイルの保全は保証できない。
+
+CLI 0.8.1のcold runtimeではkernel WebSocket handshakeが10秒を超え、`colab exec`が開始時に固まる既知問題がある。WSLから実行する全CLI commandの前に`REQUEST_TIMEOUT=60`をexportする。これはkernel接続のtimeoutであり、Colab計算時間やCUの上限ではない。CLIの`--timeout 0`は無出力待ちを無制限にするだけで、学習・課金のhard limitではない。[CLI公式README](https://github.com/googlecolab/google-colab-cli)と[issue #285](https://github.com/googlecolab/google-colab-cli/issues/285)を参照。
+
+WSL terminalで専用sessionに対し、repoのNotebookをGit外の作業copyへ置いてから実行する。作業環境とcredentialsはGit管理外に置く。
+
+~~~bash
+export HOME=/dev/shm/ic-swpl-colab-home
+export GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_default_credentials.json
+export REQUEST_TIMEOUT=60
+COLAB=/home/user/.local/bin/colab
+SESSION=ic-swpl-qwen4b-l4-run-20261210
+$COLAB --auth=adc exec -s "$SESSION" --timeout 0 -f /mnt/d/IC-SWPL-runtime/monitor/01_setup.ipynb
+# F1/profile用Notebook copyとshutdown auditも同じSESSIONへcolab execする。
+# 各output notebookはinput notebookの隣に保存される。input/outputともGit外に置く。
+~~~
+
+Notebookのcellが表示するarchive pathを使い、実験前のlockや最終run bundleを個別fileとして回収する。
+
+~~~bash
+$COLAB --auth=adc ls -s "$SESSION" /content/IC-SWPL/artifacts/exports
+TAG=ic-swpl-qwen3-4b-minimum-<commit-short-sha>
+LOCAL=/mnt/d/IC-SWPL-runtime/results/$TAG
+mkdir -p "$LOCAL"
+$COLAB --auth=adc download -s "$SESSION" \
+  /content/IC-SWPL/artifacts/exports/$TAG/$TAG.zip "$LOCAL/$TAG.zip"
+$COLAB --auth=adc download -s "$SESSION" \
+  /content/IC-SWPL/artifacts/exports/$TAG/$TAG.manifest.json "$LOCAL/$TAG.manifest.json"
+cd /mnt/d/IC-SWPL/experiments/qwen
+python -m src.artifact_transfer verify --archive "$LOCAL/$TAG.zip" --manifest "$LOCAL/$TAG.manifest.json"
+python -m src.artifact_transfer extract --archive "$LOCAL/$TAG.zip" \
+  --manifest "$LOCAL/$TAG.manifest.json" --destination "$LOCAL/extracted"
+~~~
+
+最終停止はCLI training audit、Notebookの独立shutdown audit、local archive/manifest/member検証、approval ledger時間照合、成果物のlocal availabilityをすべて確認してから、当該sessionだけを`colab stop -s "$SESSION"`で明示停止する。どれか一つでも失敗したらruntimeを保持する。F1/profile後に学習前レビューが必要な場合は、その時点で同じexport notebookでartifact bundleを作りlocalへ保存し、profile判断をcommit後にremote checkoutを同期してから本学習へ進む。
+
+**2026-12-10 CLI実測:** 専用L4上で`colab ls /content`が成功し、39-byte binaryを`colab exec`で作成後に`colab download`し、remote/local SHA-256一致を確認。さらに2-file/93-byte synthetic ZIP+manifestを`colab upload`→`colab download`し、ローカル`verify`と安全な`extract`がPASS。manifestに記録した元archive basenameと異なる名前で保存すると意図どおりidentity検査が拒否する。Markdown `README.md`はCLIがNotebook形式に変換するためSHA試験には適さない。Qwen、実dataset、実checkpoint、GPU trainingへのCLI転送・runtime実行は未実施。
+
 ## 最小試験と通常開発の段階分け（2026-12-07）
 
 Notebook 03の最初の実行段階は`minimum_development` ledgerで、順にF1 smoke、minimum profile、minimum 10-update trainingのみを許可する。deadline予約は2,700 + 1,800 + 2,700 = 7,200秒。通常F3 profileはminimum runとローカルdev評価の成果をレビューした後に計画し、別の明示承認・専用runtime/scopeを使う。これは旧6時間L4 scopeの再利用ではない。

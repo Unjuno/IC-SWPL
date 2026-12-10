@@ -158,7 +158,7 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
             if started > int(time.time()) + 5:
                 raise ValueError("persisted approval scope start is in the future")
             if started_unix_seconds is not None and started != started_unix_seconds:
-                raise ValueError("approval scope start differs from the persisted Drive ledger")
+                raise ValueError("approval scope start differs from the persisted approval ledger")
         else:
             started = int(time.time()) if started_unix_seconds is None else started_unix_seconds
             if type(started) is not int or started <= 0 or started > int(time.time()) + 5:
