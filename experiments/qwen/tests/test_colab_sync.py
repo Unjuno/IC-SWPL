@@ -110,7 +110,7 @@ def test_current_l4_scope_is_pinned_and_committed_template_stays_disabled():
     assert "current researcher-approved L4 scope" in introduction
     assert "21,600 seconds total" in introduction
     assert "compute capability 8.9" in introduction
-    assert "compatible" in introduction
+    assert "compatibility" in introduction
     assert "ic-swpl-qwen3-4b-l4-cu-20261210T220133Z" in introduction
     assert '"approved": False' in setup
     assert "scope_started_unix_seconds\": None" in setup
