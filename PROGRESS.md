@@ -1149,3 +1149,8 @@
 - Host watcher no longer calls `colab status` or `colab sessions`, because CLI 0.8.1 status sync internally lists account assignment metadata. It accepts only the targeted `colab new` response `Session READY.`; actual GPU model/VRAM/dtype checks remain in Notebook 01. It stops on ambiguous timeouts and refuses reuse of an existing scope log. Explicit HTTP 502/503/504 responses may be retried only inside a newly approved bounded scope, at 240-second intervals.
 - RUNBOOKを全面置換せず、現行節にCLI isolationの発見と新しい14,400秒の候補scopeが未承認であることを追記。監視から最終監査までを単一上限に含める。前scopeは失効しており、reset/reuse不可。この更新ではallocation要求なし.
 - CPU-only validation: `tests/test_colab_cli_watch.py` + `tests/test_approval_budget.py`: 33 passed / 15.39 seconds; `compileall` and `git diff --check` passed. No Colab/GPU/model/data experiment occurred.
+
+## 2026-12-10 新scope回答待ちのread-only確認
+
+- 12:34 UTCにWSL上のADC認証済みColab CLI `usage`を読み取り専用で実行: balance 109.68 CU、usage rate 0.00 CU/hr、active assignments 0。GPU availabilityや割当成功を示す値ではない。session一覧/statusやruntime作成要求は行っていない。
+- 旧14,400秒scopeは11:53:22 UTCにheadroom不足で終了済み。再利用不可。ユーザーへ監視開始〜停止前監査を含む新規4時間枠の明示確認を依頼中。確認が届くまでallocation/retry/trainingは行わない。
