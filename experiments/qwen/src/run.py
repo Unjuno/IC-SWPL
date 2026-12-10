@@ -1660,6 +1660,14 @@ def load_checkpoint(h,c,args,base_sha,bundle=None):
         h.controller.load_state_dict(load_file(str(path/"controller.safetensors")),strict=True)
 
 
+def summarize_training_input_cache(input_cache):
+    """Count cached prompt conditions from the four-field training cache rows."""
+    if any(not isinstance(entry, (tuple, list)) or len(entry) != 4 for entry in input_cache):
+        raise ValueError("training input cache rows must contain exactly four fields")
+    conditions=[entry[3] for entry in input_cache if entry[3] is not None]
+    return len(conditions),sum(condition.numel()*condition.element_size() for condition in conditions)
+
+
 def train(args,c,out):
     import torch
     setup_started=time.perf_counter()
@@ -1699,9 +1707,7 @@ def train(args,c,out):
     input_cache_seconds=time.perf_counter()-cache_started
     input_cache_bytes=sum(t.numel()*t.element_size() for entry in input_cache
                           for t in entry if isinstance(t,torch.Tensor))
-    condition_cache_count=sum(entry[4] is not None for entry in input_cache)
-    condition_cache_bytes=sum(entry[4].numel()*entry[4].element_size() for entry in input_cache
-                               if entry[4] is not None)
+    condition_cache_count,condition_cache_bytes=summarize_training_input_cache(input_cache)
     write_json(out/"input_cache.json",{
         "examples":len(input_cache),"tensor_bytes":input_cache_bytes,
         "prompt_conditions_cached":cache_condition,

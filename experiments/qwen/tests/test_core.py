@@ -18,10 +18,20 @@ from src.run import (Harness, compare_generation_outputs, generate_timed, ids_fo
                     prepare_evaluation_precision, model_hash, resolved_evaluation_dtype,
                     resolved_evaluation_job_seconds,
                     pack_training_examples,
+                    summarize_training_input_cache,
                     require_finite_update,
                     validate_generation_weight_trace,
                     write_eval_record, generate_wall_timed, summarize_evaluation_counts,
                     summarize_eval_request_times, update_nll_totals)
+
+
+def test_training_input_cache_stats_read_condition_from_fourth_field():
+    condition=torch.arange(6,dtype=torch.float32).reshape(2,3)
+    cache=[(torch.ones(1),torch.ones(2),torch.ones(1),condition),
+           (torch.ones(1),torch.ones(2),torch.ones(1),None)]
+    assert summarize_training_input_cache(cache)==(1,condition.numel()*condition.element_size())
+    with pytest.raises(ValueError,match="exactly four fields"):
+        summarize_training_input_cache([(None,None,None,None,None)])
 
 
 def test_fp32_sensitivity_cast_preserves_training_and_records_evaluation_fingerprints():
