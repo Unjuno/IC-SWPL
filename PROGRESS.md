@@ -1127,3 +1127,11 @@
 
 - `test_core.py` + `test_provenance.py`: 53 passed / 25.96秒（D: Windows CPU / Hub offline）。主要H-F1と副次H-F2/H-F3の信頼区間・補正、欠損/不足seedのUNCERTAIN、BF16の確率性帰属保留とdevelopment判定分離を確認。
 - synthetic fixtureの結果でありQwen実験の統計妥当性は未確立。限定合成校正FWERも統計レビュー前でUNCERTAIN。
+
+## 2026-12-10 4時間scopeの残余時間不足でL4再要求を停止
+
+- 研究者は「監視から実験までを一体の対象」として既存の14,400秒scope内での継続を許可。scope期限は2026-12-10 14:07:45 UTC、GPU job予約7,200秒（F1 2,700 + minimum profile 1,800 + 10-update training 2,700）、終了監査reserve 900秒。
+- 11:50:57 UTCの専用名`ic-swpl-qwen4b-l4-run-20261210`再割当要求はHTTP 503、statusはnot found。11:53 UTC時点（直前のread-only照会）のusageは109.68 CU、0.00 CU/時、active assignments 0。別session一覧・操作はしていない。
+- 11:53 UTC時点の期限残りは約2時間14分で、固定job予約と監査reserveの計2時間15分を下回った。最新Notebook 03のscope gateではsetup/preflight余裕がなく、割当しても計画した一連の実験と安全な終了監査を承認範囲内で完遂できないため、追加の割当要求を停止した。Colab VM/runtimeは稼働していないことをusage 0 assignmentsと専用名not foundで確認。
+- 実験未開始。今回Qwen/データ取得、F1、profile、training、evaluation、checkpoint生成は一切していない。実行用Notebookは最新commit `5e4c2cc`からDrive不要版をGit外へ作成したが、Colabで未実行。監視ログ、approval JSON、Notebookは`D:\IC-SWPL-runtime\monitor`に保存。
+- 再開条件: 新しい総時間scopeを明示承認し、専用runtime割当後に残り時間が7,200秒のjob枠+900秒監査reserve+setup実測見積りを満たすこと。旧scope timestampは変更・再利用しない。
