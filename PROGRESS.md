@@ -3,9 +3,10 @@
 ## 2026-12-10 Colab監視の残時間ゲートを追加
 
 - 先行scopeのL4専用名は`status`でnot found、read-only `usage`はactive assignments 0 / 0.00 CU/時。scope期限前でも残時間が7,200秒のjob予約と900秒の停止監査を下回ったため、4分監視プロセスを停止済み。Qwen・データ・GPU実験は未開始。
-- 次の承認枠向けに`experiments/qwen/tools/colab_cli_watch.py`を追加。scope開始から4分間隔で専用sessionだけを要求し、job 7,200秒・監査900秒・割当後setup最低4,200秒・request/status timeoutを差し引いたheadroomがない場合は割当要求を送らない。承認false/古いtimestamp/不十分な総時間は拒否。session statusが承認GPUのIDLEと照合できない場合は停止して未確認として記録し、raw CLI出力・endpointはログへ保存しない。
+- 次の承認枠向けに`experiments/qwen/tools/colab_cli_watch.py`を追加。scope開始から4分間隔で専用sessionだけを要求し、job 7,200秒・監査900秒・割当後setup最低4,200秒・要求timeoutを差し引いたheadroomがない場合は割当要求を送らない。承認false/古いtimestamp/不十分な総時間は拒否。CLIの`Session READY`応答のみを記録し、session一覧/statusは呼ばず、raw CLI出力・endpointもログへ保存しない。実GPUはNotebook 01で検査する。
 - RUNBOOKとNotebook 03のdisabled templateを新scope条件へ同期。提案値は総14,400秒、最大監視1,800秒、間隔240秒、setup最低4,200秒、GPU job予約7,200秒、shutdown audit 900秒。合計14,100秒に最大300秒のCLI余裕を残す。確認済みの研究者許可は旧scope限定であり、新scopeは未承認。新timestamp/approvalで再始動するまでGPU要求をしない。
-- CPU-only検証: `tests/test_colab_cli_watch.py` + `tests/test_approval_budget.py` 31 passed / 11.76秒、`compileall`、Notebook JSON/Python cell parse、`git diff --check`が通過。監視ツールのfixture検証でありColab allocation/GPU/課金挙動は未検証。
+- CLI 0.8.1のsource監査で`status -s`も内部で`sync_sessions()`→`list_assignments()`を呼ぶと判明。最終usage観測はactive assignments 0。以前のstatus照会でremote kernelの実行/停止はしていないが、照会時に他assignment metadataがなかったとは証明できない。今後のwatcher/Runbookからstatusコマンドを除外。`exec/upload/download`もproxy token期限接近時のinternal refreshがあり得る。
+- CPU-only検証（最終修正後）: watcher+approval budget関連32 passed / 12.69秒、`compileall`、Notebook JSON/Python cell parse、`git diff --check`通過。監視ツールのfixture検証はColab allocation/GPU/課金挙動を保証しない。
 
 ## 2026-12-10 Colab CLI L4監視を開始
 
@@ -1142,3 +1143,9 @@
 - 11:53 UTC時点の期限残りは約2時間14分で、固定job予約と監査reserveの計2時間15分を下回った。最新Notebook 03のscope gateではsetup/preflight余裕がなく、割当しても計画した一連の実験と安全な終了監査を承認範囲内で完遂できないため、追加の割当要求を停止した。Colab VM/runtimeは稼働していないことをusage 0 assignmentsと専用名not foundで確認。
 - 実験未開始。今回Qwen/データ取得、F1、profile、training、evaluation、checkpoint生成は一切していない。実行用Notebookは最新commit `5e4c2cc`からDrive不要版をGit外へ作成したが、Colabで未実行。監視ログ、approval JSON、Notebookは`D:\IC-SWPL-runtime\monitor`に保存。
 - 再開条件: 新しい総時間scopeを明示承認し、専用runtime割当後に残り時間が7,200秒のjob枠+900秒監査reserve+setup実測見積りを満たすこと。旧scope timestampは変更・再利用しない。
+
+## 2026-12-10 Colab watcher isolation and renewed-scope gate
+
+- Host watcher no longer calls `colab status` or `colab sessions`, because CLI 0.8.1 status sync internally lists account assignment metadata. It accepts only the targeted `colab new` response `Session READY.`; actual GPU model/VRAM/dtype checks remain in Notebook 01. It stops on ambiguous timeouts and refuses reuse of an existing scope log. Explicit HTTP 502/503/504 responses may be retried only inside a newly approved bounded scope, at 240-second intervals.
+- RUNBOOKを全面置換せず、現行節にCLI isolationの発見と新しい14,400秒の候補scopeが未承認であることを追記。監視から最終監査までを単一上限に含める。前scopeは失効しており、reset/reuse不可。この更新ではallocation要求なし.
+- CPU-only validation: `tests/test_colab_cli_watch.py` + `tests/test_approval_budget.py`: 33 passed / 15.39 seconds; `compileall` and `git diff --check` passed. No Colab/GPU/model/data experiment occurred.

@@ -20,7 +20,6 @@ def approval(now=1000):
         "max_monitor_seconds": 1800,
         "poll_interval_seconds": 240,
         "request_timeout_seconds": 180,
-        "status_timeout_seconds": 60,
         "gpu": "L4",
         "session_name": "fixture-dedicated-session",
     }
@@ -59,7 +58,7 @@ def test_headroom_requires_job_audit_setup_and_request_time():
     assert not watch.has_allocation_headroom(record, 2800)  # monitor window closed
     record["max_monitor_seconds"] = 2500
     assert watch.has_allocation_headroom(record, 2860)
-    assert not watch.has_allocation_headroom(record, 2861)  # request/status time no longer fits
+    assert not watch.has_allocation_headroom(record, 2921)  # request timeout no longer fits
 
 
 def test_monitor_does_not_allocate_if_scope_has_no_headroom(tmp_path):
@@ -75,66 +74,93 @@ def test_monitor_does_not_allocate_if_scope_has_no_headroom(tmp_path):
     assert row["event"] == "stopped_no_headroom"
 
 
-def test_monitor_allocates_only_and_checks_the_exact_named_session(tmp_path):
+def test_monitor_refuses_to_reuse_an_existing_scope_log(tmp_path):
+    record = approval()
+    log = tmp_path / "watch.jsonl"
+    log.write_text('{"event":"prior-attempt"}\n', encoding="utf-8")
+    calls = []
+    with pytest.raises(ValueError, match="new approved scope"):
+        watch.run_watch(record, "colab", log,
+                        run=lambda *a, **k: calls.append(a), now=lambda: 1000)
+    assert calls == []
+
+
+def test_monitor_accepts_cli_ready_without_querying_any_session_status(tmp_path):
     record = approval()
     calls = []
 
     class Result:
         returncode = 0
-        stdout = ("[fixture-dedicated-session] private-endpoint | Hardware: L4 | "
-                  "Shape: L4 | Variant: PAID | Status: IDLE")
+        stdout = "[colab] Creating session 'fixture-dedicated-session'...\n[colab] Session READY."
 
     def fake_run(command, **kwargs):
         calls.append(command)
         return Result()
 
-    times = iter([1000, 1000, 1000, 1000, 1000])
-    code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
-                           run=fake_run, now=lambda: next(times))
-    assert code == 0
-    assert calls == [
-        ["colab", "--auth=adc", "new", "-s", record["session_name"], "--gpu", "L4"],
-        ["colab", "--auth=adc", "status", "-s", record["session_name"]],
-    ]
-    log = (tmp_path / "watch.jsonl").read_text()
-    assert "private-endpoint" not in log
-    assert '"other_sessions_touched":false' in log
-
-
-def test_monitor_stops_after_uncertain_allocation_request(tmp_path):
-    record = approval()
-    calls = []
-
-    def fake_run(command, **kwargs):
-        calls.append(command)
-        if "new" in command:
-            return subprocess.CompletedProcess(command, 1, "HTTP 503", None)
-        return subprocess.CompletedProcess(command, 0,
-            "[fixture-dedicated-session] private-endpoint | Hardware: L4 | "
-            "Shape: L4 | Variant: PAID | Status: IDLE", None)
-
     code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
                            run=fake_run, now=lambda: 1000)
     assert code == 0
+    assert calls == [
+        ["colab", "--auth=adc", "new", "-s", record["session_name"], "--gpu", "L4"],
+    ]
+    log = (tmp_path / "watch.jsonl").read_text()
+    assert "Session READY" not in log
+    assert '"other_sessions_touched":false' in log
+
+
+def test_monitor_retries_explicit_503_on_four_minute_interval(tmp_path):
+    record = approval()
+    calls = []
+    clock = [1000]
+    outputs = [
+        subprocess.CompletedProcess([], 1, "[colab] Backend returned HTTP 503 while allocating L4", None),
+        subprocess.CompletedProcess([], 0, "[colab] Session READY.", None),
+    ]
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return outputs.pop(0)
+
+    def fake_sleep(seconds):
+        clock[0] += seconds
+
+    code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           run=fake_run, now=lambda: clock[0], sleep=fake_sleep)
+    assert code == 0
     assert len(calls) == 2
-    assert calls[1][calls[1].index("status"):] == [
-        "status", "-s", record["session_name"]]
+    assert all(call[2:5] == ["new", "-s", record["session_name"]] for call in calls)
+    assert clock[0] == 1240
+    log = (tmp_path / "watch.jsonl").read_text()
+    assert "HTTP 503" not in log
 
 
-def test_monitor_will_not_report_busy_or_wrong_gpu_as_ready(tmp_path):
+def test_monitor_stops_after_uncertain_allocation_timeout(tmp_path):
     record = approval()
     calls = []
 
     def fake_run(command, **kwargs):
         calls.append(command)
-        return subprocess.CompletedProcess(command, 0,
-            "[fixture-dedicated-session] private-endpoint | Hardware: T4 | "
-            "Shape: T4 | Variant: PAID | Status: BUSY (automation)", None)
+        raise subprocess.TimeoutExpired(command, timeout=180)
+
+    code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           run=fake_run, now=lambda: 1000)
+    assert code == 4
+    assert len(calls) == 1
+    log = (tmp_path / "watch.jsonl").read_text()
+    assert '"event":"allocation_request_uncertain"' in log
+
+
+def test_monitor_stops_when_success_output_does_not_prove_cli_ready(tmp_path):
+    record = approval()
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "unexpected success output", None)
 
     code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
                            run=fake_run, now=lambda: 1000)
     assert code == 3
-    assert len(calls) == 2
+    assert len(calls) == 1
     log = (tmp_path / "watch.jsonl").read_text()
-    assert "private-endpoint" not in log
-    assert '"event":"allocation_status_unverified"' in log
+    assert '"event":"allocation_result_uncertain"' in log

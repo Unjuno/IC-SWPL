@@ -1,6 +1,6 @@
 """Budget-gated, exact-session Google Colab CLI allocator watcher.
 
-This host-side helper only requests the named session and checks its status.
+This host-side helper only requests the named session and reads its own CLI result.
 It never enumerates, stops, or deletes other sessions. It does not supervise
 remote work after allocation; the notebook/job watcher owns those gates.
 """
@@ -10,7 +10,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import time
@@ -27,7 +26,7 @@ def load_approval(path: Path, now: int | None = None) -> dict:
         "approved_total_runtime_seconds", "reserved_gpu_job_seconds",
         "shutdown_audit_reserve_seconds", "minimum_post_allocation_setup_seconds",
         "max_monitor_seconds", "poll_interval_seconds", "request_timeout_seconds",
-        "status_timeout_seconds", "gpu", "session_name",
+        "gpu", "session_name",
     }
     if not isinstance(record, dict) or required - record.keys():
         raise ValueError("approval record is missing required fields")
@@ -59,7 +58,7 @@ def load_approval(path: Path, now: int | None = None) -> dict:
     if record["minimum_post_allocation_setup_seconds"] != MINIMUM_POST_ALLOCATION_SETUP_SECONDS:
         raise ValueError("setup reserve differs from the reviewed experiment scope")
     fixed_timing = {"max_monitor_seconds": 1800, "poll_interval_seconds": 240,
-                    "request_timeout_seconds": 180, "status_timeout_seconds": 60}
+                    "request_timeout_seconds": 180}
     if any(record[key] != value for key, value in fixed_timing.items()):
         raise ValueError("monitor timings differ from the reviewed four-minute scope")
     if record["max_monitor_seconds"] >= record["approved_total_runtime_seconds"]:
@@ -76,19 +75,10 @@ def has_allocation_headroom(approval: dict, now: float) -> bool:
     reserve = (approval["reserved_gpu_job_seconds"]
                + approval["shutdown_audit_reserve_seconds"]
                + approval["minimum_post_allocation_setup_seconds"]
-               + approval["request_timeout_seconds"]
-               + approval["status_timeout_seconds"])
+               + approval["request_timeout_seconds"])
     elapsed_monitor = now - approval["scope_started_unix_seconds"]
     return (remaining_seconds(approval, now) >= reserve
             and elapsed_monitor < approval["max_monitor_seconds"])
-
-
-def is_expected_idle_session(output: str, gpu: str) -> bool:
-    hardware = re.search(r"\bHardware:\s*([^|\r\n]+)", output, re.IGNORECASE)
-    status = re.search(r"\bStatus:\s*([^|\r\n]+)", output, re.IGNORECASE)
-    return bool(hardware and status
-                and hardware.group(1).strip().casefold() == gpu.strip().casefold()
-                and status.group(1).strip().casefold() == "idle")
 
 
 def _append_record(log_path: Path, attempt: int, event: str, **fields) -> None:
@@ -104,13 +94,14 @@ def _append_record(log_path: Path, attempt: int, event: str, **fields) -> None:
 
 def run_watch(approval: dict, cli: str, log_path: Path, *,
               run=subprocess.run, now=time.time, sleep=time.sleep) -> int:
+    if log_path.exists():
+        raise ValueError("monitor log already exists; preserve it and use a new approved scope")
     env = os.environ.copy()
     env["COLAB_CLI_ASSIGN_RETRIES"] = "0"
     session = approval["session_name"]
     gpu = approval["gpu"]
     interval = approval["poll_interval_seconds"]
     request_timeout = approval["request_timeout_seconds"]
-    status_timeout = approval["status_timeout_seconds"]
     start = now()
     max_end = min(start + approval["max_monitor_seconds"],
                   approval["scope_started_unix_seconds"] + approval["max_monitor_seconds"])
@@ -125,7 +116,7 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
                        required_after_request_seconds=(approval["reserved_gpu_job_seconds"]
                            + approval["shutdown_audit_reserve_seconds"]
                            + approval["minimum_post_allocation_setup_seconds"]
-                           + request_timeout + status_timeout))
+                           + request_timeout))
         return 6
 
     while now() < max_end:
@@ -135,7 +126,7 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
                            required_after_request_seconds=(approval["reserved_gpu_job_seconds"]
                                + approval["shutdown_audit_reserve_seconds"]
                                + approval["minimum_post_allocation_setup_seconds"]
-                               + request_timeout + status_timeout))
+                               + request_timeout))
             return 6
 
         attempt += 1
@@ -153,58 +144,26 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
             return 2
 
         if result.returncode == 0:
-            try:
-                status = run([cli, "--auth=adc", "status", "-s", session], env=env,
-                             text=True, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, timeout=status_timeout)
-            except subprocess.TimeoutExpired:
-                _append_record(log_path, attempt, "allocation_status_uncertain",
-                               polling_stopped=True, session=session)
-                return 3
-            except OSError:
-                _append_record(log_path, attempt, "allocation_status_uncertain",
-                               polling_stopped=True, session=session)
-                return 3
-            if status.returncode == 0 and is_expected_idle_session(status.stdout or "", gpu):
-                _append_record(log_path, attempt, "allocated", session=session, gpu=gpu,
-                               status="idle", other_sessions_touched=False)
+            if "session ready." in (result.stdout or "").lower():
+                _append_record(log_path, attempt, "allocated_cli_ready",
+                               session=session, requested_gpu=gpu,
+                               hardware_verification="pending_notebook_01",
+                               other_sessions_touched=False)
                 return 0
-            _append_record(log_path, attempt, "allocation_status_unverified",
-                           polling_stopped=True, session=session,
-                           reason="status is not IDLE on the approved GPU")
-            return 3
-
-        try:
-            status = run([cli, "--auth=adc", "status", "-s", session], env=env,
-                         text=True, stdout=subprocess.PIPE,
-                         stderr=subprocess.STDOUT, timeout=status_timeout)
-        except subprocess.TimeoutExpired:
-            _append_record(log_path, attempt, "allocation_status_uncertain",
+            _append_record(log_path, attempt, "allocation_result_uncertain",
                            polling_stopped=True, session=session)
-            return 3
-        except OSError:
-            _append_record(log_path, attempt, "allocation_status_uncertain",
-                           polling_stopped=True, session=session)
-            return 3
-        status_text = (status.stdout or "").lower()
-        if status.returncode == 0 and is_expected_idle_session(status.stdout or "", gpu):
-            _append_record(log_path, attempt, "allocated_after_request_error",
-                           session=session, gpu=gpu, other_sessions_touched=False)
-            return 0
-        if status.returncode == 0:
-            _append_record(log_path, attempt, "allocation_status_unverified",
-                           polling_stopped=True, session=session,
-                           reason="status is not IDLE on the approved GPU")
             return 3
 
         output = (result.stdout or "").lower()
+        if any(token in output for token in ("readtimeout", "timed out")):
+            _append_record(log_path, attempt, "allocation_request_uncertain",
+                           polling_stopped=True, session=session)
+            return 4
         transient = any(token in output for token in
-                        ("http 502", "http 503", "http 504", "readtimeout",
-                         "timed out", "service unavailable"))
-        not_found = "not found" in status_text
+                        ("http 502", "http 503", "http 504", "service unavailable"))
         _append_record(log_path, attempt, "allocation_refused",
                        session=session, transient=transient,
-                       named_status="not_found" if not_found else "unavailable")
+                       named_status="not_queried_to_avoid_session_enumeration")
         if not transient:
             _append_record(log_path, attempt, "stopped_nontransient",
                            reason="allocation/auth/configuration error")
