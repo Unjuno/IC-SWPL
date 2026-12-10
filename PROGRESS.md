@@ -1160,3 +1160,8 @@
 - Installed Colab CLI 0.8.1 `--help` has no GPU availability command. Official docs list `usage` as CU balance/rate, `sessions` and `status` as session inspection, and `new` as runtime provisioning; docs show no read-only GPU availability endpoint. Therefore 4-minute `colab new` retries are allocation requests that can create a billable runtime, not read-only polls. The watcher budget must include each attempt, monitor window, experiments and shutdown audit.
 - Sources: https://github.com/googlecolab/google-colab-cli/blob/main/README.md and https://github.com/googlecolab/google-colab-cli/blob/main/docs/01_session_management.md (consulted 2026-12-10 UTC).
 - Added a guard so a `colab new` request is never started unless its full 180-second timeout fits inside both the polling-window and total-scope reserves. CPU-only watcher/budget tests: 34 passed / 11.69 seconds; `compileall` and `git diff --check` passed. No allocation request was made; the prior scope remains expired and confirmation of a new integrated 4-hour scope is pending.
+
+## 2026-12-10 ローカル評価準備の現物確認
+
+- 12:44 UTC、Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c`のWindows HF cache snapshotと隔離CPU evaluation venvの存在を確認。snapshotには3つのsafetensors shardとtokenizer/configファイルが見える。
+- これはpath/file existenceのみ。今回のhash再照合、fresh write、model reload、forward/generation、task evaluationは未実施。`LOCAL_EVAL_RUNBOOK.md`のBF16 timing probeは1,800秒job/3,600秒totalの独立local scopeを要求するため起動していない。訓練checkpoint handoffもまだ存在しない。
