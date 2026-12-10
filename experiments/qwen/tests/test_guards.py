@@ -1072,10 +1072,12 @@ def test_normal_local_bf16_matrix_emits_dtype_bound_seed_jobs(tmp_path):
         and cmd[cmd.index("--max-job-seconds")+1]==str(seconds) for cmd in generated)
 
 
-def test_local_cpu_runtime_probe_guard_is_one_hour_bounded_and_data_free():
+def test_local_cpu_runtime_probe_guard_is_one_hour_bounded_and_data_free(monkeypatch):
     from src.approval_budget import (CPU_RUNTIME_PROBE_DEADLINE_SECONDS,
         CPU_RUNTIME_PROBE_JOB, CPU_RUNTIME_PROBE_SCOPE)
     c=read_config(CONFIG/"f3.4b.json")
+    import torch
+    monkeypatch.setattr(torch, "get_num_threads", lambda: 16)
     args=SimpleNamespace(execute=True,command="runtime-probe",device="cpu",seed=101,
         approval_reference="local-cpu-runtime-probe",approved_total_runtime_seconds=3600,
         approved_command_budget_seconds=1800,approval_ledger="probe-ledger.json",

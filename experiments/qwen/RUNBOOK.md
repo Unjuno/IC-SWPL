@@ -52,7 +52,7 @@ export HOME=/dev/shm/ic-swpl-colab-home
 export GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_default_credentials.json
 export REQUEST_TIMEOUT=60
 COLAB=/home/user/.local/bin/colab
-SESSION=ic-swpl-qwen4b-l4-run-20261210
+SESSION=ic-swpl-qwen3-4b-l4-run-20261210T220133Z
 $COLAB --auth=adc exec -s "$SESSION" --timeout 0 -f /mnt/d/IC-SWPL-runtime/monitor/01_setup.ipynb
 # F1/profile用Notebook copyとshutdown auditも同じSESSIONへcolab execする。
 # 各output notebookはinput notebookの隣に保存される。input/outputともGit外に置く。

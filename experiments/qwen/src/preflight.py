@@ -15,13 +15,22 @@ def cuda_compatibility_probe(torch, device_index=0, *, run_kernel_smoke=False):
     capability = (int(props.major), int(props.minor))
     expected_arch = f"sm_{capability[0]}{capability[1]}"
     arch_list = sorted(torch.cuda.get_arch_list())
-    if expected_arch not in arch_list:
+    compatible = sorted(
+        (arch for arch in arch_list
+         if arch.startswith(f"sm_{capability[0]}")
+         and arch[3:].isdigit()
+         and int(arch[3:]) <= capability[0] * 10 + capability[1]),
+        key=lambda arch: int(arch[3:]),
+    )
+    if expected_arch not in arch_list and not compatible:
         raise SystemExit(
-            f"PyTorch CUDA build lacks native {expected_arch} support; "
-            "do not start model loading or training"
+            f"PyTorch CUDA build has neither native {expected_arch} nor a "
+            f"binary-compatible same-major architecture; found {arch_list}"
         )
     if not run_kernel_smoke:
-        return expected_arch, arch_list, "not_run"
+        return expected_arch, arch_list, (
+            "not_run" if expected_arch in arch_list else "compatible_cubin_smoke_required"
+        )
     try:
         with torch.cuda.device(device_index):
             left = torch.tensor([[1.0, 2.0], [3.0, 4.0]], device=f"cuda:{device_index}")
@@ -32,7 +41,9 @@ def cuda_compatibility_probe(torch, device_index=0, *, run_kernel_smoke=False):
                 raise RuntimeError("CUDA matrix multiplication returned an unexpected result")
     except Exception as exc:
         raise SystemExit(f"basic CUDA kernel smoke failed: {type(exc).__name__}: {exc}") from exc
-    return expected_arch, arch_list, "pass"
+    return expected_arch, arch_list, (
+        "pass" if expected_arch in arch_list else "pass_compatible_cubin"
+    )
 
 
 def check_package_environment(backend, root):

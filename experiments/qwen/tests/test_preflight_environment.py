@@ -62,13 +62,25 @@ def test_cuda_probe_runs_kernel_only_when_explicitly_requested():
     assert torch.cuda.smoke_calls == 2
 
 
-def test_cuda_probe_fails_closed_without_native_device_arch():
+def test_cuda_probe_allows_compatible_same_major_cubin_but_requires_smoke():
     torch = FakeTorch()
-    torch.cuda.get_arch_list = lambda: ["sm_75", "sm_89"]
+    torch.cuda.get_device_properties = lambda index: type("Properties", (), {"major": 8, "minor": 9})()
+    torch.cuda.get_arch_list = lambda: ["sm_75", "sm_86", "sm_90"]
+    arch, arch_list, smoke = preflight.cuda_compatibility_probe(torch)
+    assert arch == "sm_89"
+    assert arch_list == ["sm_75", "sm_86", "sm_90"]
+    assert smoke == "compatible_cubin_smoke_required"
+    arch, arch_list, smoke = preflight.cuda_compatibility_probe(torch, run_kernel_smoke=True)
+    assert smoke == "pass_compatible_cubin"
+
+
+def test_cuda_probe_fails_closed_without_compatible_architecture():
+    torch = FakeTorch()
+    torch.cuda.get_arch_list = lambda: ["sm_75", "sm_120"]
     try:
         preflight.cuda_compatibility_probe(torch)
     except SystemExit as exc:
-        assert "lacks native sm_120" in str(exc)
+        assert "neither native sm_89 nor a binary-compatible" in str(exc)
     else:
         raise AssertionError("unsupported GPU architecture must stop preflight")
 

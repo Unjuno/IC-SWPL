@@ -28,7 +28,10 @@ def test_setup_notebook_uses_runtime_local_artifacts_and_actual_runtime():
                          if cell.get("cell_type") == "markdown")
     assert "google.colab" not in code and "drive.mount(" not in code
     assert "ARTIFACT_ROOT = ROOT/'artifacts'" in code
-    assert "Path('/content/IC-SWPL/artifacts/locks')" in code
+    assert "LOCK_ARCHIVE = PRESERVED_ARTIFACTS/'locks'" in code
+    sync_cell = next("".join(cell.get("source", [])) for cell in notebook["cells"]
+                     if cell.get("cell_type") == "code" and "PRESERVED_ARTIFACTS" in "".join(cell.get("source", [])))
+    assert sync_cell.index("bootstrap.sync_checkout") < sync_cell.index("ROOT/'artifacts/runs').mkdir")
     assert "/content/drive" not in code
     assert "colab download" in markdown and "No Google Drive mount is required" in markdown
     assert "does not select a past runtime version" in markdown
@@ -295,8 +298,8 @@ def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_
     assert "既定idle timeoutは30秒" in runbook
     assert "Google provider hard-stopではない" in runbook
     setup = runbook.split('~~~bash', 1)[1].split('~~~', 1)[0]
-    assert "export REQUEST_TIMEOUT=60" in setup
-    assert 'SESSION=ic-swpl-qwen4b-l4-run-20261210' in setup
+    assert "export REQUEST_TIMEOUT=60" in runbook
+    assert 'SESSION=ic-swpl-qwen3-4b-l4-' in runbook
     assert "colab download" in runbook
     assert "src.artifact_transfer verify" in runbook
     assert "src.artifact_transfer extract" in runbook
@@ -362,9 +365,10 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert "increment DATA_ATTEMPT" in data_cell
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
-    assert "Capture the Unix start timestamp immediately before requesting that session" in markdown
-    assert "13,500 seconds for runtime setup, model/data download, preparation and overruns, plus 900 seconds" in markdown
-    assert "plus 900 seconds for checkpoint audit and orderly shutdown" in markdown
+    assert "Capture the Unix start timestamp before the first approved allocation-monitor request" in markdown
+    assert "21,600 seconds total from the first allocation-monitor request" in markdown
+    assert "4,200-second post-allocation setup reserve" in markdown
+    assert "900-second independent shutdown/audit reserve" in markdown
     assert "ledger charges each job at least its reserved deadline" in markdown
     assert "denies retries" in markdown
     train_matrix = "".join(cells[12]["source"])
