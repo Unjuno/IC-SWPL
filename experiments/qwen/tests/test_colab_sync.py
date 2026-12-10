@@ -79,6 +79,8 @@ def test_cuda_kernel_smoke_is_not_run_before_approval():
     assert f1_code.index("--cuda-kernel-smoke") < f1_code.index("run_approval_job(")
     assert 'scope["available_setup_seconds"]' in f1_code
     assert "write_json(preflight_path,preflight_record)" in f1_code
+    assert "decoder.raw_decode(preflight_process.stdout,offset)" in f1_code
+    assert "preflight_report is not None" in f1_code
     assert 'preflight_report.get("cuda_kernel_smoke") not in {"pass","pass_compatible_cubin"}' in f1_code
     assert "A preflight artifact already exists for this approval" in f1_code
     compile(f1_code,"03_approved_f1_preflight","exec")
