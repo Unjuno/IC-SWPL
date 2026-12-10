@@ -1,5 +1,12 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-10 Colab監視の残時間ゲートを追加
+
+- 先行scopeのL4専用名は`status`でnot found、read-only `usage`はactive assignments 0 / 0.00 CU/時。scope期限前でも残時間が7,200秒のjob予約と900秒の停止監査を下回ったため、4分監視プロセスを停止済み。Qwen・データ・GPU実験は未開始。
+- 次の承認枠向けに`experiments/qwen/tools/colab_cli_watch.py`を追加。scope開始から4分間隔で専用sessionだけを要求し、job 7,200秒・監査900秒・割当後setup最低4,200秒・request/status timeoutを差し引いたheadroomがない場合は割当要求を送らない。承認false/古いtimestamp/不十分な総時間は拒否。session statusが承認GPUのIDLEと照合できない場合は停止して未確認として記録し、raw CLI出力・endpointはログへ保存しない。
+- RUNBOOKとNotebook 03のdisabled templateを新scope条件へ同期。提案値は総14,400秒、最大監視1,800秒、間隔240秒、setup最低4,200秒、GPU job予約7,200秒、shutdown audit 900秒。合計14,100秒に最大300秒のCLI余裕を残す。確認済みの研究者許可は旧scope限定であり、新scopeは未承認。新timestamp/approvalで再始動するまでGPU要求をしない。
+- CPU-only検証: `tests/test_colab_cli_watch.py` + `tests/test_approval_budget.py` 31 passed / 11.76秒、`compileall`、Notebook JSON/Python cell parse、`git diff --check`が通過。監視ツールのfixture検証でありColab allocation/GPU/課金挙動は未検証。
+
 ## 2026-12-10 Colab CLI L4監視を開始
 
 - 研究者の許可を「監視から実験実行まで」一体のscopeとして記録。総上限14,400秒、最新mainの承認済みGPU job上限7,200秒（F1 2,700秒、minimum profile 1,800秒、10-update training 2,700秒）、停止監査reserve 900秒。対象はQwen3-4B、専用L4だけ。4分間隔、最大30分の取得監視後も実行・setup・監査の余裕を残す。

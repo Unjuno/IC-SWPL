@@ -10,6 +10,7 @@ import uuid
 
 SCHEMA = 3
 SHUTDOWN_RESERVE_SECONDS = 900
+MINIMUM_POST_ALLOCATION_SETUP_SECONDS = 4_200
 JOB_SEQUENCE = ("f1_smoke", "minimum_profile", "f3_profile", "minimum_train")
 LOCAL_MINIMUM_EVAL_SEQUENCE = ("dev_eval_frozen", "dev_eval_swpl_corr",
                                "dev_eval_swpl_corr_ind_eval", "dev_eval_swpl_corr_mean_eval")
@@ -35,6 +36,20 @@ JOB_RESERVATIONS = {"f1_smoke": 2700, "minimum_profile": 1800,
                     "dev_eval_frozen": 2700, "dev_eval_swpl_corr": 2700,
                     "dev_eval_swpl_corr_ind_eval": 2700,
                     "dev_eval_swpl_corr_mean_eval": 2700}
+
+
+def require_minimum_setup_headroom(scope, minimum_seconds=MINIMUM_POST_ALLOCATION_SETUP_SECONDS):
+    """Fail before model/data/GPU work if the approved initial setup runway is gone."""
+    if not isinstance(scope, dict):
+        raise ValueError("approval scope must be a mapping")
+    if type(minimum_seconds) is not int or minimum_seconds <= 0:
+        raise ValueError("minimum setup reserve must be a positive integer")
+    available = scope.get("available_setup_seconds")
+    if type(available) is not int or available < minimum_seconds:
+        raise ValueError(
+            f"approved scope has {available!r} setup seconds; "
+            f"at least {minimum_seconds} are required before starting")
+    return scope
 NORMAL_F3_ARMS = ("swpl_corr", "swpl_ind", "swpl_static", "det", "lora")
 NORMAL_F3_SEEDS = (101, 102, 103)
 JOB_SEQUENCES["local_normal_dev_eval_baseline"] = ("normal_dev_eval_frozen_101",)

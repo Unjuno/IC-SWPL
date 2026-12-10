@@ -6,6 +6,44 @@
 
 CLI 0.8.1のcold runtimeではkernel WebSocket handshakeが10秒を超え、`colab exec`が開始時に固まる既知問題がある。WSLから実行する全CLI commandの前に`REQUEST_TIMEOUT=60`をexportする。これはkernel接続のtimeoutであり、Colab計算時間やCUの上限ではない。CLIの`--timeout 0`は無出力待ちを無制限にするだけで、学習・課金のhard limitではない。[CLI公式README](https://github.com/googlecolab/google-colab-cli)と[issue #285](https://github.com/googlecolab/google-colab-cli/issues/285)を参照。
 
+### 新しい承認scopeでの割当監視ゲート
+
+scope時計は最初のColab割当要求より前に開始し、監視時間も14,400秒の総上限へ算入する。既定の最小開発scopeではF1/profile/10-update学習に7,200秒、停止監査に900秒、割当後setupに最低4,200秒を予約し、監視窓は最大1,800秒とする。これらは計14,100秒で、残り300秒はCLI要求・状態確認の遅延余裕となる。新scopeのtimestampを過去の承認から引き継がない。
+
+`tools/colab_cli_watch.py`は、Git外のscope JSONで`approved: true`、固有の参照、専用session名、GPU、scope開始Unix秒、総時間、7,200秒のjob予約、900秒の監査予約、4,200秒のsetup最低値、1,800秒の監視窓、240秒の間隔、180秒の割当要求timeout、60秒のstatus timeoutを検証する。4分ごとに指定sessionだけを`colab new`で要求し、空きGPU照会やsession一覧は使わない。要求前に全予約とrequest/status timeoutを差し引いた残時間を再計算し、満たさなければ割当要求を送らず停止する。raw CLI出力はログに保存しない。
+
+実行例（JSONはscopeごとに新規作成し、秘密情報を入れず、GPU操作前に研究者承認を記録する）：
+
+~~~json
+{
+  "schema": 1,
+  "approved": false,
+  "approval_reference": "",
+  "scope_started_unix_seconds": null,
+  "approved_total_runtime_seconds": 14400,
+  "reserved_gpu_job_seconds": 7200,
+  "shutdown_audit_reserve_seconds": 900,
+  "minimum_post_allocation_setup_seconds": 4200,
+  "max_monitor_seconds": 1800,
+  "poll_interval_seconds": 240,
+  "request_timeout_seconds": 180,
+  "status_timeout_seconds": 60,
+  "gpu": "L4",
+  "session_name": "ic-swpl-qwen3-4b-l4-<fresh-scope>"
+}
+~~~
+
+実行時はNotebookのapproval reference/開始timestamp/total秒数とJSONを一致させ、`approved: true`と新しいtimestampは研究者が承認したscopeに限って設定する。placeholderのままのJSONはvalidatorに拒否される。
+
+~~~bash
+python tools/colab_cli_watch.py \
+  --approval /mnt/d/IC-SWPL-runtime/approvals/<new-scope>.json \
+  --cli /home/user/.local/bin/colab \
+  --log /mnt/d/IC-SWPL-runtime/monitor/<new-scope>.jsonl
+~~~
+
+exit code 0は指定sessionのstatusが承認GPUの`IDLE`、2は非一時的な拒否またはCLI不在、3/4はremote状態不確定、5は監視窓終了、6は残時間不足を示す。不確定・失敗時は同じscopeで再割当しない。statusが不確定ならremote sessionを別経路で明確に確認するまで計算・停止操作を行わない。この監視helperはVM停止やjob監視をしない。
+
 WSL terminalで専用sessionに対し、repoのNotebookをGit外の作業copyへ置いてから実行する。作業環境とcredentialsはGit管理外に置く。
 
 ~~~bash

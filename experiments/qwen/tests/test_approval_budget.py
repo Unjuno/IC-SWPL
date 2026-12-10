@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 from src.approval_budget import (audit, finish, initialize_scope,
-                                recover_interrupted_approval_job, reserve)
+                                recover_interrupted_approval_job, reserve,
+                                require_minimum_setup_headroom)
 from src.data import digest, read_json, write_json
 
 
@@ -35,6 +36,15 @@ def test_persisted_scope_clock_cannot_be_reset_and_reserves_shutdown_time(tmp_pa
     with pytest.raises(ValueError,match="scope start differs"):
         initialize_scope(ledger,approval_reference="approved-scope",total_seconds=14400,
             command_budget_seconds=9000,started_unix_seconds=record["scope_started_unix_seconds"]+1)
+
+
+def test_initial_setup_headroom_gate_rejects_insufficient_runway():
+    scope={"available_setup_seconds":4_200}
+    assert require_minimum_setup_headroom(scope) is scope
+    with pytest.raises(ValueError,match="at least 4200"):
+        require_minimum_setup_headroom({"available_setup_seconds":4_199})
+    with pytest.raises(ValueError,match="positive integer"):
+        require_minimum_setup_headroom(scope,True)
 
 
 def test_six_hour_scope_leaves_setup_and_shutdown_reservations(tmp_path,monkeypatch):
