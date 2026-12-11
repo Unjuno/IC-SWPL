@@ -66,12 +66,47 @@ def numeric(s):
 
 def score(task, answer, reference, labels=()):
     if task == "gsm8k":
-        a, b = numeric(answer), numeric(reference)
+        a, b = gsm8k_answer_value(answer), numeric(reference)
         return a is not None and b is not None and a == b
     if task == "arc":
-        a = str(answer).strip()
+        a = arc_choice(answer, labels)
         return a in labels and a == reference
     raise ValueError(task)
+
+
+def gsm8k_answer_value(answer):
+    """Read a final numeric answer without accepting arbitrary intermediate math."""
+    text=str(answer).strip()
+    if "####" in text:
+        text=text.rsplit("####",1)[-1].strip()
+        return numeric(text.splitlines()[0].strip() if text else "")
+    value=numeric(text)
+    if value is not None:
+        return value
+    final=re.search(
+        r"(?i)(?:final\s+answer|answer|result|total)\s*(?::|\bis\b|=)\s*"
+        r"\$?(-?\d[\d,]*(?:\.\d+)?)\s*[.!]?\s*$",text)
+    if final:
+        return numeric(final.group(1))
+    lines=[line.strip() for line in text.splitlines() if line.strip()]
+    if lines:
+        if len(lines)>1 and numeric(lines[-2]) is not None:
+            return None
+        return numeric(lines[-1].strip(" ."))
+    return None
+
+
+def arc_choice(answer, labels=()):
+    """Accept a bare ARC label or a label-prefixed choice explanation."""
+    text=str(answer).strip()
+    allowed=tuple(sorted((str(label) for label in labels),key=len,reverse=True))
+    for label in allowed:
+        if text==label:
+            return label
+        prefix=re.match(rf"^{re.escape(label)}\s*[.):](?:\s|$)",text)
+        if prefix:
+            return label
+    return None
 
 
 def prepare_scorer(task, reference, labels=()):
@@ -79,14 +114,14 @@ def prepare_scorer(task, reference, labels=()):
     if task == "gsm8k":
         expected=numeric(reference)
         def score_gsm_answer(answer):
-            actual=numeric(answer)
+            actual=gsm8k_answer_value(answer)
             return actual is not None and expected is not None and actual==expected
         return score_gsm_answer
     if task == "arc":
         expected=reference
         allowed=frozenset(labels)
         def score_arc_answer(answer):
-            actual=str(answer).strip()
+            actual=arc_choice(answer,allowed)
             return actual in allowed and actual==expected
         return score_arc_answer
     raise ValueError(task)

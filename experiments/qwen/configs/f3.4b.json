@@ -42,7 +42,7 @@
   "grad_clip": 1,
   "grad_accum": 16,
   "max_tokens": 512,
-  "max_new_tokens": 32,
+  "max_new_tokens": 128,
   "steps": 100,
   "draws": 4,
   "data_seed": 20261204,

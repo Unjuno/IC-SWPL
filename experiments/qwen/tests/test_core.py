@@ -718,9 +718,13 @@ def test_prompt_reference_separation_and_score():
     assert x["prompt"] == y["prompt"] and x["prompt_hash"] == y["prompt_hash"]
     assert x["reference"] != y["reference"]
     assert score("gsm8k","4.00","4") and score("gsm8k","1,000","1000")
-    assert not score("gsm8k","Answer: 4","4") and not score("gsm8k","4\n4","4")
+    assert score("gsm8k","Answer: 4","4") and score("gsm8k","#### 4","4")
+    assert not score("gsm8k","4\n4","4")
     assert numeric("NaN") is None and numeric("1,00") is None
-    assert score("arc"," A ","A",["A","B"]) and not score("arc","a","A",["A","B"])
+    assert score("arc"," A ","A",["A","B"])
+    assert score("arc","D. cloudy and rainy","D",["A","B","C","D"])
+    assert not score("arc","D. cloudy and rainy","A",["A","B","C","D"])
+    assert not score("arc","A answer text","A",["A","B"])
     validate_split([x])
     with pytest.raises(ValueError):
         validate_split([x,x])
@@ -728,7 +732,7 @@ def test_prompt_reference_separation_and_score():
 
 def test_prepared_scorer_matches_reference_scorer_for_repeated_draws():
     for task,reference,labels,answers in (
-        ("gsm8k","1,000",[],["1000","1,000.00","Answer: 1000","1,000\n1,000"]),
+        ("gsm8k","1,000",[],["1000","1,000.00","Answer: 1000","#### 1,000","1,000\n1,000"]),
         ("arc","B",["A","B","C"],[" B ","b","C","B. explanation"]),
     ):
         prepared=prepare_scorer(task,reference,labels)
