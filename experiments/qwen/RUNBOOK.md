@@ -6,6 +6,8 @@ Stage15ではQwen3-4B専用L4 F1、minimum profile、seed101の10-update相関IC
 
 Stage16の割当監視は13:04:54 UTCに終了した。新しい専用L4 sessionへの7回の要求はすべて`Allocation refused (precondition failed)`となり、runtimeは作成されていない。usageは88.06 CU、0.00 CU/時、active assignments 0だったが、GPU空きの読み取り確認にはならない。monitor/approvalはGit外に保存。次は改訂・検証済みコードで新scopeを作ってから最大30分監視する。他sessionは一覧・参照・操作しない。
 
+Stage16-r2は13:24:30 UTCに専用L4を割当し、Notebook 01でL4 23.66 GB/BF16、環境lock、344 tests PASSを確認した。通常F3のCUDA preflightで、preflightコマンドはexit 0かつ`pass_compatible_cubin`を出力したが、setup_envのuv stdoutログをNotebookがJSONとして丸ごと解析しようとしてscopeを停止した。F1/data/profile/trainは未実行。失敗Notebook artifactは`D:\IC-SWPL-runtime\monitor\stage16-normal-profile-r2_output.ipynb`、preflight artifactは専用runtime内に保存。ランタイムを保持し、Notebook 06のログJSON parserと実行venv environment provenance記録を修正中。既存scopeは失敗試行として再利用せず、新commit・新scopeで復帰する。
+
 ## 2026-12-10 Colab CLI実行・ローカル成果物回収
 
 この手順が現在のColab運用方法。GPU Controlは使わず、ユーザー専用sessionに限りGoogle Colab CLIを使う。Google Drive mountは必須ではない。Notebookは`colab exec`でremote kernelへ送り、CLIが作る`*_output.ipynb`を`D:\IC-SWPL-runtime\monitor`などGit外に保存する。モデル、データ、ログ、checkpoint、approval ledgerはColab runtimeの`/content/IC-SWPL/artifacts/`に置き、計画停止前に`notebooks/07_artifact_export.ipynb`で完全・部分・失敗runを含むchecksum-bound ZIPへまとめる。runtime終了前にZIPとmanifestをColab CLIでlocal D:へdownloadし、`src.artifact_transfer`でarchive全体・全memberを照合して新規directoryへextractする。転送検証に失敗したらruntimeを停止しない。unexpected runtime lossより前にlocalへ転送できなかったファイルの保全は保証できない。

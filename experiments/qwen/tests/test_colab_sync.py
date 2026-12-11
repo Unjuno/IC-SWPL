@@ -279,6 +279,9 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "job_budget_seconds':6300 if STAGE=='profile' else 36000" in joined
     assert "total_seconds':14400 if STAGE=='profile' else 43200" in joined
     assert "'--max-seconds','3600'" in joined
+    assert "RUNTIME=json.loads(subprocess.check_output([str(Q/'.venv-cuda/bin/python')" in joined
+    assert "decoder.raw_decode(preflight_run.stdout,offset)" in joined
+    assert "preflight_report.get('cuda_kernel_smoke') not in {'pass','pass_compatible_cubin'}" in joined
     assert "--cuda-kernel-smoke" in joined
     profile = next(source for source in code if "normal-cuda-kernel-" in source)
     assert profile.index("--cuda-kernel-smoke") < profile.index("src.run','data'")

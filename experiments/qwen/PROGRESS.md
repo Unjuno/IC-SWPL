@@ -1,3 +1,9 @@
+# 2026-12-11 Stage16 normal-profile CUDA preflight diagnosis
+
+- A dedicated normal-profile L4 runtime was allocated at 13:24:30 UTC under a new 14,400-second scope. Stage16 setup confirmed NVIDIA L4 (23.66 GB), BF16, Python 3.13.18, Torch 2.14.1+cu130/CUDA 13.0, exact commit `da8a6b96137844579d978f95e7e0b3b6b868f021`; setup suite 344 passed.
+- The initial profile notebook stopped before F1/data acquisition. Root cause: `src.preflight` returned exit 0 and `cuda_kernel_smoke=pass_compatible_cubin`, but `setup_env.sh check` emitted uv status text to stdout, and Notebook 06 parsed the entire stdout as JSON. The runtime retained a failed preflight wrapper record. Read-only inspection of the exact dedicated runtime's in-memory subprocess output confirmed the CUDA matrix kernel passed. No Qwen F1, profile, or training was run in this attempt.
+- Runtime evidence also showed Notebook 06 recorded Colab base Python package versions (Transformers 5.24.1), while the actual locked `.venv-cuda` used Transformers 4.52.4. Notebook 06 is being fixed to collect environment provenance with the locked interpreter, and to parse the trailing JSON object after setup logs. A new approval reference/scope is required before rerunning preflight or progressing.
+
 # 2026-12-11 通常開発予算の再設計
 
 - Stage16専用L4監視は7回すべて`Allocation refused (precondition failed)`で、13:04:54 UTCに監視停止。Colab runtime・GPU実行はなし。usage観測88.06 CU、0.00 CU/時、active assignments 0はGPU空きの確認ではない。別sessionには触れていない。
