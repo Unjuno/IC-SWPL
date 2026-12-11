@@ -2,6 +2,11 @@
 
 ## 2026-12-11 現在snapshot: local runtime probeと独立checkpoint監査
 
+### Prior checkpoint hash audit correction
+
+- `b96dadf` Git treeのcanonical POSIX-path hash is exactly `e3ec7a6d13ec6cfc50ec64a429d1614c9ea8bc8bea2e37b9e235c421baac7193`, matching the training run's code-tree SHA; all 115 tracked code-tree files in the LF audit checkout match their Git blob bytes. Earlier mismatch came from Windows `str(Path)` separators. `src.run.code_tree_sha()` now uses `.as_posix()` and a regression test covers this cross-platform behavior.
+- A fresh local CPU checkpoint audit then reached the CUDA RNG validation and could not restore the saved CUDA generator on CPU. This does not negate the original training-time CLI and watcher restore PASS, but the independent L4 Notebook shutdown audit remains outstanding.
+
 ## 2026-12-11 stage09 Colab setup (partial, session state lost)
 
 - Dedicated L4 allocation eventually returned `Session READY`; explicit CLI state file showed the named session registered and exact status `IDLE`, hardware L4. Notebook 01 then executed remotely on that runtime.

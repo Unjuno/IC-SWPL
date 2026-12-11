@@ -3,6 +3,7 @@
 状態: 2026-12-11時点。前回のQwen3-4B L4 F1 smoke、短時間minimum profile、10-update学習、ローカルCPU synthetic runtime probeに加え、stage09でColab実機setupと339 offline testsを実行した。今回のstage09ではF1/kernel smoke・profile・学習・task scoreは未実施。dependency/runtime lock SHAはcommit `5ed91ff`のGit blobと一致した。一方、Colab CLI state fileが一時領域掃除で失われ、専用runtimeの現在状態を確認できていない。後続の古い日付付き項目は当時のsnapshotとして保持し、現在状態はこの冒頭を参照する。
 
 - 2026-12-11 stage09: Notebook 01でColab L4/23.66GB/BF16対応を確認。39 packages compatible、339 tests passed。dependency/runtime lockはGit blobと一致。state file消失後の専用runtime状態はUNCERTAIN。評価・結論なし。
+- 2026-12-11 prior-checkpoint audit: runのcode-tree SHAとtraining commitのGit blob treeは一致し、115 source artifactの内容を照合済み。監査不一致はWindows path separatorのhash portability bugであり、修正と2件の回帰testを追加。ローカルCPU auditは保存されたCUDA RNGのGPU復元を行えず未完了。元runtime上の独立Notebook shutdown auditは別途必要。
 
 ## 現時点の証拠範囲
 

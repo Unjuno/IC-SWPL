@@ -51,7 +51,10 @@ def require_clean_checkout():
 def code_tree_sha():
     root=Path(__file__).resolve().parents[1]
     files=code_tree_files(root)
-    return digest({str(p.relative_to(root)):file_sha(p) for p in files})
+    # Use repository-style separators so the same Git tree has the same digest
+    # on Windows and POSIX. The previous str(Path) form encoded '\\' on
+    # Windows and caused false provenance mismatches for Linux Colab runs.
+    return digest({p.relative_to(root).as_posix():file_sha(p) for p in files})
 
 
 def code_tree_files(root):

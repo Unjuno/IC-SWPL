@@ -823,6 +823,24 @@ def test_code_tree_hash_prunes_large_generated_directories(tmp_path,monkeypatch)
     assert walked==[".","src"]
 
 
+def test_code_tree_sha_uses_platform_independent_posix_paths(tmp_path,monkeypatch):
+    import src.run as run
+    from src.data import digest
+
+    source=tmp_path/"src"
+    source.mkdir()
+    fake_run=source/"run.py"
+    fake_run.write_text("# fixture\n",encoding="utf-8")
+    nested=tmp_path/"src"/"nested"
+    nested.mkdir()
+    code=nested/"model.py"
+    code.write_text("value = 1\n",encoding="utf-8")
+    monkeypatch.setattr(run,"__file__",str(fake_run))
+    expected=digest({"src/run.py":run.file_sha(fake_run),
+                     "src/nested/model.py":run.file_sha(code)})
+    assert run.code_tree_sha()==expected
+
+
 def test_confirm_guard(tmp_path,monkeypatch):
     import src.run as run
     c=read_config(CONFIG/"f5.template.json")

@@ -8,10 +8,11 @@
 - 再発防止としてColab watcherの`--config`で専用CLI state pathを指定可能にし、Linux home下のowner-only persistent pathをRUNBOOKへ記載（commit `5ed91ff`）。`/tmp`・`/dev/shm`をsession tokenの長期保管先にしない。
 
 - Colab L4上でQwen3-4B F1 smoke PASS、minimum profile 32/32 update PASS（最適化条件を記録）、seed 101で10/10 IC-SWPL optimizer update完了。学習時CLI checkpoint auditとwatcher独立restore auditはPASS。handoffは22 entries、ZIP/manifest/全ファイルhashを検証済み。checkpoint SHA-256 `1c867f1b…c7aab6`。
-- 学習後の新規独立auditは、clean checkoutをtraining commit `b96dadf`に合わせてもrunの`code_tree_sha`不一致でFAIL。ノートブックのshutdown auditも未完了。artifactはGit外に保全し、runtimeを停止していない。
+- checkpointの`code_tree_sha` `e3ec7a6d…ac7193`は、training commit `b96dadf`のGit blob 115ファイルをPOSIX相対パスで再計算した結果と完全一致し、LF checkout上の115ファイルも全byte一致。以前のWindows独立audit mismatchは`str(Path)`の区切り文字が`\\`となるplatform依存バグ。POSIX正規化後にローカルCPU auditを進めると、次のCUDA RNG state restore gateで停止した（CPUではCUDA generatorを復元できない）。training-time CLIとwatcher auditはPASS。独立Notebook shutdown auditは同じL4で未実施のままで、runtimeは停止していない。
 - 2026-12-11のローカルCPU BF16 timing probe完了（commit `159de51e5f2d9404ad8896e0d91b2d7fdcb404ce`）。137-token synthetic prompt、32-token greedy generation、1/4/8/16 threadsを各2回測定。median throughput 0.477 / 1.477 / 1.649 / 2.055 tokens/s、16-thread request median 15.574秒、model load 6.747秒、peak process RSS 9,199,587,328 bytes。出力token列とmodel weight SHAは全候補で一致。development/test dataなし、task scoringなし、Colab CU消費なし。watcher・budget ledger PASS（監視時間464.4秒、reserved 1,800秒を計上）。生artifactは`D:\IC-SWPL-runtime\runs\qwen3-4b-cpu-bf16-probe-20261211T011500Z`。
 - ローカルtask evaluationは未実施。再監査に必要なsource snapshotをhandoffから復元できず、実験成績を取得していない。H-F1〜H-F3はUNCERTAIN、H-F4は未検証。公式test splitは未使用。
 - 同日のread-only Colab CLIは101.53 CU、2.73 CU/hour、active assignments 1を報告したが、一覧に出たL4 assignmentを保存済みsession nameへ紐付けられない。別runtimeの可能性を排除できないため、接続・変更・停止を行っていない。
+- 2026-12-11 stage09 Colab setup: NVIDIA L4/23.66 GB/BF16、Python 3.13.18、Torch 2.14.1+cu130、CUDA 13.0、39 packages compatible、339 offline tests passed。requirements/runtime lock SHAはcommit `5ed91ff`のGit blobsと一致。詳細は`experiments/qwen/provenance/colab-environment-stage09-20261211.json`。F1/kernel smokeや学習は未開始。CLI stateを/tmpに置いたためOS掃除後にnamed runtimeへ接続不能となり、stage08/09の現況は別runtimeと区別できていない。停止・追加割当はしない。
 
 ## 2026-12-11 Qwen3-4B minimum development実行
 
