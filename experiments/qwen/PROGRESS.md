@@ -10,6 +10,13 @@
 - Full CPU-only offline Qwen suite after the watcher and runbook changes: **349 passed in 100.40 s** using the existing WSL venv with `CUDA_VISIBLE_DEVICES` empty. This verifies repository tests only; it does not verify Colab connectivity or Qwen GPU training.
 - Current experiment status: Stage16 F1/profile evidence remains complete as documented; Stage17 Qwen3-4B normal training and task evaluation are **not run**. CU balance is not treated as proof of GPU availability. No runtime stop is authorized absent exact ownership and the required CLI plus independent checkpoint audits.
 
+## 2026-12-11 R4 fresh-scope allocation attempt
+
+- Researcher authorization to use remaining CU was applied to a fresh isolated R4 scope, without reusing or mutating R3. Before requesting R4, the authenticated ADC-backed CLI `whoami` succeeded (identity suppressed), and read-only `usage` reported 82.59 CU and 0 active assignments.
+- Prepared R4 setup/train notebook copies pinned to `be2f5e4a0a3bc10eaafca3d00c436e6303dbb9e4`; the training preview kept `RUN_NORMAL_TRAINING=False`. Local checks passed: the Stage16 profile decision validator, profiled `training_code_sha` match, approval-scope validator, and training notebook Python compilation. The fresh R4 CLI state directory is under the Windows user profile with an explicit ACL for the user, SYSTEM and Administrators only. No credentials are stored in Git or D:.
+- The monitored R4 L4 request was attempted twice. Attempt 1 was a bounded transient refusal. Attempt 2 returned a nontransient CLI error; the watcher stopped without retrying. The exact R4 `sessions.json` was absent after the request. A later read-only usage reported the same 82.59 CU and 1 active assignment. This assignment may be R4 or a session started separately; no `status`/`sessions`, connect, or stop was issued. R4 has not run Notebook 01, loaded a model or dataset, trained, or evaluated.
+- Updated the watcher so a nonzero CLI result with an exact matching persisted session state halts as uncertain instead of retrying; monitor logs now record only a safe error category. Related tests: **15 passed**. The nontransient R4 CLI detail was not preserved by the earlier monitor, so its cause remains unknown. Await researcher identification of the one active assignment before any further runtime action.
+
 ## Stage17 normal seed101: dedicated L4 allocation monitoring
 
 - 2026-12-11 15:00 UTCに5回目のL4 allocation requestが成功し、専用sessionのみを確認。Colab CLI statusは `IDLE`, hardware `L4`。割当時に別sessionを列挙・操作していない。

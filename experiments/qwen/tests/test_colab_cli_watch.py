@@ -307,3 +307,23 @@ def test_monitor_refuses_state_file_for_another_session(tmp_path):
     assert code == 3
     rows = [json.loads(line) for line in (tmp_path / "watch.jsonl").read_text().splitlines()]
     assert rows[-1]["event"] == "session_state_not_persisted"
+
+
+def test_monitor_does_not_retry_cli_error_if_exact_session_state_was_saved(tmp_path):
+    record = approval()
+    config = config_path(tmp_path)
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        persist_session(config)
+        return subprocess.CompletedProcess(command, 1, "HTTP 503 after session allocation", None)
+
+    code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           config_path=config, run=fake_run, now=lambda: 1000)
+    assert code == 3
+    assert len(calls) == 1
+    rows = [json.loads(line) for line in (tmp_path / "watch.jsonl").read_text().splitlines()]
+    assert rows[-1]["event"] == "session_state_persisted_after_cli_error"
+    assert rows[-1]["error_category"] == "http_503"
+    assert "token" not in (tmp_path / "watch.jsonl").read_text()

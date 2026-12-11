@@ -109,6 +109,25 @@ def _has_exact_persisted_session(config_path: Path, session: str) -> bool:
     )
 
 
+def _safe_error_category(output: str) -> str:
+    """Classify CLI output for audit logs without retaining raw text."""
+    text = output.lower()
+    if any(token in text for token in ("readtimeout", "timed out", "timeout")):
+        return "timeout"
+    for code in (502, 503, 504):
+        if f"http {code}" in text:
+            return f"http_{code}"
+    if "allocation refused (precondition failed)" in text:
+        return "precondition_failed"
+    if any(token in text for token in ("no valid default credentials", "unauthorized", "authentication failed")):
+        return "authentication"
+    if any(token in text for token in ("permission denied", "read-only file system", "database is locked", "eio")):
+        return "local_state_or_config"
+    if any(token in text for token in ("quota", "compute unit", "usage limit")):
+        return "quota_or_usage"
+    return "unclassified"
+
+
 def run_watch(approval: dict, cli: str, log_path: Path, *,
               config_path: Path,
               run=subprocess.run, now=time.time, sleep=time.sleep) -> int:
@@ -197,20 +216,29 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
                            polling_stopped=True, session=session)
             return 3
 
-        output = (result.stdout or "").lower()
-        if any(token in output for token in ("readtimeout", "timed out")):
+        output = result.stdout or ""
+        if _has_exact_persisted_session(config_path, session):
+            _append_record(log_path, attempt, "session_state_persisted_after_cli_error",
+                           polling_stopped=True, session=session,
+                           error_category=_safe_error_category(output),
+                           output_withheld=True)
+            return 3
+        error_category = _safe_error_category(output)
+        if error_category == "timeout":
             _append_record(log_path, attempt, "allocation_request_uncertain",
-                           polling_stopped=True, session=session)
+                           polling_stopped=True, session=session,
+                           error_category=error_category)
             return 4
         # Colab CLI 0.8.1 reports active-assignment and temporary usage/capacity
         # limits as a deterministic precondition failure. This is a refusal
         # (no session was allocated), so it is safe to retry after the same
         # bounded polling interval; do not stop or inspect other sessions.
-        transient = any(token in output for token in
-                        ("http 502", "http 503", "http 504", "service unavailable",
-                         "allocation refused (precondition failed)"))
+        transient = error_category in {
+            "http_502", "http_503", "http_504", "precondition_failed",
+        }
         _append_record(log_path, attempt, "allocation_refused",
                        session=session, transient=transient,
+                       error_category=error_category,
                        named_status="not_queried_to_avoid_session_enumeration")
         if not transient:
             _append_record(log_path, attempt, "stopped_nontransient",
