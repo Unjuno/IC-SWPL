@@ -1,5 +1,13 @@
 # 2026-12-11 Stage16 normal F3 profile complete; artifact handoff partial
 
+## 2026-12-12 R3 ownership unresolved; GPU work paused safely
+
+- R3 monitor ended after its allocation command returned success and its verifier reported `verified_session`; a subsequent exact-name `colab status` and `colab url` both returned `not found`. Read-only `colab usage` reported 83.41 CU, 2.73 CU/hour, and one active assignment, which does not identify the assignment owner. No setup, model/data download, training, or evaluation was started on R3.
+- Inspection of installed Colab CLI 0.8.1 source found that `status -s NAME` still invokes global assignment synchronization (`list_assignments`) before pruning local state. Earlier use of this command therefore read assignment metadata beyond the named target, though no other runtime was attached, modified, or stopped. Do not use `status`/`sessions` to monitor a dedicated runtime. The R3 `new` command used a transient `/dev/shm` HOME; after WSL/monitor exit, its local session token/state was gone, so the successful allocation cannot safely be identified or reattached.
+- Do not create, attach to, or stop any runtime while the sole active assignment may belong to the researcher's separate training. Await researcher confirmation from their Colab UI. If R3 is confirmed, use the CLI state/owner details only for that exact session and continue within its original approval window if still valid; otherwise require a fresh isolated scope. If it is the researcher's own run, leave it untouched.
+- Recovery workflow must put the CLI config/session state under a persistent private path outside `/dev/shm` (owner-only permissions), and verify the exact named session through a target-scoped operation that does not enumerate assignments. Until that is implemented and proven, allocation success alone is not sufficient to begin the experiment.
+- Current experiment status: Stage16 F1/profile evidence remains complete as documented; Stage17 Qwen3-4B normal training and task evaluation are **not run**. CU balance is not treated as proof of GPU availability. No runtime stop is authorized absent exact ownership and the required CLI plus independent checkpoint audits.
+
 ## Stage17 normal seed101: dedicated L4 allocation monitoring
 
 - 2026-12-11 15:00 UTCに5回目のL4 allocation requestが成功し、専用sessionのみを確認。Colab CLI statusは `IDLE`, hardware `L4`。割当時に別sessionを列挙・操作していない。
