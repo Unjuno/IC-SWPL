@@ -1,4 +1,5 @@
 """Offline tests: no model/tokenizer/data downloads, no training."""
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -823,21 +824,21 @@ def test_code_tree_hash_prunes_large_generated_directories(tmp_path,monkeypatch)
     assert walked==[".","src"]
 
 
-def test_code_tree_sha_uses_platform_independent_posix_paths(tmp_path,monkeypatch):
+def test_code_tree_sha_normalizes_windows_paths_and_line_endings(tmp_path,monkeypatch):
     import src.run as run
     from src.data import digest
 
     source=tmp_path/"src"
     source.mkdir()
     fake_run=source/"run.py"
-    fake_run.write_text("# fixture\n",encoding="utf-8")
+    fake_run.write_bytes(b"# fixture\r\n")
     nested=tmp_path/"src"/"nested"
     nested.mkdir()
     code=nested/"model.py"
-    code.write_text("value = 1\n",encoding="utf-8")
+    code.write_bytes(b"value = 1\n")
     monkeypatch.setattr(run,"__file__",str(fake_run))
-    expected=digest({"src/run.py":run.file_sha(fake_run),
-                     "src/nested/model.py":run.file_sha(code)})
+    expected=digest({"src/run.py":hashlib.sha256(b"# fixture\n").hexdigest(),
+                     "src/nested/model.py":hashlib.sha256(b"value = 1\n").hexdigest()})
     assert run.code_tree_sha()==expected
 
 
