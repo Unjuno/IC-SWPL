@@ -1,0 +1,23 @@
+{
+  "code_tree_sha": "02e84ada1e879d3b1a98780c550c846e973e53fc4b839a9814fe76b6758a8c2b",
+  "cpu_capability": "AVX2",
+  "cuda": null,
+  "device": "cpu",
+  "git_commit": "0f85f56ca8f611127f301bf48bd9d01d31bd6702",
+  "mkldnn_available": true,
+  "mkldnn_enabled": true,
+  "packages": {
+    "datasets": "3.6.0",
+    "huggingface-hub": "0.36.2",
+    "numpy": "2.3.5",
+    "safetensors": "0.6.2",
+    "torch": "2.6.0",
+    "transformers": "4.52.4"
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.12",
+  "torch": "2.6.0+cpu",
+  "torch_num_interop_threads": 16,
+  "torch_num_threads": 16,
+  "torch_parallel_info": "ATen/Parallel:\n\tat::get_num_threads() : 16\n\tat::get_num_interop_threads() : 16\nOpenMP 2019\n\tomp_get_max_threads() : 16\nIntel(R) oneAPI Math Kernel Library Version 2025.0.1-Product Build 20241031 for Intel(R) 64 architecture applications\n\tmkl_get_max_threads() : 16\nIntel(R) MKL-DNN v3.5.3 (Git Hash 66f0cb9eb66affd2da3bf5f8d897376f04aae6af)\nstd::thread::hardware_concurrency() : 24\nEnvironment variables:\n\tOMP_NUM_THREADS : [not set]\n\tMKL_NUM_THREADS : [not set]\nATen parallel backend: OpenMP\n"
+}

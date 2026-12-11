@@ -1220,3 +1220,9 @@
 - 2026-12-11 UTC、WSL ADC経由のColab CLI `usage`: 109.68 CU、0.00 CU/hr、active assignments 0。read-only usageはGPU availabilityを示さない。
 - GitHub mainとworktreeはいずれも`5b20a65`で同期し、未コミット差分なし。Git外のapproval directoryに新しいscope recordはなく、2026-12-10の14,400秒scopeは11:53:22 UTCに停止済みのまま。
 - Qwen取得、GPU実機検査、F1/profile/train、checkpoint生成、評価は未実施。新scopeの明示承認がないため、割当要求は送っていない。
+
+## 2026-12-11 Qwen3-4B Stage14 minimum experiment
+
+- Dedicated L4 F1/profile/10-update training completed, with required shutdown audits and artifact handoff passed. Local BF16 dev evaluation replay completed all four arms under a fresh ledger; raw outputs are in Git. Every arm scored 0/32 on each dev task; results are descriptive only and H-F1–H-F3 stay UNCERTAIN.
+- I stopped a prior local attempt after 108/128 independentization requests; it was marked failed and retained externally. That output was excluded and all four arms were rerun cleanly.
+- Fixed an analyzer defect that rejected comparisons between deterministic one-draw arms and stochastic two-draw arms. Pairing repeats deterministic outcomes over target draw indices without adding independent samples. Qwen test suite: 340 passed, 4 skipped. Next: commit/push artifacts and analysis correction, generate the analysis report from raw outputs, then assess further 100-update development only within bounded GPU budget and on the dedicated IC-SWPL runtime.

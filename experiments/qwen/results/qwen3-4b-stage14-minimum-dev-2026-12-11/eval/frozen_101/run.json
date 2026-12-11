@@ -1,0 +1,31 @@
+{
+  "arm": "frozen",
+  "checkpoint": null,
+  "code_tree_sha": "02e84ada1e879d3b1a98780c550c846e973e53fc4b839a9814fe76b6758a8c2b",
+  "command": "eval",
+  "config_sha": "77d3e1e8cee83a2101318c6236736ce6657a202ea1166bf307179f89e214712d",
+  "confirmation_approval": null,
+  "confirmation_sha": null,
+  "device": "cpu",
+  "eval_batch_id": null,
+  "eval_shards": 1,
+  "evaluation_dtype": "bfloat16",
+  "execution_approval": {
+    "approval_job": "dev_eval_frozen",
+    "approved_command_budget_seconds": 10800,
+    "approved_total_runtime_seconds": 21600,
+    "ledger_entry_id": "a29fdff98d9e8220d25fc722620dc3f5615b98b49955f40161453747945f75de",
+    "ledger_path": "D:\\IC-SWPL-runtime\\approvals\\researcher-authorized-ic-swpl-stage14-minimum-local-bf16-eval-replay-20261211.json",
+    "reference": "researcher-authorized-ic-swpl-stage14-minimum-local-bf16-eval-replay-20261211",
+    "scope_kind": "local_minimum_dev_eval_bf16",
+    "scope_started_unix_seconds": 1796974717
+  },
+  "git_commit": "0f85f56ca8f611127f301bf48bd9d01d31bd6702",
+  "job_deadline_seconds": 2700,
+  "optimization": null,
+  "resume_from": null,
+  "runtime_probe_config": null,
+  "seed": 101,
+  "shard_index": 0,
+  "split": "dev"
+}

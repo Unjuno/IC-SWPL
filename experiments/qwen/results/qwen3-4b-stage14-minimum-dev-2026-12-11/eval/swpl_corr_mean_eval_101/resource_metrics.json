@@ -1,0 +1,24 @@
+{
+  "checkpoint_load_memory": null,
+  "elapsed_seconds": 711.7972621000372,
+  "model_load_memory": {
+    "available_commit_bytes": 19917733888,
+    "available_host_memory_bytes": 30724841472,
+    "commit_floor_checked": true,
+    "dtype": "bfloat16",
+    "execution_fit_proven": false,
+    "memory_headroom_bytes": 1000000000,
+    "memory_headroom_fraction": 0.1,
+    "parameter_count_upper_estimate": 4030000000,
+    "required_host_bytes_with_headroom": 9060000000,
+    "required_weight_bytes_floor": 8060000000,
+    "total_host_memory_bytes": 68542832640
+  },
+  "peak_cuda_allocated_bytes": null,
+  "peak_cuda_reserved_bytes": null,
+  "process_memory": {
+    "peak_rss_bytes": 9203781632,
+    "rss_bytes": 9201745920,
+    "source": "Windows GetProcessMemoryInfo"
+  }
+}

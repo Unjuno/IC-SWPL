@@ -19,6 +19,36 @@ def summarize(rows):
             "examples": len(grouped), "draws": len(rows)}
 
 
+def repeat_deterministic_rows(rows, target_rows):
+    """Pair a deterministic one-draw arm with every stochastic target draw.
+
+    Repeating the same deterministic outcome does not create new observations;
+    it only gives the paired bootstrap the target arm's rectangular draw axis.
+    The resulting inference remains conditional on observed examples/seeds.
+    """
+    baseline = {}
+    for row in rows:
+        key = (row["task"], row["id"])
+        if key in baseline:
+            raise ValueError("deterministic baseline must have one row per example")
+        if row.get("draw") != 0:
+            raise ValueError("deterministic baseline draw index must be zero")
+        baseline[key] = row
+    targets = {}
+    for row in target_rows:
+        key = (row["task"], row["id"])
+        targets.setdefault(key, []).append(row)
+    if not baseline or set(baseline) != set(targets):
+        raise ValueError("deterministic baseline and stochastic target examples differ")
+    expanded = []
+    for key, target in targets.items():
+        target = sorted(target, key=lambda row: row.get("draw", -1))
+        if [row.get("draw") for row in target] != list(range(len(target))):
+            raise ValueError("stochastic target draws must be zero-based and contiguous")
+        expanded.extend({**baseline[key], "draw": row["draw"]} for row in target)
+    return expanded
+
+
 def _collect(group, seeds):
     """Return task -> seed -> example -> draw-index -> outcome, validating a rectangle."""
     out = {}

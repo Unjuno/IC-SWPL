@@ -9,7 +9,8 @@ from src.distribution import (Controller, BoundLinear, bounded_cast, copula_unif
                               expected, knots_from_logits, quantile, _linear_quantiles, stats)
 from src.data import (make_row, numeric, score, prepare_scorer, digest, sample_rows,
                       validate_split, write_json, read_json)
-from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile, summarize
+from src.analysis import (paired_bootstrap, paired_bootstrap_arrays, decision,
+                          _student_t_quantile, summarize, repeat_deterministic_rows)
 from src.calibrate import (_wilson, calibrate as run_calibration, simulate_pair,
                            simulate_shared_target_null_family)
 from src import run as run_module
@@ -780,6 +781,20 @@ def test_bootstrap_rejects_mismatched_or_ragged_draws():
     b[0].append({"task":"t","id":"x","draw":2,"success":0})
     with pytest.raises(ValueError,match="contiguous range"):
         paired_bootstrap(a,b,repeats=100)
+
+
+def test_deterministic_baseline_is_paired_across_stochastic_target_draws():
+    baseline=[{"task":"t","id":"x","draw":0,"success":False}]
+    target=[{"task":"t","id":"x","draw":0,"success":True},
+            {"task":"t","id":"x","draw":1,"success":False}]
+    expanded=repeat_deterministic_rows(baseline,target)
+    assert [row["draw"] for row in expanded]==[0,1]
+    assert [row["success"] for row in expanded]==[False,False]
+    report=paired_bootstrap({101:target},{101:expanded},repeats=100)
+    assert report["effect"]==pytest.approx(.5)
+    assert report["variance_components_by_task"]["t"]["status"]=="UNCERTAIN"
+    with pytest.raises(ValueError,match="examples differ"):
+        repeat_deterministic_rows(baseline,[{"task":"t","id":"y","draw":0,"success":1}])
 
 
 def test_bootstrap_preserves_original_seed_labels():

@@ -1,0 +1,23 @@
+{
+  "files": {
+    "dev": "ffcac1e74e4122948fb88e7c6a66ed3af5ef7d1db37e548c54477989da663293",
+    "train": "b47988ca0eafdc2b1988470108038de9473f4760693a3cb2ad32099ecd19afad"
+  },
+  "source": {
+    "data_seed": 20261204,
+    "datasets": {
+      "arc": {
+        "id": "allenai/ai2_arc",
+        "revision": "210d026faf9955653af8916fad021475a3f00453",
+        "subset": "ARC-Challenge"
+      },
+      "gsm8k": {
+        "id": "openai/gsm8k",
+        "revision": "740312add88f781978c0658806c59bc2815b9866",
+        "subset": "main"
+      }
+    },
+    "dev_per_task": 32,
+    "train_per_task": 128
+  }
+}

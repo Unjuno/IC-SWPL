@@ -17,3 +17,20 @@ The first valid local BF16 attempt completed the frozen Qwen3-4B baseline. The c
 ## Stage14 corrected-code F1/profile
 
 The corrected exact large-matrix quantile code passed the pinned Qwen3-4B/L4 F1 smoke. The train-only profile completed 32/32 measured updates. Selected `(chunk=65536, recompute=false, AdamW=default, attention=SDPA)` at 1.6297× and 1.6340× paired speedup over the reference; both paired controller-update differences and repeat-update difference were exactly zero. Peak reserved VRAM was 77.05%. Raw profile is `experiments/qwen/results/qwen3-4b-stage14-minimum-profile-2026-12-11.json`. This remains performance profiling, not task-efficacy evidence. A clean-provenance minimum checkpoint is still being regenerated before valid local scoring.
+
+## Stage14 minimum local development evaluation (supersedes the pending-evaluation note above)
+
+- Checkpoint/base/data provenance matched the Stage14 training handoff and commit `0f85f56ca8f611127f301bf48bd9d01d31bd6702`. Evaluation used only the pinned development split, Windows CPU BF16, seed 101, greedy generation, and the existing 10-update controller. The official test split was not accessed.
+- Each arm contains the same 64 unique examples (32 GSM8K + 32 ARC-Challenge). Frozen and expected-weight arms make one request/example; stochastic arms make two independent one-draw requests/example. No request hit the length cap/failure path.
+
+| Arm | Requests | Wall seconds | GSM8K accuracy | ARC-Challenge accuracy | Macro accuracy |
+|---|---:|---:|---:|---:|---:|
+| Frozen Qwen | 64 | 617 | 0/32 | 0/32 | 0/64 (0%) |
+| IC-SWPL correlated | 128 | 1,547 | 0/32 | 0/32 | 0/64 (0%) |
+| Correlation removed | 128 | 1,546 | 0/32 | 0/32 | 0/64 (0%) |
+| Expected weight | 64 | 733 | 0/32 | 0/32 | 0/64 (0%) |
+
+- These floor-level outcomes give no useful efficacy separation. They do not establish equivalence, a null effect, or failure of H-F1/H-F2/H-F3. All three remain **UNCERTAIN**: one seed, ten training updates, and 32 examples per task are inadequate for hypothesis decisions. The expected-weight contrast also remains subject to BF16 rounding confounding.
+- Evaluation process time totaled 4,443 seconds (74.1 minutes); the fixed ledger charged its full four reservations, 10,800 seconds, with no overrun. Correlated and independentized arms each took about 1,546 seconds for 128 requests; frozen and expected-weight arms took 617 and 733 seconds for 64 requests. This is a local Windows CPU observation, not a Colab GPU timing or general throughput guarantee.
+- Raw run artifacts (JSONL outputs, summaries, configs, run/environment/status/resource metadata) are in `experiments/qwen/results/qwen3-4b-stage14-minimum-dev-2026-12-11/eval/`. Full approval ledger and the interrupted 108/128-row attempt remain outside Git; the replay ledger is audit-passed, and the interrupted attempt is marked failed and excluded.
+- The repository analyzer initially rejected frozen/expected-weight comparisons because it required equal draw counts. It now pairs deterministic one-draw outcomes across the stochastic target's draw axis without treating repeats as new observations. Regression coverage was added; all Qwen tests passed (340 passed, 4 skipped).

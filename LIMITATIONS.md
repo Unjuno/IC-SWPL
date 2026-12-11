@@ -55,3 +55,11 @@
 ## 結論の更新
 
 実機・開発・独立確認の後、この文書を実測された失敗、仮説ごとのPASS/FAIL/UNCERTAIN、条件依存性、計算資源と再現性の限界で更新する。結果が得られなかった項目は成功・失敗に読み替えず、未実施またはUNCERTAINとして残す。研究進捗と現在の実行状態は [`GOAL.md`](GOAL.md) と [`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)、実験手順は [`experiments/qwen/RUNBOOK.md`](experiments/qwen/RUNBOOK.md) を参照。
+
+## 2026-12-11 Qwen3-4B minimum evaluation limits
+
+- The completed local evaluation used one seed, ten controller updates, and 32 examples/task. All arms scored zero on both tasks. This floor effect cannot resolve H-F1, H-F2, or H-F3 and must not be described as evidence of equality or no benefit. Current status for H-F1–H-F3 is UNCERTAIN; H-F4 was not tested.
+- The evaluation ran on Windows CPU BF16 (AVX2, 16 Torch threads), not a GPU. Per-arm elapsed time ranged from 617 to 1,547 seconds; local CPU timing cannot estimate Colab GPU inference cost. BF16 may alter sampled and expected effective weights differently, so the expectation comparison does not isolate stochasticity by itself.
+- An earlier preliminary independentization attempt has 108/128 rows and no valid summary. It is retained externally as a failed attempt and excluded from the full four-arm results. A fresh scope completed all four arms and passed its ledger audit.
+- Deterministic-arm replication in paired analysis is only an indexing device; it adds no baseline observations. Inference remains limited by one seed and a small example sample.
+- No official test data, multi-seed confirmation, normal 100-update development training, LoRA/SFT controls, broad layer sweep, or functional-capacity (H-F4) experiment has been run in this stage.

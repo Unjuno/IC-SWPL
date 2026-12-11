@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import pytest
 from src import run
+from src.analysis import repeat_deterministic_rows
 from src.data import make_row, digest, digest_bytes, manifest_key, write_json, write_jsonl, read_json
 from src.sharding import select_shard
 
@@ -22,6 +23,7 @@ def setup_logs(tmp_path, monkeypatch):
         paired_bootstrap=lambda a,b,**kw:{"seeds":len(a),"observations":[sum(map(len,a.values())),sum(map(len,b.values()))],"confidence":kw["confidence"]},
         decision=lambda report,threshold,required_seeds:(
             "UNCERTAIN" if report["seeds"]<required_seeds else "TEST_FIXTURE"),
+        repeat_deterministic_rows=repeat_deterministic_rows,
         summarize=lambda rows:{"draws":len(rows)})
     monkeypatch.setitem(sys.modules,"src.analysis",fake)
     data=tmp_path/"data"
@@ -66,7 +68,8 @@ def test_complete_shard_orchestration(tmp_path,monkeypatch):
     run.analyze(args,c,out)
     s=read_json(out/"summary.json")
     assert s["missing_shards"]=={}
-    assert s["prespecified"]["frozen"]["observations"]==[8,4]
+    assert s["prespecified"]["frozen"]["observations"]==[8,8]
+    assert "no new baseline observations" in s["prespecified"]["frozen"]["paired_draw_policy"]
     assert s["prespecified"]["swpl_corr_ind_eval"]["observations"]==[8,8]
     assert s["prespecified"]["frozen"]["confidence"]==.95
     assert s["prespecified"]["frozen"]["comparison_family"]=="primary_H-F1_95pct"

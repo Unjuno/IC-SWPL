@@ -2923,7 +2923,7 @@ def smoke(args,c,out):
 
 
 def analyze(args,c,out):
-    from .analysis import paired_bootstrap,decision,summarize
+    from .analysis import paired_bootstrap,decision,summarize,repeat_deterministic_rows
     from .planning import STOCHASTIC, PRIMARY
     expected_rows=checked_rows(args.data,args.split,c)
     data_manifest=read_json(Path(args.data)/"manifest.json")
@@ -3033,7 +3033,15 @@ def analyze(args,c,out):
         if set(groups[target])!=set(c["seeds"]) or set(groups[baseline])!=set(c["seeds"]):
             comparisons[baseline]={"decision":"UNCERTAIN","reason":"missing seeds or shards"}
             continue
-        report=paired_bootstrap(groups[target],groups[baseline],repeats=c["bootstrap_reps"],confidence=confidence)
+        paired_baseline=groups[baseline]
+        paired_draw_policy="identical_draw_indices"
+        if target in STOCHASTIC and baseline not in STOCHASTIC:
+            paired_baseline={seed:repeat_deterministic_rows(
+                groups[baseline][seed],groups[target][seed]) for seed in c["seeds"]}
+            paired_draw_policy="deterministic outcome repeated across target draw indices; no new baseline observations"
+        report=paired_bootstrap(groups[target],paired_baseline,
+            repeats=c["bootstrap_reps"],confidence=confidence)
+        report["paired_draw_policy"]=paired_draw_policy
         report["comparison_family"] = ("primary_H-F1_95pct" if baseline=="frozen"
                                        else "secondary_H-F2_H-F3_Bonferroni_FWER_95pct")
         report["decision_confidence"] = confidence
