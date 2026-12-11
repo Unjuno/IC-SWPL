@@ -81,7 +81,10 @@ def training_code_sha():
     paths += [p for p in root.glob("setup_env.sh") if p.is_file()]
     paths += [p for p in root.glob("requirements*.lock") if p.is_file()]
     paths += [p for p in root.glob("requirements*.in") if p.is_file()]
-    return digest({str(p.relative_to(root)):file_sha(p) for p in sorted(paths)})
+    # Use the same canonical LF representation as the full tree fingerprint.
+    # Training commonly runs on Colab/Linux while local evaluation runs on
+    # Windows, where Git may check out CRLF bytes for the very same commit.
+    return digest({str(p.relative_to(root)):code_tree_file_sha(p) for p in sorted(paths)})
 
 
 def training_data_sha(manifest):

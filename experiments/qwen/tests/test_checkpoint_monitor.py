@@ -132,6 +132,7 @@ def test_monitoring_code_is_provenanced_without_invalidating_training_profile(mo
                         lambda path: training_files.append(Path(path).name) or "a" * 64)
     run.training_code_sha()
     assert "checkpoint_watch.py" not in training_files
+    assert training_files
 
     full_tree_files = []
     monkeypatch.setattr(run, "code_tree_file_sha",
@@ -140,6 +141,23 @@ def test_monitoring_code_is_provenanced_without_invalidating_training_profile(mo
     assert "checkpoint_watch.py" in full_tree_files
     assert "job_watch.py" not in training_files
     assert "job_watch.py" in full_tree_files
+
+
+def test_training_code_hash_normalizes_crlf_and_lf(tmp_path, monkeypatch):
+    import src.run as run
+
+    root=tmp_path/"qwen"
+    src=root/"src"
+    src.mkdir(parents=True)
+    (src/"module.py").write_bytes(b"value = 1\r\n")
+    monkeypatch.setattr(run.Path, "resolve", lambda self: root/"src"/"run.py")
+    # Keep path discovery narrow while preserving the production hash code.
+    monkeypatch.setattr(run.Path, "rglob", lambda self,pattern: [src/"module.py"]
+                        if self==root/"src" else [])
+    (src/"module.py").write_bytes(b"value = 1\r\n")
+    crlf_sha=run.training_code_sha()
+    (src/"module.py").write_bytes(b"value = 1\n")
+    assert run.training_code_sha()==crlf_sha
 
 
 def test_monitored_command_records_checkpoint_and_requires_terminal_audit(tmp_path, monkeypatch):

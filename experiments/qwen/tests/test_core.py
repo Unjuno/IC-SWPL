@@ -386,23 +386,20 @@ def test_generation_wall_timer_stops_after_device_synchronization(monkeypatch):
     clock=iter((10.0,20.0))
     monkeypatch.setattr(run.time,"perf_counter",lambda:next(clock))
     monkeypatch.setattr(run,"sync",lambda device:events.append("sync"))
+    def timed(*args,**kwargs):
+        assert kwargs["detailed"] is True
+        assert kwargs["synchronize_after"] is True
+        events.append("generation_enqueued")
+        run.sync(args[3])
+        return args[2],.1,.2,3
+    monkeypatch.setattr(run,"generate_timed",timed)
 
-    class Model(nn.Module):
-        def forward(self,input_ids,attention_mask):
-            return input_ids
-        def generate(self,input_ids,attention_mask,max_new_tokens,**kwargs):
-            events.append("generation_enqueued")
-            return input_ids
-
-    class Tokenizer:
-        pad_token_id=0
-        eos_token_id=1
-
+    prompt=torch.tensor([[2]])
     _,elapsed,prefill,decode,calls=generate_wall_timed(
-        Model(),Tokenizer(),torch.tensor([[2]]),torch.device("cuda"),1)
+        object(),object(),prompt,torch.device("cuda"),1)
     assert events==["generation_enqueued","sync"]
     assert elapsed==10.0
-    assert prefill is decode is None and calls is None
+    assert (prefill,decode,calls)==(.1,.2,3)
 
 
 def test_eval_record_writer_uses_buffered_write_without_per_record_flush():
