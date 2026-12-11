@@ -2,6 +2,8 @@
 
 ## 2026-12-11 現行実験状態
 
+Stage17 seed101の専用L4割当監視を実施中。前Stage16の正確な専用名は読み取りstatus `not found`、usageは86.14 CU・0.00 CU/時・active assignments 0。Stage16 artifact/ledgerは変更せず、CU残量を使う明示許可に基づく別scopeをGit外に作成した。新しい専用名だけを4分間隔・最大30分で監視し、1回目HTTP 503、named status `not found`。他sessionは照会していない。scopeが45,000秒、GPU job予約36,000秒、shutdown audit900秒で、割当・setup・checkpoint/handoffを含む。まだモデル/データ取得や学習は開始していない。
+
 Stage15ではQwen3-4B専用L4 F1、minimum profile、seed101の10-update相関IC-SWPL学習、CLI/watcher checkpoint auditと独立Notebook restore audit、checksum artifact転送を完了した。ローカルCPU BF16 dev評価4条件とpaired解析も完了。全条件のmacro accuracyは0.359375でcontrastは0、CI [0,0]だが、1 seed・64件のminimum開発試験であり、効能・同等性の証拠ではない。詳細は[`RESULTS.md`](RESULTS.md)および[`LIMITATIONS.md`](LIMITATIONS.md)。
 
 Stage16の割当監視は13:04:54 UTCに終了した。新しい専用L4 sessionへの7回の要求はすべて`Allocation refused (precondition failed)`となり、runtimeは作成されていない。usageは88.06 CU、0.00 CU/時、active assignments 0だったが、GPU空きの読み取り確認にはならない。monitor/approvalはGit外に保存。次は改訂・検証済みコードで新scopeを作ってから最大30分監視する。他sessionは一覧・参照・操作しない。
@@ -12,7 +14,7 @@ Stage16-r3は13:32:54 UTCからの新scopeで、同一専用runtimeを継続利�
 
 ## 2026-12-10 Colab CLI実行・ローカル成果物回収
 
-この手順が現在のColab運用方法。GPU Controlは使わず、ユーザー専用sessionに限りGoogle Colab CLIを使う。Google Drive mountは必須ではない。Notebookは`colab exec`でremote kernelへ送り、CLIが作る`*_output.ipynb`を`D:\IC-SWPL-runtime\monitor`などGit外に保存する。モデル、データ、ログ、checkpoint、approval ledgerはColab runtimeの`/content/IC-SWPL/artifacts/`に置き、計画停止前に`notebooks/07_artifact_export.ipynb`で完全・部分・失敗runを含むchecksum-bound ZIPへまとめる。runtime終了前にZIPとmanifestをColab CLIでlocal D:へdownloadし、`src.artifact_transfer`でarchive全体・全memberを照合して新規directoryへextractする。転送検証に失敗したらruntimeを停止しない。unexpected runtime lossより前にlocalへ転送できなかったファイルの保全は保証できない。
+この手順はGPU Controlを使わず、ユーザー専用sessionに限りGoogle Colab CLIを使う。`01_setup.ipynb`はruntime-localだが、通常F3 `06_normal_development.ipynb`は`colab drivemount -s <session>`でDriveをmountし、データ、承認ledger、各update checkpoint、学習ログ、監査、handoffを`/content/drive/MyDrive/IC-SWPL-Colab/runs/`へ保存する。Notebookは`colab exec`でremote kernelへ送り、CLIが作る`*_output.ipynb`を`D:\IC-SWPL-runtime\monitor`などGit外に保存する。06は学習前にDrive上の実checkpoint serializerを使ったatomic save・SHA/size readback・restore probeを通し、失敗時は学習を始めない。計画停止前にNotebook CLI/watcher/independent auditを通し、handoff ZIPとmanifestをColab CLIでlocal D:へdownloadし、`src.artifact_transfer`でarchive全体・全memberを照合して新規directoryへextractする。転送検証に失敗したらruntimeを停止しない。Drive mountの別runtime復元耐久性はまだ実証されていないため、計画停止前のlocal download/verificationは必須。unexpected runtime loss前にDriveへ永続化されていない最新I/Oの保全は保証できない。
 
 CLI 0.8.1のcold runtimeではkernel WebSocket handshakeが10秒を超え、`colab exec`が開始時に固まる既知問題がある。WSLから実行する全CLI commandの前に`REQUEST_TIMEOUT=60`をexportする。これはkernel接続のtimeoutであり、Colab計算時間やCUの上限ではない。CLIの`--timeout 0`は無出力待ちを無制限にするだけで、学習・課金のhard limitではない。[CLI公式README](https://github.com/googlecolab/google-colab-cli)と[issue #285](https://github.com/googlecolab/google-colab-cli/issues/285)を参照。
 
