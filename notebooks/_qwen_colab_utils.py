@@ -250,6 +250,7 @@ def environment_record(config_path=None):
         "gpu_compute_capability": None,
         "cuda_arch_list": None,
         "bf16_supported": False,
+        "bf16_native_supported": False,
         "nvidia_smi": driver,
         "cpu_logical_count": os.cpu_count(),
         "ram_total_bytes": ram_total_bytes,
@@ -271,7 +272,8 @@ def environment_record(config_path=None):
                       gpu_vram_free_bytes=free_vram,
                       gpu_compute_capability=(None if None in capability else list(capability)),
                       cuda_arch_list=sorted(torch.cuda.get_arch_list()),
-                      bf16_supported=torch.cuda.is_bf16_supported())
+                      bf16_supported=torch.cuda.is_bf16_supported(),
+                      bf16_native_supported=(capability[0] is not None and capability[0] >= 8))
     if config_path:
         cfg_path = Path(config_path)
         cfg = json.loads(cfg_path.read_text(encoding="utf-8"))

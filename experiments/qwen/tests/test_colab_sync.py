@@ -270,6 +270,9 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     notebook = json.loads((repo / "notebooks/06_normal_development.ipynb").read_text(encoding="utf-8"))
     cells = notebook["cells"]
     code = ["".join(cell.get("source", [])) for cell in cells if cell.get("cell_type") == "code"]
+    config_cell=next(source for source in code if "ALLOW_EMULATED_BF16" in source)
+    assert "if RUNTIME.get('bf16_native_supported',False):" in config_cell
+    assert "and ALLOW_EMULATED_BF16" in config_cell
     for index, source in enumerate(code):
         compile(source, f"06_normal_development_cell_{index}", "exec")
     joined = "\n".join(code)
