@@ -9,3 +9,7 @@
 ## Task results
 
 No valid paired task evaluation is complete yet. Earlier local attempts used a mismatched optimization config or stale profile provenance; preserve them as failed/incomplete and exclude from hypothesis estimates. The first matrix preflight correctly rejected an optimization config inherited from the 0.6B template (model mismatch); the approval ledger confirms no training job was started. The corrected 4B config, 10-update controller training and valid local development evaluation remain pending. No official test data has been accessed. H-F1 through H-F3 are UNCERTAIN; H-F4 is untested.
+
+## Evaluation instrumentation correction
+
+The first valid local BF16 attempt completed the frozen Qwen3-4B baseline. The correlated arm reached post-generation diagnostics but failed because `torch.quantile` cannot accept the full 24,903,680-coordinate weight matrix on this CPU build. No successful paired task comparison exists from this scope. Diagnostic quantiles now use exact `kthvalue` order statistics; the corrected code must be re-profiled/retrained so checkpoint provenance matches before rerunning local evaluation. Preserve both failed scope ledgers and their partial outputs.

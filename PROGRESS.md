@@ -1,3 +1,9 @@
+## 2026-12-11 local BF16 evaluation attempt01 failure and diagnostic fix
+
+- stage13 checkpoint handoff verified locally (archive SHA-256 `a4b583a1…b9ad81`, 16 files, train commit `583d50c`, seed101, 10/10).
+- attempt01 local evaluation failed before model load because `HF_HUB_CACHE` was not set; preserve its failed ledger. attempt02 corrected cache resolution; pinned model loaded and frozen baseline completed. The correlated arm then failed in `distribution.stats`: PyTorch `torch.quantile` rejects the full 24,903,680-coordinate matrix (`quantile() input tensor is too large`). This invalidates the attempt02 paired scope; preserve it and do not retry in that ledger.
+- `stats` now computes exact linear quantiles with `torch.kthvalue`; 56 core tests pass and a 24.9M-value local synthetic check succeeded for the fallback primitive. The code change changes training provenance, so a fresh GPU profile and fresh 10-update minimum checkpoint must be generated before local evaluation with this source. A new bounded Colab stage is planned under the user's explicit project authorization; no test split used.
+
 ## 2026-12-11 stage13 F1・profile 完了、10-update学習準備
 
 - Colab CLIは専用L4 session `ic-swpl-qwen3-4b-stage12-l4-20261211`のみ照会し、14:19:40 JST時点でIDLE・L4を確認。別セッション一覧や操作は行っていない。

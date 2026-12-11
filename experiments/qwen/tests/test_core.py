@@ -6,7 +6,7 @@ import pytest
 import torch
 from torch import nn
 from src.distribution import (Controller, BoundLinear, bounded_cast, copula_uniform,
-                              expected, knots_from_logits, quantile)
+                              expected, knots_from_logits, quantile, _linear_quantiles, stats)
 from src.data import (make_row, numeric, score, prepare_scorer, digest, sample_rows,
                       validate_split, write_json, read_json)
 from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _student_t_quantile, summarize
@@ -32,6 +32,15 @@ def test_training_input_cache_stats_read_condition_from_fourth_field():
     assert summarize_training_input_cache(cache)==(1,condition.numel()*condition.element_size())
     with pytest.raises(ValueError,match="exactly four fields"):
         summarize_training_input_cache([(None,None,None,None,None)])
+
+
+def test_weight_diagnostic_quantiles_match_torch_for_small_tensors():
+    values=torch.tensor([0.0,4.0,1.0,3.0,2.0,9.0,7.0,8.0,5.0,6.0])
+    actual=_linear_quantiles(values,(.5,.9,.99))
+    expected=torch.quantile(values,torch.tensor([.5,.9,.99]))
+    torch.testing.assert_close(actual,expected,rtol=0,atol=1e-6)
+    record=stats(torch.ones(10),torch.ones(10)+values,0.1)
+    assert record["abs_q50_q90_q99"]==pytest.approx(expected.tolist(),abs=1e-6)
 
 
 def test_fp32_sensitivity_cast_preserves_training_and_records_evaluation_fingerprints():

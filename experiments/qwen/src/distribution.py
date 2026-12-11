@@ -25,6 +25,26 @@ def expected(knots):
     return (knots[..., 0] + 2 * knots[..., 1:8].sum(-1) + knots[..., 8]) / 16
 
 
+def _linear_quantiles(values, probabilities):
+    """Exact linear-interpolation quantiles without torch.quantile's size limit."""
+    flat=values.reshape(-1)
+    if flat.numel()==0:
+        raise ValueError("quantiles require at least one value")
+    n=flat.numel()
+    result=[]
+    for probability in probabilities:
+        position=(n-1)*probability
+        lower=math.floor(position)
+        upper=math.ceil(position)
+        low=torch.kthvalue(flat,lower+1).values
+        if upper==lower:
+            result.append(low)
+        else:
+            high=torch.kthvalue(flat,upper+1).values
+            result.append(low+(high-low)*(position-lower))
+    return torch.stack(result)
+
+
 def copula_uniform(e, b, g):
     if b.shape[-1]:
         e = (e + (b * g).sum(-1)) / (1 + b.square().sum(-1)).sqrt()
@@ -53,7 +73,7 @@ def stats(base, eff, cap):
                 "delta_rms": z.square().mean().sqrt().item(),
                 "delta_max": z.abs().max().item(),
                 "changed_fraction": z.ne(0).float().mean().item(),
-                "abs_q50_q90_q99": torch.quantile(z.abs(), z.new_tensor([.5,.9,.99])).tolist()}
+                "abs_q50_q90_q99": _linear_quantiles(z.abs(),(.5,.9,.99)).tolist()}
 
 
 class Controller(nn.Module):
