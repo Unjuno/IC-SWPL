@@ -1,0 +1,5 @@
+{
+  "error": "KeyboardInterrupt",
+  "message": "Matrix run was interrupted after preserving 108 completed evaluation rows; this partial evaluation is not a completed comparison.",
+  "state": "failed"
+}

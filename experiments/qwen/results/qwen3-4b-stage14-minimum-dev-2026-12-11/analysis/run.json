@@ -1,0 +1,22 @@
+{
+  "arm": null,
+  "checkpoint": null,
+  "code_tree_sha": "01d41e875e673d5174964b260e9c194ab56db2f95e571d9a8ad79c721fcd178e",
+  "command": "analyze",
+  "config_sha": "77d3e1e8cee83a2101318c6236736ce6657a202ea1166bf307179f89e214712d",
+  "confirmation_approval": null,
+  "confirmation_sha": null,
+  "device": null,
+  "eval_batch_id": null,
+  "eval_shards": 1,
+  "evaluation_dtype": null,
+  "execution_approval": null,
+  "git_commit": "b240ee7deec8df1290d3048fea27a51df582416a",
+  "job_deadline_seconds": null,
+  "optimization": null,
+  "resume_from": null,
+  "runtime_probe_config": null,
+  "seed": null,
+  "shard_index": 0,
+  "split": "dev"
+}

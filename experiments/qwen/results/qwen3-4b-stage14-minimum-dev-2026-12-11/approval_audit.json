@@ -1,0 +1,59 @@
+{
+  "charged_seconds": 10800,
+  "command_budget_exceeded": false,
+  "command_budget_overrun_seconds": 0,
+  "failed_jobs": [],
+  "job_count": 4,
+  "jobs": [
+    {
+      "actual_seconds": 617,
+      "approval_job": "dev_eval_frozen",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope05\\eval\\frozen_101",
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 1547,
+      "approval_job": "dev_eval_swpl_corr",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope05\\eval\\swpl_corr_101",
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 1547,
+      "approval_job": "dev_eval_swpl_corr_ind_eval",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope05\\eval\\swpl_corr_ind_eval_101",
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 734,
+      "approval_job": "dev_eval_swpl_corr_mean_eval",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope05\\eval\\swpl_corr_mean_eval_101",
+      "status": "complete"
+    }
+  ],
+  "local_eval_job_seconds": 2700,
+  "path": "D:\\IC-SWPL-runtime\\approvals\\researcher-authorized-ic-swpl-stage14-minimum-local-bf16-eval-replay-20261211.json",
+  "remaining_command_seconds": 0,
+  "remaining_job_reservations_seconds": 0,
+  "scope_elapsed_seconds": 5375,
+  "scope_kind": "local_minimum_dev_eval_bf16",
+  "scope_overrun_seconds": 0,
+  "scope_remaining_seconds": 16225,
+  "scope_started_unix_seconds": 1796974717,
+  "shutdown_reserve_seconds": 900,
+  "total_scope_exceeded": false,
+  "work_budget_exceeded": false,
+  "work_deadline_unix_seconds": 1796995417,
+  "work_overrun_seconds": 0
+}

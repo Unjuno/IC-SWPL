@@ -1,0 +1,67 @@
+{
+  "approval_reference_sha256": "39e8859a6c039ff327f4b8f002464e1a32f8c5476a48e6394084c02f9bc74a57",
+  "approved_command_budget_seconds": 10800,
+  "approved_total_runtime_seconds": 21600,
+  "entries": [
+    {
+      "actual_seconds": 617,
+      "approval_job": "dev_eval_frozen",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "finished_unix_seconds": 1796975393,
+      "id": "a29fdff98d9e8220d25fc722620dc3f5615b98b49955f40161453747945f75de",
+      "local_eval_job_seconds": 2700,
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope05\\eval\\frozen_101",
+      "scope_kind": "local_minimum_dev_eval_bf16",
+      "started_unix_seconds": 1796974776,
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 1547,
+      "approval_job": "dev_eval_swpl_corr",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "finished_unix_seconds": 1796976941,
+      "id": "809849b38ae895b67c1e273c855fb4e6638ad34a2542e0dc01fbda88b8179663",
+      "local_eval_job_seconds": 2700,
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope05\\eval\\swpl_corr_101",
+      "scope_kind": "local_minimum_dev_eval_bf16",
+      "started_unix_seconds": 1796975394,
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 1547,
+      "approval_job": "dev_eval_swpl_corr_ind_eval",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "finished_unix_seconds": 1796978487,
+      "id": "9df5a3278b88dcc840f58905a7099e16a74d6f80170bc62c21cfa4822a6cfe56",
+      "local_eval_job_seconds": 2700,
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope05\\eval\\swpl_corr_ind_eval_101",
+      "scope_kind": "local_minimum_dev_eval_bf16",
+      "started_unix_seconds": 1796976941,
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 734,
+      "approval_job": "dev_eval_swpl_corr_mean_eval",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "finished_unix_seconds": 1796979221,
+      "id": "dbe7058b4e5397bbfac4dc376001a2cb1949e26cb2bc9cbff6bfb6480ab1e4a8",
+      "local_eval_job_seconds": 2700,
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope05\\eval\\swpl_corr_mean_eval_101",
+      "scope_kind": "local_minimum_dev_eval_bf16",
+      "started_unix_seconds": 1796978488,
+      "status": "complete"
+    }
+  ],
+  "local_eval_job_seconds": 2700,
+  "schema": 3,
+  "scope_kind": "local_minimum_dev_eval_bf16",
+  "scope_started_unix_seconds": 1796974717
+}

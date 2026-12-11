@@ -1,0 +1,11 @@
+{
+  "available_bytes": 30792450048,
+  "available_commit_bytes": 19711987712,
+  "process": {
+    "peak_rss_bytes": 224239616,
+    "rss_bytes": 222846976,
+    "source": "Windows GetProcessMemoryInfo"
+  },
+  "source": "Windows GlobalMemoryStatusEx",
+  "total_bytes": 68542832640
+}

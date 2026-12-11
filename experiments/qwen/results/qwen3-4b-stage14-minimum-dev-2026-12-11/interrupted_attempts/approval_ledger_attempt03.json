@@ -1,0 +1,53 @@
+{
+  "approval_reference_sha256": "66b7a7b137eb4915fc4cbd3f520683fcab0b731fae079721303bbf2d69b9976a",
+  "approved_command_budget_seconds": 10800,
+  "approved_total_runtime_seconds": 21600,
+  "entries": [
+    {
+      "actual_seconds": 621,
+      "approval_job": "dev_eval_frozen",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "finished_unix_seconds": 1796971275,
+      "id": "968c21eeefeb0c71d2c1b8f04fd50f9f493e8b9c2a39609bee9124ae20ccfd21",
+      "local_eval_job_seconds": 2700,
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope03\\eval\\frozen_101",
+      "scope_kind": "local_minimum_dev_eval_bf16",
+      "started_unix_seconds": 1796970654,
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 1545,
+      "approval_job": "dev_eval_swpl_corr",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "finished_unix_seconds": 1796972820,
+      "id": "f67c46e09dc2de33b7f1fd0791c0a253438c395c012f807d6ca1414c763b164b",
+      "local_eval_job_seconds": 2700,
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope03\\eval\\swpl_corr_101",
+      "scope_kind": "local_minimum_dev_eval_bf16",
+      "started_unix_seconds": 1796971275,
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 1700,
+      "approval_job": "dev_eval_swpl_corr_ind_eval",
+      "charged_seconds": 2700,
+      "command": "eval",
+      "finished_unix_seconds": 1796974519,
+      "id": "50468051c288c3dcc39cad73baff0a3f24bb3ab96a2b98d12c727696a2e83ed4",
+      "local_eval_job_seconds": 2700,
+      "reserved_seconds": 2700,
+      "run_path": "D:\\IC-SWPL-runtime\\local-eval\\stage14_minimum_qwen3_4b\\eval_scope03\\eval\\swpl_corr_ind_eval_101",
+      "scope_kind": "local_minimum_dev_eval_bf16",
+      "started_unix_seconds": 1796972820,
+      "status": "failed"
+    }
+  ],
+  "local_eval_job_seconds": 2700,
+  "schema": 3,
+  "scope_kind": "local_minimum_dev_eval_bf16",
+  "scope_started_unix_seconds": 1796970643
+}

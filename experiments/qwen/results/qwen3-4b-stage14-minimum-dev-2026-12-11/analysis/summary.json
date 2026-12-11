@@ -1,0 +1,166 @@
+{
+  "arms": {
+    "frozen": {
+      "101": {
+        "draws": 64,
+        "examples": 64,
+        "macro_accuracy": 0.0,
+        "task_accuracy": {
+          "arc": 0.0,
+          "gsm8k": 0.0
+        }
+      }
+    },
+    "swpl_corr": {
+      "101": {
+        "draws": 128,
+        "examples": 64,
+        "macro_accuracy": 0.0,
+        "task_accuracy": {
+          "arc": 0.0,
+          "gsm8k": 0.0
+        }
+      }
+    },
+    "swpl_corr_ind_eval": {
+      "101": {
+        "draws": 128,
+        "examples": 64,
+        "macro_accuracy": 0.0,
+        "task_accuracy": {
+          "arc": 0.0,
+          "gsm8k": 0.0
+        }
+      }
+    },
+    "swpl_corr_mean_eval": {
+      "101": {
+        "draws": 64,
+        "examples": 64,
+        "macro_accuracy": 0.0,
+        "task_accuracy": {
+          "arc": 0.0,
+          "gsm8k": 0.0
+        }
+      }
+    }
+  },
+  "exploratory": {},
+  "missing_shards": {},
+  "prespecified": {
+    "frozen": {
+      "bootstrap_ci": [
+        0.0,
+        0.0
+      ],
+      "bootstrap_reps": 2000,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "combined_variance_components": null,
+      "comparison_family": "primary_H-F1_95pct",
+      "confidence": 0.95,
+      "decision": "DEVELOPMENT_ONLY",
+      "decision_confidence": 0.95,
+      "effect": 0.0,
+      "interval_method": "crossed percentile bootstrap",
+      "paired_draw_policy": "deterministic outcome repeated across target draw indices; no new baseline observations",
+      "seed_effects": {
+        "101": 0.0
+      },
+      "seeds": 1,
+      "statistical_decision": "DEVELOPMENT_ONLY",
+      "variance_components_by_task": {
+        "arc": {
+          "reason": "need at least two seeds, examples, and draws",
+          "status": "UNCERTAIN"
+        },
+        "gsm8k": {
+          "reason": "need at least two seeds, examples, and draws",
+          "status": "UNCERTAIN"
+        }
+      }
+    },
+    "swpl_corr_ind_eval": {
+      "bootstrap_ci": [
+        0.0,
+        0.0
+      ],
+      "bootstrap_reps": 2000,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "combined_variance_components": null,
+      "comparison_family": "secondary_H-F2_H-F3_Bonferroni_FWER_95pct",
+      "confidence": 0.975,
+      "decision": "DEVELOPMENT_ONLY",
+      "decision_confidence": 0.975,
+      "effect": 0.0,
+      "interval_method": "crossed percentile bootstrap",
+      "paired_draw_policy": "identical_draw_indices",
+      "seed_effects": {
+        "101": 0.0
+      },
+      "seeds": 1,
+      "statistical_decision": "DEVELOPMENT_ONLY",
+      "variance_components_by_task": {
+        "arc": {
+          "reason": "need at least two seeds, examples, and draws",
+          "status": "UNCERTAIN"
+        },
+        "gsm8k": {
+          "reason": "need at least two seeds, examples, and draws",
+          "status": "UNCERTAIN"
+        }
+      }
+    },
+    "swpl_corr_mean_eval": {
+      "bootstrap_ci": [
+        0.0,
+        0.0
+      ],
+      "bootstrap_reps": 2000,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "combined_variance_components": null,
+      "comparison_family": "secondary_H-F2_H-F3_Bonferroni_FWER_95pct",
+      "confidence": 0.975,
+      "decision": "DEVELOPMENT_ONLY",
+      "decision_confidence": 0.975,
+      "effect": 0.0,
+      "estimand": "sampled effective weight versus rounded pre-cast mean weight",
+      "interval_method": "crossed percentile bootstrap",
+      "note": "rounded marginal expectation need not equal rounded pre-cast mean; do not infer pure variance benefit from this comparison alone",
+      "paired_draw_policy": "deterministic outcome repeated across target draw indices; no new baseline observations",
+      "seed_effects": {
+        "101": 0.0
+      },
+      "seeds": 1,
+      "statistical_decision": "DEVELOPMENT_ONLY",
+      "stochasticity_attribution": "UNCERTAIN",
+      "variance_components_by_task": {
+        "arc": {
+          "reason": "need at least two seeds, examples, and draws",
+          "status": "UNCERTAIN"
+        },
+        "gsm8k": {
+          "reason": "need at least two seeds, examples, and draws",
+          "status": "UNCERTAIN"
+        }
+      }
+    }
+  },
+  "provenance": {
+    "analysis_code_tree_sha": "01d41e875e673d5174964b260e9c194ab56db2f95e571d9a8ad79c721fcd178e",
+    "analysis_git_commit": "b240ee7deec8df1290d3048fea27a51df582416a",
+    "config_sha": "77d3e1e8cee83a2101318c6236736ce6657a202ea1166bf307179f89e214712d",
+    "data_manifest_sha": "0a3da50b59a85c72100e29e82b5623d1c5bffcadddbe5b8b23d4945d68638c06",
+    "evaluation_code_tree_sha": "02e84ada1e879d3b1a98780c550c846e973e53fc4b839a9814fe76b6758a8c2b",
+    "evaluation_git_commit": "0f85f56ca8f611127f301bf48bd9d01d31bd6702",
+    "split": "dev"
+  }
+}
