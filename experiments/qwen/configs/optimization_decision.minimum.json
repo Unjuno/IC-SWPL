@@ -1,27 +1,27 @@
 {
   "numerical_review": {
-    "rationale": "All 32 measured candidate updates completed, without OOM. The selected candidate's two paired controller updates exactly matched the reference (max absolute and RMS differences 0), and its repeated updates were identical. Peak reserved VRAM was 77.05%, below the predeclared 90% ceiling. Numerical review is limited to this short measured compute profile.",
-    "status": "acceptable"
+    "status": "acceptable",
+    "rationale": "Across both measured updates, the selected default AdamW/SDPA candidate exactly matches the reference controller update (max_abs=0, RMS=0; repeat difference also zero). It removes activation recomputation and lowers the measured median update from 9.0952 s to 5.4269 s. Peak reserved VRAM is 18,228,445,184 bytes (77.05% of 23,659,151,360), below the predeclared 90% ceiling. This short profile does not establish long-run stability or task efficacy."
   },
-  "profile_results_sha256": "0123f1198255dd527b23efb8b0f945ba5012c1c0772969eb582edf7d0a2e041e",
-  "rationale": "After the checkpoint-audit fix, 16 candidates x 2 measured updates completed without failures or OOM. The selected chunk=65536, recompute=false, default AdamW, SDPA candidate achieved paired reference/candidate ratios 1.549236x and 1.589224x, exceeding the exact measured reference spread threshold 1.007438x. Median update time was 5.336 s versus 8.373 s for the reference. Peak reserved memory was 16.98 GiB (77.05% of 22.03 GiB). Paired controller updates and repeat updates matched exactly. This short resource profile supports compute settings only, not task efficacy or long-run stability.",
-  "reviewed_commit": "f9039111f4cdb65cb542f4b759556380b089395c",
+  "profile_results_sha256": "36b9ca7b72b766f5567491f7ac1bb4f79918ce479a1ddb48cacdbf93532042f5",
+  "rationale": "Selected chunk=65536, recompute=false, default AdamW, SDPA. Both paired update times improve over the fixed recompute=true reference by 1.6845x and 1.6675x, exceeding the reference repeat spread threshold 1.00383x. Median update time is 5.4269 s versus 9.0952 s. Both selected updates match the reference controller update exactly, including a zero repeat difference. Peak reserved VRAM is 18,228,445,184 bytes (77.05% of total), below the predeclared 90% ceiling. The choice is a compute configuration decision only, not evidence of task improvement.",
+  "reviewed_commit": "85f782c2a7d90d8aeeff3f56efb5a20a954d0c8e",
   "selected_attention_backend": "sdpa",
   "selected_chunk": 65536,
   "selected_optimizer_backend": "default",
   "selected_recompute": false,
   "selection_evidence": {
-    "maximum_peak_reserved_fraction": 0.9,
-    "minimum_paired_speedup": 1.5492362027684174,
     "paired_speedups_reference_over_candidate": [
-      1.5492362027684174,
-      1.5892238558689076
+      1.6845030995751582,
+      1.667475034667917
     ],
+    "minimum_paired_speedup": 1.667475034667917,
+    "reference_range_over_median": 0.003826006782266162,
+    "required_speedup_strictly_greater_than": 1.0038260067822662,
     "peak_cuda_reserved_bytes_max": 18228445184,
+    "total_vram_bytes": 23659151360,
     "peak_reserved_fraction": 0.7704606520594998,
-    "reference_range_over_median": 0.007438020851834924,
-    "required_speedup_strictly_greater_than": 1.007438020851835,
-    "total_vram_bytes": 23659151360
+    "maximum_peak_reserved_fraction": 0.9
   },
   "selection_rule": "paired_gain_exceeds_reference_spread_v1"
 }

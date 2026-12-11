@@ -858,3 +858,11 @@
 - 実験scope開始`2026-12-10T10:07:45Z`、絶対期限`14:07:45Z`、承認job枠7,200秒、停止監査reserve900秒。2026-12-10 11:37Z時点では残り約2時間30分であり、job枠+監査後に準備・profiling decision commitへ使える余裕は約15分。期限を変更せず、各gateで実測余裕が足りない場合は後続stageを開始しない。
 - Qwen/model/data取得、F1、profile、最小学習、local evaluationはいずれも未開始。専用L4はIDLE、表示残高109.91 CU、2.73 CU/時、割当1。
 - 追加のCLI転送ゲート検証: synthetic 2-file bundle ZIP/manifestをlocalで生成し、専用L4へ`colab upload`、別local directoryへ同じbasenameで`colab download`。`src.artifact_transfer verify`が全file/hashをPASSし、安全な`extract`でcheckpoint相当binaryとstatusを復元。異なるbasenameはmanifest identity検証により拒否され、basenameを合わせた転送ではarchive/manifestのSHA一致を確認した。synthetic artifactだけで、実Qwen checkpointの転送証明ではない。
+
+## 2026-12-11 Stage10 Qwen3-4B 実機開始・profile decision再固定
+
+- Colab CLI専用session `ic-swpl-qwen3-4b-stage10-l4-20261211T025642Z`のみ使用。Notebook 01でL4 (23,659,151,360 bytes VRAM)、Python 3.13.18、PyTorch 2.14.1+cu130/CUDA 13.0、Transformers 4.52.4、BF16対応を記録。39 package lock audit PASS、offline suite 340 passed/1 warning。Colab runtimeのbottleneck 1.4.2に対するpandas警告が残る。
+- CUDA kernel preflight PASS (`pass_compatible_cubin`, L4 sm_89上で互換sm_86 cubin)。Qwen3-4B固定revision F1 smoke PASS: zero摂動基準一致、入力依存変化、有限勾配、凍結基準重み、生成中同一実効重み、KV cache整合性の各ゲート通過。
+- 最小profile 16候補×2 update=32/32成功、OOM/失敗なし。stage10結果は`results/qwen3-4b-stage10-minimum-profile-2026-12-11.json`。chunk=65536, recompute=false, default AdamW, SDPAは両paired updateでreference controller updateと完全一致 (max_abs=0, RMS=0)、再測定差も0。中央値5.4269秒/update、reference 9.0952秒、paired speedup 1.6675x/1.6845x、最大reserved VRAM 18,228,445,184/23,659,151,360 bytes (77.05%)。
+- 旧optimization decisionは以前のprofile hash/証拠に固定されていたため、stage10の測定結果とvalidatorが拒否した。測定値を保持し、上記選択に対するdecisionとconfigをstage10 profileへ結合して再生成・検証した。選択規則はprofileのpaired gain基準を維持。task efficacyを示すものではない。
+- この追記時点で実Qwen学習は未開始。stage10の承認台帳・残り枠、profile後decisionの別commit固定、10-update学習、CLI+watcher checkpoint audit、runtime Notebook shutdown audit、成果物回収/local archive verifyを続ける。task評価はユーザー指示どおりlocalで実施し、Colabでは行わない。
