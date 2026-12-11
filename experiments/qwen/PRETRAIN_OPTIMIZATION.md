@@ -1,6 +1,12 @@
 # 本学習前の実行最適化計画
 
-更新日: 2026-12-06 JST
+更新日: 2026-12-11 UTC
+
+## 現在の実機結果（2026-12-11）
+
+Qwen3-4Bの専用L4上F1と通常shape profileは完了した。F1のzero摂動一致、基準重み凍結、有限なcontroller勾配、入力条件変化、生成中の実効重み固定、3-step KV-cache greedy一致はPASS。profileは16候補×2更新を32/32完了し、chunk=65,536 / recomputeなし / default AdamW / SDPAを事前規則で選択した。選択候補は21.595秒/update、peak reserved VRAMは18.36/23.66 GB（77.60%）。100-update/armは約2,160秒の外挿であり、本学習時間ではない。結果・部分的artifact handoff・仮説への限界は[`RESULTS.md`](RESULTS.md)と[`NORMAL_DEVELOPMENT_PLAN.md`](NORMAL_DEVELOPMENT_PLAN.md)を参照。
+
+profile結果、decision、最適化configはcommit済み。現行`training_code_sha`はprofile provenanceと一致し、config validatorもPASS。通常5-arm学習、ローカルタスク評価、独立確認試験は未実施。過去の日付を付した以下の未実施/未測定記述はその当時の記録として残し、現在状態の根拠にはしない。
 
 ## 2026-12-09 Windows CPU FP32 load guard
 
@@ -36,7 +42,7 @@ Colab CLIのread-only `usage`は111.73 CU、0.00 CU/時、active assignments 0�
 
 本学習・本生成を始める前に、研究仮説や学習データを変更せず、主対象のQwen3-4B（固定revision `1cfa9a7208912126459214e8b04321603b3df60c`、layer 14 `mlp.down_proj`）の学習経路について実測時間とピークVRAMを測り、計算実装設定を選ぶ。従来の0.6B向け静的検査・CPU回帰は候補を絞る根拠に限り、4B最適設定や速度/VRAMの実機証拠へ外挿しない。公式test分割・ベンチマーク採点・seed/alpha/LR/支持範囲の探索は行わない。最適化結果だけでモデル性能の優劣を結論しない。
 
-## 現行実行状態（2026-12-06）
+## 2026-12-06時点の実行状態（履歴）
 
 4B F1、GPU profile、profileに基づく最適化判断は未実施。専用L4 allocationは拒否され、失敗した6時間scopeは失効扱いで再利用しない。GPU依存の候補は一つも選定済みではない。Colab runtimeと新しい予算scopeが得られた場合も、現行code SHAに対してF1とminimum/F3 profileを採取し、profile decisionをレビュー・commitするまで学習を始めない。以下の過去のCPU/0.6B回帰や設計候補は4Bの実測を代替しない。
 
@@ -103,7 +109,7 @@ Stage15 minimumの10 optimizer updatesは累積4で135秒だった。100 updates
 
 DeadlineはCUDA処理やモデル読込を強制中断するハードtimeoutではない。単一処理が続いている間は設定秒数を超過し得るため、実行承認時はColab runtimeの実時間上限と必要な余裕を含め、profile合計だけでなくF1/準備/終了処理込みの総上限を明示する。NotebookのprofileコマンドはこのCLI値と同期させる。実機計測前に所要時間や費用を断定しない。
 
-この監査で確認できたのはコード上のデータ経路と制御フローである。Qwen重み上でのkernel dispatch、候補間の数値差、時間、VRAM、Colab/Drive挙動は未検証のまま。profile実行結果を得てレビューするまでは、最適化済みとも実験準備完了とも扱わない。
+この節はprofile実施前のコード監査記録である。12/11の実機profileで候補間の時間/VRAM差と採択設定を記録したが、task性能と全armの本学習は依然未検証。実測結果は本書冒頭と`RESULTS.md`を参照。
 
 Profile result schema 6はattention backend軸、sequence-length stratified sampling provenance、事前固定のpaired-timing/VRAM選択ルール、3-bufferのpadding-free token cacheを含む。旧schemaおよび不明なsampling methodはtrain gateで拒否する。コード変更によりtraining-code SHAも変わるため、過去のprofile結果を新しい学習設定に流用せず、同一新commit上でF1/profileを取り直す。
 
@@ -143,7 +149,7 @@ chunkによる数値差が許容できるかは、実測controller差・loss・g
 
 ## 状態
 
-profile CLIとCPU単体検査は準備済み。Colab NotebookはF1 pass、train-only profile完了、レビュー記録commitの順に進む。実行gateもprofile結果と選択記録を照合してからtrainを許す。F1受け入れ、実GPUのprofile、GPU時間/VRAM計測、最適設定選択は未実施。これは実行可能な手順であり最適化結果ではない。
+profile CLIとCPU単体検査は準備済み。12/11時点でColab F1、train-only profile、レビュー済み設定commitまで完了し、通常学習gateはこれらの証跡を照合する。Colab学習とローカル評価の実行準備状態は`NORMAL_DEVELOPMENT_PLAN.md`/`LOCAL_EVAL_RUNBOOK.md`の最新記録を参照。
 
 学習開始ゲートは実行CLIだけでなく`src.matrix`のtrain/all command generationでも必須である。`--profile-results`と`--optimization-decision`がないとき、学習用commandを表示せず停止する。評価専用command生成は引き続き許可する。
 
