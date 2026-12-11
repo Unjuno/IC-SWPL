@@ -16,7 +16,7 @@
 - Future dedicated sessions must use a persistent owner-only WSL config path, e.g. `/home/user/.cache/ic-swpl-colab-private/sessions.json`, consistently for allocation, status, exec, and transfer. The watcher now accepts explicit `--config` (commit `5ed91ff`).
 
 - Qwen3-4B CPU BF16 synthetic runtime probeが完了。Pinned revision、137-token prompt、32-token greedy generation、2 measured requests/candidate。thread数1/4/8/16のmedian throughputは0.477/1.477/1.649/2.055 tokens/s。16 threadはmedian 15.574秒/request、model load 6.747秒、peak RSS 9,199,587,328 bytes。token outputとmodel weight SHAは候補間/前後で一致。task dataなし、採点なし。watcher・budget audit PASS、464.4秒経過、1,800秒予約を計上。CPU-onlyなのでColab CUを使っていない。
-- Fresh auditはtraining commit `b96dadf`のclean LF checkoutでもrun `code_tree_sha=e3ec7a6d…`を再現できずFAIL。Windows CRLF差では説明できず、handoffにfile-level source manifestがないため追加調査が必要。学習時CLI auditとcheckpoint watcher independent restoreはPASS、artifact checksumも一致している。これらはfresh notebook audit/shutdown auditの代替ではない。
+- Fresh audit時点ではWindows path separatorによりrun `code_tree_sha=e3ec7a6d…`を再現できずFAILと記録したが、後日Git blob tree hashが同値で全115 source file bytes一致と確認（commit `03bf123`）。ローカルCPU監査はCUDA RNG restoreを行えず未完了。学習時CLI audit・checkpoint watcher restoreはPASS、artifact checksumも一致している。正確なtraining commitとColab Linux runtimeでのNotebook shutdown auditは未実施。
 - Read-only Colab CLI usage: 2026-12-11 01:14 UTCに101.53 CU、2.73 CU/hour、active assignments 1。保存済み専用session nameはlocal CLI stateからnot found、一覧のL4 assignmentはowner/session nameに結び付けられない。接続・変更・停止はしていない。session識別とNotebook shutdown auditを解決するまでruntimeを止めない。
 - Local GSM8K/ARC task evaluation、結果解析、独立確認試験は未実施。H-F1〜H-F3はUNCERTAIN、H-F4未検証。公式test split未使用。CPU synthetic timingからtask scoreや仮説判定を推定しない。
 

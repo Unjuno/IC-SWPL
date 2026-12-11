@@ -10,7 +10,7 @@
 - Colab L4上でQwen3-4B F1 smoke PASS、minimum profile 32/32 update PASS（最適化条件を記録）、seed 101で10/10 IC-SWPL optimizer update完了。学習時CLI checkpoint auditとwatcher独立restore auditはPASS。handoffは22 entries、ZIP/manifest/全ファイルhashを検証済み。checkpoint SHA-256 `1c867f1b…c7aab6`。
 - checkpointの`code_tree_sha` `e3ec7a6d…ac7193`は、training commit `b96dadf`のGit blob 115ファイルをPOSIX相対パスで再計算した結果と完全一致し、LF checkout上の115ファイルも全byte一致。以前のWindows独立audit mismatchは`str(Path)`の区切り文字が`\\`となるplatform依存バグ。POSIX正規化後にローカルCPU auditを進めると、次のCUDA RNG state restore gateで停止した（CPUではCUDA generatorを復元できない）。training-time CLIとwatcher auditはPASS。独立Notebook shutdown auditは同じL4で未実施のままで、runtimeは停止していない。
 - 2026-12-11のローカルCPU BF16 timing probe完了（commit `159de51e5f2d9404ad8896e0d91b2d7fdcb404ce`）。137-token synthetic prompt、32-token greedy generation、1/4/8/16 threadsを各2回測定。median throughput 0.477 / 1.477 / 1.649 / 2.055 tokens/s、16-thread request median 15.574秒、model load 6.747秒、peak process RSS 9,199,587,328 bytes。出力token列とmodel weight SHAは全候補で一致。development/test dataなし、task scoringなし、Colab CU消費なし。watcher・budget ledger PASS（監視時間464.4秒、reserved 1,800秒を計上）。生artifactは`D:\IC-SWPL-runtime\runs\qwen3-4b-cpu-bf16-probe-20261211T011500Z`。
-- ローカルtask evaluationは未実施。再監査に必要なsource snapshotをhandoffから復元できず、実験成績を取得していない。H-F1〜H-F3はUNCERTAIN、H-F4は未検証。公式test splitは未使用。
+- ローカルtask evaluationは未実施で、実験成績を取得していない。source snapshotはtraining commit `b96dadf`のGit treeから正確に再構成可能と確認した。独立shutdown auditは、Windowsのcode-tree hash区切り文字問題を訂正後も、CUDA RNGをローカルCPUで復元できないためL4 runtime上で未完了。H-F1〜H-F3はUNCERTAIN、H-F4は未検証。公式test splitは未使用。
 - 同日のread-only Colab CLIは101.53 CU、2.73 CU/hour、active assignments 1を報告したが、一覧に出たL4 assignmentを保存済みsession nameへ紐付けられない。別runtimeの可能性を排除できないため、接続・変更・停止を行っていない。
 - 2026-12-11 stage09 Colab setup: NVIDIA L4/23.66 GB/BF16、Python 3.13.18、Torch 2.14.1+cu130、CUDA 13.0、39 packages compatible、339 offline tests passed。requirements/runtime lock SHAはcommit `5ed91ff`のGit blobsと一致。詳細は`experiments/qwen/provenance/colab-environment-stage09-20261211.json`。F1/kernel smokeや学習は未開始。CLI stateを/tmpに置いたためOS掃除後にnamed runtimeへ接続不能となり、stage08/09の現況は別runtimeと区別できていない。停止・追加割当はしない。
 
@@ -19,7 +19,7 @@
 - 同じ承認済み専用Colab L4セッションでstage05を実行。CUは最終観測101.75、2.73 CU/hour、active assignment 1。GPU Controlと別の研究者セッションは使用せず、公式test splitにも触れていない。
 - Colab setup: 337 passed, 1 bottleneck warning。Qwen3-4B pinned revisionの実機F1 smoke PASS。profile attempt04は全32測定成功、OOMなし。測定に基づきminimum decisionを更新し、commit `b96dadf` と correction `8fff489` をGitHub mainへpush。
 - Minimum attempt03は10/10 optimizer updates完了。L4上step10 checkpoint、CLI audit PASS、watcher独立restore PASS。checkpoint SHAは`1c867f1b…c7aab6`、ログ境界未checkpoint 0 bytes。計算結果はハンドオフ済み。score/evalはユーザー指示どおりローカルで実施予定。
-- 22 entry handoff ZIPを作成し、archive CRCと全entry SHA256をローカル検証。archive/生artifactはGit外。独立Notebook audit再実行は、監査関数がtraining commitと現在HEADの完全一致を要求するため失敗（runはその後のNotebook setup/main同期で異なるHEADから監査）。CLIとwatcherの当初の監査記録はともにPASS。Notebook独立audit mismatchは未解消として保存し、shutdown auditも未実施のためColab runtimeを停止していない。
+- 22 entry handoff ZIPを作成し、archive CRCと全entry SHA256をローカル検証。archive/生artifactはGit外。以前の独立Notebook audit失敗は、後続HEAD上でtraining commit完全一致を要求したものとWindows path separator由来のhash差が混在していた。Git blob tree hashはtraining run記録と一致することを確認。CLIとwatcherの当初の監査記録はともにPASS。正確なtraining commit・Colab Linux runtime上でのNotebook独立shutdown auditは未実施のためColab runtimeを停止していない。
 - F1と10-update学習が成立したことは性能仮説の証拠ではない。H-F1/H-F2/H-F3はtask評価待ちのUNCERTAIN。次はローカルで凍結runの公平な対照評価、解析、結果報告、Notebook監査source/commit handlingの修正が必要。途中成果・過去失敗は外部monitor folderに維持。
 
 ## 2026-12-10 Colab監視の残時間ゲートを追加

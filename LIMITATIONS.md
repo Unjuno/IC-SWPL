@@ -8,7 +8,7 @@
 ## 現時点の証拠範囲
 
 - 2026-12-11: Colab CLI上でQwen3-4B L4 F1 smoke PASS、minimum profile 32/32 updates成功、attempt03 10/10 controller updates完了。GPUでtask scoreを計算しておらず、H-F1〜H-F3はUNCERTAIN。10 updateは訓練動作確認に過ぎない。L4 profile speed/VRAM values are short-run and single hardware evidence.
-- 学習時のCLI auditとwatcher restore auditはPASSで、checkpoint SHAは手元のsidecarと一致する。一方、Windows LF checkoutでrunの`code_tree_sha`を含むhandoff監査を試すと、training commit `b96dadf`と一致していても`training code tree differs from this checkout`でFAILした。改行正規化済みclean worktreeでもhash不一致で、handoffにfile-level source manifestは含まれていない。Notebook再監査・shutdown auditは未完了であり、run artifactは保全している。
+- 学習時のCLI auditとwatcher restore auditはPASSで、checkpoint SHAは手元のsidecarと一致する。初回Windows handoff監査は`str(Path)`の区切り文字によりfalse code-tree mismatchとなったが、training commit `b96dadf`のGit blob SHAおよび115ファイルのLF checkout内容はrunの`code_tree_sha`と一致し、platform-independent hashをcommit `03bf123`で実装した。CPU fresh auditは保存されたCUDA RNG generatorをCPUで復元できず未完了。Colab Linux runtimeでのNotebook再監査・shutdown auditは未実施であり、run artifactは保全している。
 - 2026-12-11のread-only Colab CLI usageは101.53 CU、2.73 CU/hour、active assignments 1を報告した。承認scopeに記録されたsession nameは現在のCLIローカル状態から見つからず、account listing上のL4 assignmentを当該実験または研究者の別runtimeのどちらとも識別できない。接続・変更・停止はしていない。ownerが識別できるまで、そのassignmentを操作しない。
 - Windows CPU BF16 runtime probeは137-token synthetic prompt / 32-token greedy decodeで完了。1/4/8/16 threadの測定中央値は0.477/1.477/1.649/2.055 tokens/s、16 threadでrequest中央値15.574秒、process peak RSS約9.20 GB。model weight hashは実行前後で一致した。これはtask評価ではなく、16 threadの短時間・合成入力測定であり、controller overheadや長時間連続評価の速度・安定性を示さない。
 - Stage05予算ledgerは7,200秒予約全額を計上、記録されたoverrunは0。実GPU compute billingの総CU消費と次の利用可能性はColab側usageに依存するため、観測時点残高101.75 CUとrate 2.73 CU/hour以上に一般化しない。
