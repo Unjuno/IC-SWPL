@@ -1,10 +1,12 @@
 # IC-SWPL Qwen移植実験結果
 
-## 最新状態（2026-12-09）
+## 最新状態（2026-12-11）
 
-Qwen3-4Bを対象とするGPU F1・profile・学習・task評価は未実施で、仮説判定に使えるQwen結果はない（H-F1〜H-F3: UNCERTAIN）。Pinned snapshotはWindows外部cacheへ取得・hash検証済みで、CPU BF16のweight-load-only診断は74.67秒で成功したが、forward/generationは実行していない。Colabの旧L4 scopeは割当拒否で失効済み。2026-12-09の読み取り専用`colab sessions`一覧はアクティブsessionなしを返し、接続・変更・停止はしていない（この一覧照会は誤って実行したため今後は行わない）。最新Windows CPU FP32 memory preflightはheadroom不足でmodel load前に停止した。したがって「GPU実験済み」「学習まで実行可能」「GPU性能を測定済み」とは扱わない。証拠・再開条件は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)および[`experiments/qwen/READINESS_AUDIT.md`](experiments/qwen/READINESS_AUDIT.md)。
+Qwen3-4Bを固定したColab L4で実機F1 smoke、16候補のminimum profile（32/32計測成功）、seed 101の10-update IC-SWPL学習が完了した。step 10 checkpointのSHA-256は`1c867f1bbb65d95ed3d47101f63b4c05b18fb716b84f773b4ad39ec237c7aab6`で、学習時CLI checkpoint auditとindependent watcher restore auditはいずれもPASS。手元で22-entry handoffを検証・展開し、checkpoint SHAもsidecarと一致した。独立Notebook再監査は、当時のrunが記録するcode-tree SHAをexact training commit上のclean checkoutで再現できずFAIL。Colab shutdown auditも未完了のためsessionは停止していない。
 
-状態: 実機GPU実験・Qwen forward前の結果台帳。過去のCPU/fixture full-suite記録は当時のcommitの履歴として保持する。per-process commitを確認する先行guardは関連32 tests PASSし、今回の追加headroom guardはWindows CPUのfocused 4 testsと全`test_guards.py` 32 testsがPASS。Qwen BF16 weight-load-only診断は実モデルをCPUへロードした準備証拠だが、Qwen実機統合や仮説判定の証拠ではない。Colab runtime・GPU F1・profile・学習・ローカル生成評価・独立確認は未実施。実験開始後は失敗・欠損・不利な結果を含めraw artifactとcommitに結び付けて追記する。
+2026-12-11のローカルCPU BF16 runtime probeはQwen3-4B固定revisionを使い完了。137-token synthetic prompt、32-token greedy generation、2測定/候補で、中央値は1/4/8/16 threadに対して0.477/1.477/1.649/2.055 tokens/s。model load 6.75秒、process peak RSS 9,199,587,328 bytes。出力token列は全threadで一致、前後のmodel-weight SHAも一致した。development/test dataを読まず採点もしていない。監視記録とbudget ledgerはPASSし、経過464秒、reserve 1,800秒を課金計上、local CPU実行はColab CUを消費していない。raw artifactsはGit外の`D:\IC-SWPL-runtime\runs\qwen3-4b-cpu-bf16-probe-20261211T011500Z`。
+
+GSM8K/ARCのローカルtask評価と仮説判定は未実施で、H-F1〜H-F3はUNCERTAIN、H-F4は未検証。正確なtraining source snapshotを再構成できるまでtask評価は開始しない。公式testにはアクセスしていない。詳細と再開条件は[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)および[`LIMITATIONS.md`](LIMITATIONS.md)。
 
 ## 現在の記録
 
@@ -19,13 +21,14 @@ Qwen3-4Bを対象とするGPU F1・profile・学習・task評価は未実施で�
 
 | 項目 | 状態 | 根拠・理由 |
 |---|---|---|
-| Colab runtime / 実環境lock | 一部記録あり・再現ゲート未達 | Colab L4で生成したdependency/runtime lock三点はGit管理済み（Python 3.13.16 / Torch 2.14.1+cu130）。初回の全環境`pip check`はbase package競合で失敗。overlay-only修正後のColab再実行と現在runtimeとのprovenance一致は未確認。 |
-| F1 Qwen/CUDA統合検査 | 未実施 | GPU上の実モデルload、forward/backward、KV cache、実効重み固定、VRAM/時間の実機記録なし。CPU BF16 weight-load-only probeは別項目。 |
-| Qwen3-4B CPU load-only準備診断 | PASS（重量loadのみ） | Windows CPU BF16で4,022,468,096 parameters / 8,044,936,192 bytesを74.67秒でロード。forward/generation/task評価ではない。 |
+| Colab runtime / 実環境lock | 実機記録あり・現在runtime再現性は未確認 | 2026-12-11 L4実験ではPython 3.13.18 / Torch 2.14.1+cu130 / CUDA 13.0 / Transformers 4.52.4。保存済みlockと一致する環境でF1/profile/trainが完了。現在割当のowner/runtimeとの照合はできていない。 |
+| F1 Qwen/CUDA統合検査 | PASS（smoke範囲） | ゼロ摂動一致、基準重み凍結、有限controller勾配、入力依存実効重み、生成中の重み固定、KV-cache greedy一致をL4で確認。task性能の証拠ではない。 |
+| Qwen3-4B CPU load-only準備診断 | PASS（重量loadのみ） | 2026-12-09 Windows CPU BF16で4,022,468,096 parameters / 8,044,936,192 bytesを74.67秒でロード。2026-12-11 probeでは同revisionのmodel load 6.75秒。 |
+| Windows CPU BF16 synthetic runtime probe | PASS（速度のみ） | 16 threadで32-token生成中央値2.055 tokens/s、request中央値15.574秒、peak RSS 9.20 GB。2反復・137-token synthetic promptのみ。task結果、IC-SWPL controller overhead、長時間負荷を示さない。 |
 | Windows CPU FP32評価readiness | 現在BLOCKED | 最新preflightはavailable RAM 25,556,209,664 bytes、process commit 15,962,230,784 bytes。raw weight floor 16,120,000,000 bytesに対し、headroom付きguardのrequired値は17,732,000,000 bytes。モデル/Tokenizer/dataのload前に拒否。根拠JSON: `experiments/qwen/results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`。 |
-| train-only profile / 実行最適化選択 | 未実施 | profile経路の未初期化変数はcode reviewで修正しCPU AST regressionを追加した。16候補profileのGPU実測はなく、chunk/recompute/optimizer/attention backendは未選定。静的最適化とCPU fixtureは実機最適化結果ではない。 |
-| minimum 10-update開発実験 | 未実施 | Qwen学習run/checkpointなし。CPU人工fixtureは代替にならない。 |
-| 通常開発比較・ローカル実生成評価 | 未実施 | handoff可能な学習済みQwen artifactなし。 |
+| train-only profile / 実行最適化選択 | PASS（minimum profileのみ） | 16候補×2計測、32/32成功、OOMなし。chunk 65536、recompute off、default AdamW、SDPAを選択。1 L4・短時間のresource profile。 |
+| minimum 10-update開発実験 | PASS（経路・保存確認のみ） | Frozen Qwen3-4B上seed 101で10/10 optimizer updates。task scoreは取得しておらず仮説判定には使用しない。 |
+| 通常開発比較・ローカル実生成評価 | 未実施・監査ゲート待ち | handoffは内容検証済み。run code-tree SHAをexact training commit上で再構成できず、新規独立監査とtask evaluationは未完了。 |
 | 統計合成校正 | UNCERTAIN / 確認計画には未確定 | 確認候補形状の2比較null FWERは1000 simulationで5.4%、Wilson MC 95%区間4.2–7.0%、97.5% CI被覆97.0%（95.7–97.9%）。名目5%をまたぐ限定Bernoulli DGPの結果で、Qwen由来分散・実データ被覆を示さない。統計レビューとDGP感度追加が残る。raw: `experiments/qwen/results/task_heterogeneity_fwer_1000.json`。 |
 | task効果offset感度校正 | UNCERTAIN | ±4/±8/±16 point task offsets、各250 simulationで2比較FWER 6.8–7.2%、Wilson MC区間が5%をまたぐ。平均効果5%時のPASS率52–54%。独立比較Bernoulli DGPで、実Qwen/共有arm依存/欠損を再現しない。`experiments/qwen/results/task_effect_offset_sensitivity_summary.json`参照。 |
 | 確認判定seed floor | CPU fixture検証PASS / 統計選定未完了 | confirmation config/hashに`minimum_decision_seeds`を固定し、未達は理由付きUNCERTAIN。template候補は20だが、合成校正は10対20を選べず、統計レビューと実測budgetに基づく最終選定が残る。 |

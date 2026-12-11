@@ -1,5 +1,12 @@
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
+## 2026-12-11 現在snapshot: local runtime probeと独立checkpoint監査
+
+- Qwen3-4B CPU BF16 synthetic runtime probeが完了。Pinned revision、137-token prompt、32-token greedy generation、2 measured requests/candidate。thread数1/4/8/16のmedian throughputは0.477/1.477/1.649/2.055 tokens/s。16 threadはmedian 15.574秒/request、model load 6.747秒、peak RSS 9,199,587,328 bytes。token outputとmodel weight SHAは候補間/前後で一致。task dataなし、採点なし。watcher・budget audit PASS、464.4秒経過、1,800秒予約を計上。CPU-onlyなのでColab CUを使っていない。
+- Fresh auditはtraining commit `b96dadf`のclean LF checkoutでもrun `code_tree_sha=e3ec7a6d…`を再現できずFAIL。Windows CRLF差では説明できず、handoffにfile-level source manifestがないため追加調査が必要。学習時CLI auditとcheckpoint watcher independent restoreはPASS、artifact checksumも一致している。これらはfresh notebook audit/shutdown auditの代替ではない。
+- Read-only Colab CLI usage: 2026-12-11 01:14 UTCに101.53 CU、2.73 CU/hour、active assignments 1。保存済み専用session nameはlocal CLI stateからnot found、一覧のL4 assignmentはowner/session nameに結び付けられない。接続・変更・停止はしていない。session識別とNotebook shutdown auditを解決するまでruntimeを止めない。
+- Local GSM8K/ARC task evaluation、結果解析、独立確認試験は未実施。H-F1〜H-F3はUNCERTAIN、H-F4未検証。公式test split未使用。CPU synthetic timingからtask scoreや仮説判定を推定しない。
+
 ## 2026-12-10 Colab CLI L4 monitor (in progress)
 
 - The researcher authorized one monitoring-through-execution scope. It is bounded to 14,400 total seconds, 7,200 seconds of approved GPU jobs (F1 2,700 s, minimum profile 1,800 s, and 10-update training 2,700 s), a 900-second shutdown-audit reserve, one dedicated L4 session, and a 240-second retry interval. The allocation polling window is capped at 1,800 seconds to retain setup and job time.
