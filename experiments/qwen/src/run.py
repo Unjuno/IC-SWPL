@@ -84,7 +84,8 @@ def training_code_sha():
     # Use the same canonical LF representation as the full tree fingerprint.
     # Training commonly runs on Colab/Linux while local evaluation runs on
     # Windows, where Git may check out CRLF bytes for the very same commit.
-    return digest({str(p.relative_to(root)):code_tree_file_sha(p) for p in sorted(paths)})
+    return digest({p.relative_to(root).as_posix():code_tree_file_sha(p)
+                   for p in sorted(paths)})
 
 
 def training_data_sha(manifest):

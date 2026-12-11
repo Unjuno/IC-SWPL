@@ -154,8 +154,15 @@ def test_training_code_hash_normalizes_crlf_and_lf(tmp_path, monkeypatch):
     # Keep path discovery narrow while preserving the production hash code.
     monkeypatch.setattr(run.Path, "rglob", lambda self,pattern: [src/"module.py"]
                         if self==root/"src" else [])
+    digest_inputs=[]
+    real_digest=run.digest
+    def capture_digest(value):
+        digest_inputs.append(value)
+        return real_digest(value)
+    monkeypatch.setattr(run,"digest",capture_digest)
     (src/"module.py").write_bytes(b"value = 1\r\n")
     crlf_sha=run.training_code_sha()
+    assert "src/module.py" in digest_inputs[-1]
     (src/"module.py").write_bytes(b"value = 1\n")
     assert run.training_code_sha()==crlf_sha
 
