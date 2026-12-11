@@ -93,6 +93,7 @@ def _append_record(log_path: Path, attempt: int, event: str, **fields) -> None:
 
 
 def run_watch(approval: dict, cli: str, log_path: Path, *,
+              config_path: Path | None = None,
               run=subprocess.run, now=time.time, sleep=time.sleep) -> int:
     if log_path.exists():
         raise ValueError("monitor log already exists; preserve it and use a new approved scope")
@@ -140,8 +141,12 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
             return 5
 
         attempt += 1
+        command = [cli]
+        if config_path is not None:
+            command.extend(["--config", str(config_path)])
+        command.extend(["--auth=adc", "new", "-s", session, "--gpu", gpu])
         try:
-            result = run([cli, "--auth=adc", "new", "-s", session, "--gpu", gpu],
+            result = run(command,
                          env=env, text=True, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, timeout=request_timeout)
         except subprocess.TimeoutExpired:
@@ -200,12 +205,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--approval", required=True, type=Path,
                         help="Git-external JSON record for this approved scope")
     parser.add_argument("--cli", default="colab", help="Pinned Colab CLI executable")
+    parser.add_argument("--config", type=Path,
+                        help="Private persistent Colab CLI sessions.json path")
     parser.add_argument("--log", required=True, type=Path,
                         help="Git-external append-only monitor log")
     args = parser.parse_args(argv)
     try:
         approval = load_approval(args.approval)
-        return run_watch(approval, args.cli, args.log)
+        return run_watch(approval, args.cli, args.log, config_path=args.config)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     return 2

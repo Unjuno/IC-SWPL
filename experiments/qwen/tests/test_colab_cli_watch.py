@@ -119,6 +119,26 @@ def test_monitor_accepts_cli_ready_without_querying_any_session_status(tmp_path)
     assert '"other_sessions_touched":false' in log
 
 
+def test_monitor_uses_explicit_private_cli_state_path_when_provided(tmp_path):
+    record = approval()
+    calls = []
+    config_path = tmp_path / "private" / "sessions.json"
+
+    class Result:
+        returncode = 0
+        stdout = "[colab] Session READY."
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return Result()
+
+    code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           config_path=config_path, run=fake_run, now=lambda: 1000)
+    assert code == 0
+    assert calls == [["colab", "--config", str(config_path), "--auth=adc",
+                      "new", "-s", record["session_name"], "--gpu", "L4"]]
+
+
 def test_monitor_retries_explicit_503_on_four_minute_interval(tmp_path):
     record = approval()
     calls = []

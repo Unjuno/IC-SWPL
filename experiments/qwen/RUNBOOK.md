@@ -40,8 +40,11 @@ scope時計は最初のColab割当要求より前に開始し、監視時間も1
 python tools/colab_cli_watch.py \
   --approval /mnt/d/IC-SWPL-runtime/approvals/<new-scope>.json \
   --cli /home/user/.local/bin/colab \
+  --config /dev/shm/ic-swpl-colab-private/sessions.json \
   --log /mnt/d/IC-SWPL-runtime/monitor/<new-scope>.jsonl
 ~~~
+
+Create the parent directory with owner-only permissions before starting the watcher (`mkdir -p /dev/shm/ic-swpl-colab-private && chmod 700 /dev/shm/ic-swpl-colab-private`). Keep the same explicit `--config` path for later `status`, `exec`, and file-transfer commands for that dedicated session; otherwise a later CLI process may not find the locally stored runtime token. Do not reuse a config file containing another user's session credentials.
 
 exit code 0は指定した割当要求が`Session READY.`を返した状態（実GPU実機情報は未確認）、2は非一時的拒否またはCLI不在、3/4は応答不確定、5は監視窓終了、6は総scopeの残時間不足を示す。timeout/曖昧応答は同じscopeで再要求しない。同一monitor logを使ったwatcher再実行も拒否する。この監視helperはVM停止やjob監視をしない。
 
