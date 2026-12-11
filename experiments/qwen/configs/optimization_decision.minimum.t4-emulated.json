@@ -1,0 +1,27 @@
+{
+  "numerical_review": {
+    "rationale": "The reference produced identical controller updates across repeats and zero update difference against its paired baseline; finite gradients were recorded.",
+    "status": "acceptable"
+  },
+  "profile_results_sha256": "b04308b68d896a556c440723b0eaa0abc630e77bbf01a4cef18930a4510646d2",
+  "rationale": "Retain the predeclared 65,536/recompute/default-AdamW/SDPA reference. Twelve recompute-enabled candidates completed two updates each; all four no-recompute candidates OOMed before warmup completed. No alternative produced paired speedups both greater than the reference repeat spread of 1.3722%, so the evidence does not support a robust speed gain. The reference took 20.5304 s and 20.2506 s (median 20.3905 s) and reserved 9,409,921,024 of 15,637,086,208 bytes (60.18%). This is a compute choice, not task-efficacy evidence.",
+  "reviewed_commit": "e7a9756e992ae856ed7e969de1fcbcccdd2fd1ed",
+  "selected_attention_backend": "sdpa",
+  "selected_chunk": 65536,
+  "selected_optimizer_backend": "default",
+  "selected_recompute": true,
+  "selection_evidence": {
+    "maximum_peak_reserved_fraction": 0.9,
+    "minimum_paired_speedup": 1.0,
+    "paired_speedups_reference_over_candidate": [
+      1.0,
+      1.0
+    ],
+    "peak_cuda_reserved_bytes_max": 9409921024,
+    "peak_reserved_fraction": 0.6017694664358788,
+    "reference_range_over_median": 0.013722051792095253,
+    "required_speedup_strictly_greater_than": 1.0137220517920953,
+    "total_vram_bytes": 15637086208
+  },
+  "selection_rule": "paired_gain_exceeds_reference_spread_v1"
+}

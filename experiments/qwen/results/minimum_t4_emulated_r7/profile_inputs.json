@@ -1,0 +1,254 @@
+{
+  "data_manifest_sha": "0a3da50b59a85c72100e29e82b5623d1c5bffcadddbe5b8b23d4945d68638c06",
+  "device_staged_token_bytes": 514744,
+  "device_staged_token_examples": 256,
+  "device_token_buffer_count": 3,
+  "device_token_stage_seconds": 0.014674271999865596,
+  "f1_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+  "f1_run": "/content/IC-SWPL/artifacts/runs/f0_qwen3_4b_bf16_t4_emulated_attempt01/smoke",
+  "f1_run_sha256": "ac57de4eabcfebf77125a447362bb453179b6ee99a8a656a1b8d74cb8ffb1d65",
+  "f1_summary_sha256": "ecc725dbdcd50f587294693bd58b5e0c554400d834efd15d52b1971fda40ab19",
+  "input_preparation_seconds": 0.318401028000153,
+  "input_tokens": [
+    97,
+    57,
+    93,
+    76
+  ],
+  "measured_candidate_order": {
+    "0": [
+      [
+        65536,
+        true,
+        "default",
+        "eager"
+      ],
+      [
+        65536,
+        true,
+        "fused",
+        "sdpa"
+      ],
+      [
+        65536,
+        true,
+        "fused",
+        "eager"
+      ],
+      [
+        32768,
+        true,
+        "default",
+        "sdpa"
+      ],
+      [
+        32768,
+        true,
+        "default",
+        "eager"
+      ],
+      [
+        32768,
+        true,
+        "fused",
+        "sdpa"
+      ],
+      [
+        32768,
+        true,
+        "fused",
+        "eager"
+      ],
+      [
+        65536,
+        true,
+        "default",
+        "sdpa"
+      ],
+      [
+        131072,
+        true,
+        "default",
+        "sdpa"
+      ],
+      [
+        131072,
+        true,
+        "default",
+        "eager"
+      ],
+      [
+        131072,
+        true,
+        "fused",
+        "sdpa"
+      ],
+      [
+        131072,
+        true,
+        "fused",
+        "eager"
+      ],
+      [
+        65536,
+        false,
+        "default",
+        "sdpa"
+      ],
+      [
+        65536,
+        false,
+        "default",
+        "eager"
+      ],
+      [
+        65536,
+        false,
+        "fused",
+        "sdpa"
+      ],
+      [
+        65536,
+        false,
+        "fused",
+        "eager"
+      ]
+    ],
+    "1": [
+      [
+        65536,
+        false,
+        "fused",
+        "eager"
+      ],
+      [
+        65536,
+        false,
+        "fused",
+        "sdpa"
+      ],
+      [
+        65536,
+        false,
+        "default",
+        "eager"
+      ],
+      [
+        65536,
+        false,
+        "default",
+        "sdpa"
+      ],
+      [
+        131072,
+        true,
+        "fused",
+        "eager"
+      ],
+      [
+        131072,
+        true,
+        "fused",
+        "sdpa"
+      ],
+      [
+        131072,
+        true,
+        "default",
+        "eager"
+      ],
+      [
+        131072,
+        true,
+        "default",
+        "sdpa"
+      ],
+      [
+        65536,
+        true,
+        "default",
+        "sdpa"
+      ],
+      [
+        32768,
+        true,
+        "fused",
+        "eager"
+      ],
+      [
+        32768,
+        true,
+        "fused",
+        "sdpa"
+      ],
+      [
+        32768,
+        true,
+        "default",
+        "eager"
+      ],
+      [
+        32768,
+        true,
+        "default",
+        "sdpa"
+      ],
+      [
+        65536,
+        true,
+        "fused",
+        "eager"
+      ],
+      [
+        65536,
+        true,
+        "fused",
+        "sdpa"
+      ],
+      [
+        65536,
+        true,
+        "default",
+        "eager"
+      ]
+    ]
+  },
+  "model_load_memory": {
+    "allocated_after_load_bytes": 8101709312,
+    "dtype": "torch.bfloat16",
+    "execution_fit_proven": false,
+    "free_vram_bytes": 15415967744,
+    "parameter_count_upper_estimate": 4030000000,
+    "peak_allocated_during_load_bytes": 8101709312,
+    "peak_reserved_during_load_bytes": 8103395328,
+    "required_weight_bytes_floor": 8060000000,
+    "reserved_after_load_bytes": 8103395328,
+    "total_vram_bytes": 15637086208
+  },
+  "model_load_seconds": 40.68786785800012,
+  "official_test_read": false,
+  "prompt_condition_batch_size": 8,
+  "prompt_condition_cache_bytes": 2621440,
+  "prompt_condition_cache_examples": 256,
+  "prompt_condition_lookup_batches": 32,
+  "prompt_condition_preparation_seconds": 0.10662346400022216,
+  "row_ids": [
+    "arc:train:362",
+    "arc:train:538",
+    "gsm8k:train:4169",
+    "arc:train:878"
+  ],
+  "sampling": "one train row sampled uniformly within each equal-rank full-sequence-length stratum using profile seed; no replacement",
+  "sampling_method": "length_stratified_full_sequence_v1",
+  "split": "train",
+  "target_tokens": [
+    2,
+    2,
+    3,
+    2
+  ],
+  "task_scores_computed": false,
+  "total_vram_bytes": 15637086208,
+  "train_data_load_seconds": 0.007517189000282087,
+  "training_data_sha": "5f28a78b4187155cfe8fd13f9f062efeb85800edf25ba6f80e1c058e9108a372"
+}

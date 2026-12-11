@@ -25,6 +25,24 @@ def test_profile_variants_cover_compute_and_adamw_backend_candidates():
         for attention in ATTENTION_BACKENDS)
 
 
+def test_committed_r7_t4_minimum_profile_and_decision_are_bound_and_valid():
+    from pathlib import Path
+
+    qwen_root = Path(__file__).resolve().parents[1]
+    result_dir = qwen_root / "results" / "minimum_t4_emulated_r7"
+    profile = json.loads((result_dir / "profile_results.json").read_text(encoding="utf-8"))
+    decision = json.loads((qwen_root / "configs" /
+                          "optimization_decision.minimum.t4-emulated.json").read_text(encoding="utf-8"))
+    assert validate_profile_decision(profile, decision) == decision
+    assert profile["status"] == "complete_with_failures"
+    assert sum(item["successful_updates"] == 2 for item in profile["summary"]) == 12
+    assert sum(not item["successful_updates"] for item in profile["summary"]) == 4
+    assert profile["profile_inputs"]["official_test_read"] is False
+    assert profile["profile_inputs"]["task_scores_computed"] is False
+    assert decision["selected_chunk"] == 65536
+    assert decision["selected_recompute"] is True
+
+
 def test_cuda_profile_preparation_timer_is_assigned_before_first_read():
     # The profile command is CUDA-only, so protect this basic control-flow
     # invariant on CPU without loading Qwen or requiring a GPU.

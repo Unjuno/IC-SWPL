@@ -126,6 +126,10 @@ def test_t4_emulated_scope_template_stays_disabled_and_uses_pinned_4b_configs():
     assert smoke["recompute"] is minimum["recompute"] is True
     assert minimum["steps"] == 10 and minimum["grad_accum"] == 4 and minimum["draws"] == 2
     assert minimum["train_per_task"] == 128 and minimum["dev_per_task"] == 32
+    profile_review = "".join(notebook["cells"][10]["source"])
+    assert "optimization_decision.minimum.t4-emulated.json" in profile_review
+    assert "f3.minimum.4b.t4-emulated.optimized.json" in profile_review
+    assert "reference repeat spread" in profile_review
 
 
 def test_offline_validation_planner_targets_primary_4b_minimum_config():
@@ -425,7 +429,7 @@ def test_development_notebook_profile_workload_matches_current_profile():
     assert "normal-F3 profile is deliberately deferred" in markdown
     assert "F1 adds 2,700 seconds and the minimum training run adds 2,700 seconds" in markdown
     assert "7,200 seconds of reserved jobs (120 minutes)" in markdown
-    assert "setting chunk, recompute, optimizer_backend and attention_backend" in markdown
+    assert "if none do, retain the exact reference configuration" in markdown
     train_matrix = next("".join(cell.get("source", [])) for cell in notebook["cells"]
                         if cell["cell_type"] == "code" and
                         "validate_profile_decision(profile,decision)" in "".join(cell.get("source", [])))
