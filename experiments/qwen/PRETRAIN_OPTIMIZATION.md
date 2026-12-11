@@ -97,7 +97,9 @@ F1の必須実機受け入れを通した後、同一Qwen revision・同一GPU�
 
 ### profile計算枠とdeadline
 
-現在の候補集合は4つのcompute設定×2つのAdamW backend×2つのattention backendで16条件。各条件にwarmup 1 updateと計測2 updateを行うため、最大48 optimizer updates/profileとなる。最小設定の`grad_accum=4`では最大192 micro-forwards、通常F3の`grad_accum=16`では最大768 micro-forwards。Notebookは両profileを別々に実行し、CLI協調deadlineは各1,800秒、合計上限は3,600秒（60 GPU分）である。F1の`f0` smoke CLIはconfigの2,700秒deadlineを持つため、F1+両profileで設定上のdeadline合計は6,300秒（105分）。これは実測時間・課金額の予測でもprovider側のhard capでもなく、データ準備、モデル取得/読込、環境起動、deadline超過余裕を含まない。
+現在の候補集合は4つのcompute設定×2つのAdamW backend×2つのattention backendで16条件。各条件にwarmup 1 updateと計測2 updateを行うため、最大48 optimizer updates/profileとなる。最小設定の`grad_accum=4`では最大192 micro-forwards、通常F3の`grad_accum=16`では最大768 micro-forwards。Stage15 minimum profileは32/32候補を540秒で測定した。単純な累積4→16の外挿では通常profileは2,160秒候補となるため、通常profileのCLI協調deadlineを3,600秒に引き上げる。minimum profileは1,800秒のまま。F1 2,700秒 + minimum profile 1,800秒 + normal profile 3,600秒で設定上は8,100秒。これは実測時間・課金額の予測でもprovider側hard capでもなく、データ準備、モデル取得/読込、環境起動、deadline超過余裕を含まない。通常profileが3,600秒内に完了しなければ部分成果を保持して停止し、上限をその場で延長しない。
+
+Stage15 minimumの10 optimizer updatesは累積4で135秒だった。100 updates、累積16への線形外挿は1 armあたり5,400秒である。通常開発の各arm deadlineは7,200秒（外挿値に33%の余裕）へ更新した。これはprofileによる直接のper-update推定が得られるまでの保守的な候補であり、実行前にprofile時間から100-update総時間を再推定する。推定が7,200秒を越えるarmは開始せず、新commit・新profile・新承認scopeを準備する。cooperative watcher deadlineはprovider側のhard stopではない。
 
 DeadlineはCUDA処理やモデル読込を強制中断するハードtimeoutではない。単一処理が続いている間は設定秒数を超過し得るため、実行承認時はColab runtimeの実時間上限と必要な余裕を含め、profile合計だけでなくF1/準備/終了処理込みの総上限を明示する。NotebookのprofileコマンドはこのCLI値と同期させる。実機計測前に所要時間や費用を断定しない。
 

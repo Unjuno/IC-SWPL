@@ -1,6 +1,6 @@
 # Qwen3-4B normal-development execution plan
 
-Status: prepared but not approved or executed. All numbers below are cooperative job deadlines and scope ceilings, not observed duration, provider-enforced limits, or price quotes.
+Status: the first bounded Stage16 allocation monitor ended without a runtime. Seven dedicated L4 requests were explicitly refused; no other session was queried or changed. A new 14,400 s / 6,300 s job-reservation scope is being prepared after budget/code validation. All numbers below are cooperative job deadlines and scope ceilings, not observed duration, provider-enforced limits, or price quotes.
 
 ## Research boundary
 
@@ -10,29 +10,29 @@ The ordinary full-model SFT arm is a separate series and is not included in the 
 
 ## Stage A — profile the normal training shape
 
-Use `normal_f3_profile` ledger order: `f1_smoke` (2,700 s), then `f3_profile` (1,800 s). Both use the exact pinned normal config (BF16 or explicit FP32) and the same runtime identity. The normal profile compares the measured chunk/recompute, AdamW, and attention candidates at `grad_accum=16` and `max_tokens=512`; do not reuse the minimum-profile result.
+Use `normal_f3_profile` ledger order: `f1_smoke` (2,700 s), then `f3_profile` (3,600 s). Both use the exact pinned normal config (BF16 or explicit FP32) and the same runtime identity. The normal profile compares the measured chunk/recompute, AdamW, and attention candidates at `grad_accum=16` and `max_tokens=512`; do not reuse the minimum-profile result. Stage15's minimum profile took 540 s for the same 16 candidates × (one warmup + two measured updates) at accumulation 4. Linear accumulation scaling gives a 2,160 s candidate for the normal profile; 3,600 s leaves 67% margin for the larger shape/runtime variance. This is still an extrapolation; if the profile does not complete, preserve it and review a fresh scope.
 
 Candidate scope arithmetic:
 
-- Total ceiling: 21,600 s (6 h).
-- Job reservations: 4,500 s (75 min).
-- Setup, model/data preparation, and overrun allowance: 16,200 s (4.5 h).
+- Total ceiling: 14,400 s (4 h).
+- Job reservations: 6,300 s (105 min).
+- Setup and model/data preparation minimum: 4,200 s (70 min); bounded allocation monitoring up to 1,800 s (30 min); shutdown audit 900 s; 1,200 s remaining slack.
 - Shutdown reserve: 900 s (15 min).
 
 After profile review, commit the selected four settings and the hash-bound decision. Training requires a clean checkout after that commit.
 
 ## Stage B — primary training, one seed per scope
 
-The `normal_f3_seed_101`, `_102`, and `_103` ledgers each allow the five trainable primary arms in fixed order: `swpl_corr`, `swpl_ind`, `swpl_static`, `det`, `lora`. Each is one 100-update run with a 2,700 s cooperative deadline, executed through `src.checkpoint_watch`. One scope reserves 13,500 s of job deadlines and requires exactly one seed. The matrix generator refuses mixed seeds, missing arms, noncanonical normal configs, or a config whose four profile choices do not match the reviewed decision.
+The `normal_f3_seed_101`, `_102`, and `_103` ledgers each allow the five trainable primary arms in fixed order: `swpl_corr`, `swpl_ind`, `swpl_static`, `det`, `lora`. Each is one 100-update run with a 7,200 s cooperative deadline, executed through `src.checkpoint_watch`. Stage15 measured 10 minimum updates in 135 s. Scaling 10→100 updates and accumulation 4→16 gives 5,400 s per normal arm; 7,200 s reserves 33% over that extrapolation. The direct normal profile must be used to check this estimate before training begins. One scope reserves 36,000 s of job deadlines and requires exactly one seed. The matrix generator refuses mixed seeds, missing arms, noncanonical normal configs, or a config whose four profile choices do not match the reviewed decision.
 
 Per-seed candidate scope:
 
-- Total ceiling: 21,600 s (6 h).
-- Job reservations: 13,500 s (3 h 45 min).
-- Setup, model/data preparation, and overrun allowance: 7,200 s (2 h).
+- Total ceiling: 43,200 s (12 h).
+- Job reservations: 36,000 s (10 h).
+- Setup and model/data preparation minimum: 4,200 s (70 min); bounded allocation monitoring up to 1,800 s (30 min); shutdown audit 900 s; 300 s remaining slack.
 - Shutdown reserve: 900 s (15 min).
 
-Across Stage A and three seed scopes, the candidate ceilings sum to 86,400 s (24 h): 45,000 s of cooperative job reservations, 37,800 s of setup/overrun allowances, and 3,600 s of shutdown reserves. This is materially larger than the former six-hour allocation and requires a new budget decision. It is not evidence that runs will fit or that the provider will allocate the GPU.
+Across Stage A and three seed scopes, the candidate ceilings sum to 144,000 s (40 h): 114,300 s of cooperative job reservations, 16,800 s of setup minimums, 7,200 s of maximum allocation monitoring, and 3,600 s of shutdown reserves, plus the stated per-scope slack. This ceiling is not an instruction to run all seeds: use actual CU balance/rate and measured profile timing to decide whether another seed is affordable. It is not evidence that runs will fit or that the provider will allocate the GPU.
 
 ## Remaining work before this stage can run
 

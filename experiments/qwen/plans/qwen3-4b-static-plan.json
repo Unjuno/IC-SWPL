@@ -246,8 +246,8 @@
         },
         "estimated_serial_hours": null,
         "cooperative_deadline_reservations": {
-          "max_job_seconds_each": 2700,
-          "training_job_reservation_seconds": 40500,
+          "max_job_seconds_each": 7200,
+          "training_job_reservation_seconds": 108000,
           "evaluation_process_reservation_seconds": 64800
         },
         "eval_shards_per_arm_seed": 1,

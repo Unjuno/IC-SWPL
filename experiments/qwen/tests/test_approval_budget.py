@@ -14,14 +14,15 @@ def _reserve(path, output, approval_job, *, reference="approved-scope"):
     command={"f1_smoke":"smoke","minimum_profile":"profile",
              "f3_profile":"profile","minimum_train":"train"}[approval_job]
     seconds={"f1_smoke":2700,"minimum_profile":1800,
-             "f3_profile":1800,"minimum_train":2700}[approval_job]
+             "f3_profile":3600,"minimum_train":2700}[approval_job]
     initialize_scope(path, approval_reference=reference, total_seconds=14_400,
-        command_budget_seconds=6_300)
+        command_budget_seconds=6_300,scope_kind="normal_f3_profile")
     record=json.loads(path.read_text(encoding="utf-8"))
     return reserve(path, approval_reference=reference, total_seconds=14_400,
         command_budget_seconds=6_300, reservation_seconds=seconds,
         scope_started_unix_seconds=record["scope_started_unix_seconds"],
-        command=command, approval_job=approval_job, run_path=output)
+        command=command, approval_job=approval_job, run_path=output,
+        scope_kind="normal_f3_profile")
 
 
 def test_persisted_scope_clock_cannot_be_reset_and_reserves_shutdown_time(tmp_path):
@@ -52,10 +53,10 @@ def test_six_hour_scope_leaves_setup_and_shutdown_reservations(tmp_path,monkeypa
     now=1_800_000_000
     monkeypatch.setattr(budget.time,"time",lambda:now)
     scope=initialize_scope(tmp_path/"six-hour.json",approval_reference="qwen4b-six-hour",
-        total_seconds=21_600,command_budget_seconds=9_000,started_unix_seconds=now)
-    assert scope["remaining_job_reservations_seconds"]==9_000
+        total_seconds=21_600,command_budget_seconds=9_000,scope_kind="normal_f3_profile",started_unix_seconds=now)
+    assert scope["remaining_job_reservations_seconds"]==6_300
     assert scope["shutdown_reserve_seconds"]==900
-    assert scope["available_setup_seconds"]==11_700
+    assert scope["available_setup_seconds"]==14_400
 
 
 def test_minimum_development_scope_reserves_only_minimum_path(tmp_path,monkeypatch):
@@ -81,13 +82,14 @@ def test_minimum_development_scope_reserves_only_minimum_path(tmp_path,monkeypat
 def test_normal_f3_profile_and_seed_scopes_have_bounded_reservations():
     from src.approval_budget import JOB_RESERVATIONS, JOB_SEQUENCES, NORMAL_F3_ARMS, NORMAL_F3_SEEDS
     assert JOB_SEQUENCES["normal_f3_profile"]==("f1_smoke","f3_profile")
-    assert sum(JOB_RESERVATIONS[job] for job in JOB_SEQUENCES["normal_f3_profile"])==4_500
+    assert JOB_RESERVATIONS["f3_profile"]==3600
+    assert sum(JOB_RESERVATIONS[job] for job in JOB_SEQUENCES["normal_f3_profile"])==6_300
     for seed in NORMAL_F3_SEEDS:
         scope=f"normal_f3_seed_{seed}"
         jobs=JOB_SEQUENCES[scope]
         assert jobs==tuple(f"normal_f3_train_{arm}_{seed}" for arm in NORMAL_F3_ARMS)
         assert len(jobs)==5
-        assert sum(JOB_RESERVATIONS[job] for job in jobs)==13_500
+        assert sum(JOB_RESERVATIONS[job] for job in jobs)==36_000
 
 
 def test_scope_refuses_job_without_time_for_reserved_shutdown(tmp_path,monkeypatch):
@@ -97,13 +99,14 @@ def test_scope_refuses_job_without_time_for_reserved_shutdown(tmp_path,monkeypat
     monkeypatch.setattr(budget.time,"time",lambda:now[0])
     started=97_000
     initialize_scope(ledger,approval_reference="approved-scope",total_seconds=14_400,
-                     command_budget_seconds=9_000,started_unix_seconds=started)
+                     command_budget_seconds=9_000,scope_kind="normal_f3_profile",started_unix_seconds=started)
     now[0]=started+14_400-900-50
     with pytest.raises(ValueError,match="not enough approved wall-clock time"):
         reserve(ledger,approval_reference="approved-scope",total_seconds=14_400,
             command_budget_seconds=9_000,reservation_seconds=2_700,
             scope_started_unix_seconds=started,command="smoke",
-            approval_job="f1_smoke",run_path=tmp_path/"too-late")
+            approval_job="f1_smoke",run_path=tmp_path/"too-late",
+            scope_kind="normal_f3_profile")
 
 
 def test_expired_scope_cannot_be_reinitialized_or_clock_reset(tmp_path,monkeypatch):
@@ -542,11 +545,11 @@ def test_reservations_accumulate_conservatively_and_overrun_is_charged(tmp_path)
     ledger=tmp_path/"approval.json"
     first=_reserve(ledger,tmp_path/"f1","f1_smoke")
     finish(ledger,entry_id=first,elapsed_seconds=130,succeeded=True)
-    second=_reserve(ledger,tmp_path/"profile","minimum_profile")
+    second=_reserve(ledger,tmp_path/"profile","f3_profile")
     finish(ledger,entry_id=second,elapsed_seconds=1901,succeeded=True)
     record=json.loads(ledger.read_text(encoding="utf-8"))
-    assert [entry["charged_seconds"] for entry in record["entries"]]==[2700,1901]
-    with pytest.raises(ValueError,match="command budget would be exceeded"):
+    assert [entry["charged_seconds"] for entry in record["entries"]]==[2700,3600]
+    with pytest.raises(ValueError,match="out of order|retries are not included"):
         _reserve(ledger,tmp_path/"retry","f3_profile")
 
 

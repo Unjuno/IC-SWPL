@@ -276,7 +276,9 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "'approved':False" in joined
     assert "RUN_PROFILE=False" in joined and "RUN_NORMAL_TRAINING=False" in joined
     assert "normal_f3_profile" in joined and "normal_f3_seed_{SEED}" in joined
-    assert "job_budget_seconds':4500 if STAGE=='profile' else 13500" in joined
+    assert "job_budget_seconds':6300 if STAGE=='profile' else 36000" in joined
+    assert "total_seconds':14400 if STAGE=='profile' else 43200" in joined
+    assert "'--max-seconds','3600'" in joined
     assert "--cuda-kernel-smoke" in joined
     profile = next(source for source in code if "normal-cuda-kernel-" in source)
     assert profile.index("--cuda-kernel-smoke") < profile.index("src.run','data'")

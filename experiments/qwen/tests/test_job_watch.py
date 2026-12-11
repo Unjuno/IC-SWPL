@@ -113,6 +113,6 @@ def test_development_notebooks_route_each_profile_stage_through_watcher():
     normal=json.loads((repo/"06_normal_development.ipynb").read_text(encoding="utf-8"))["cells"]
     normal_sources=["".join(cell.get("source",[])) for cell in normal if cell.get("cell_type")=="code"]
     profile=next(source for source in normal_sources if "profile_cmd=[" in source)
-    assert "watched_cli('f3_profile',profile_cmd,1800" in profile
+    assert "watched_cli('f3_profile',profile_cmd,3600" in profile
     assert "f3_profile" in "".join(normal_sources)
     assert "verify_watched_job(watch,log,deadline_seconds=deadline)" in "".join(normal_sources)

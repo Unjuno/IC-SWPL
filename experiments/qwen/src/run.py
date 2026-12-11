@@ -205,7 +205,7 @@ def guard(c,args):
             "minimum_profile":args.command=="profile" and c.get("steps")==10
                 and c.get("grad_accum")==4 and getattr(args,"max_seconds",None)==1800,
             "f3_profile":args.command=="profile" and c.get("steps")==100
-                and c.get("grad_accum")==16 and getattr(args,"max_seconds",None)==1800
+                and c.get("grad_accum")==16 and getattr(args,"max_seconds",None)==3600
                 and normal_f3_config_match(c),
             "minimum_train":args.command=="train" and c.get("steps")==10
                 and c.get("grad_accum")==4 and getattr(args,"arm",None)=="swpl_corr"

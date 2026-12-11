@@ -18,6 +18,10 @@
 4. [READINESS_AUDIT.md](READINESS_AUDIT.md): 数値精度、予算、未達ゲート。
 5. [VERIFICATION.md](VERIFICATION.md) とリポジトリの [PROGRESS.md](../../PROGRESS.md): 実施済み検査の証拠と範囲。
 
+## 2026-12-11 現在
+
+Stage15のQwen3-4B minimum実機試験とローカルdev評価は完了済み。通常開発profile用Stage16割当監視は7回拒否で終了し、Colab runtimeは作成されなかった。次のGPU要求前に、通常形状のprofile deadlineとseed別学習上限をStage15実測から更新し、CPU suiteで検証中。通常profileは未実施で、線形外挿値を実測として扱わない。
+
 ## 履歴（2026-12-06 snapshot）
 
 文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`でのQwen CPU/fixture full-suiteは255件PASS（28.76秒、CUDA不可視）。これはfixtureの証拠で、Qwen/CUDA/Colab実機検査ではない。Colab lock三点はGit管理済みだが、overlay-only修正後のColab再実行とruntime provenance一致は未確認。最後に記録されたWSL ADC `whoami`は終了コード0で、研究者が承認accountとの一致を確認済み（このsnapshotでは再照会なし）。要求した専用L4は`Allocation refused (precondition failed)`、そのsession名のstatusは`Session not found`。拒否済み6時間scopeは再使用しない。Qwen実重み/data、F1、GPU profile、学習、ローカル実モデル評価、独立確認は未実施。実験は現在起動せず、準備を継続中。現行再開ゲートは上位の[GOAL.md](../../GOAL.md)、[PROGRESS.md](../../PROGRESS.md)、[READINESS_AUDIT.md](READINESS_AUDIT.md)、[RESULTS.md](../../RESULTS.md)を参照。

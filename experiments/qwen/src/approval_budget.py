@@ -32,7 +32,7 @@ JOB_COMMANDS = {"f1_smoke": "smoke", "minimum_profile": "profile",
                 "dev_eval_swpl_corr_ind_eval": "eval",
                 "dev_eval_swpl_corr_mean_eval": "eval"}
 JOB_RESERVATIONS = {"f1_smoke": 2700, "minimum_profile": 1800,
-                    "f3_profile": 1800, "minimum_train": 2700,
+                    "f3_profile": 3600, "minimum_train": 2700,
                     "dev_eval_frozen": 2700, "dev_eval_swpl_corr": 2700,
                     "dev_eval_swpl_corr_ind_eval": 2700,
                     "dev_eval_swpl_corr_mean_eval": 2700}
@@ -87,7 +87,11 @@ for _seed in NORMAL_F3_SEEDS:
     JOB_SEQUENCES[_scope] = _jobs
     for _job in _jobs:
         JOB_COMMANDS[_job] = "train"
-        JOB_RESERVATIONS[_job] = 2700
+        # Stage15's measured 10-update minimum took 135 s with grad_accum=4.
+        # Scaling 10 -> 100 updates and 4 -> 16 accumulation gives a 5,400 s
+        # candidate; reserve 7,200 s/arm before the normal profile provides a
+        # direct per-update estimate. This remains a cooperative deadline.
+        JOB_RESERVATIONS[_job] = 7200
 
 
 def _reference_sha(reference):

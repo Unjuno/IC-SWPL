@@ -1,3 +1,10 @@
+# 2026-12-11 通常開発予算の再設計
+
+- Stage16専用L4監視は7回すべて`Allocation refused (precondition failed)`で、13:04:54 UTCに監視停止。Colab runtime・GPU実行はなし。usage観測88.06 CU、0.00 CU/時、active assignments 0はGPU空きの確認ではない。別sessionには触れていない。
+- Stage15実測から通常形状の候補deadlineをprofile 3,600秒、100-update各arm 7,200秒へ修正。根拠はminimum profile 540秒（累積4→16の線形外挿2,160秒）とminimum train 10 updates/135秒（100 updates・累積4→16の線形外挿5,400秒）。いずれも4B通常形状での未測定外挿で、profileが推定を超える場合は学習を開始しない。
+- Stage A scopeを14,400秒、GPU job予約6,300秒へ変更。seed scopeは43,200秒、job予約36,000秒、1 seedのみ。GPU利用可能性・CUコストの保証ではない。
+- 予算ledger/config/Notebook/計画/テストを同期し、全Qwen suite 340 passed、4 skipped。`git diff --check`もPASS。新scopeのGPU割当要求は、この修正をcommit後にのみ行う。
+
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
 ## 2026-12-11 Stage15 corrected-source minimum development evaluation

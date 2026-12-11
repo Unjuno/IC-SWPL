@@ -4,7 +4,7 @@
 
 Stage15ではQwen3-4B専用L4 F1、minimum profile、seed101の10-update相関IC-SWPL学習、CLI/watcher checkpoint auditと独立Notebook restore audit、checksum artifact転送を完了した。ローカルCPU BF16 dev評価4条件とpaired解析も完了。全条件のmacro accuracyは0.359375でcontrastは0、CI [0,0]だが、1 seed・64件のminimum開発試験であり、効能・同等性の証拠ではない。詳細は[`RESULTS.md`](RESULTS.md)および[`LIMITATIONS.md`](LIMITATIONS.md)。
 
-通常F3 profileのため、新規のStage16 scopeで専用L4割当要求を最大30分監視している。WSL Colab CLI 0.8.1の読み取りusageは88.06 CU、0.00 CU/時、active assignments 0だったが、空きGPUは読み取りで確認できない。Stage16 monitor log・approvalはGit外の`D:\IC-SWPL-runtime\monitor`、`D:\IC-SWPL-runtime\approvals`に保存。対象専用sessionだけを要求し、他sessionを一覧・参照・操作しない。
+Stage16の割当監視は13:04:54 UTCに終了した。新しい専用L4 sessionへの7回の要求はすべて`Allocation refused (precondition failed)`となり、runtimeは作成されていない。usageは88.06 CU、0.00 CU/時、active assignments 0だったが、GPU空きの読み取り確認にはならない。monitor/approvalはGit外に保存。次は改訂・検証済みコードで新scopeを作ってから最大30分監視する。他sessionは一覧・参照・操作しない。
 
 ## 2026-12-10 Colab CLI実行・ローカル成果物回収
 

@@ -51,7 +51,7 @@ def test_static_qwen3_4b_plan_matches_configs_and_marks_unmeasured_rates():
     assert normal["totals"]["optimizer_updates"] == 1500
     assert normal["totals"]["training_micro_forwards"] == 24000
     assert normal["totals"]["eval_requests"] == 15360
-    assert normal["cooperative_deadline_reservations"]["training_job_reservation_seconds"] == 40500
+    assert normal["cooperative_deadline_reservations"]["training_job_reservation_seconds"] == 108000
     assert normal["cooperative_deadline_reservations"]["evaluation_process_reservation_seconds"] == 64800
     assert plan["plans"]["minimum"]["plan"]["estimated_serial_hours"] is None
     assert plan["plans"]["normal_development"]["plan"]["estimated_compute_usd"] is None
