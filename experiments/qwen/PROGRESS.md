@@ -1,5 +1,11 @@
 # 2026-12-11 Stage16 normal F3 profile complete; artifact handoff partial
 
+## Stage17 normal seed101: dedicated L4 allocation monitoring
+
+- Exact Stage16 target read-only status: `not found`; read-only Colab usage: 86.14 CU, 0.00 CU/hour, 0 active assignments. Other sessions were not listed or queried.
+- Researcher-authorized fresh isolated scope is recorded outside Git at `D:\IC-SWPL-runtime\approvals\researcher-authorized-IC-SWPL-normal-train-seed101-20261211T144227Z-r1.json`; old Stage16 artifacts/ledger are unchanged. Ceiling 45,000 s total, 36,000 s cooperative GPU-job reservations, 900 s shutdown audit, 4,200 s minimum setup; allocation polling max 1,800 s every 240 s.
+- Only the dedicated target `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T144227Z` is requested. First request was HTTP 503 and its exact status was `not found`; monitor is active. No training/data/model load has started. Training notebook copy is prepared outside Git with training opt-in disabled for command review.
+
 - Normal profile was independently reviewed and hash-bound to the committed config. Best selected candidate: 21.595 s per optimizer update; 100-update time extrapolates to ~2,160 s/arm (~3 h for five arms), before setup, evaluation and between-run overhead. This is a planning estimate, not observed training throughput.
 - Fresh-runtime Notebook 06 now reads the committed profile, demands matching L4 model/VRAM, checks the pinned train/dev data and dedup audit, enforces a minimum setup runway, and reserves 45,000 s total / 36,000 s job deadlines / 900 s shutdown audit for exactly one seed. Five 7,200 s watcher-wrapped jobs preserve a checkpoint every optimizer update and require CLI plus independent restore audits before handoff.
 - Offline verification after these changes: full Qwen suite 342 passed / 4 skipped; notebook's 7 code cells compile; `git diff --check` passes. Colab training has not started. Reopening GPU work remains gated on researcher confirmation that the prior exact runtime stopped, as required by repository AGENTS.md.

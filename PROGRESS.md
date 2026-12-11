@@ -1,3 +1,9 @@
+# 2026-12-11 Stage17 seed101 allocation monitor active
+
+- The exact Stage16 dedicated Colab target returned `not found` on a named read-only status query; read-only usage then showed 86.14 CU, 0.00 CU/hour, and 0 active assignments. No session list or unrelated session was queried.
+- Under the researcher's instruction to use remaining CU for the project, a new isolated `normal_f3_seed_101` approval scope was created outside Git: 45,000 s total, 36,000 s reserved for five 100-update jobs, 900 s shutdown audit, 4,200 s minimum setup, and at most 1,800 s allocation monitoring. The prior Stage16 run and ledger remain untouched.
+- Dedicated L4 target: `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T144227Z`. Monitor started 14:42:36 UTC; first allocation request returned HTTP 503 and the exact new target was `not found`. Four-minute retry monitor remains active until allocation, a nontransient error, or its 1,800 s ceiling. No model/data/training operation has started in this scope yet.
+
 # 2026-12-11 Stage16 normal F3 profile completed; training awaiting safe runtime recovery
 
 - Stage16 normal-shape F1 and 16-candidate × 2-update profile completed on the dedicated L4. F1 passed; profile selected chunk=65,536, recompute off, default AdamW, SDPA. Best candidate measured 21.595 s/update, so 100 updates extrapolate to ~2,160 s/arm; five arms extrapolate to ~3 h before setup/evaluation, not an observed training result. Peak reserved VRAM was 77.60%.
