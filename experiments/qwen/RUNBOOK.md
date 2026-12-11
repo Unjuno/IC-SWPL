@@ -12,7 +12,7 @@ scope時計は最初のColab割当要求より前に開始し、監視時間も1
 
 **Colab CLI 0.8.1にGPU空きを返す読み取り専用コマンドはありません:** インストール済みCLIの`--help`と公式command一覧では`colab usage`はCU残高/使用率、`colab sessions/status`は既存session情報、`colab new`はruntime割当です。active assignments 0やCU残高からGPU availabilityを推定できません。したがって4分おきの`colab new`はread-only pollingではなく、成功時に課金される割当要求です。割当試行・監視時間・実験・監査を全て同じ承認scopeへ算入します。詳細は[CLI README](https://github.com/googlecolab/google-colab-cli/blob/main/README.md)と[session management docs](https://github.com/googlecolab/google-colab-cli/blob/main/docs/01_session_management.md)。
 
-`tools/colab_cli_watch.py`は、Git外のscope JSONで`approved: true`、固有の参照、専用session名、GPU、scope開始Unix秒、総時間、7,200秒のjob予約、900秒の監査予約、4,200秒のsetup最低値、1,800秒の監視窓、240秒の間隔、180秒の割当要求timeoutを検証する。同一scopeのmonitor logが既にある場合も再実行を拒否する。4分ごとに指定session名/GPUの`colab new`割当要求を送り、`status`/`sessions`のassignment metadata同期は使わない。成功応答の`Session READY.`のみを確認し、実GPUはNotebook 01で検査する。要求前にjob/setup/auditの予約を差し引き、割当要求timeoutが総scopeと監視窓の両方に収まるか確認する。余裕がなければ要求を送らず停止し、raw CLI出力はログに保存しない。明示的なHTTP 502/503/504拒否のみ4分後にscope内で再試行する。timeoutや曖昧な応答は重複割当を避けて停止する。
+`tools/colab_cli_watch.py`は、Git外のscope JSONで`approved: true`、固有の参照、専用session名、GPU、scope開始Unix秒、総時間、7,200秒のjob予約、900秒の監査予約、4,200秒のsetup最低値、1,800秒の監視窓、240秒の間隔、180秒の割当要求timeoutを検証する。同一scopeのmonitor logが既にある場合も再実行を拒否する。4分ごとに指定session名/GPUの`colab new`割当要求を送り、`status`/`sessions`のassignment metadata同期は使わない。成功応答の`Session READY.`のみを確認し、実GPUはNotebook 01で検査する。要求前にjob/setup/auditの予約を差し引き、割当要求timeoutが総scopeと監視窓の両方に収まるか確認する。余裕がなければ要求を送らず停止し、raw CLI出力はログに保存しない。明示的なHTTP 502/503/504またはColab CLIの`Allocation refused (precondition failed)`（active session過多または一時的な利用・容量制限）を4分後にscope内で再試行する。timeoutや曖昧な応答は重複割当を避けて停止する。
 
 実行例（JSONはscopeごとに新規作成し、秘密情報を入れず、GPU操作前に研究者承認を記録する）：
 

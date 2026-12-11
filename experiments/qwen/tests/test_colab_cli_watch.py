@@ -145,6 +145,40 @@ def test_monitor_retries_explicit_503_on_four_minute_interval(tmp_path):
     assert "HTTP 503" not in log
 
 
+def test_monitor_retries_colab_precondition_refusal_without_touching_other_sessions(tmp_path):
+    record = approval()
+    calls = []
+    clock = [1000]
+    outputs = [
+        subprocess.CompletedProcess(
+            [], 1,
+            "[colab] Allocation refused (precondition failed). This can mean "
+            "too many active sessions, or a temporary usage or capacity limit "
+            "for the requested runtime.", None),
+        subprocess.CompletedProcess([], 0, "[colab] Session READY.", None),
+    ]
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return outputs.pop(0)
+
+    def fake_sleep(seconds):
+        clock[0] += seconds
+
+    log_path = tmp_path / "watch.jsonl"
+    code = watch.run_watch(record, "colab", log_path, run=fake_run,
+                           now=lambda: clock[0], sleep=fake_sleep)
+    assert code == 0
+    assert len(calls) == 2
+    assert all(call[2:5] == ["new", "-s", record["session_name"]]
+               for call in calls)
+    assert clock[0] == 1240
+    rows = [json.loads(line) for line in log_path.read_text().splitlines()]
+    assert rows[1]["event"] == "allocation_refused"
+    assert rows[1]["transient"] is True
+    assert all(row.get("other_sessions_touched") is not True for row in rows)
+
+
 def test_monitor_stops_after_uncertain_allocation_timeout(tmp_path):
     record = approval()
     calls = []

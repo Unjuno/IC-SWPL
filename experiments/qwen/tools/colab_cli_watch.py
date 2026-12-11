@@ -169,8 +169,13 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
             _append_record(log_path, attempt, "allocation_request_uncertain",
                            polling_stopped=True, session=session)
             return 4
+        # Colab CLI 0.8.1 reports active-assignment and temporary usage/capacity
+        # limits as a deterministic precondition failure. This is a refusal
+        # (no session was allocated), so it is safe to retry after the same
+        # bounded polling interval; do not stop or inspect other sessions.
         transient = any(token in output for token in
-                        ("http 502", "http 503", "http 504", "service unavailable"))
+                        ("http 502", "http 503", "http 504", "service unavailable",
+                         "allocation refused (precondition failed)"))
         _append_record(log_path, attempt, "allocation_refused",
                        session=session, transient=transient,
                        named_status="not_queried_to_avoid_session_enumeration")
