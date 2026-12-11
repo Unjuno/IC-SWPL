@@ -1,5 +1,12 @@
 # 2026-12-09 Colab GPU割当て経路の一次資料調査
 
+## 2026-12-11 Stage15 corrected-source minimum development evaluation
+
+- Local CPU BF16 evaluation completed all four planned arms on the same 64 GSM8K/ARC-Challenge development requests, seed 101, pinned Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c`, and corrected source commit `29bf336ba7ef245cdde0e1061a690e53ba122caa`. Official test data was not accessed. Per-arm counts: frozen 23/64, correlated IC-SWPL 46/128 draws, correlation-removed 46/128, and expected-weight 23/64; each aggregate is macro accuracy 0.359375 (ARC 0.71875, GSM8K 0), with zero length failures. The stochastic arms use 2 independent draws per prompt; accuracy denominators are draw-level.
+- Hash/provenance-gated analysis passed, found no missing shards, and reports paired effect 0.0 with CI [0, 0] for all three planned contrasts. This is `DEVELOPMENT_ONLY`, one seed and one small request set: it does not establish efficacy or equivalence. The apparent correlation/independence match is likewise low-powered. Expected-weight comparison is explicitly confounded by BF16 rounded-mean behavior (`stochasticity_attribution=UNCERTAIN`). Full per-request JSONL, configs, environment, and ledgers are held outside Git at `D:\IC-SWPL-runtime\local-eval\stage15\corrected-minimum-20261211T101024Z`; aggregate analysis and evaluation summaries are recorded under `results/qwen3-4b-stage15-minimum-dev-2026-12-11/`.
+- Windows CPU BF16 total evaluation wall time was about 2.8 h (baseline 1,244 s, correlated 2,806 s, independence control 2,784 s, expected-weight 1,359 s); the matrix ledger reserves 9,000 s per arm and records actual job durations 1,247/2,810/2,788/1,362 s, no budget overruns. These timings inform CPU planning only, not Colab GPU throughput.
+- The Stage15 minimum GPU training/checkpoint audit and artifact transfer had already passed on a dedicated L4. This remains a minimum implementation/development run only. Next evidence-bearing step is budget-aware normal development on train/dev splits; do not access official test until confirmation plan and compute ceiling are fixed and approved.
+
 ## 2026-12-11 現在snapshot: local runtime probeと独立checkpoint監査
 
 ### Prior checkpoint hash audit correction

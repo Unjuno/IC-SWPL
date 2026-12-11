@@ -1,0 +1,11 @@
+# Current limitations
+
+- The completed Qwen3-4B run trained the distribution controller for only 10 optimizer updates. It validates the instrumented training/checkpoint path, not a converged or competitive method.
+- Current scored results use one seed and 64 development requests. They cannot establish generalization, a null effect, equivalence, or statistical power for confirmation.
+- All arms scored 0 on GSM8K in this small sample. The tied aggregate score must not be described as evidence of utility.
+- The stochastic correlated and correlation-removed arms used two independent generations per prompt. The matching draw-level accuracy does not establish that dependence structure is irrelevant.
+- The expected-weight intervention is sensitive to finite precision: rounding a pre-cast mean to BF16 need not equal the expected rounded sampled weight. H-F3 stochasticity attribution is therefore uncertain under this comparison.
+- Local evaluation used CPU BF16. Its measured latency is useful for local planning only; it does not estimate GPU throughput, Colab cost, or large-scale runtime.
+- The profile and L4 measurements apply to one Qwen3-4B layer-14 down-projection on the recorded Colab environment. Other model sizes, layers, hardware, or optimized kernels may have different memory and speed behavior.
+- The development evaluation used GSM8K and ARC-Challenge dev splits only. No official test data was accessed; no confirmation result exists.
+- Complete raw outputs, checkpoint, package/runtime manifests, and budget ledger are stored outside Git in the researcher-controlled `D:\IC-SWPL-runtime` directory. The repository contains lightweight summaries and provenance, not a self-contained copy of multi-gigabyte artifacts.

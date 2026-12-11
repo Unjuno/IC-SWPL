@@ -1,0 +1,36 @@
+{
+  "provenance": {
+    "evaluation_git_commit": "29bf336ba7ef245cdde0e1061a690e53ba122caa",
+    "evaluation_code_tree_sha": "43e20622a7c1cfdfd63aeca26c3a35e8dd09ebbf96f0c657f2650141aaea8e1c",
+    "analysis_git_commit": "29bf336ba7ef245cdde0e1061a690e53ba122caa",
+    "analysis_code_tree_sha": "43e20622a7c1cfdfd63aeca26c3a35e8dd09ebbf96f0c657f2650141aaea8e1c",
+    "config_sha": "9f10a6a111ecb90732e15b6945663247ac6dfeec7d84ab8e7936bef5f8af6aea",
+    "data_manifest_sha": "0a3da50b59a85c72100e29e82b5623d1c5bffcadddbe5b8b23d4945d68638c06",
+    "split": "dev",
+    "model": "Qwen/Qwen3-4B",
+    "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "seed": 101,
+    "dtype": "bfloat16",
+    "evaluation_requests_per_arm": 64,
+    "official_test_accessed": false,
+    "full_raw_artifacts": "D:/IC-SWPL-runtime/local-eval/stage15/corrected-minimum-20261211T101024Z"
+  },
+  "arms": {
+    "frozen": {"draws": 64, "examples": 64, "macro_accuracy": 0.359375, "task_accuracy": {"arc": 0.71875, "gsm8k": 0.0}, "length_failures": 0, "actual_seconds": 1247},
+    "swpl_corr": {"draws": 128, "examples": 64, "macro_accuracy": 0.359375, "task_accuracy": {"arc": 0.71875, "gsm8k": 0.0}, "length_failures": 0, "actual_seconds": 2810},
+    "swpl_corr_ind_eval": {"draws": 128, "examples": 64, "macro_accuracy": 0.359375, "task_accuracy": {"arc": 0.71875, "gsm8k": 0.0}, "length_failures": 0, "actual_seconds": 2788},
+    "swpl_corr_mean_eval": {"draws": 64, "examples": 64, "macro_accuracy": 0.359375, "task_accuracy": {"arc": 0.71875, "gsm8k": 0.0}, "length_failures": 0, "actual_seconds": 1362}
+  },
+  "prespecified": {
+    "frozen": {"effect": 0.0, "ci": [0.0, 0.0], "bootstrap_reps": 2000, "seeds": 1, "decision": "DEVELOPMENT_ONLY"},
+    "swpl_corr_ind_eval": {"effect": 0.0, "ci": [0.0, 0.0], "bootstrap_reps": 2000, "seeds": 1, "decision": "DEVELOPMENT_ONLY"},
+    "swpl_corr_mean_eval": {"effect": 0.0, "ci": [0.0, 0.0], "bootstrap_reps": 2000, "seeds": 1, "decision": "DEVELOPMENT_ONLY", "stochasticity_attribution": "UNCERTAIN", "reason": "BF16 rounded-mean finite-precision confound"}
+  },
+  "limitations": [
+    "One seed and 64 prompts are insufficient for hypothesis confirmation or equivalence claims.",
+    "The minimum 10-update training run validates the implementation path and is not a meaningful efficacy training budget.",
+    "Evaluation ran on Windows CPU BF16; timing is not a GPU throughput estimate.",
+    "GSM8K accuracy is zero for every arm; aggregate ties do not indicate useful task performance.",
+    "Raw per-request outputs, full run manifests and approval ledger are preserved outside Git at the path in provenance."
+  ]
+}
