@@ -2,6 +2,14 @@
 
 ## 最新状態（2026-12-11）
 
+### Stage10/11 実機結果と評価修正
+
+Stage10ではQwen3-4B固定revisionをColab L4/BF16で検査し、F1全ゲートPASS、minimum profile 32/32更新成功、seed 101の10-update `swpl_corr`学習を完了した。step10 checkpoint SHA-256は`f86ca5aeba3de97da2f513352030a46df42d4f4424fb69b105e6f818a7a6ba1d`。CLI checkpoint auditとcheckpoint watcher独立restore auditが一致し、handoff ZIP 16 memberも専用verifierでPASS。stage10 profile測定とcheckpointはGit外`D:\IC-SWPL-runtime\results\minimum_qwen3_4b_stage10_f410006_swpl_corr_101`に保存し、profile集計は[`experiments/qwen/results/qwen3-4b-stage10-minimum-profile-2026-12-11.json`](experiments/qwen/results/qwen3-4b-stage10-minimum-profile-2026-12-11.json)。
+
+最初のCPU BF16 frozen-baseline評価試行は生成後の計測メタデータ不備で最初の項目を記録する前に失敗した（`eval_items.jsonl` 0 bytes、task scoreなし）。原因は評価で要求されるgeneration forward countを`generate_wall_timed`が返していなかったこと。修正をcommit `78a5518`でpushし、関連unit tests 3件PASS。失敗runとそのledgerを保持し、同scopeで再試行していない。性能上のFAILとは扱わない。
+
+この修正はtraining code fingerprint対象にも含まれるため、stage11でF1とprofileを新commitから再実施。F1 PASS、minimum profile 32/32成功。raw profileは[`experiments/qwen/results/qwen3-4b-stage11-minimum-profile-2026-12-11.json`](experiments/qwen/results/qwen3-4b-stage11-minimum-profile-2026-12-11.json)。chunk=65536, recompute=false, default AdamW, SDPA候補は基準updateと両反復で完全一致し、中央値5.5574秒/update、reference 8.9323秒、paired speedup 1.6197x/1.5948x、最大reserved VRAM 77.05%。これは計算設定の選択根拠で、task efficacyの証拠ではない。stage11の最終decision/config固定後に最小10-updateを再学習予定。
+
 2026-12-11 02:28 UTC、専用Colab L4上のNotebook 01で実GPU・runtime環境検査とオフラインunit testを実施した。NVIDIA L4 / 23,659,151,360 bytes / BF16 supported、Python 3.13.18、Torch 2.14.1+cu130、CUDA 13.0、Transformers 4.52.4。固定モデルrevisionとGSM8K/ARC revisionを含む詳細記録は[`experiments/qwen/provenance/colab-environment-stage09-20261211.json`](experiments/qwen/provenance/colab-environment-stage09-20261211.json)。39 package lock checkと339 testsはPASS、bottleneck optional-dependency warningが1件。
 
 依存lock gateもPASS。Git commit `5ed91ff`のblobを直接hashし、Colabのrequirements lock SHA `9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`とruntime provenance SHA `30b66d9343a8175596fd6dff0d50f03e4785c5f3161bd7522eb22b16571c40d1`が一致した。Windows checkout上のCRLF SHAを使った比較は無効だったため訂正した。F1/kernel smoke、minimum profile、学習、評価の成績ではない。

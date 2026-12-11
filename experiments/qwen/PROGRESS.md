@@ -869,3 +869,9 @@
 - stage10 local BF16 baseline評価jobは、Qwen読み込み後・最初の評価項目出力前に`generate_wall_timed`の`forward_calls=None`が`partial_flops`へ渡りTypeErrorで終了。`eval_items.jsonl`は0 bytes、task scoreは記録されていない。単一試行scope ledgerをfailedとして保持し、同scopeで再試行しない。
 - 原因は`generate_wall_timed`が`generate_timed(detailed=False)`を既定のまま呼び、評価側が要求するforward回数を返さないこと。評価用呼出しを`detailed=True`に修正し、追加fixture `test_generate_wall_timed_requests_forward_counts_for_evaluation_flops`を含む関連3件PASS、`compileall`と`git diff --check` PASS。`src.run.py`がtraining code fingerprint対象のため、この修正後はstage10のprofileを新しい学習へ流用せず、F1・profile・学習を新commit/新scopeで再実行する。
 - stage10 handoff ZIP SHA256 `f9b711f977480d39a473ecef7ecd23f175ead4f28580fc10faba8b7b662cef47`。handoff専用verifierで16 member PASSし、外部runtimeへ展開済み。モデルcacheは固定revisionの10/10ファイルがローカルに存在。GPUは他学習が稼働中のためlocal evalはCPU BF16経路を選択。
+
+## 2026-12-11 Stage11 評価修正後のprofile再実施
+
+- stage11は専用stage10 L4 sessionのみ使用し、commit `78a551899878c00f50cc4db3c39e134a1f8bec21`でF1 PASS。CUDA preflightは`pass_compatible_cubin`、BF16対応。stage10で保存・検証済みのGSM8K/ARC train/dev artifactを再利用し、追加ダウンロードや公式testアクセスなし。
+- minimum profileは16候補×2 update、32/32成功、失敗/OOMなし。raw profileは`results/qwen3-4b-stage11-minimum-profile-2026-12-11.json`。`chunk=65536, recompute=false, default AdamW, SDPA`はreferenceとcontroller updateが両方完全一致し、repeat差も0。中央値5.5574秒/update、reference 8.9323秒、paired speedup 1.6197x/1.5948x（事前規則のreference spread閾値1.0202x超）、reserved VRAM 18,228,445,184 bytes/23,659,151,360 (77.05%)。
+- stage11 external approval ledgerは現時点でF1/profileがcomplete、実測時間は別途ledgerに保持。profile decision/configはstage11 raw profileから作成し、別commitでpushしてから10-update再学習を行う。stage10の不適合baseline evalはtask scoreなしのfailed outcomeとして保存し、ローカル評価は修正後checkpointで新しいapproval scopeを使う。
