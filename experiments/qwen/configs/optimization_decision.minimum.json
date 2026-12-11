@@ -1,26 +1,26 @@
 {
   "numerical_review": {
-    "rationale": "Both selected measurements completed without failure or OOM. Each update exactly matched the paired reference controller update (max absolute and RMS differences 0) and the repeat update difference was 0. Peak reserved memory was 77.05% of device VRAM, below the predeclared 90% ceiling. This review covers the measured compute path only.",
+    "rationale": "All 32 measured candidate updates completed, without OOM. The selected candidate's two paired controller updates exactly matched the reference (max absolute and RMS differences 0), and its repeated updates were identical. Peak reserved VRAM was 77.05%, below the predeclared 90% ceiling. Numerical review is limited to this short measured compute profile.",
     "status": "acceptable"
   },
-  "profile_results_sha256": "f0a6f53dc08de8af91e6f1ffaf10ce11b576e1d71b8d4848e6a3e560c831d9c9",
-  "rationale": "Revalidated after the training input-cache indexing fix. The selected chunk=65536, recompute=false, default AdamW, SDPA candidate had paired reference/candidate speed ratios of 1.5598x and 1.5766x; both exceed the fixed 1.0100 threshold from the reference spread (0.0100). Median update time was 5.280 s versus 8.281 s for the reference. Peak reserved memory was 16.98 GiB (77.05% of 22.03 GiB). Both paired updates matched the reference exactly and repeated updates were identical. This two-repeat resource profile establishes compute-path settings only, not task efficacy or long-run stability.",
-  "reviewed_commit": "b17d3c135289251c150fdc623b1eb7dcee086c5c",
+  "profile_results_sha256": "0123f1198255dd527b23efb8b0f945ba5012c1c0772969eb582edf7d0a2e041e",
+  "rationale": "After the checkpoint-audit fix, 16 candidates x 2 measured updates completed without failures or OOM. The selected chunk=65536, recompute=false, default AdamW, SDPA candidate achieved paired reference/candidate ratios 1.5492x and 1.5892x, exceeding the measured reference spread threshold 1.0100x. Median update time was 5.336 s versus the 8.281 s reference median. Peak reserved memory was 16.98 GiB (77.05% of 22.03 GiB). Paired controller updates and repeat updates matched exactly. This short resource profile supports compute settings only, not task efficacy or long-run stability.",
+  "reviewed_commit": "f9039111f4cdb65cb542f4b759556380b089395c",
   "selected_attention_backend": "sdpa",
   "selected_chunk": 65536,
   "selected_optimizer_backend": "default",
   "selected_recompute": false,
   "selection_evidence": {
     "maximum_peak_reserved_fraction": 0.9,
-    "minimum_paired_speedup": 1.5598372430559457,
+    "minimum_paired_speedup": 1.5492362027684174,
     "paired_speedups_reference_over_candidate": [
-      1.5598372430559457,
-      1.5766441151658377
+      1.5492362027684174,
+      1.5892238558689076
     ],
     "peak_cuda_reserved_bytes_max": 18228445184,
     "peak_reserved_fraction": 0.7704606520594998,
-    "reference_range_over_median": 0.010002878699523148,
-    "required_speedup_strictly_greater_than": 1.0100028786995232,
+    "reference_range_over_median": 0.007438020851834924,
+    "required_speedup_strictly_greater_than": 1.007438020851835,
     "total_vram_bytes": 23659151360
   },
   "selection_rule": "paired_gain_exceeds_reference_spread_v1"
