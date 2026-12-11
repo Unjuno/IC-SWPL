@@ -13,7 +13,7 @@ from src.analysis import paired_bootstrap, paired_bootstrap_arrays, decision, _s
 from src.calibrate import (_wilson, calibrate as run_calibration, simulate_pair,
                            simulate_shared_target_null_family)
 from src import run as run_module
-from src.run import (Harness, compare_generation_outputs, generate_timed, ids_for,
+from src.run import (Harness, compare_generation_outputs, generate_timed, generate_wall_timed, ids_for,
                     move_training_tensors, prompt_condition, prompt_conditions, resource_end,
                     prepare_evaluation_precision, model_hash, resolved_evaluation_dtype,
                     resolved_evaluation_job_seconds,
@@ -299,6 +299,21 @@ def test_generation_keeps_one_effective_weight_across_all_forwards():
     assert model.mask_ids == [id(prompt_mask)] * calls
     assert wrapper.bind_count == 1 and wrapper._effective is None
     assert not model._forward_pre_hooks and not model._forward_hooks
+
+
+def test_generate_wall_timed_requests_forward_counts_for_evaluation_flops(monkeypatch):
+    import src.run as run
+    calls={}
+    def fake_generate(model,tokenizer,prompt,device,max_new_tokens,**kwargs):
+        calls.update(kwargs)
+        return "tokens",0.25,0.75,4
+    monkeypatch.setattr(run,"generate_timed",fake_generate)
+    result=generate_wall_timed(object(),object(),object(),torch.device("cpu"),32)
+    assert result[0]=="tokens"
+    assert result[1]==pytest.approx(0,abs=0.1)
+    assert result[2:]==(0.25,0.75,4)
+    assert calls["detailed"] is True
+    assert calls["synchronize_after"] is True
 
 
 def test_generate_timed_records_cuda_events_and_synchronizes_once(monkeypatch):

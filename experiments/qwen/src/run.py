@@ -2260,8 +2260,9 @@ def generate_wall_timed(model,tok,prompt,device,max_new_tokens,attention_mask=No
                         assume_unpadded=False):
     """Return end-to-end wall latency only after generation work is synchronized."""
     started=time.perf_counter()
-    result=generate_timed(model,tok,prompt,device,max_new_tokens,synchronize_after=True,
-                          attention_mask=attention_mask,assume_unpadded=assume_unpadded)
+    result=generate_timed(model,tok,prompt,device,max_new_tokens,detailed=True,
+                          synchronize_after=True,attention_mask=attention_mask,
+                          assume_unpadded=assume_unpadded)
     elapsed=time.perf_counter()-started
     return result[0],elapsed,*result[1:]
 
