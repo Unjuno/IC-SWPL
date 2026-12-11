@@ -1,3 +1,9 @@
+# 2026-12-11 Stage16 normal F3 profile completed; training awaiting safe runtime recovery
+
+- Stage16 normal-shape F1 and 16-candidate × 2-update profile completed on the dedicated L4. F1 passed; profile selected chunk=65,536, recompute off, default AdamW, SDPA. Best candidate measured 21.595 s/update, so 100 updates extrapolate to ~2,160 s/arm; five arms extrapolate to ~3 h before setup/evaluation, not an observed training result. Peak reserved VRAM was 77.60%.
+- Raw profile, watcher terminal record, status and F1 summary are in Git; the full approval ledger, complete artifact package, and shutdown audit were not recovered. Colab reported the exact dedicated session missing and zero assignments. Project AGENTS rules require researcher confirmation of source runtime stop before touching the interrupted scope/ledger or requesting recovery. That confirmation is pending.
+- Normal 100-update training, local model evaluation, and independent confirmation have not run. This commit only hardens the next fresh-runtime training path and its budget checks; no GPU job is launched here.
+
 # 2026-12-11 Stage16 normal F3 profile completed; handoff partial
 
 - New dedicated L4 allocation and Colab environment setup succeeded. Exact pinned code commit `fc546184a291b4fc7d18533795f58b356015f9be`, Qwen3-4B revision, BF16, L4 23.66 GB, CUDA 13.0. F1 smoke passed; no task scoring.

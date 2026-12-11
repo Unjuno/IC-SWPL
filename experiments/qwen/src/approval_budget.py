@@ -87,10 +87,8 @@ for _seed in NORMAL_F3_SEEDS:
     JOB_SEQUENCES[_scope] = _jobs
     for _job in _jobs:
         JOB_COMMANDS[_job] = "train"
-        # Stage15's measured 10-update minimum took 135 s with grad_accum=4.
-        # Scaling 10 -> 100 updates and 4 -> 16 accumulation gives a 5,400 s
-        # candidate; reserve 7,200 s/arm before the normal profile provides a
-        # direct per-update estimate. This remains a cooperative deadline.
+        # The normal-shape profile is used to revise the 100-update estimate.
+        # Keep a 7,200 s cooperative ceiling per arm until full training is measured.
         JOB_RESERVATIONS[_job] = 7200
 
 

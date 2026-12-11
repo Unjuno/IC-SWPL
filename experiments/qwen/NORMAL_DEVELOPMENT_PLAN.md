@@ -27,17 +27,19 @@ The `normal_f3_seed_101`, `_102`, and `_103` ledgers each allow the five trainab
 
 Per-seed candidate scope:
 
-- Total ceiling: 43,200 s (12 h).
+- Total ceiling: 45,000 s (12.5 h).
 - Job reservations: 36,000 s (10 h).
-- Setup and model/data preparation minimum: 4,200 s (70 min); bounded allocation monitoring up to 1,800 s (30 min); shutdown audit 900 s; 300 s remaining slack.
+- Setup and model/data preparation minimum: 4,200 s (70 min); bounded allocation monitoring up to 1,800 s (30 min) is part of the 8,100 s pre-job remainder; shutdown audit 900 s; 2,100 s remaining slack.
 - Shutdown reserve: 900 s (15 min).
 
-Across Stage A and three seed scopes, the candidate ceilings sum to 144,000 s (40 h): 114,300 s of cooperative job reservations, 16,800 s of setup minimums, 7,200 s of maximum allocation monitoring, and 3,600 s of shutdown reserves, plus the stated per-scope slack. This ceiling is not an instruction to run all seeds: use actual CU balance/rate and measured profile timing to decide whether another seed is affordable. It is not evidence that runs will fit or that the provider will allocate the GPU.
+The direct normal-shape profile is about 21.6 s per measured optimizer update for the selected candidate; this implies about 2,160 s for 100 updates before between-run overhead. This is a profile extrapolation, not training throughput evidence. The 7,200 s arm deadline remains the cooperative cap until a complete arm is measured.
+
+Across Stage A and three seed scopes, the candidate ceilings sum to 149,400 s (41.5 h): 114,300 s of cooperative job reservations, 16,800 s of setup minimums, up to 7,200 s of maximum allocation monitoring, 3,600 s of shutdown reserves, plus 7,500 s of scope slack. This ceiling is not an instruction to run all seeds: use actual CU balance/rate and measured training timing to decide whether another seed is affordable. It is not evidence that runs will fit or that the provider will allocate the GPU.
 
 ## Remaining work before this stage can run
 
-- Repair WSL storage/write health and recover a complete, hash-verified pinned model cache or fetch it in the approved Colab setup stage.
-- `notebooks/06_normal_development.ipynb` now provides a disabled profile and per-seed path with separate ledgers, CUDA preflight, watcher-wrapped train commands, and a pre-shutdown audit. It is statically compiled/tested only; Colab execution remains unverified.
+- Recover the complete profile runtime ledger/full artifact handoff if available; until the researcher confirms that the exact source runtime stopped, do not mutate its run or ledger or allocate a recovery runtime.
+- `notebooks/06_normal_development.ipynb` provides a disabled profile and per-seed path with separate ledgers, CUDA preflight, watched commands, per-update checkpoints, independent restore audits and verified handoff. Its training-stage path is statically compiled/tested only; Colab execution remains unverified.
 - Define the full SFT training/memory gate and normal local-evaluation budget/ledger.
 - Obtain a new dedicated GPU/runtime approval covering the chosen stage(s), actual GPU, runtime ceiling, and cost/CU ceiling. The historical refused L4 scope is expired.
 - Measure the F1, profile, training, checkpoint I/O, setup/download, and local evaluation times/peak memory. Replace these static reservations only after evidence and review.
