@@ -1,26 +1,26 @@
 {
   "numerical_review": {
-    "rationale": "Two successful paired comparisons report max_abs=0 and RMS=0 controller-update difference versus the reference. Repeat updates are identical. BF16 and backend limits remain relevant to downstream numerical interpretation.",
+    "rationale": "Both paired controller-update differences report max_abs=0 and RMS=0; repeat update difference is also exactly zero. Exact weight-diagnostic quantiles were corrected separately; numerical limits from BF16/backend execution remain recorded.",
     "status": "acceptable"
   },
-  "profile_results_sha256": "3c471253970a8e3e5e11690ce04feac34afce20938f746a084dfc4bed0008aa9",
-  "rationale": "Selected the two-repeat 65536/no-recompute/default-AdamW/SDPA variant: both paired speedups exceed the reference repeat spread, controller updates match the reference exactly in both pairs, and peak reserved VRAM remains below the predeclared 90% ceiling. This is a compute choice for the minimum development run, not a task-performance claim.",
-  "reviewed_commit": "8f9fac5fd453501800fe462991479cfb7bd3e23a",
+  "profile_results_sha256": "b7f26169fefad5d4d85df862db14d3d4fbcf96c6650407510b6e4fd3764bf179",
+  "rationale": "Selected the two-repeat 65536/no-recompute/default-AdamW/SDPA candidate under the predeclared rule: both paired speedups exceed the reference repeat spread; the controller update exactly matches the reference in both paired runs; and maximum reserved VRAM is below the 90% ceiling. This is a compute choice only and does not imply task performance.",
+  "reviewed_commit": "6ad1cc063d69deb364fa664d391980356262b49e",
   "selected_attention_backend": "sdpa",
   "selected_chunk": 65536,
   "selected_optimizer_backend": "default",
   "selected_recompute": false,
   "selection_evidence": {
     "maximum_peak_reserved_fraction": 0.9,
-    "minimum_paired_speedup": 1.5710732668505811,
+    "minimum_paired_speedup": 1.6296902385877765,
     "paired_speedups_reference_over_candidate": [
-      1.5738345849858657,
-      1.5710732668505811
+      1.6296902385877765,
+      1.634011943772285
     ],
     "peak_cuda_reserved_bytes_max": 18228445184,
     "peak_reserved_fraction": 0.7704606520594998,
-    "reference_range_over_median": 0.002016655524306671,
-    "required_speedup_strictly_greater_than": 1.0020166555243066,
+    "reference_range_over_median": 0.014202206028479391,
+    "required_speedup_strictly_greater_than": 1.0142022060284794,
     "total_vram_bytes": 23659151360
   },
   "selection_rule": "paired_gain_exceeds_reference_spread_v1"

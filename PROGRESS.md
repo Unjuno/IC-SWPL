@@ -1,3 +1,10 @@
+## 2026-12-11 stage14 corrected-provenance F1/profile
+
+- 新しい専用L4 runtimeでNotebook 01 setup: 343 offline tests passed / 1既知pandas-bottleneck warning、Colab lock 39 packages compatible。NVIDIA L4, 23,659,151,360 bytes VRAM, BF16対応。CUDA `sm_89`はcompatible cubinでkernel smoke PASS。
+- 修正版`6ad1cc0`でF1 smoke PASS。profileは16候補×2反復の32/32測定が完了。selected tupleはchunk65536/recompute=false/default AdamW/SDPA、paired speedups 1.6297×/1.6340×、controller update差は両反復0、reserved VRAM 77.05%。
+- local Windows training-code SHAとprofile SHAが一致。stage14 raw profileとdecision/configをcommitし直した後、この新source provenanceでseed101/10-update trainingを再実施する。model/dataはpinned revisionで、official test未使用。
+- 失敗したstage13/attempt01/attempt02 local eval scopesと途中baselineはGit外の保存先で保持。exact `kthvalue` diagnostics修正後の新checkpointを評価する。
+
 ## 2026-12-11 local BF16 evaluation attempt01 failure and diagnostic fix
 
 - stage13 checkpoint handoff verified locally (archive SHA-256 `a4b583a1…b9ad81`, 16 files, train commit `583d50c`, seed101, 10/10).

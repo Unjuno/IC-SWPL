@@ -13,3 +13,7 @@ No valid paired task evaluation is complete yet. Earlier local attempts used a m
 ## Evaluation instrumentation correction
 
 The first valid local BF16 attempt completed the frozen Qwen3-4B baseline. The correlated arm reached post-generation diagnostics but failed because `torch.quantile` cannot accept the full 24,903,680-coordinate weight matrix on this CPU build. No successful paired task comparison exists from this scope. Diagnostic quantiles now use exact `kthvalue` order statistics; the corrected code must be re-profiled/retrained so checkpoint provenance matches before rerunning local evaluation. Preserve both failed scope ledgers and their partial outputs.
+
+## Stage14 corrected-code F1/profile
+
+The corrected exact large-matrix quantile code passed the pinned Qwen3-4B/L4 F1 smoke. The train-only profile completed 32/32 measured updates. Selected `(chunk=65536, recompute=false, AdamW=default, attention=SDPA)` at 1.6297× and 1.6340× paired speedup over the reference; both paired controller-update differences and repeat-update difference were exactly zero. Peak reserved VRAM was 77.05%. Raw profile is `experiments/qwen/results/qwen3-4b-stage14-minimum-profile-2026-12-11.json`. This remains performance profiling, not task-efficacy evidence. A clean-provenance minimum checkpoint is still being regenerated before valid local scoring.
