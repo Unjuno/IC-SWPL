@@ -33,7 +33,7 @@ def test_setup_notebook_uses_runtime_local_artifacts_and_actual_runtime():
                      if cell.get("cell_type") == "code" and "PRESERVED_ARTIFACTS" in "".join(cell.get("source", [])))
     assert sync_cell.index("bootstrap.sync_checkout") < sync_cell.index("ROOT/'artifacts/runs').mkdir")
     assert "/content/drive" not in code
-    assert "colab download" in markdown and "colab drivemount -s <session>" in markdown
+    assert "colab download" in markdown and "07_artifact_export.ipynb" in markdown
     assert "does not select a past runtime version" in markdown
     assert "resolve the overlay lock in that exact runtime" in markdown
     assert "experiments/qwen/configs/f3.minimum.4b.json" in code
@@ -279,8 +279,8 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "job_budget_seconds':6300 if STAGE=='profile' else 36000" in joined
     assert "total_seconds':14400 if STAGE=='profile' else 45000" in joined
     assert "'--max-seconds','3600'" in joined
-    assert "DRIVE_MOUNT=Path('/content/drive/MyDrive')" in joined
-    assert "RUNS=DRIVE_MOUNT/'IC-SWPL-Colab'/'runs'" in joined
+    assert "RUNS=ROOT/'artifacts'/'runs'" in joined
+    assert "DRIVE_MOUNT" not in joined and "/content/drive" not in joined
     assert "require_minimum_setup_headroom(scope)" in joined
     assert "qwen3-4b-stage16-normal-profile-2026-12-11.json" in joined
     assert "RUNTIME.get('gpu')!='NVIDIA L4'" in joined
@@ -293,7 +293,8 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     train = next(source for source in code if "from src.matrix import commands" in source)
     assert "save_training_state" in train and "load_training_state" in train
     assert train.index("require_stage_approval()") < train.index("save_training_state") < train.index("src.run','data'")
-    assert "Drive checkpoint generation failed SHA/size readback" in train
+    assert "Runtime-local checkpoint generation failed SHA/size readback" in train
+    assert "'backend':'colab_runtime_local'" in train
     assert "arms=['swpl_corr','swpl_ind','swpl_static','det','lora']" in train
     assert "if len(generated)!=5" in train and "src.checkpoint_watch" in train
     execute = next(source for source in code if "if RUN_NORMAL_TRAINING:" in source)
@@ -320,7 +321,9 @@ def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_
     assert "colab download" in runbook
     assert "src.artifact_transfer verify" in runbook
     assert "src.artifact_transfer extract" in runbook
-    assert "Driveをmount" in runbook and "Drive上の実checkpoint serializer" in runbook
+    assert "Google Drive権限を要求せず" in runbook
+    assert "RUNS=/content/IC-SWPL/artifacts/runs" in runbook
+    assert "Notebook 07" in runbook and "CLI download後" in runbook
     assert "別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない" in runbook
     assert "可用性が変わるまで再試行しない" in runbook
     assert "最新の`colab --auth=adc whoami`はNo valid default credentialsを返し" in runbook

@@ -2,7 +2,7 @@
 
 ## 2026-12-11 現行実験状態
 
-Stage17 seed101の専用L4割当監視を実施中。前Stage16の正確な専用名は読み取りstatus `not found`、usageは86.14 CU・0.00 CU/時・active assignments 0。Stage16 artifact/ledgerは変更せず、CU残量を使う明示許可に基づく別scopeをGit外に作成した。新しい専用名だけを4分間隔・最大30分で監視し、1回目HTTP 503、named status `not found`。他sessionは照会していない。scopeが45,000秒、GPU job予約36,000秒、shutdown audit900秒で、割当・setup・checkpoint/handoffを含む。まだモデル/データ取得や学習は開始していない。
+Stage17 scopeで専用L4 `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T144227Z` を確保し、固定commit `b1a3b08` 上でNotebook 01を完了。L4/Python 3.13.18/PyTorch 2.14.1+cu130/CUDA 13.0/BF16の環境記録、offline tests 346 PASS、lock 3件のSHA一致、metadata CUDA preflightを確認。Drive認可は承認されていないため実施せず、専用のdrivemount要求プロセスをcancelした。その後の正確なsession statusは`not found`。モデル/データ取得、CUDA kernel smoke、学習、評価は未開始。Colab usageは85.22 CU、2.73 CU/時、active assignments 1だが、個別sessionの特定は行っておらず、GPU可用性は推定しない。他sessionは一覧・照会・接続・停止していない。Notebook 06をruntime-local artifact/checkpoint保存に切替中で、Notebook 07のCLI bundle download/verificationを計画停止前の必須手順とする。
 
 Stage15ではQwen3-4B専用L4 F1、minimum profile、seed101の10-update相関IC-SWPL学習、CLI/watcher checkpoint auditと独立Notebook restore audit、checksum artifact転送を完了した。ローカルCPU BF16 dev評価4条件とpaired解析も完了。全条件のmacro accuracyは0.359375でcontrastは0、CI [0,0]だが、1 seed・64件のminimum開発試験であり、効能・同等性の証拠ではない。詳細は[`RESULTS.md`](RESULTS.md)および[`LIMITATIONS.md`](LIMITATIONS.md)。
 
@@ -14,7 +14,7 @@ Stage16-r3は13:32:54 UTCからの新scopeで、同一専用runtimeを継続利�
 
 ## 2026-12-10 Colab CLI実行・ローカル成果物回収
 
-この手順はGPU Controlを使わず、ユーザー専用sessionに限りGoogle Colab CLIを使う。`01_setup.ipynb`はruntime-localだが、通常F3 `06_normal_development.ipynb`は`colab drivemount -s <session>`でDriveをmountし、データ、承認ledger、各update checkpoint、学習ログ、監査、handoffを`/content/drive/MyDrive/IC-SWPL-Colab/runs/`へ保存する。Notebookは`colab exec`でremote kernelへ送り、CLIが作る`*_output.ipynb`を`D:\IC-SWPL-runtime\monitor`などGit外に保存する。06は学習前にDrive上の実checkpoint serializerを使ったatomic save・SHA/size readback・restore probeを通し、失敗時は学習を始めない。計画停止前にNotebook CLI/watcher/independent auditを通し、handoff ZIPとmanifestをColab CLIでlocal D:へdownloadし、`src.artifact_transfer`でarchive全体・全memberを照合して新規directoryへextractする。転送検証に失敗したらruntimeを停止しない。Drive mountの別runtime復元耐久性はまだ実証されていないため、計画停止前のlocal download/verificationは必須。unexpected runtime loss前にDriveへ永続化されていない最新I/Oの保全は保証できない。
+この手順はGPU Controlを使わず、ユーザー専用sessionに限りGoogle Colab CLIを使う。`01_setup.ipynb`と通常F3 `06_normal_development.ipynb`はGoogle Drive権限を要求せず、データ、承認ledger、各update checkpoint、学習ログ、監査、handoffをruntime-local `/content/IC-SWPL/artifacts/runs/`へ保存する。Notebookは`colab exec`でremote kernelへ送り、CLIが作る`*_output.ipynb`は`D:\IC-SWPL-runtime\monitor`などGit外に保存する。06は学習前にruntime-local実checkpoint serializerを使ったatomic save・SHA/size readback・restore probeを通し、失敗時は学習を始めない。計画停止前にNotebook CLI/watcher/independent auditを通し、Notebook 07でartifact treeをatomic bundle化する。bundle/manifestをColab CLIでlocal D:へdownloadし、`src.artifact_transfer`でarchive全体・全memberを照合して新規directoryへextractする。転送検証に失敗したらruntimeを停止しない。予期しないruntime loss前にlocalへ転送されていない最新checkpointの保全は保証しない。
 
 CLI 0.8.1のcold runtimeではkernel WebSocket handshakeが10秒を超え、`colab exec`が開始時に固まる既知問題がある。WSLから実行する全CLI commandの前に`REQUEST_TIMEOUT=60`をexportする。これはkernel接続のtimeoutであり、Colab計算時間やCUの上限ではない。CLIの`--timeout 0`は無出力待ちを無制限にするだけで、学習・課金のhard limitではない。[CLI公式README](https://github.com/googlecolab/google-colab-cli)と[issue #285](https://github.com/googlecolab/google-colab-cli/issues/285)を参照。
 
@@ -168,7 +168,7 @@ Windows CPU evaluation is available as a local sensitivity-analysis environment,
 
 公式参照: [Colab runtime versions](https://research.google.com/colaboratory/runtime-version-faq.html)、[Colab CLI README](https://github.com/googlecolab/google-colab-cli)。
 
-Colabでは `RUNS=/content/drive/MyDrive/IC-SWPL/runs` をDrive mount上のrun rootとして使う。Notebookはdataset、計画、optimizer checkpoint、評価shard、解析結果をこのrootへ書き出す。checkpointはfile内容とchecksumをfsyncし、同じmount上でatomic replaceするが、親directory同期やGoogle Drive FUSEからremote storageへの永続化を保証するものではない。実際のDrive I/O、切断/再接続後のfile visibility・durability、atomic renameとresumeは未検証。中断後は元runtime終了を確認し、新runtimeでchecksumとログprefixを再検証できる場合のみbest-effort continuation候補とする。
+Colabでは `RUNS=/content/IC-SWPL/artifacts/runs` をruntime-local run rootとして使う。Notebookはdataset、plan、optimizer checkpoint、evaluation shard、analysis outputをこのrootへ書き出す。checkpointはfile内容とchecksumをfsyncし、同じruntime filesystem上でatomic replaceする。runtimeが存続する間は更新境界ごとのcheckpointが利用できるが、Colab VMの予期しない消失後は未転送世代を復旧できない。計画停止前にNotebook 07でartifact bundleを作り、CLI download後に全体checksumとmemberを照合してからローカル永続領域へ展開する。中断時はruntimeを止める前にこの転送を完了し、元runのterminal/checkpoint/restore auditもPASSさせる。
 
 ### 学習runtimeを止める前の必須確認
 
