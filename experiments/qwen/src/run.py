@@ -2932,6 +2932,8 @@ def analyze(args,c,out):
     reference_base=None
     reference_evaluation_base=None
     reference_evaluation_dtype=None
+    reference_eval_commit=None
+    reference_eval_code_sha=None
     all_evaluation_base=None
     all_evaluation_dtype=None
     reference_backend=None
@@ -2942,8 +2944,17 @@ def analyze(args,c,out):
             continue
         if read_json(folder/"status.json")["state"]!="complete":
             continue
-        if info["config_sha"]!=digest(c) or info["git_commit"]!=git_head() or info["code_tree_sha"]!=code_tree_sha():
-            raise ValueError("mixed configuration or code revision")
+        if info["config_sha"]!=digest(c):
+            raise ValueError("mixed evaluation configuration")
+        eval_commit=info.get("git_commit")
+        eval_code_sha=info.get("code_tree_sha")
+        if (not isinstance(eval_commit,str) or not re.fullmatch(r"[0-9a-f]{40}",eval_commit)
+                or not isinstance(eval_code_sha,str) or not re.fullmatch(r"[0-9a-f]{64}",eval_code_sha)):
+            raise ValueError("evaluation run source provenance is malformed")
+        if reference_eval_commit is None:
+            reference_eval_commit,reference_eval_code_sha=eval_commit,eval_code_sha
+        elif eval_commit!=reference_eval_commit or eval_code_sha!=reference_eval_code_sha:
+            raise ValueError("evaluation arms were produced by mixed code revisions")
         if args.split=="test" and info["confirmation_sha"]!=args.confirm_plan_sha:
             raise ValueError("different confirmation plan")
         if info["arm"] not in c["arms"] or info["seed"] not in c["seeds"] or info["eval_shards"]!=count:
@@ -3070,7 +3081,12 @@ def analyze(args,c,out):
             if arm in groups and set(groups[arm])==set(groups["swpl_corr"])==set(c["seeds"]):
                 exploratory[arm]=paired_bootstrap(groups["swpl_corr"],groups[arm],repeats=c["bootstrap_reps"])
                 exploratory[arm]["decision"]="EXPLORATORY_ONLY"
-    write_json(out/"summary.json",{"prespecified":comparisons,"exploratory":exploratory,
+    write_json(out/"summary.json",{"provenance":{"evaluation_git_commit":reference_eval_commit,
+              "evaluation_code_tree_sha":reference_eval_code_sha,
+              "analysis_git_commit":git_head(),"analysis_code_tree_sha":code_tree_sha(),
+              "config_sha":digest(c),"data_manifest_sha":digest(data_manifest),
+              "split":args.split},
+              "prespecified":comparisons,"exploratory":exploratory,
               "missing_shards":missing_shards,
               "arms":{arm:{str(s):summarize(rows) for s,rows in seeds.items()} for arm,seeds in groups.items()}})
 

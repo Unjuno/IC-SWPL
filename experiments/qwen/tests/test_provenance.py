@@ -65,9 +65,15 @@ def setup_logs(tmp_path, monkeypatch):
 
 def test_complete_shard_orchestration(tmp_path,monkeypatch):
     c,args,out,root=setup_logs(tmp_path,monkeypatch)
+    # The analyzer can be committed after all arm runs if the runs themselves
+    # share one source revision; both revisions are recorded in the report.
+    monkeypatch.setattr(run,"git_head",lambda:"f"*40)
+    monkeypatch.setattr(run,"code_tree_sha",lambda:"e"*64)
     run.analyze(args,c,out)
     s=read_json(out/"summary.json")
     assert s["missing_shards"]=={}
+    assert s["provenance"]["evaluation_git_commit"]=="a"*40
+    assert s["provenance"]["analysis_git_commit"]=="f"*40
     assert s["prespecified"]["frozen"]["observations"]==[8,8]
     assert "no new baseline observations" in s["prespecified"]["frozen"]["paired_draw_policy"]
     assert s["prespecified"]["swpl_corr_ind_eval"]["observations"]==[8,8]
