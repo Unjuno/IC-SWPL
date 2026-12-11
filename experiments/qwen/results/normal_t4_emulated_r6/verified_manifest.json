@@ -1,0 +1,29 @@
+{
+  "commit": "a7f62cad3b1e53a79c088d121255235d5335d46e",
+  "repo_id": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "shards": [
+    {
+      "bytes": 3957900840,
+      "file": "model-00001-of-00003.safetensors",
+      "sha256": "328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223",
+      "tensor_count": 174
+    },
+    {
+      "bytes": 3987450520,
+      "file": "model-00002-of-00003.safetensors",
+      "sha256": "6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5",
+      "tensor_count": 219
+    },
+    {
+      "bytes": 99630640,
+      "file": "model-00003-of-00003.safetensors",
+      "sha256": "e4bf436957184f4eeb86a80e9db394503f1f56446b2e6b7edeac5b81470f4ca1",
+      "tensor_count": 5
+    }
+  ],
+  "snapshot_path": "/root/.cache/huggingface/hub/models--Qwen--Qwen3-4B/snapshots/1cfa9a7208912126459214e8b04321603b3df60c",
+  "tokenizer_local_files_only": true,
+  "tokenizer_size": 151669,
+  "weight_index_sha256": "6dc0981b8829fead746441f68f38f24c5ca4a3a66351f652c26c6df0efc43ab2"
+}

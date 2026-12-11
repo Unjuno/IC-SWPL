@@ -1,0 +1,1813 @@
+{
+  "controller_initial_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+  "input_preparation_seconds": 1.3039840400001594,
+  "model_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+  "model_load_seconds": 39.699345480000034,
+  "profile_config": {
+    "alpha": 0.05,
+    "attention_backend": "sdpa",
+    "chunk": 65536,
+    "copula_dim": 4,
+    "dtype": "bfloat16",
+    "grad_accum": 16,
+    "grad_clip": 1,
+    "initial_support_fraction": 0.25,
+    "layer": 14,
+    "lr": 0.0001,
+    "max_tokens": 512,
+    "model": {
+      "id": "Qwen/Qwen3-4B",
+      "local_checkpoint": null,
+      "local_manifest_sha": null,
+      "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+    },
+    "optimizer_backend": "default",
+    "recompute": true,
+    "shape": [
+      2560,
+      9728
+    ],
+    "tokenizer": {
+      "id": "Qwen/Qwen3-4B",
+      "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+    },
+    "weight_decay": 0
+  },
+  "profile_inputs": {
+    "data_manifest_sha": "021c2f2d7fe03a6808a9b6c5d64c9ecbe39510b57c089c2f12111b57bbb8260e",
+    "device_staged_token_bytes": 3144096,
+    "device_staged_token_examples": 1536,
+    "device_token_buffer_count": 3,
+    "device_token_stage_seconds": 0.05785946299988609,
+    "f1_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+    "f1_run": "/content/IC-SWPL/artifacts/runs/normal_f1_qwen3_4b_bf16_emulated_8f3290567ab5/smoke",
+    "f1_run_sha256": "a6e698c981803691c4605d88ac35c7d1eb03374d36d29a4b63c2e94b62d5d570",
+    "f1_summary_sha256": "ecc725dbdcd50f587294693bd58b5e0c554400d834efd15d52b1971fda40ab19",
+    "input_preparation_seconds": 1.3039840400001594,
+    "input_tokens": [
+      53,
+      87,
+      108,
+      76,
+      92,
+      99,
+      86,
+      72,
+      81,
+      79,
+      135,
+      63,
+      67,
+      71,
+      55,
+      111
+    ],
+    "measured_candidate_order": {
+      "0": [
+        [
+          65536,
+          true,
+          "default",
+          "eager"
+        ],
+        [
+          65536,
+          true,
+          "fused",
+          "sdpa"
+        ],
+        [
+          65536,
+          true,
+          "fused",
+          "eager"
+        ],
+        [
+          32768,
+          true,
+          "default",
+          "sdpa"
+        ],
+        [
+          32768,
+          true,
+          "default",
+          "eager"
+        ],
+        [
+          32768,
+          true,
+          "fused",
+          "sdpa"
+        ],
+        [
+          32768,
+          true,
+          "fused",
+          "eager"
+        ],
+        [
+          65536,
+          true,
+          "default",
+          "sdpa"
+        ],
+        [
+          131072,
+          true,
+          "default",
+          "sdpa"
+        ],
+        [
+          131072,
+          true,
+          "default",
+          "eager"
+        ],
+        [
+          131072,
+          true,
+          "fused",
+          "sdpa"
+        ],
+        [
+          131072,
+          true,
+          "fused",
+          "eager"
+        ],
+        [
+          65536,
+          false,
+          "default",
+          "sdpa"
+        ],
+        [
+          65536,
+          false,
+          "default",
+          "eager"
+        ],
+        [
+          65536,
+          false,
+          "fused",
+          "sdpa"
+        ],
+        [
+          65536,
+          false,
+          "fused",
+          "eager"
+        ]
+      ],
+      "1": [
+        [
+          65536,
+          false,
+          "fused",
+          "eager"
+        ],
+        [
+          65536,
+          false,
+          "fused",
+          "sdpa"
+        ],
+        [
+          65536,
+          false,
+          "default",
+          "eager"
+        ],
+        [
+          65536,
+          false,
+          "default",
+          "sdpa"
+        ],
+        [
+          131072,
+          true,
+          "fused",
+          "eager"
+        ],
+        [
+          131072,
+          true,
+          "fused",
+          "sdpa"
+        ],
+        [
+          131072,
+          true,
+          "default",
+          "eager"
+        ],
+        [
+          131072,
+          true,
+          "default",
+          "sdpa"
+        ],
+        [
+          65536,
+          true,
+          "default",
+          "sdpa"
+        ],
+        [
+          32768,
+          true,
+          "fused",
+          "eager"
+        ],
+        [
+          32768,
+          true,
+          "fused",
+          "sdpa"
+        ],
+        [
+          32768,
+          true,
+          "default",
+          "eager"
+        ],
+        [
+          32768,
+          true,
+          "default",
+          "sdpa"
+        ],
+        [
+          65536,
+          true,
+          "fused",
+          "eager"
+        ],
+        [
+          65536,
+          true,
+          "fused",
+          "sdpa"
+        ],
+        [
+          65536,
+          true,
+          "default",
+          "eager"
+        ]
+      ]
+    },
+    "model_load_memory": {
+      "allocated_after_load_bytes": 8101709312,
+      "dtype": "torch.bfloat16",
+      "execution_fit_proven": false,
+      "free_vram_bytes": 15525019648,
+      "parameter_count_upper_estimate": 4030000000,
+      "peak_allocated_during_load_bytes": 8101709312,
+      "peak_reserved_during_load_bytes": 8103395328,
+      "required_weight_bytes_floor": 8060000000,
+      "reserved_after_load_bytes": 8103395328,
+      "total_vram_bytes": 15637086208
+    },
+    "model_load_seconds": 39.699345480000034,
+    "official_test_read": false,
+    "prompt_condition_batch_size": 8,
+    "prompt_condition_cache_bytes": 15728640,
+    "prompt_condition_cache_examples": 1536,
+    "prompt_condition_lookup_batches": 192,
+    "prompt_condition_preparation_seconds": 0.20299748799993722,
+    "row_ids": [
+      "arc:train:790",
+      "gsm8k:train:4665",
+      "arc:train:842",
+      "gsm8k:train:2344",
+      "gsm8k:train:6957",
+      "gsm8k:train:5671",
+      "gsm8k:train:6517",
+      "arc:train:711",
+      "arc:train:123",
+      "gsm8k:train:2744",
+      "arc:train:686",
+      "gsm8k:train:5164",
+      "arc:train:248",
+      "gsm8k:train:5291",
+      "gsm8k:train:6203",
+      "arc:train:298"
+    ],
+    "sampling": "one train row sampled uniformly within each equal-rank full-sequence-length stratum using profile seed; no replacement",
+    "sampling_method": "length_stratified_full_sequence_v1",
+    "split": "train",
+    "target_tokens": [
+      2,
+      3,
+      2,
+      3,
+      3,
+      3,
+      5,
+      2,
+      2,
+      2,
+      2,
+      3,
+      2,
+      2,
+      3,
+      2
+    ],
+    "task_scores_computed": false,
+    "total_vram_bytes": 15637086208,
+    "train_data_load_seconds": 0.026435594999952627,
+    "training_data_sha": "b7632d599c83388b24e2d374f2ebf99bc8d2be597e62e4e3561916f48c240b43"
+  },
+  "provenance": {
+    "code_tree_sha": "fe0ae7e789c6550e5a8ff66e1407dc165011002d00d7782395e139ff9fedac7e",
+    "config_sha": "f0d43d893e7e8ae086950e083e5e920e5fc563d4ddff8dddf78099f857d6b730",
+    "git_commit": "a7f62cad3b1e53a79c088d121255235d5335d46e",
+    "seed": 101,
+    "training_code_sha": "f0f4756e65b5b0649768a9eb76cb1c2132750208821ee6710c407498b11039a1"
+  },
+  "schema": 6,
+  "scope": "one optimizer update on fixed train split rows; no dev/test reads or task scoring",
+  "selection": "manual review required; no automatic winner",
+  "status": "complete_with_failures",
+  "summary": [
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "elapsed_seconds": {
+        "max": 79.69784183299998,
+        "median": 79.59954909649991,
+        "min": 79.50125635999984,
+        "range_over_median": 0.002469680736028003,
+        "samples": [
+          79.69784183299998,
+          79.50125635999984
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "default",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 1.0,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 0.0,
+            "numel": 90782,
+            "rms": 0.0
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 1.0,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 0.0,
+            "numel": 90782,
+            "rms": 0.0
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9372642304,
+      "peak_cuda_reserved_bytes_max": 9657384960,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "elapsed_seconds": {
+        "max": 79.64403218400003,
+        "median": 79.56767625849989,
+        "min": 79.49132033299975,
+        "range_over_median": 0.0019192699621407247,
+        "samples": [
+          79.49132033299975,
+          79.64403218400003
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "default",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 1.0025980383661397,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.1630954379989955e-05
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 0.9982073255197536,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.1630954379989955e-05
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9306900480,
+      "peak_cuda_reserved_bytes_max": 9619636224,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "elapsed_seconds": {
+        "max": 79.96893804399997,
+        "median": 79.75900716799993,
+        "min": 79.54907629199988,
+        "range_over_median": 0.005264129618811762,
+        "samples": [
+          79.96893804399997,
+          79.54907629199988
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "fused",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 0.9966099811047782,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 5.960464477539063e-08,
+            "numel": 90782,
+            "rms": 2.5265127774783686e-10
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 0.9993988625106782,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 5.960464477539063e-08,
+            "numel": 90782,
+            "rms": 2.5265127774783686e-10
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9372642304,
+      "peak_cuda_reserved_bytes_max": 9657384960,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "elapsed_seconds": {
+        "max": 79.865447571,
+        "median": 79.83541692400013,
+        "min": 79.80538627700025,
+        "range_over_median": 0.0007523139016976332,
+        "samples": [
+          79.80538627700025,
+          79.865447571
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "fused",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 0.9986524162212937,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.163095399335214e-05
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 0.9954399402735908,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.163095399335214e-05
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9306900480,
+      "peak_cuda_reserved_bytes_max": 9619636224,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 32768,
+      "elapsed_seconds": {
+        "max": 82.60651784300035,
+        "median": 82.39434500850007,
+        "min": 82.18217217399979,
+        "range_over_median": 0.005150179529393453,
+        "samples": [
+          82.18217217399979,
+          82.60651784300035
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "default",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 0.9697704468587194,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 1.1920928955078125e-07,
+            "numel": 90782,
+            "rms": 8.215306573501038e-10
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 0.9624090015644736,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 1.1920928955078125e-07,
+            "numel": 90782,
+            "rms": 8.215306573501038e-10
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9372642304,
+      "peak_cuda_reserved_bytes_max": 9657384960,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 32768,
+      "elapsed_seconds": {
+        "max": 82.84534480599996,
+        "median": 82.76446810700008,
+        "min": 82.68359140800021,
+        "range_over_median": 0.0019543821364335604,
+        "samples": [
+          82.84534480599996,
+          82.68359140800021
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "default",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 0.9620074853889434,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.1630948722336197e-05
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 0.9615118913703541,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.1630948722336197e-05
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9306900480,
+      "peak_cuda_reserved_bytes_max": 9619636224,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 32768,
+      "elapsed_seconds": {
+        "max": 82.82796759499979,
+        "median": 82.82417146750004,
+        "min": 82.82037534000028,
+        "range_over_median": 9.16671409443271e-05,
+        "samples": [
+          82.82796759499979,
+          82.82037534000028
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "fused",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 0.9622093134374002,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 1.1920928955078125e-07,
+            "numel": 90782,
+            "rms": 8.951569657364413e-10
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 0.9599238838706713,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 1.1920928955078125e-07,
+            "numel": 90782,
+            "rms": 8.951569657364413e-10
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9372642304,
+      "peak_cuda_reserved_bytes_max": 9657384960,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 32768,
+      "elapsed_seconds": {
+        "max": 82.77377805299966,
+        "median": 82.72088291749992,
+        "min": 82.66798778200018,
+        "range_over_median": 0.0012788822757729228,
+        "samples": [
+          82.77377805299966,
+          82.66798778200018
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "fused",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 0.9628392433890094,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.163094846988867e-05
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 0.9616933772435446,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.163094846988867e-05
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9306900480,
+      "peak_cuda_reserved_bytes_max": 9619636224,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 131072,
+      "elapsed_seconds": {
+        "max": 78.61049101700019,
+        "median": 78.60313875099996,
+        "min": 78.59578648499973,
+        "range_over_median": 0.00018707308937155882,
+        "samples": [
+          78.59578648499973,
+          78.61049101700019
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "default",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 1.0140218120752642,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 1.1920928955078125e-07,
+            "numel": 90782,
+            "rms": 6.016843962999317e-10
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 1.0113313799656463,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 1.1920928955078125e-07,
+            "numel": 90782,
+            "rms": 6.016843962999317e-10
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9372642304,
+      "peak_cuda_reserved_bytes_max": 9653190656,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 131072,
+      "elapsed_seconds": {
+        "max": 78.61180329699982,
+        "median": 78.59680239699992,
+        "min": 78.58180149700001,
+        "range_over_median": 0.00038171781910753907,
+        "samples": [
+          78.61180329699982,
+          78.58180149700001
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "default",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 1.0138152095544362,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.163094510595063e-05
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 1.0117006080986184,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.163094510595063e-05
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9306900480,
+      "peak_cuda_reserved_bytes_max": 9615441920,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 131072,
+      "elapsed_seconds": {
+        "max": 78.7191432210002,
+        "median": 78.67978097950004,
+        "min": 78.64041873799988,
+        "range_over_median": 0.0010005681513122952,
+        "samples": [
+          78.64041873799988,
+          78.7191432210002
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "fused",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 1.0134463055000131,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 1.1920928955078125e-07,
+            "numel": 90782,
+            "rms": 6.424410453462564e-10
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 1.009935488459318,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 1.1920928955078125e-07,
+            "numel": 90782,
+            "rms": 6.424410453462564e-10
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9372642304,
+      "peak_cuda_reserved_bytes_max": 9653190656,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 131072,
+      "elapsed_seconds": {
+        "max": 78.60209992599994,
+        "median": 78.59695161799982,
+        "min": 78.5918033099997,
+        "range_over_median": 0.00013100528440691318,
+        "samples": [
+          78.5918033099997,
+          78.60209992599994
+        ]
+      },
+      "failures": [],
+      "optimizer_backend": "fused",
+      "paired_reference": [
+        {
+          "reference_over_candidate_seconds": 1.0140732045381067,
+          "repeat": 0,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.163094490692686e-05
+          }
+        },
+        {
+          "reference_over_candidate_seconds": 1.011439343666981,
+          "repeat": 1,
+          "update_difference_from_reference": {
+            "max_abs": 0.00019997917115688324,
+            "numel": 90782,
+            "rms": 2.163094490692686e-05
+          }
+        }
+      ],
+      "peak_cuda_allocated_bytes_max": 9306900480,
+      "peak_cuda_reserved_bytes_max": 9615441920,
+      "recompute": true,
+      "repeat_update_differences": [
+        {
+          "max_abs": 0.0,
+          "numel": 90782,
+          "repeat": 1,
+          "rms": 0.0
+        }
+      ],
+      "successful_updates": 2
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "elapsed_seconds": {
+        "max": null,
+        "median": null,
+        "min": null,
+        "range_over_median": null,
+        "samples": []
+      },
+      "failures": [
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "warmup",
+          "repeat": -1
+        },
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "skipped_after_warmup",
+          "repeat": 0
+        },
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "skipped_after_warmup",
+          "repeat": 1
+        }
+      ],
+      "optimizer_backend": "default",
+      "paired_reference": [],
+      "peak_cuda_allocated_bytes_max": null,
+      "peak_cuda_reserved_bytes_max": null,
+      "recompute": false,
+      "repeat_update_differences": [],
+      "successful_updates": 0
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "elapsed_seconds": {
+        "max": null,
+        "median": null,
+        "min": null,
+        "range_over_median": null,
+        "samples": []
+      },
+      "failures": [
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "warmup",
+          "repeat": -1
+        },
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "skipped_after_warmup",
+          "repeat": 0
+        },
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "skipped_after_warmup",
+          "repeat": 1
+        }
+      ],
+      "optimizer_backend": "default",
+      "paired_reference": [],
+      "peak_cuda_allocated_bytes_max": null,
+      "peak_cuda_reserved_bytes_max": null,
+      "recompute": false,
+      "repeat_update_differences": [],
+      "successful_updates": 0
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "elapsed_seconds": {
+        "max": null,
+        "median": null,
+        "min": null,
+        "range_over_median": null,
+        "samples": []
+      },
+      "failures": [
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "warmup",
+          "repeat": -1
+        },
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "skipped_after_warmup",
+          "repeat": 0
+        },
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "skipped_after_warmup",
+          "repeat": 1
+        }
+      ],
+      "optimizer_backend": "fused",
+      "paired_reference": [],
+      "peak_cuda_allocated_bytes_max": null,
+      "peak_cuda_reserved_bytes_max": null,
+      "recompute": false,
+      "repeat_update_differences": [],
+      "successful_updates": 0
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "elapsed_seconds": {
+        "max": null,
+        "median": null,
+        "min": null,
+        "range_over_median": null,
+        "samples": []
+      },
+      "failures": [
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "warmup",
+          "repeat": -1
+        },
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "skipped_after_warmup",
+          "repeat": 0
+        },
+        {
+          "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+          "error_type": "OutOfMemoryError",
+          "oom": true,
+          "phase": "skipped_after_warmup",
+          "repeat": 1
+        }
+      ],
+      "optimizer_backend": "fused",
+      "paired_reference": [],
+      "peak_cuda_allocated_bytes_max": null,
+      "peak_cuda_reserved_bytes_max": null,
+      "recompute": false,
+      "repeat_update_differences": [],
+      "successful_updates": 0
+    }
+  ],
+  "variants": [
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "default",
+      "phase": "warmup",
+      "recompute": false,
+      "repeat": -1
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "default",
+      "phase": "warmup",
+      "recompute": false,
+      "repeat": -1
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "fused",
+      "phase": "warmup",
+      "recompute": false,
+      "repeat": -1
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "fused",
+      "phase": "warmup",
+      "recompute": false,
+      "repeat": -1
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "elapsed_seconds": 79.49132033299975,
+      "gradient_norm": 0.09977839142084122,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9306899968,
+      "peak_cuda_reserved_bytes": 9619636224,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.1630954379989955e-05
+      },
+      "updated_controller_sha": "d43da2aab47a9b1d9a8f06d8426e599245cea4393f2cf76105543af7a14d5ad9"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "elapsed_seconds": 79.96893804399997,
+      "gradient_norm": 0.10159347951412201,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9657384960,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 5.960464477539063e-08,
+        "numel": 90782,
+        "rms": 2.5265127774783686e-10
+      },
+      "updated_controller_sha": "cea6cf76de0e0e13f1b95fc77524726bdf76730f775a91d566dcb53f0d8ba6cb"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "elapsed_seconds": 79.80538627700025,
+      "gradient_norm": 0.09977839142084122,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9619636224,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.163095399335214e-05
+      },
+      "updated_controller_sha": "d89e7795a87fe91a4c116f413f092abdf06699d13e9708408f93b69ee2deee51"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 32768,
+      "elapsed_seconds": 82.18217217399979,
+      "gradient_norm": 0.10159347206354141,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9657384960,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 1.1920928955078125e-07,
+        "numel": 90782,
+        "rms": 8.215306573501038e-10
+      },
+      "updated_controller_sha": "cb4541d054949e40507f8e6e74b35928ee9ad1cd723862df621df084317ecd06"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 32768,
+      "elapsed_seconds": 82.84534480599996,
+      "gradient_norm": 0.09977839887142181,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9619636224,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.1630948722336197e-05
+      },
+      "updated_controller_sha": "3d88da391872d4e88d9c84425583f0521a289ebba2068dd9c9d18ba2100cc81a"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 32768,
+      "elapsed_seconds": 82.82796759499979,
+      "gradient_norm": 0.10159347206354141,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9657384960,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 1.1920928955078125e-07,
+        "numel": 90782,
+        "rms": 8.951569657364413e-10
+      },
+      "updated_controller_sha": "00587a4f29f1b1ef24deaceeb3a858247e927407fe97a383c4b9665fa1a66576"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 32768,
+      "elapsed_seconds": 82.77377805299966,
+      "gradient_norm": 0.09977839887142181,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9619636224,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.163094846988867e-05
+      },
+      "updated_controller_sha": "dfc4d7c38e9a185897a8344e20892c163874d8c9820dbf53f57c402b043b5a39"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "elapsed_seconds": 79.69784183299998,
+      "gradient_norm": 0.10159347951412201,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9657384960,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "updated_controller_sha": "d82b175fa354afca5fea672b0fedda2c601f5a95f6ec3cf4553fe1fd82c55297"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 131072,
+      "elapsed_seconds": 78.59578648499973,
+      "gradient_norm": 0.10159347951412201,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9653190656,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 1.1920928955078125e-07,
+        "numel": 90782,
+        "rms": 6.016843962999317e-10
+      },
+      "updated_controller_sha": "bef461b42685864b6b520d4216cbdbdfb4b5bb527bcf52ef076d333a47c2e2eb"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 131072,
+      "elapsed_seconds": 78.61180329699982,
+      "gradient_norm": 0.09977838397026062,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9615441920,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.163094510595063e-05
+      },
+      "updated_controller_sha": "f7f12ba39c626f17c6de4a09a2162ecb7410bd8194156309bebfdeb9e3caad23"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 131072,
+      "elapsed_seconds": 78.64041873799988,
+      "gradient_norm": 0.10159347951412201,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9653190656,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 1.1920928955078125e-07,
+        "numel": 90782,
+        "rms": 6.424410453462564e-10
+      },
+      "updated_controller_sha": "bc9dbceb3a88c6f3db5dbf27af5cdb22138669f0b98075c047195f410a1d9395"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 131072,
+      "elapsed_seconds": 78.5918033099997,
+      "gradient_norm": 0.09977838397026062,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9615441920,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 0,
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.163094490692686e-05
+      },
+      "updated_controller_sha": "3cc58c0875de0b44ce669b2b1b9f1a5288886887bb9da99d099c2dfe19bd8640"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "default",
+      "phase": "skipped_after_warmup",
+      "recompute": false,
+      "repeat": 0
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "default",
+      "phase": "skipped_after_warmup",
+      "recompute": false,
+      "repeat": 0
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "fused",
+      "phase": "skipped_after_warmup",
+      "recompute": false,
+      "repeat": 0
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "fused",
+      "phase": "skipped_after_warmup",
+      "recompute": false,
+      "repeat": 0
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "fused",
+      "phase": "skipped_after_warmup",
+      "recompute": false,
+      "repeat": 1
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "fused",
+      "phase": "skipped_after_warmup",
+      "recompute": false,
+      "repeat": 1
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "default",
+      "phase": "skipped_after_warmup",
+      "recompute": false,
+      "repeat": 1
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "error": "CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 19.81 MiB is free. Including non-PyTorch memory, this process has 14.54 GiB memory in use. Of the allocated memory 14.40 GiB is allocated by PyTorch, and 8.49 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+      "error_type": "OutOfMemoryError",
+      "ok": false,
+      "oom": true,
+      "optimizer_backend": "default",
+      "phase": "skipped_after_warmup",
+      "recompute": false,
+      "repeat": 1
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 131072,
+      "elapsed_seconds": 78.60209992599994,
+      "gradient_norm": 0.09977838397026062,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9615441920,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.163094490692686e-05
+      },
+      "updated_controller_sha": "3cc58c0875de0b44ce669b2b1b9f1a5288886887bb9da99d099c2dfe19bd8640"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 131072,
+      "elapsed_seconds": 78.7191432210002,
+      "gradient_norm": 0.10159347951412201,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9653190656,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 1.1920928955078125e-07,
+        "numel": 90782,
+        "rms": 6.424410453462564e-10
+      },
+      "updated_controller_sha": "bc9dbceb3a88c6f3db5dbf27af5cdb22138669f0b98075c047195f410a1d9395"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 131072,
+      "elapsed_seconds": 78.58180149700001,
+      "gradient_norm": 0.09977838397026062,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9615441920,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.163094510595063e-05
+      },
+      "updated_controller_sha": "f7f12ba39c626f17c6de4a09a2162ecb7410bd8194156309bebfdeb9e3caad23"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 131072,
+      "elapsed_seconds": 78.61049101700019,
+      "gradient_norm": 0.10159347951412201,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9653190656,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 1.1920928955078125e-07,
+        "numel": 90782,
+        "rms": 6.016843962999317e-10
+      },
+      "updated_controller_sha": "bef461b42685864b6b520d4216cbdbdfb4b5bb527bcf52ef076d333a47c2e2eb"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "elapsed_seconds": 79.50125635999984,
+      "gradient_norm": 0.10159347951412201,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9657384960,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "updated_controller_sha": "d82b175fa354afca5fea672b0fedda2c601f5a95f6ec3cf4553fe1fd82c55297"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 32768,
+      "elapsed_seconds": 82.66798778200018,
+      "gradient_norm": 0.09977839887142181,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9619636224,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.163094846988867e-05
+      },
+      "updated_controller_sha": "dfc4d7c38e9a185897a8344e20892c163874d8c9820dbf53f57c402b043b5a39"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 32768,
+      "elapsed_seconds": 82.82037534000028,
+      "gradient_norm": 0.10159347206354141,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9657384960,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 1.1920928955078125e-07,
+        "numel": 90782,
+        "rms": 8.951569657364413e-10
+      },
+      "updated_controller_sha": "00587a4f29f1b1ef24deaceeb3a858247e927407fe97a383c4b9665fa1a66576"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 32768,
+      "elapsed_seconds": 82.68359140800021,
+      "gradient_norm": 0.09977839887142181,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9619636224,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.1630948722336197e-05
+      },
+      "updated_controller_sha": "3d88da391872d4e88d9c84425583f0521a289ebba2068dd9c9d18ba2100cc81a"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 32768,
+      "elapsed_seconds": 82.60651784300035,
+      "gradient_norm": 0.10159347206354141,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9657384960,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 1.1920928955078125e-07,
+        "numel": 90782,
+        "rms": 8.215306573501038e-10
+      },
+      "updated_controller_sha": "cb4541d054949e40507f8e6e74b35928ee9ad1cd723862df621df084317ecd06"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "elapsed_seconds": 79.865447571,
+      "gradient_norm": 0.09977839142084122,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9619636224,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.163095399335214e-05
+      },
+      "updated_controller_sha": "d89e7795a87fe91a4c116f413f092abdf06699d13e9708408f93b69ee2deee51"
+    },
+    {
+      "attention_backend": "sdpa",
+      "chunk": 65536,
+      "elapsed_seconds": 79.54907629199988,
+      "gradient_norm": 0.10159347951412201,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 10.99714469909668,
+      "ok": true,
+      "optimizer_backend": "fused",
+      "peak_cuda_allocated_bytes": 9372642304,
+      "peak_cuda_reserved_bytes": 9657384960,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 5.960464477539063e-08,
+        "numel": 90782,
+        "rms": 2.5265127774783686e-10
+      },
+      "updated_controller_sha": "cea6cf76de0e0e13f1b95fc77524726bdf76730f775a91d566dcb53f0d8ba6cb"
+    },
+    {
+      "attention_backend": "eager",
+      "chunk": 65536,
+      "elapsed_seconds": 79.64403218400003,
+      "gradient_norm": 0.09977839142084122,
+      "initial_controller_sha": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "loss_mean_diagnostic_only": 11.008139610290527,
+      "ok": true,
+      "optimizer_backend": "default",
+      "peak_cuda_allocated_bytes": 9306900480,
+      "peak_cuda_reserved_bytes": 9619636224,
+      "phase": "measured_update",
+      "recompute": true,
+      "repeat": 1,
+      "repeat_update_difference": {
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "train_micro_forwards": 16,
+      "update_difference_from_reference": {
+        "max_abs": 0.00019997917115688324,
+        "numel": 90782,
+        "rms": 2.1630954379989955e-05
+      },
+      "updated_controller_sha": "d43da2aab47a9b1d9a8f06d8426e599245cea4393f2cf76105543af7a14d5ad9"
+    }
+  ]
+}

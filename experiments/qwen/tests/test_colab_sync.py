@@ -286,7 +286,7 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "DRIVE_MOUNT" not in joined and "/content/drive" not in joined
     assert "require_minimum_setup_headroom(scope)" in joined
     assert "qwen3-4b-stage16-normal-profile-2026-12-11.json" in joined
-    assert "RUNTIME.get('gpu')!='NVIDIA L4'" in joined
+    assert "expected_gpu='Tesla T4' if TAG.endswith('_emulated') else 'NVIDIA L4'" in joined
     assert "RUNTIME=json.loads(subprocess.check_output([str(Q/'.venv-cuda/bin/python')" in joined
     assert "decoder.raw_decode(preflight_run.stdout,offset)" in joined
     assert "preflight_report.get('cuda_kernel_smoke') not in {'pass','pass_compatible_cubin'}" in joined
@@ -1104,3 +1104,20 @@ def test_stage16_normal_profile_decision_is_bound_and_artifact_gap_is_explicit()
     assert audit["profile"]["run_status"]["state"]=="complete"
     assert audit["artifact_recovery"]["state"]=="partial_after_runtime_loss"
     assert "approval ledger" in " ".join(audit["artifact_recovery"]["not_recovered"])
+
+
+def test_t4_emulated_normal_profile_decision_is_validated_and_pinned():
+    repo=Path(__file__).resolve().parents[3]
+    root=repo/"experiments/qwen"
+    profile=json.loads((root/"results/normal_t4_emulated_r6/profile_results.json").read_text(encoding="utf-8"))
+    decision=json.loads((root/"configs/optimization_decision.t4-emulated.json").read_text(encoding="utf-8"))
+    config=json.loads((root/"configs/f3.optimized.t4-emulated.json").read_text(encoding="utf-8"))
+    from src.profiling import validate_profile_decision
+    assert profile["status"]=="complete_with_failures"
+    assert validate_profile_decision(profile,decision)==decision
+    assert (config["chunk"],config["recompute"],config["optimizer_backend"],config["attention_backend"])==(
+        decision["selected_chunk"],decision["selected_recompute"],
+        decision["selected_optimizer_backend"],decision["selected_attention_backend"])
+    assert config["steps"]==100
+    assert profile["provenance"]["git_commit"]==decision["reviewed_commit"]
+    assert sum(1 for row in profile["variants"] if row.get("oom"))>0

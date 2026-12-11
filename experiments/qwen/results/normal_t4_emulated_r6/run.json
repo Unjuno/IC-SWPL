@@ -1,0 +1,31 @@
+{
+  "arm": null,
+  "checkpoint": null,
+  "code_tree_sha": "fe0ae7e789c6550e5a8ff66e1407dc165011002d00d7782395e139ff9fedac7e",
+  "command": "profile",
+  "config_sha": "f0d43d893e7e8ae086950e083e5e920e5fc563d4ddff8dddf78099f857d6b730",
+  "confirmation_approval": null,
+  "confirmation_sha": null,
+  "device": "cuda",
+  "eval_batch_id": null,
+  "eval_shards": 1,
+  "evaluation_dtype": null,
+  "execution_approval": {
+    "approval_job": "f3_profile",
+    "approved_command_budget_seconds": 6300,
+    "approved_total_runtime_seconds": 14400,
+    "ledger_entry_id": "6ce15a1a344db833857facca2ba6117d393e4458305e5820013468a426030eb6",
+    "ledger_path": "/content/IC-SWPL/artifacts/runs/approval_ledgers/8f3290567ab50d34b0fa2f7750e2f30d5567c2a50ac38f317a61252bfba235a0.json",
+    "reference": "researcher-conversation-CU-until-depleted-T4-profile-r6-20261211T180428Z",
+    "scope_kind": "normal_f3_profile",
+    "scope_started_unix_seconds": 1797012283
+  },
+  "git_commit": "a7f62cad3b1e53a79c088d121255235d5335d46e",
+  "job_deadline_seconds": null,
+  "optimization": null,
+  "resume_from": null,
+  "runtime_probe_config": null,
+  "seed": 101,
+  "shard_index": 0,
+  "split": null
+}

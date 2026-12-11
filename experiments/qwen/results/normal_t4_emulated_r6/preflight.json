@@ -1,0 +1,47 @@
+{
+  "state": "passed",
+  "approval_reference_sha256": "8f3290567ab50d34b0fa2f7750e2f30d5567c2a50ac38f317a61252bfba235a0",
+  "commit": "a7f62cad3b1e53a79c088d121255235d5335d46e",
+  "command": [
+    "/content/IC-SWPL/experiments/qwen/.venv-cuda/bin/python",
+    "-m",
+    "src.preflight",
+    "--backend",
+    "cuda",
+    "--cuda-kernel-smoke"
+  ],
+  "exit_code": 0,
+  "report": {
+    "packages": {
+      "torch": "2.14.1+cu130",
+      "transformers": "4.52.4",
+      "datasets": "3.6.0",
+      "numpy": "2.3.5",
+      "safetensors": "0.6.2",
+      "pytest": "8.3.5",
+      "huggingface-hub": "0.36.2"
+    },
+    "lock_sha256": "9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7",
+    "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+    "cuda": "13.0",
+    "device": "Tesla T4",
+    "vram_bytes": 15637086208,
+    "gpu_compute_capability": [
+      7,
+      5
+    ],
+    "cuda_arch_list": [
+      "sm_100",
+      "sm_120",
+      "sm_75",
+      "sm_80",
+      "sm_86",
+      "sm_90"
+    ],
+    "native_cuda_arch": "sm_75",
+    "cuda_kernel_smoke": "pass",
+    "bf16_supported": true
+  },
+  "stdout": "Collecting uv==0.10.0\n  Using cached uv-0.10.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (11 kB)\nUsing cached uv-0.10.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (22.8 MB)\nInstalling collected packages: uv\nSuccessfully installed uv-0.10.0\n{\n  \"packages\": {\n    \"torch\": \"2.14.1+cu130\",\n    \"transformers\": \"4.52.4\",\n    \"datasets\": \"3.6.0\",\n    \"numpy\": \"2.3.5\",\n    \"safetensors\": \"0.6.2\",\n    \"pytest\": \"8.3.5\",\n    \"huggingface-hub\": \"0.36.2\"\n  },\n  \"lock_sha256\": \"9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7\",\n  \"python\": \"3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]\",\n  \"cuda\": \"13.0\",\n  \"device\": \"Tesla T4\",\n  \"vram_bytes\": 15637086208,\n  \"gpu_compute_capability\": [\n    7,\n    5\n  ],\n  \"cuda_arch_list\": [\n    \"sm_100\",\n    \"sm_120\",\n    \"sm_75\",\n    \"sm_80\",\n    \"sm_86\",\n    \"sm_90\"\n  ],\n  \"native_cuda_arch\": \"sm_75\",\n  \"cuda_kernel_smoke\": \"pass\",\n  \"bf16_supported\": true\n}\n",
+  "stderr": "/content/IC-SWPL/experiments/qwen/.venv-cuda/lib/python3.13/site-packages/pandas/core/arrays/masked.py:63: UserWarning: Pandas requires version '1.5.0' or newer of 'bottleneck' (version '1.4.2' currently installed).\n  from pandas.core import (\nWARNING: All log messages before absl::InitializeLog() is called are written to STDERR\nI0000 00:00:1797012460.099331    4424 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.\nTo enable the following instructions: AVX2 AVX512F FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.\nWARNING: All log messages before absl::InitializeLog() is called are written to STDERR\nI0000 00:00:1797012463.398513    4424 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\nUsing Python 3.13.18 environment at: .venv-cuda\nChecked 39 packages in 1ms\nAll installed packages are compatible\n"
+}

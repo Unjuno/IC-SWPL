@@ -1,0 +1,27 @@
+{
+  "selected_chunk": 131072,
+  "selected_recompute": true,
+  "selected_optimizer_backend": "default",
+  "selected_attention_backend": "sdpa",
+  "profile_results_sha256": "1012264a711ad67147ed4f0265606a50847e3389a1512faace78a41391874096",
+  "reviewed_commit": "a7f62cad3b1e53a79c088d121255235d5335d46e",
+  "selection_rule": "paired_gain_exceeds_reference_spread_v1",
+  "rationale": "Select chunk 131072, recomputation, default AdamW, and SDPA for this T4 (compute capability 7.5) development series. BF16 ran through PyTorch emulation; the runtime reports no native BF16 support. Across two paired measurements, the selected variant took 78.603 s and 78.691 s versus 79.697 s and 79.501 s for the 65536 reference (speedups 1.0140x and 1.0113x), both exceeding the reference repeat spread (0.247%). Maximum reserved memory was 9,653,190,656 bytes of 15,637,086,208 (61.76%). This is a throughput-only choice and says nothing about task efficacy.",
+  "numerical_review": {
+    "status": "acceptable",
+    "rationale": "The two selected updates matched exactly across repeats; against the baseline each differed by max_abs 1.1921e-7 and RMS 6.0168e-10 over 90,782 controller values. This numerical evidence is used only to accept the throughput setting, with no task-quality claim."
+  },
+  "selection_evidence": {
+    "paired_speedups_reference_over_candidate": [
+      1.0140218120752642,
+      1.0113313799656463
+    ],
+    "minimum_paired_speedup": 1.0113313799656463,
+    "reference_range_over_median": 0.002469680736028003,
+    "required_speedup_strictly_greater_than": 1.002469680736028,
+    "peak_cuda_reserved_bytes_max": 9653190656,
+    "total_vram_bytes": 15637086208,
+    "peak_reserved_fraction": 0.6173266891028193,
+    "maximum_peak_reserved_fraction": 0.9
+  }
+}

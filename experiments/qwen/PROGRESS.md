@@ -958,3 +958,13 @@
 - F1 passed for the pinned frozen Qwen3-4B revision and corrected-source commit `eea6f63e64be8fa711785f36b451a28b0c1717c7`. The F1 run was terminal exit 0 and the following profile provenance gate passed.
 - Minimum profile completed 32/32 measurements with no candidate failures. Selected 65536 / no recompute / default AdamW / SDPA: median 5.3316 sec/update, paired speedups 1.6405x and 1.6229x against 8.6992 sec reference, above 0.3606% repeat spread; exact controller update equality in both pairs; max reserved VRAM 18,228,445,184 bytes (77.05%). The near-equal fused candidate had max_abs update delta 5.96e-8 and was not chosen. Hash-bound raw profile is `results/qwen3-4b-stage15-minimum-profile-2026-12-11.json`.
 - These profile measurements establish a compute setting, not hypothesis efficacy. Profile decision/config are being committed before the approved minimum training step; corrected local evaluation and its measured CPU/runtime budget remain outstanding.
+
+## 2026-12-11 Colab CLI T4 / Qwen3-4B実機検査・通常形状profile (R6)
+
+- ADC認証のColab CLI 0.8.1でCU残量を確認し、専用L4 requestはGoogleからprecondition失敗で拒否。専用T4 requestはREADY。利用前の割当0からR6 1割当となり、別ランタイムへ接続・停止・一覧照会していない。プロファイル終了後の残量79.68 CU、使用量表示1.32 CU/時。
+- Colab実機: Tesla T4、VRAM 15,637,086,208 bytes、CC 7.5、Python 3.13.18、PyTorch 2.14.1+cu130、CUDA 13.0、Transformers 4.52.4、CPU RAM 13.6 GB。BF16はPyTorchのemulation込み判定がtrueだがnative BF16はfalse。承認された作業コピーでBF16 emulationを明示選択し、FP32と混同しない別条件として記録。
+- Qwen3-4Bの固定revision `1cfa9a7208912126459214e8b04321603b3df60c` を実機上に取得。8,044,982,000-byteの3 safetensors shard全てについてindex key一致とSHA-256、tokenizer local-only読み込みを確認。軽量manifestを保存。大容量重み本体はGit外。
+- CUDA kernel preflight PASS。F1 smoke exit 0、127.31秒。zero exact、KV-cache greedy一致、入力依存、生成中同一実効重み、有限勾配、基準重み凍結を全て確認。研究タスクの性能採点はしていない。
+- T4通常形状profile watcher exit 0、3,020.91秒、status `complete_with_failures`。再計算あり12 candidate全て2反復更新完了。再計算なし4候補はwarmup OOMでrepeatをskip。選択: chunk131072、recompute=true、default AdamW、SDPA。16 micro-forward/updateで78.5958・78.6105秒、peak reserved VRAM 9,653,190,656 bytes (61.73%)。参照比speedup 1.0140x/1.0113x、基準反復幅0.247%を超過。反復update差0、参照との差max_abs 1.1921e-7。これは計算設定だけの測定で、効用の証拠ではない。
+- 生profile、OOM記録、F1、モデルmanifest、環境、data manifest/dedup、preflight、watcher log/record、budget ledgerを`results/normal_t4_emulated_r6/`に保存。T4専用config/decisionを追加し、`validate_profile_decision`で検証。実装更新後の関連CPUテスト3件PASS。Colabセットアップ時の全suiteは350 PASS / Notebook cell ID 1 FAIL、cell IDを直し関連試験を再実行済み。修正後の全suite再実行は未実施。
+- 現在の段階: Qwen 4Bの実機F1と性能限界profileまで完了。10-update minimum training、通常開発学習、ローカル開発評価、独立確認は未実施。R6専用ランタイムは監査前停止を避けて保持中。次は4B minimum条件でprofile/学習し、チェックポイント・CLI監査・独立restore監査を確認後、成果をローカルへ転送して評価。

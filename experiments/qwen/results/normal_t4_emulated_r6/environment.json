@@ -1,0 +1,33 @@
+{
+  "bf16_supported": true,
+  "code_tree_sha": "fe0ae7e789c6550e5a8ff66e1407dc165011002d00d7782395e139ff9fedac7e",
+  "cuda": "13.0",
+  "cuda_arch_list": [
+    "sm_100",
+    "sm_120",
+    "sm_75",
+    "sm_80",
+    "sm_86",
+    "sm_90"
+  ],
+  "device": "cuda",
+  "git_commit": "a7f62cad3b1e53a79c088d121255235d5335d46e",
+  "gpu": "Tesla T4",
+  "gpu_compute_capability": [
+    7,
+    5
+  ],
+  "nvidia_smi": "Tesla T4, 580.82.07, 585 MHz, 5000 MHz, 15360 MiB",
+  "packages": {
+    "datasets": "3.6.0",
+    "huggingface-hub": "0.36.2",
+    "numpy": "2.3.5",
+    "safetensors": "0.6.2",
+    "torch": "2.14.1+cu130",
+    "transformers": "4.52.4"
+  },
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "vram_bytes": 15637086208
+}

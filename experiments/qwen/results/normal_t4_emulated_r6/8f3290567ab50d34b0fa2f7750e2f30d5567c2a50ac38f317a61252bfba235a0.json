@@ -1,0 +1,39 @@
+{
+  "approval_reference_sha256": "8f3290567ab50d34b0fa2f7750e2f30d5567c2a50ac38f317a61252bfba235a0",
+  "approved_command_budget_seconds": 6300,
+  "approved_total_runtime_seconds": 14400,
+  "entries": [
+    {
+      "actual_seconds": 125,
+      "approval_job": "f1_smoke",
+      "charged_seconds": 2700,
+      "command": "smoke",
+      "finished_unix_seconds": 1797012602,
+      "id": "4e013b6c19905498256a6a2e110464565cf972414a4c4cb22a534d6682a837b6",
+      "local_eval_job_seconds": null,
+      "reserved_seconds": 2700,
+      "run_path": "/content/IC-SWPL/artifacts/runs/normal_f1_qwen3_4b_bf16_emulated_8f3290567ab5/smoke",
+      "scope_kind": "normal_f3_profile",
+      "started_unix_seconds": 1797012477,
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 3019,
+      "approval_job": "f3_profile",
+      "charged_seconds": 3600,
+      "command": "profile",
+      "finished_unix_seconds": 1797015623,
+      "id": "6ce15a1a344db833857facca2ba6117d393e4458305e5820013468a426030eb6",
+      "local_eval_job_seconds": null,
+      "reserved_seconds": 3600,
+      "run_path": "/content/IC-SWPL/artifacts/runs/normal_profile_qwen3_4b_bf16_emulated_8f3290567ab5",
+      "scope_kind": "normal_f3_profile",
+      "started_unix_seconds": 1797012605,
+      "status": "complete"
+    }
+  ],
+  "local_eval_job_seconds": null,
+  "schema": 3,
+  "scope_kind": "normal_f3_profile",
+  "scope_started_unix_seconds": 1797012283
+}

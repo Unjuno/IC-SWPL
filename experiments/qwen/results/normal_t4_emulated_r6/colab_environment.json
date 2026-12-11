@@ -1,0 +1,48 @@
+{
+  "commit": "a7f62cad3b1e53a79c088d121255235d5335d46e",
+  "runtime": {
+    "git_commit": "a7f62cad3b1e53a79c088d121255235d5335d46e",
+    "expected_handoff_commit": "0d149df4063adb6cdfffd3af96b493834c73b3f4",
+    "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "torch": "2.14.1+cu130",
+    "torch_cuda_build": "13.0",
+    "cuda_available": true,
+    "gpu": "Tesla T4",
+    "gpu_vram_bytes": 15637086208,
+    "gpu_vram_free_bytes": 15527116800,
+    "gpu_compute_capability": [
+      7,
+      5
+    ],
+    "cuda_arch_list": [
+      "sm_100",
+      "sm_120",
+      "sm_75",
+      "sm_80",
+      "sm_86",
+      "sm_90"
+    ],
+    "bf16_supported": true,
+    "bf16_native_supported": false,
+    "nvidia_smi": "Tesla T4, 580.82.07, 15360 MiB",
+    "cpu_logical_count": 2,
+    "ram_total_bytes": 13605818368,
+    "ram_available_bytes": 11870728192,
+    "disk_total_bytes": 253055008768,
+    "disk_free_bytes": 252361719808,
+    "packages": {
+      "torch": "2.14.1+cu130",
+      "transformers": "4.52.4",
+      "datasets": "3.6.0",
+      "numpy": "2.3.5",
+      "safetensors": "0.6.2",
+      "pytest": "8.3.5",
+      "huggingface-hub": "0.36.2"
+    }
+  },
+  "config": "/content/IC-SWPL/experiments/qwen/configs/f3.4b.json",
+  "tag": "qwen3_4b_bf16_emulated",
+  "environment_record": "/content/IC-SWPL/artifacts/runs/environment/a7f62cad3b1e53a79c088d121255235d5335d46e_qwen3_4b_bf16_emulated.json",
+  "bf16_mode": "emulated"
+}

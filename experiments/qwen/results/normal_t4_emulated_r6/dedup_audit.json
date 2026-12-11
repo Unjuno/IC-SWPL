@@ -1,0 +1,5 @@
+{
+  "method": "word trigram Jaccard >= .85",
+  "policy": "review before confirmation; no silent exclusion",
+  "train_dev_pairs": []
+}
