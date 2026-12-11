@@ -1,4 +1,10 @@
-# Phase F 実行・停止手順（準備コードあり／本実験未実施）
+# Phase F 実行・停止手順（Stage15 minimum実機検査済み／本確認試験未実施）
+
+## 2026-12-11 現行実験状態
+
+Stage15ではQwen3-4B専用L4 F1、minimum profile、seed101の10-update相関IC-SWPL学習、CLI/watcher checkpoint auditと独立Notebook restore audit、checksum artifact転送を完了した。ローカルCPU BF16 dev評価4条件とpaired解析も完了。全条件のmacro accuracyは0.359375でcontrastは0、CI [0,0]だが、1 seed・64件のminimum開発試験であり、効能・同等性の証拠ではない。詳細は[`RESULTS.md`](RESULTS.md)および[`LIMITATIONS.md`](LIMITATIONS.md)。
+
+通常F3 profileのため、新規のStage16 scopeで専用L4割当要求を最大30分監視している。WSL Colab CLI 0.8.1の読み取りusageは88.06 CU、0.00 CU/時、active assignments 0だったが、空きGPUは読み取りで確認できない。Stage16 monitor log・approvalはGit外の`D:\IC-SWPL-runtime\monitor`、`D:\IC-SWPL-runtime\approvals`に保存。対象専用sessionだけを要求し、他sessionを一覧・参照・操作しない。
 
 ## 2026-12-10 Colab CLI実行・ローカル成果物回収
 

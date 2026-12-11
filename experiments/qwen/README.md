@@ -1,6 +1,6 @@
 # IC-SWPL — Qwen移植実験
 
-本ディレクトリはQwenへのIC-SWPL移植に関する実装、設定、検査、運用記録を含む。Qwen3-0.6Bの既存系列は保持し、より大きなモデルで予算・性能・限界を測るため、別のQwen3-4B開発設定（revision `1cfa9a7208912126459214e8b04321603b3df60c`、layer 14 `down_proj` shape `[2560, 9728]`）を追加した。4Bの実機統合・学習・評価は未実施。
+本ディレクトリはQwenへのIC-SWPL移植に関する実装、設定、検査、運用記録を含む。Qwen3-0.6Bの既存系列を保持し、より大きなモデルで予算・性能・限界を測るため、Qwen3-4B（revision `1cfa9a7208912126459214e8b04321603b3df60c`、layer 14 `down_proj` shape `[2560, 9728]`）を開発系列に追加した。2026-12-11に専用L4上のF1、minimum profile、10-update学習、checkpoint監査・回収が完了し、同一64件のdev評価4条件をローカルCPU BF16で実施した。通常100-update開発比較と独立確認は未完了。結果は[`RESULTS.md`](RESULTS.md)、制約は[`LIMITATIONS.md`](LIMITATIONS.md)。
 
 ## 現在の構成
 
@@ -18,7 +18,7 @@
 4. [READINESS_AUDIT.md](READINESS_AUDIT.md): 数値精度、予算、未達ゲート。
 5. [VERIFICATION.md](VERIFICATION.md) とリポジトリの [PROGRESS.md](../../PROGRESS.md): 実施済み検査の証拠と範囲。
 
-## 現在地（2026-12-06 snapshot）
+## 履歴（2026-12-06 snapshot）
 
 文書同期前の基準HEAD `d8dad7cec96559434d340f78614f5cfaa40309d9`でのQwen CPU/fixture full-suiteは255件PASS（28.76秒、CUDA不可視）。これはfixtureの証拠で、Qwen/CUDA/Colab実機検査ではない。Colab lock三点はGit管理済みだが、overlay-only修正後のColab再実行とruntime provenance一致は未確認。最後に記録されたWSL ADC `whoami`は終了コード0で、研究者が承認accountとの一致を確認済み（このsnapshotでは再照会なし）。要求した専用L4は`Allocation refused (precondition failed)`、そのsession名のstatusは`Session not found`。拒否済み6時間scopeは再使用しない。Qwen実重み/data、F1、GPU profile、学習、ローカル実モデル評価、独立確認は未実施。実験は現在起動せず、準備を継続中。現行再開ゲートは上位の[GOAL.md](../../GOAL.md)、[PROGRESS.md](../../PROGRESS.md)、[READINESS_AUDIT.md](READINESS_AUDIT.md)、[RESULTS.md](../../RESULTS.md)を参照。
 

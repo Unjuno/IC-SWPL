@@ -4,7 +4,7 @@
 
 既存のIC-SWPLパイロットを維持し、入力依存の確率的な実重み制御を事後学習済みQwenへ移植する。Google Colab上で環境・データ・コードrevisionを追跡可能にし、実機検査、開発試験、独立確認試験、解析、報告を承認済み計算予算内で行う。成功結果を前提とせず、研究仮説を妥当な方法で検証して証拠と結論を残す。
 
-研究者は大きめのモデルで実用上の計算予算・速度・VRAM・限界を実測することを明示した。既存Qwen3-0.6B系列を保持し、別の開発系列としてQwen3-4B（pinned HF revision `1cfa9a7208912126459214e8b04321603b3df60c`）を追加する。4B初期対象はlayer 14 `mlp.down_proj.weight`、shape `[2560, 9728]`。2026-12-06に専用runtime用の約6時間scopeが承認されたが、専用L4割当が拒否されたため、そのscope・開始時刻・ledgerは再利用しない。現在はユーザー指示に従って実験を起動せず、最適化と再現準備を続ける。実行はWSLからColab CLIで行い、他sessionには触れない。探索の実測は独立確認試験や研究仮説PASSとは区別する。
+研究者は大きめのモデルで実用上の計算予算・速度・VRAM・限界を実測することを明示した。既存Qwen3-0.6B系列を保持し、別の開発系列としてQwen3-4B（pinned HF revision `1cfa9a7208912126459214e8b04321603b3df60c`）を追加する。4B初期対象はlayer 14 `mlp.down_proj.weight`、shape `[2560, 9728]`。2026-12-11にStage15の専用L4 F1/profile/10-update学習・checkpoint監査・artifact回収、および64件のローカルBF16 dev評価が完了した。結果は効果差0、区間[0,0]だが1 seedの最小試験であり、仮説支持・同等性・否定を示さない。現在はユーザーのCU使用指示のもと、通常開発profile用Stage16専用L4を最大30分、4分間隔で割当要求監視中。読み取り時点で88.06 CU、0.00 CU/時、割当0。空きGPUの証明ではない。実行はWSLからColab CLIで行い、他sessionには触れない。探索の実測は独立確認試験や研究仮説PASSとは区別する。
 
 ## 中核条件
 
@@ -19,7 +19,11 @@
 
 Colab環境再現、実装・実機の妥当性検査、中断後の再開可能性、公正な対照比較、事前固定した独立確認、適切な不確かさ解析、証拠に基づく結論と第三者向け再現手順を揃える。仮説否定でも研究工程は完了し得る。GPU・予算・権限が不足した場合は完了とせず、BLOCKEDまたはUNCERTAINと理由・再開条件を記録する。
 
-## 最新状態（2026-12-09）
+## 現在状態（2026-12-11）
+
+Stage15の詳細集計は[`experiments/qwen/RESULTS.md`](experiments/qwen/RESULTS.md)、制約は[`experiments/qwen/LIMITATIONS.md`](experiments/qwen/LIMITATIONS.md)、進捗は[`PROGRESS.md`](PROGRESS.md)と[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)。公式testは未使用。H-F1〜H-F3の独立確認は未実施で、現時点の開発評価だけではPASS/FAILを出さない。Colab通常F3 profile・100-update比較、予算測定、十分なローカルdev評価、確認計画固定・承認、独立確認、最終報告が残っている。
+
+### 2026-12-09以前の統計校正・readiness記録
 
 ### 確認試験の合成統計校正（2026-12-09）
 
