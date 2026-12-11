@@ -2,7 +2,7 @@
 
 ## 2026-12-11 現行実験状態
 
-Stage17のR1専用L4はsetupだけ完了した後に正確なstatusが`not found`となった。R2はL4要求の成功終了と専用status/URL `not found`が食い違ったため割当成立と扱わず、同名の状態確認のみで終了。Drive認可は行わず、Google Drive権限不要のCLI artifact export経路へ変更したcommit `8443ff1`（関連test 38 PASS、training-code hashはprofileと一致）をpush済み。R3専用名 `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T160157Z-r3` を4分間隔・最大30分で監視中、1回目は`Allocation refused (precondition failed)`。CU残高84.10、2.73 CU/時、active assignments 1だが個別sessionを特定せず、GPU可用性を推定しない。Notebook01、モデル/データ取得、CUDA kernel smoke、学習、評価はまだ未実施。
+Stage17のR1専用L4はsetupだけ完了した後に正確なstatusが`not found`となった。R2はL4要求の成功終了と専用status/URL `not found`が食い違ったため割当成立と扱わず、同名の状態確認のみで終了。Drive認可は行わず、Google Drive権限不要のCLI artifact export経路へ変更したcommit `8443ff1`（関連test 38 PASS、training-code hashはprofileと一致）をpush済み。R3専用名 `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T160157Z-r3` を4分間隔・最大30分で監視中、1・2回目は`Allocation refused (precondition failed)`、専用status `not found`。CU残高84.10、2.73 CU/時、active assignments 1だが個別sessionを特定せず、GPU可用性を推定しない。Notebook01、モデル/データ取得、CUDA kernel smoke、学習、評価はまだ未実施。
 
 Stage15ではQwen3-4B専用L4 F1、minimum profile、seed101の10-update相関IC-SWPL学習、CLI/watcher checkpoint auditと独立Notebook restore audit、checksum artifact転送を完了した。ローカルCPU BF16 dev評価4条件とpaired解析も完了。全条件のmacro accuracyは0.359375でcontrastは0、CI [0,0]だが、1 seed・64件のminimum開発試験であり、効能・同等性の証拠ではない。詳細は[`RESULTS.md`](RESULTS.md)および[`LIMITATIONS.md`](LIMITATIONS.md)。
 
