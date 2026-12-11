@@ -2,6 +2,10 @@
 
 ## 最新状態（2026-12-11）
 
+2026-12-11 02:28 UTC、専用Colab L4上のNotebook 01で実GPU・runtime環境検査とオフラインunit testを実施した。NVIDIA L4 / 23,659,151,360 bytes / BF16 supported、Python 3.13.18、Torch 2.14.1+cu130、CUDA 13.0、Transformers 4.52.4。固定モデルrevisionとGSM8K/ARC revisionを含む詳細記録は[`experiments/qwen/provenance/colab-environment-stage09-20261211.json`](experiments/qwen/provenance/colab-environment-stage09-20261211.json)。39 package lock checkと339 testsはPASS、bottleneck optional-dependency warningが1件。
+
+依存lock gateもPASS。Git commit `5ed91ff`のblobを直接hashし、Colabのrequirements lock SHA `9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7`とruntime provenance SHA `30b66d9343a8175596fd6dff0d50f03e4785c5f3161bd7522eb22b16571c40d1`が一致した。Windows checkout上のCRLF SHAを使った比較は無効だったため訂正した。F1/kernel smoke、minimum profile、学習、評価の成績ではない。
+
 Qwen3-4Bを固定したColab L4で実機F1 smoke、16候補のminimum profile（32/32計測成功）、seed 101の10-update IC-SWPL学習が完了した。step 10 checkpointのSHA-256は`1c867f1bbb65d95ed3d47101f63b4c05b18fb716b84f773b4ad39ec237c7aab6`で、学習時CLI checkpoint auditとindependent watcher restore auditはいずれもPASS。手元で22-entry handoffを検証・展開し、checkpoint SHAもsidecarと一致した。独立Notebook再監査は、当時のrunが記録するcode-tree SHAをexact training commit上のclean checkoutで再現できずFAIL。Colab shutdown auditも未完了のためsessionは停止していない。
 
 2026-12-11のローカルCPU BF16 runtime probeはQwen3-4B固定revisionを使い完了。137-token synthetic prompt、32-token greedy generation、2測定/候補で、中央値は1/4/8/16 threadに対して0.477/1.477/1.649/2.055 tokens/s。model load 6.75秒、process peak RSS 9,199,587,328 bytes。出力token列は全threadで一致、前後のmodel-weight SHAも一致した。development/test dataを読まず採点もしていない。監視記録とbudget ledgerはPASSし、経過464秒、reserve 1,800秒を課金計上、local CPU実行はColab CUを消費していない。raw artifactsはGit外の`D:\IC-SWPL-runtime\runs\qwen3-4b-cpu-bf16-probe-20261211T011500Z`。

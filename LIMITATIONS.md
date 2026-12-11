@@ -1,6 +1,8 @@
 # IC-SWPL Qwen移植研究の限界
 
-状態: 2026-12-11時点。Qwen3-4B L4 F1 smoke、短時間minimum profile、10-update学習、およびローカルCPU synthetic runtime probeまでを記録する。task scoreは未取得で、小規模開発結果は性能仮説の判定ではない。後続の古い日付付き項目は当時のsnapshotとして保持し、現在状態はこの冒頭を参照する。
+状態: 2026-12-11時点。前回のQwen3-4B L4 F1 smoke、短時間minimum profile、10-update学習、ローカルCPU synthetic runtime probeに加え、stage09でColab実機setupと339 offline testsを実行した。今回のstage09ではF1/kernel smoke・profile・学習・task scoreは未実施。dependency/runtime lock SHAはcommit `5ed91ff`のGit blobと一致した。一方、Colab CLI state fileが一時領域掃除で失われ、専用runtimeの現在状態を確認できていない。後続の古い日付付き項目は当時のsnapshotとして保持し、現在状態はこの冒頭を参照する。
+
+- 2026-12-11 stage09: Notebook 01でColab L4/23.66GB/BF16対応を確認。39 packages compatible、339 tests passed。dependency/runtime lockはGit blobと一致。state file消失後の専用runtime状態はUNCERTAIN。評価・結論なし。
 
 ## 現時点の証拠範囲
 

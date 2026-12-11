@@ -2,6 +2,14 @@
 
 ## 2026-12-11 現在snapshot: local runtime probeと独立checkpoint監査
 
+## 2026-12-11 stage09 Colab setup (partial, session state lost)
+
+- Dedicated L4 allocation eventually returned `Session READY`; explicit CLI state file showed the named session registered and exact status `IDLE`, hardware L4. Notebook 01 then executed remotely on that runtime.
+- Actual environment: NVIDIA L4 (23,659,151,360 bytes; BF16 supported), Python 3.13.18, PyTorch 2.14.1+cu130, CUDA 13.0, Transformers 4.52.4. Setup resolved and checked 39 packages; offline suite 339 passed with one optional bottleneck version warning. Full environment/revision provenance is in `provenance/colab-environment-stage09-20261211.json`.
+- Direct SHA-256 of the committed Git blobs matched runtime requirements lock (`9cca1a15…8aa7f7`) and runtime provenance lock (`30b66d93…71c40d`); the lock review gate was complete. The earlier apparent mismatch was caused by hashing the Windows CRLF working copy instead of Git blob bytes.
+- The named session JSON had been placed under `/tmp`; after OS temporary cleanup, `colab ls` could no longer access the named runtime. Its current runtime status is UNCERTAIN; an account usage read reports one active assignment but cannot identify its owner. No other session was enumerated or touched. The full Notebook 01 output remains outside Git at `D:\IC-SWPL-runtime\monitor\stage09\01_setup_output.ipynb`.
+- Future dedicated sessions must use a persistent owner-only WSL config path, e.g. `/home/user/.cache/ic-swpl-colab-private/sessions.json`, consistently for allocation, status, exec, and transfer. The watcher now accepts explicit `--config` (commit `5ed91ff`).
+
 - Qwen3-4B CPU BF16 synthetic runtime probeが完了。Pinned revision、137-token prompt、32-token greedy generation、2 measured requests/candidate。thread数1/4/8/16のmedian throughputは0.477/1.477/1.649/2.055 tokens/s。16 threadはmedian 15.574秒/request、model load 6.747秒、peak RSS 9,199,587,328 bytes。token outputとmodel weight SHAは候補間/前後で一致。task dataなし、採点なし。watcher・budget audit PASS、464.4秒経過、1,800秒予約を計上。CPU-onlyなのでColab CUを使っていない。
 - Fresh auditはtraining commit `b96dadf`のclean LF checkoutでもrun `code_tree_sha=e3ec7a6d…`を再現できずFAIL。Windows CRLF差では説明できず、handoffにfile-level source manifestがないため追加調査が必要。学習時CLI auditとcheckpoint watcher independent restoreはPASS、artifact checksumも一致している。これらはfresh notebook audit/shutdown auditの代替ではない。
 - Read-only Colab CLI usage: 2026-12-11 01:14 UTCに101.53 CU、2.73 CU/hour、active assignments 1。保存済み専用session nameはlocal CLI stateからnot found、一覧のL4 assignmentはowner/session nameに結び付けられない。接続・変更・停止はしていない。session識別とNotebook shutdown auditを解決するまでruntimeを止めない。

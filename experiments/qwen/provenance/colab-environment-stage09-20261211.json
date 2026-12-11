@@ -1,0 +1,77 @@
+{
+  "git_commit": "5ed91ffdac842dd16f3ee2ac62538df6d93b96c8",
+  "expected_handoff_commit": "0d149df4063adb6cdfffd3af96b493834c73b3f4",
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "torch": "2.14.1+cu130",
+  "torch_cuda_build": "13.0",
+  "cuda_available": true,
+  "gpu": "NVIDIA L4",
+  "gpu_vram_bytes": 23659151360,
+  "gpu_vram_free_bytes": 23455727616,
+  "gpu_compute_capability": [
+    8,
+    9
+  ],
+  "cuda_arch_list": [
+    "sm_100",
+    "sm_120",
+    "sm_75",
+    "sm_80",
+    "sm_86",
+    "sm_90"
+  ],
+  "bf16_supported": true,
+  "nvidia_smi": "NVIDIA L4, 580.82.07, 23034 MiB",
+  "cpu_logical_count": 12,
+  "ram_total_bytes": 56863301632,
+  "ram_available_bytes": 54847086592,
+  "disk_total_bytes": 253055008768,
+  "disk_free_bytes": 252450869248,
+  "packages": {
+    "torch": "2.14.1+cu130",
+    "transformers": "4.52.4",
+    "datasets": "3.6.0",
+    "numpy": "2.3.5",
+    "safetensors": "0.6.2",
+    "pytest": "8.3.5",
+    "huggingface-hub": "0.36.2"
+  },
+  "config_sha256": "c197794296944c0106716150532151f61e366a2d38807cfc380b7fb12d7da12f",
+  "model": {
+    "id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "local_checkpoint": null,
+    "local_manifest_sha": null
+  },
+  "tokenizer": {
+    "id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "datasets": {
+    "gsm8k": {
+      "id": "openai/gsm8k",
+      "subset": "main",
+      "revision": "740312add88f781978c0658806c59bc2815b9866"
+    },
+    "arc": {
+      "id": "allenai/ai2_arc",
+      "subset": "ARC-Challenge",
+      "revision": "210d026faf9955653af8916fad021475a3f00453"
+    }
+  },
+  "setup_test_result": {
+    "offline_pytest": "339 passed",
+    "dependency_check": "39 packages compatible",
+    "runtime_kernel_smoke": "pending Notebook 03 F1"
+  },
+  "setup_notebook": "notebooks/01_setup.ipynb",
+  "recorded_utc": "2026-12-11T02:28:00Z",
+  "dependency_locks": {
+    "source_commit": "5ed91ffdac842dd16f3ee2ac62538df6d93b96c8",
+    "requirements.lock": "9cca1a15a6fd019c0ec5f356cf519d2f4549aab12e32810fabe9ba48bd8aa7f7",
+    "requirements.lock.python.txt": "02e735b3dfe1c32833eb550b7ff8ffa17f5f2bc3fa1e7bae61a8f5a3883ce398",
+    "requirements.lock.runtime.txt": "30b66d9343a8175596fd6dff0d50f03e4785c5f3161bd7522eb22b16571c40d1",
+    "verified_against_git_blobs": true
+  }
+}

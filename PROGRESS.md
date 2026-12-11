@@ -2,6 +2,11 @@
 
 ## 現在のsnapshot（2026-12-11）
 
+- 02:28 UTCにstage09の専用L4でNotebook 01を実行。実機はNVIDIA L4、23,659,151,360 bytes VRAM、BF16対応、free VRAM 23,455,727,616 bytes。Python 3.13.18、Torch 2.14.1+cu130、CUDA 13.0、Transformers 4.52.4、固定Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c`を記録。39 package lock check PASS、offline tests 339 passed / 1 optional bottleneck warning。詳細は[`colab-environment-stage09-20261211.json`](experiments/qwen/provenance/colab-environment-stage09-20261211.json)。
+- 依存lock gateはPASS。Git blobの3ファイルSHAを照合し、Colabのlock SHA `9cca1a15…8aa7f7`、runtime provenance SHA `30b66d93…71c40d`がcommit `5ed91ff`と一致することを確認。Windows checkoutのCRLF SHAをGit blob SHAと誤比較した当初の疑いを訂正した。
+- stage09のColab CLI local session stateを一時`/tmp`に置いたところ、Notebook 01後のOS掃除でstate fileが失われ、後続CLIから専用sessionへ接続できなくなった。Notebook出力は`D:\IC-SWPL-runtime\monitor\stage09\01_setup_output.ipynb`に保持。専用名の現稼働状況は不明であり、active assignment 1件を当該runtimeまたは別学習へ結び付けていない。確認・復旧まで追加割当・停止・学習をしない。
+- 再発防止としてColab watcherの`--config`で専用CLI state pathを指定可能にし、Linux home下のowner-only persistent pathをRUNBOOKへ記載（commit `5ed91ff`）。`/tmp`・`/dev/shm`をsession tokenの長期保管先にしない。
+
 - Colab L4上でQwen3-4B F1 smoke PASS、minimum profile 32/32 update PASS（最適化条件を記録）、seed 101で10/10 IC-SWPL optimizer update完了。学習時CLI checkpoint auditとwatcher独立restore auditはPASS。handoffは22 entries、ZIP/manifest/全ファイルhashを検証済み。checkpoint SHA-256 `1c867f1b…c7aab6`。
 - 学習後の新規独立auditは、clean checkoutをtraining commit `b96dadf`に合わせてもrunの`code_tree_sha`不一致でFAIL。ノートブックのshutdown auditも未完了。artifactはGit外に保全し、runtimeを停止していない。
 - 2026-12-11のローカルCPU BF16 timing probe完了（commit `159de51e5f2d9404ad8896e0d91b2d7fdcb404ce`）。137-token synthetic prompt、32-token greedy generation、1/4/8/16 threadsを各2回測定。median throughput 0.477 / 1.477 / 1.649 / 2.055 tokens/s、16-thread request median 15.574秒、model load 6.747秒、peak process RSS 9,199,587,328 bytes。出力token列とmodel weight SHAは全候補で一致。development/test dataなし、task scoringなし、Colab CU消費なし。watcher・budget ledger PASS（監視時間464.4秒、reserved 1,800秒を計上）。生artifactは`D:\IC-SWPL-runtime\runs\qwen3-4b-cpu-bf16-probe-20261211T011500Z`。
