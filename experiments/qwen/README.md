@@ -7,7 +7,7 @@
 - `src/`: 分布生成器、Qwen実重み介入、学習・推論・評価・解析、budget/provenance gate。
 - `configs/`: smoke、最小/通常開発、確認試験template、およびFP32別条件。
 - `tests/`: CPU人工fixture中心の回帰・受入検査。CUDA buildのPython上で実行しても、GPU演算やQwen実機統合を証明しない。
-- `notebooks/01_setup.ipynb`〜`05_analysis.ipynb`: Colab環境準備・検査・学習と、ローカル評価/解析の薄い実行層。
+- `notebooks/01_setup.ipynb`〜`07_artifact_export.ipynb`: Colab環境準備・検査・学習と、ローカル評価/解析の薄い実行層。
 - `PRETRAIN_OPTIMIZATION.md`: 学習前の静的最適化と、GPU実測が必要な候補・profile手順。
 
 ## 必ず読む文書
@@ -20,7 +20,7 @@
 
 ## 2026-12-11 現在
 
-Stage15のQwen3-4B minimum実機試験とローカルdev評価は完了済み。通常開発profile用Stage16割当監視は7回拒否で終了し、Colab runtimeは作成されなかった。次のGPU要求前に、通常形状のprofile deadlineとseed別学習上限をStage15実測から更新し、CPU suiteで検証中。通常profileは未実施で、線形外挿値を実測として扱わない。
+Stage15のminimum実機試験とローカルdev評価に加え、Stage16通常F3 profileがL4で完了（16候補×2、1931.7秒）。選択config/decisionはprofile SHAと結び付けて保存。Colab sessionは最終ledger・一括artifact監査前に`Session not found`となり、停止確認待ち。通常学習・task評価・独立確認は未実施。
 
 ## 履歴（2026-12-06 snapshot）
 

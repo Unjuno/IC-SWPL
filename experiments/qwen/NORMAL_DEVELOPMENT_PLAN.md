@@ -1,6 +1,6 @@
 # Qwen3-4B normal-development execution plan
 
-Status: the first bounded Stage16 allocation monitor ended without a runtime. Seven dedicated L4 requests were explicitly refused; no other session was queried or changed. A new 14,400 s / 6,300 s job-reservation scope is being prepared after budget/code validation. All numbers below are cooperative job deadlines and scope ceilings, not observed duration, provider-enforced limits, or price quotes.
+Status: Stage16 normal-shape profile completed on dedicated L4 in 1,931.7 s; all 16 candidates × 2 measured updates completed. The watcher reports exit 0, but the runtime disappeared before ledger/full artifact/shutdown audit recovery. CLI now reports the exact dedicated session not found and the researcher stop confirmation is pending. The reviewed optimized config/decision is committed; normal training has not started. All ceilings below are cooperative deadlines, not provider-enforced limits or price quotes.
 
 ## Research boundary
 

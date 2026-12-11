@@ -1,3 +1,10 @@
+# 2026-12-11 Stage16 normal F3 profile completed; handoff partial
+
+- New dedicated L4 allocation and Colab environment setup succeeded. Exact pinned code commit `fc546184a291b4fc7d18533795f58b356015f9be`, Qwen3-4B revision, BF16, L4 23.66 GB, CUDA 13.0. F1 smoke passed; no task scoring.
+- 16 normal-shape candidates × 2 updates completed (32/32, no failures). Profile watcher terminal `complete`, exit 0, elapsed 1,931.713 s. Selected 65,536/no recompute/default AdamW/SDPA using the predeclared paired-gain rule: 1.6322×/1.6152× speedups vs threshold 1.0204×, 77.60% peak reserved VRAM. Profile and decision validator pass; current training-code SHA and config guard match the profiled provenance.
+- Profile JSON, run status, watcher JSON and F1 summary were recovered and committed. Full approval ledger, watcher log, full F1/data/environment bundle and archive were not recovered. Target session subsequently returned `Session not found`; last usage 86.14 CU, 0.00/hr, active assignments 0. The researcher is asked to confirm source-runtime termination before any interrupted-run/ledger mutation or best-effort restart. No exact resume is claimed.
+- Normal training, local evaluation and confirmation not run; official test not accessed.
+
 ## 2026-12-11 stage14 corrected-provenance F1/profile
 
 - 新しい専用L4 runtimeでNotebook 01 setup: 343 offline tests passed / 1既知pandas-bottleneck warning、Colab lock 39 packages compatible。NVIDIA L4, 23,659,151,360 bytes VRAM, BF16対応。CUDA `sm_89`はcompatible cubinでkernel smoke PASS。

@@ -1,0 +1,109 @@
+{
+  "approval_reference": "researcher-authorized-IC-SWPL-normal-profile-20261211-r3",
+  "artifact_recovery": {
+    "not_recovered": [
+      "approval ledger",
+      "final watcher log",
+      "complete F1 run directory",
+      "environment/data manifests",
+      "runtime artifact archive"
+    ],
+    "note": "Profile output and watcher record were complete (exit 0) before the Colab session disappeared. Do not treat the missing approval-ledger audit or full artifact archive as passed; preserve this as an incomplete artifact handoff. No exact training resume was attempted.",
+    "recovered": [
+      "profile_results.json",
+      "profile status.json",
+      "profile watcher JSON",
+      "F1 summary.json"
+    ],
+    "runtime_final_cli_status": "Session not found",
+    "state": "partial_after_runtime_loss",
+    "usage_snapshot_after_loss": {
+      "active_assignments": 0,
+      "compute_units": 86.14,
+      "rate_per_hour": 0.0
+    }
+  },
+  "date_utc": "2026-12-11",
+  "dtype": "bfloat16",
+  "f1": {
+    "base_frozen": true,
+    "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+    "cache_greedy_equal": true,
+    "cache_logits": {
+      "argmax_steps": 3,
+      "greedy_sequence_equal": true,
+      "logit_max_abs_diff": 0.275390625,
+      "logit_rms_diff": 0.040521085262298584,
+      "minimum_top1_margin": 10.75,
+      "note": "raw generation logits compared in float32; no backend-independent tolerance is assumed"
+    },
+    "controller_gradient_finite": true,
+    "generation_weight_fixed": true,
+    "input_conditioning_changes": true,
+    "zero_exact": true
+  },
+  "git_commit": "fc546184a291b4fc7d18533795f58b356015f9be",
+  "gpu": "NVIDIA L4",
+  "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "official_test_accessed": false,
+  "profile": {
+    "decision_sha256": "62dadc8a54a7ba8e71431f9e6dc12b3590646ea622d62c05fde7c51de4da52bc",
+    "elapsed_seconds": 1931.7131815139999,
+    "raw_variants": 32,
+    "results_sha256": "71546a3cfa86fc401945dd6e0f327d5881ff0175d60b16417036a5b54fbb6753",
+    "run_status": {
+      "process_elapsed_seconds": 1929.447255464,
+      "state": "complete"
+    },
+    "selection": {
+      "numerical_review": {
+        "rationale": "Both paired measurements exceed the predeclared baseline repeat-spread threshold; peak reserved VRAM is below the predeclared 90% cap. The selected controller update differs from the reference by max_abs=9.83e-5 and RMS=6.63e-7 over 90,782 values; the repeated selected update difference has the same scale. This small observed drift is acceptable for a throughput-only profile, with no task-score or model-quality claim.",
+        "status": "acceptable"
+      },
+      "profile_results_sha256": "71546a3cfa86fc401945dd6e0f327d5881ff0175d60b16417036a5b54fbb6753",
+      "rationale": "Select chunk 65,536, no recomputation, default AdamW, SDPA. Paired speedups versus the reference were 1.6322x and 1.6152x, above the reference repeat-spread requirement of 1.0204x. Peak reserved VRAM was 18,360,565,760 / 23,659,151,360 bytes (77.60%), below the 90% limit. Fused AdamW offered no material throughput gain. This is a compute configuration choice, not evidence of task efficacy.",
+      "reviewed_commit": "fc546184a291b4fc7d18533795f58b356015f9be",
+      "selected_attention_backend": "sdpa",
+      "selected_chunk": 65536,
+      "selected_optimizer_backend": "default",
+      "selected_recompute": false,
+      "selection_evidence": {
+        "maximum_peak_reserved_fraction": 0.9,
+        "minimum_paired_speedup": 1.6152229919154633,
+        "paired_speedups_reference_over_candidate": [
+          1.6321591676350784,
+          1.6152229919154633
+        ],
+        "peak_cuda_reserved_bytes_max": 18360565760,
+        "peak_reserved_fraction": 0.7760449849034653,
+        "reference_range_over_median": 0.02041517255489525,
+        "required_speedup_strictly_greater_than": 1.0204151725548953,
+        "total_vram_bytes": 23659151360
+      },
+      "selection_rule": "paired_gain_exceeds_reference_spread_v1"
+    },
+    "status": "complete",
+    "watcher": {
+      "command_exit_code": 0,
+      "command_sha256": "65dee70688c6a7ade3020c83e13c3d78daa4cf5deb9b558280ad6decb95094ff",
+      "deadline_seconds": 3600,
+      "elapsed_seconds": 1931.7131815139999,
+      "elapsed_wall_seconds": 1931.7132232189178,
+      "ended_at_utc": "2026-12-11T14:09:45.233444+00:00",
+      "forced_kill": false,
+      "heartbeat_at_utc": "2026-12-11T14:09:34.188295+00:00",
+      "log_path": "/content/IC-SWPL/artifacts/runs/job_watch/fc546184a291b4fc7d18533795f58b356015f9be/f3_profile_qwen3_4b_bf16_73e4fe1c514b.log",
+      "log_sha256": "5550925370fc8176a242a58363ffe249871ac5aa92c3bdc898a44ade12574294",
+      "pid": 6408,
+      "schema": 1,
+      "started_at_utc": "2026-12-11T13:37:33.520289+00:00",
+      "state": "complete"
+    }
+  },
+  "schema": 1,
+  "scope_started_unix_seconds": 1796995974,
+  "session_name": "ic-swpl-qwen3-4b-normal-profile-l4-20261211T132353Z",
+  "stage": "normal_F3_profile",
+  "task_scoring_performed": false,
+  "vram_bytes": 23659151360
+}

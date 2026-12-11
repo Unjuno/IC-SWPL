@@ -1,3 +1,10 @@
+# 2026-12-11 Stage16 normal F3 profile complete; artifact handoff partial
+
+- Stage16-r3専用L4 F1 PASS。Qwen3-4B pinned revision、BF16、controller finite nonzero gradient/input dependence、base frozen、effective weight held across generation forwards、3-step KV-cache greedy output match。Task scoringは実施せず。
+- Normal F3 profile completed: all 16 candidates × 2 measured updates, 32 records, zero failed candidates. Watcher record state complete, exit 0, elapsed 1,931.713 s. Selected 65,536/no recompute/default AdamW/SDPA: paired speedups 1.6322x/1.6152x vs required >1.0204x; peak reserved VRAM 18.36/23.66 GB=77.60%. This is optimization evidence, not efficacy evidence; normal 100-update training remains unrun.
+- Complete profile JSON (57 KB), profile/run terminal status, watcher JSON and F1 summary were downloaded. Local `validate_profile_decision` passed, decision/config are committed. Full approval ledger, watcher log, environment/data bundle, full F1 run and archive were not recovered.
+- After profile completion, target session `ic-swpl-qwen3-4b-normal-profile-l4-20261211T132353Z` became `Session not found`; Colab usage showed 86.14 CU, 0.00/hour, active assignments 0. This is strong evidence the runtime is gone, but project instructions require the researcher to confirm before mutating a running run/ledger or recovery. Stop confirmation requested. No other session was touched.
+
 # 2026-12-11 Stage16 normal-profile CUDA preflight diagnosis
 
 - A dedicated normal-profile L4 runtime was allocated at 13:24:30 UTC under a new 14,400-second scope. Stage16 setup confirmed NVIDIA L4 (23.66 GB), BF16, Python 3.13.18, Torch 2.14.1+cu130/CUDA 13.0, exact commit `da8a6b96137844579d978f95e7e0b3b6b868f021`; setup suite 344 passed.

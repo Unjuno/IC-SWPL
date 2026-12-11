@@ -8,6 +8,8 @@ Stage16の割当監視は13:04:54 UTCに終了した。新しい専用L4 session
 
 Stage16-r2は13:24:30 UTCに専用L4を割当し、Notebook 01でL4 23.66 GB/BF16、環境lock、344 tests PASSを確認した。通常F3のCUDA preflightで、preflightコマンドはexit 0かつ`pass_compatible_cubin`を出力したが、setup_envのuv stdoutログをNotebookがJSONとして丸ごと解析しようとしてscopeを停止した。F1/data/profile/trainは未実行。失敗Notebook artifactは`D:\IC-SWPL-runtime\monitor\stage16-normal-profile-r2_output.ipynb`、preflight artifactは専用runtime内に保存。ランタイムを保持し、Notebook 06のログJSON parserと実行venv environment provenance記録を修正中。既存scopeは失敗試行として再利用せず、新commit・新scopeで復帰する。
 
+Stage16-r3は13:32:54 UTCからの新scopeで、同一専用runtimeを継続利用した。Notebook 01はcommit `fc546184a291b4fc7d18533795f58b356015f9be`へ同期し、L4/BF16実環境を固定venvから記録。preflightとQwen F1はPASS。正常F3 profileは全候補完了、watcher exit 0、1,931.7秒。選択decision/configをローカルで再検証・保存し、profile JSON、F1 summary、run status、watcher JSONをGit外へdownload後Gitへ記録した。Colab CLI実行streamは途中で接続を失い、最後に対象専用session status/downloadが`Session not found`。usageは86.14 CU、0.00 CU/時、active assignments 0。approval ledger、完全watch log、全F1/data/environment/archive未回収のため、最終ledger監査・独立Notebook shutdown auditは未達であり、これらをPASS扱いしない。元runtime停止の研究者確認後にだけ、新しい承認scopeでbest-effortに再開する（exact resumeではない）。通常学習は未開始。
+
 ## 2026-12-10 Colab CLI実行・ローカル成果物回収
 
 この手順が現在のColab運用方法。GPU Controlは使わず、ユーザー専用sessionに限りGoogle Colab CLIを使う。Google Drive mountは必須ではない。Notebookは`colab exec`でremote kernelへ送り、CLIが作る`*_output.ipynb`を`D:\IC-SWPL-runtime\monitor`などGit外に保存する。モデル、データ、ログ、checkpoint、approval ledgerはColab runtimeの`/content/IC-SWPL/artifacts/`に置き、計画停止前に`notebooks/07_artifact_export.ipynb`で完全・部分・失敗runを含むchecksum-bound ZIPへまとめる。runtime終了前にZIPとmanifestをColab CLIでlocal D:へdownloadし、`src.artifact_transfer`でarchive全体・全memberを照合して新規directoryへextractする。転送検証に失敗したらruntimeを停止しない。unexpected runtime lossより前にlocalへ転送できなかったファイルの保全は保証できない。

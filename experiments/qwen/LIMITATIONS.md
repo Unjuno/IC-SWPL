@@ -9,3 +9,6 @@
 - The profile and L4 measurements apply to one Qwen3-4B layer-14 down-projection on the recorded Colab environment. Other model sizes, layers, hardware, or optimized kernels may have different memory and speed behavior.
 - The development evaluation used GSM8K and ARC-Challenge dev splits only. No official test data was accessed; no confirmation result exists.
 - Complete raw outputs, checkpoint, package/runtime manifests, and budget ledger are stored outside Git in the researcher-controlled `D:\IC-SWPL-runtime` directory. The repository contains lightweight summaries and provenance, not a self-contained copy of multi-gigabyte artifacts.
+
+- The Stage16 F1 and 16-candidate normal profile completed, but the Colab session disappeared before the approval ledger, complete watcher log, complete F1 run bundle, environment/data bundle, and packaged artifact could be recovered. The downloaded profile artifact validates locally and its watcher JSON records exit 0, but the final ledger audit and independent shutdown audit are not available. Do not claim a fully audited handoff or exact resume.
+- The Stage16 profile measured two one-update repetitions per candidate on a small fixed train subset. The selected 100-update duration is extrapolated from these updates; normal training and its task evaluation have not yet run.

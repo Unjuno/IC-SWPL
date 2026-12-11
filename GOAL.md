@@ -4,7 +4,7 @@
 
 既存のIC-SWPLパイロットを維持し、入力依存の確率的な実重み制御を事後学習済みQwenへ移植する。Google Colab上で環境・データ・コードrevisionを追跡可能にし、実機検査、開発試験、独立確認試験、解析、報告を承認済み計算予算内で行う。成功結果を前提とせず、研究仮説を妥当な方法で検証して証拠と結論を残す。
 
-研究者は大きめのモデルで実用上の計算予算・速度・VRAM・限界を実測することを明示した。既存Qwen3-0.6B系列を保持し、別の開発系列としてQwen3-4B（pinned HF revision `1cfa9a7208912126459214e8b04321603b3df60c`）を追加する。4B初期対象はlayer 14 `mlp.down_proj.weight`、shape `[2560, 9728]`。2026-12-11にStage15の専用L4 F1/profile/10-update学習・checkpoint監査・artifact回収、および64件のローカルBF16 dev評価が完了した。結果は効果差0、区間[0,0]だが1 seedの最小試験であり、仮説支持・同等性・否定を示さない。Stage16の通常開発profile用L4割当監視は7回の拒否後、13:04:54 UTCに終了しruntime未作成。次の監視前に通常F3向けdeadlineと予算実装を検証・commitする。読み取りusageは88.06 CU、0.00 CU/時、active assignments 0で、空きGPUの証明ではない。実行はWSLからColab CLIで行い、他sessionには触れない。探索の実測は独立確認試験や研究仮説PASSとは区別する。
+研究者は大きめのモデルで実用上の計算予算・速度・VRAM・限界を実測することを明示した。既存Qwen3-0.6B系列を保持し、別の開発系列としてQwen3-4B（pinned HF revision `1cfa9a7208912126459214e8b04321603b3df60c`）を追加する。4B初期対象はlayer 14 `mlp.down_proj.weight`、shape `[2560, 9728]`。2026-12-11にStage15の専用L4 F1/profile/10-update学習・checkpoint監査・artifact回収、および64件のローカルBF16 dev評価が完了した。結果は効果差0、区間[0,0]だが1 seedの最小試験であり、仮説支持・同等性・否定を示さない。Stage16の通常F3 profileはQwen3-4B専用L4で32件の計測（16候補×2反復）、1931.7秒で完了し、watcher exit 0を保存。選定条件は65,536 chunk / recompute off / default AdamW / SDPA、paired speedup 1.632x/1.615x、ピーク予約VRAM77.60%。profile結果・watcher・F1 summaryは回収し、選択config/decisionをcommitした。最終ledger・完全artifact・停止前監査前にColab CLIが専用sessionを`Session not found`と返し、現在のusageは86.14 CU、0.00 CU/時、active assignments 0。元runtime停止の研究者確認を待つ。通常100-update学習・ローカル評価・確認試験は未実施。実行はWSLからColab CLIで行い、他sessionには触れない。探索の実測は独立確認試験や研究仮説PASSとは区別する。
 
 ## 中核条件
 
