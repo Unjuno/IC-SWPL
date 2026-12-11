@@ -6,7 +6,7 @@ Status: Stage16 normal-shape profile completed on dedicated L4 in 1,931.7 s; all
 
 This stage uses pinned Qwen3-4B and its train/dev splits. The input-conditioned controller is trained against the frozen pretrained base. Each input gets one effective-weight draw held fixed for its full generation. Main development arms are correlated IC-SWPL, its independent and expected-weight controls, deterministic input-conditioned correction, and LoRA. No answer-conditioned selection, best-of-N, voting, or official test data is used.
 
-The ordinary full-model SFT arm is a separate series and is not included in the controller-profile sequence below. Its optimizer-memory feasibility and budget require a separate preflight/approval. A CPU FP32 local normal-development evaluation path is now implemented in `LOCAL_EVAL_RUNBOOK.md`; its runtimes, memory use, and end-to-end artifact transfer have not been measured, and it still requires fresh local evaluation approvals.
+The ordinary full-model SFT arm is a separate series and is not included in the controller-profile sequence below. Its optimizer-memory feasibility and budget require a separate preflight/approval. `LOCAL_EVAL_RUNBOOK.md` implements a BF16-preserving CPU evaluation path as the primary local condition and FP32 as an optional sensitivity condition; neither has measured end-to-end inference throughput or artifact transfer for the normal arms, and local evaluation still needs its own approved budget.
 
 ## Stage A — profile the normal training shape
 
@@ -48,7 +48,7 @@ Across Stage A and three seed scopes, the candidate ceilings sum to 149,400 s (4
 
 - `src.matrix` and `src.run` now support one fixed-baseline scope plus one seven-method scope per trained seed. Frozen baseline is evaluated once rather than repeated for all three seeds; both correlation ablations reuse the correlated controller checkpoint.
 - `notebooks/_qwen_handoff.py` can now verify and safely extract a packaged handoff into a new local directory, with per-file size/hash rechecks and atomic publication.
-- Local scoring is explicitly CPU FP32 sensitivity analysis from BF16 training artifacts. Per-job deadlines must be measured and explicitly approved; the code enforces at least 2,700 seconds but this is not evidence that an arm fits.
+- Local scoring preserves BF16 for the primary comparison; FP32 is a separate sensitivity condition. Per-job deadlines must be measured and explicitly approved; the code's 2,700-second minimum is not evidence that an arm fits.
 - CPU fixture coverage passed, but Qwen load, local runtime, memory, artifact transfer, and any score remain unverified. See `LOCAL_EVAL_RUNBOOK.md`.
 
 No GPU/model/data operation has been started by this planning change or by Notebook 06 preparation.
