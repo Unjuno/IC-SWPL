@@ -38,11 +38,20 @@ Qwen3-4Bを対象とするGPU F1・profile・学習・task評価は未実施で�
 - Colab CLIは`Allocation refused (precondition failed)`を返却。要求したsession名だけstatus照会し`Session not found`。別sessionの列挙・照会・操作はなし。割当が拒否されたためGPU runtimeはなく、model/data download、Qwen load、F1、profile、学習、評価、checkpointは発生していない。
 - これは実験結果やH-F仮説の判定ではない。新しいscopeの開始値は再利用せず、代替GPUへの切替・再要求もしない。可用性変化後に新しいscopeが明示承認されるまで待つ。
 
+## 2026-12-11 Qwen3-4B L4 minimum development (Colab CLI)
+
+- Dedicated existing L4 session only; no new allocation and no interaction with the researcher’s other session. Runtime: NVIDIA L4 23,034 MiB, Python 3.13.18, PyTorch 2.14.1+cu130, CUDA 13.0, Transformers 4.52.4, BF16 supported; model revision `1cfa9a7208912126459214e8b04321603b3df60c`; train/dev data only, GSM8K and ARC-Challenge pinned splits; official test untouched.
+- Setup suite: 337 passed, 1 existing pandas/bottleneck warning. Real Qwen F1 smoke on L4 passed the zero-perturbation match, frozen base, finite controller gradient, input-dependent effective weights, fixed effective weights throughout generation, and KV-cache greedy equality gates. This is an integration smoke, not task scoring.
+- Profile attempt04: 16 compute candidates × 2 measured updates = 32/32 succeeded, no OOM. Selected chunk=65536, recompute=false, default AdamW, SDPA: update times 5.288/5.384 seconds (median 5.336); paired speed ratios over reference 1.5492×/1.5892×; paired controller updates and repeats matched exactly; peak reserved VRAM 18,228,445,184 bytes (77.05% of 23,659,151,360). This short resource profile does not establish task efficacy or long-run stability.
+- Minimum development attempt03 completed 10/10 optimizer updates on frozen Qwen3-4B, seed101. Training metrics were recorded; no task evaluation was run on Colab. Terminal `status=complete`; CLI checkpoint audit PASS and independent checkpoint watcher restore audit PASS. Step10 checkpoint SHA-256 `1c867f1bbb65d95ed3d47101f63b4c05b18fb716b84f773b4ad39ec237c7aab6`; uncheckpointed log bytes 0. CU observed after work: 101.75 at 2.73 CU/hour; stage ledger charged its reserved 7,200 seconds with zero overrun.
+- Local handoff archive (22 run/data entries) passed ZIP integrity and per-entry SHA-256 verification. External evidence is under `D:\IC-SWPL-runtime\monitor\ic-swpl-qwen3-4b-l4-cu-20261210T220133Z`; it is not committed to Git. The independent Notebook audit rerun was blocked by its strict assumption that audit source HEAD equals the recorded training commit after the decision record was finalized. The already-published CLI audit and watcher restore audit both passed, but this Notebook audit-path mismatch remains recorded as a process limitation. Runtime was left available pending the project’s independent notebook/shutdown audit requirement.
+- H-F1/H-F2/H-F3 remain UNCERTAIN: this was a 10-update implementation/compute smoke only, no local task evaluation or fair-control scores. H-F4 not tested. Failed attempts and the earlier audit mismatch remain preserved externally.
+
 ## 仮説判定
 
 | 仮説 | 判定 | 根拠 |
 |---|---|---|
-| H-F1: 固定Qwen基準に対する移植上の有用性 | UNCERTAIN — 未実施 | Qwen実機・ローカル生成評価がなく、事前登録したtask成績の比較を行っていない。 |
+| H-F1: 固定Qwen基準に対する移植上の有用性 | UNCERTAIN — 未実施 | Qwen3-4B実機F1と10-update学習は完了したが、ローカル生成評価・対照群比較が未実施で、性能上の有用性は不明。 |
 | H-F2: 同一周辺分布を保つ独立化対照に対する協調性 | UNCERTAIN — 未実施 | 学習済み相関controllerと独立化介入の実Qwen比較がない。 |
 | H-F3: 期待重み対照との差としての確率性固有の寄与 | UNCERTAIN — 未実施 | BF16有限精度診断を含む実Qwen比較がない。数値積分fixtureだけでは因果帰属できない。 |
 | H-F4: 保存容量を統制した機能容量 | 未実施・拡張対象 | 初期H-F1〜H-F3移植系列とは別の研究段階。 |

@@ -1,8 +1,12 @@
 # IC-SWPL Qwen移植研究の限界
 
-状態: CPU load-only準備診断までの証拠と既知の限界を記録する文書。以下は性能結果や仮説判定ではない。
+状態: Qwen3-4B L4 F1 smoke、短時間profile、10-update minimum developmentまでの証拠と限界を記録する文書。以下の小規模開発結果は性能仮説の判定ではない。
 
 ## 現時点の証拠範囲
+
+- 2026-12-11: Colab CLI上でQwen3-4B L4 F1 smoke PASS、minimum profile 32/32 updates成功、attempt03 10/10 controller updates完了。GPUでtask scoreを計算しておらず、H-F1〜H-F3はUNCERTAIN。10 updateは訓練動作確認に過ぎない。L4 profile speed/VRAM values are short-run and single hardware evidence.
+- Notebookによる独立audit再実行で、監査関数の厳密Git HEAD一致条件とNotebook setupが同期する最新main間にcommit不整合が生じた。学習当時に記録されたCLI auditとcheckpoint watcher restore auditはPASSでcheckpoint SHA一致だが、Notebook再監査・shutdown auditは完了していないため、runtimeを停止していない。
+- Stage05予算ledgerは7,200秒予約全額を計上、記録されたoverrunは0。実GPU compute billingの総CU消費と次の利用可能性はColab側usageに依存するため、観測時点残高101.75 CUとrate 2.73 CU/hour以上に一般化しない。
 
 - 2026-12-09 follow-up: latest Windows CPU-only FP32 memory preflight observed 25,556,209,664 bytes available RAM and 15,962,230,784 bytes per-process commit allowance. The FP32 raw-weight floor is 16,120,000,000 bytes; the new heuristic guard requires 17,732,000,000 bytes (10% additional headroom), so it refused before model/tokenizer/data load. This headroom is an engineering gate, not empirical peak measurement or proof that evaluation will fit when passed. Guard suite: 32 passed. Raw evidence: `experiments/qwen/results/local_qwen3_4b_cpu_fp32_preflight_2026-12-09.json`.
 - Colab refusal interpretation correction: Google’s official Colab API documents `FAILED_PRECONDITION` examples including accelerator capacity, usage quota, and active-runtime limits. The prior CLI 503 does not identify a single cause. Current read-only CLI returned 111.73 CU and no active sessions, but does not disclose backend quota/future capacity. A `colab sessions` listing was inadvertently run on 2026-12-09; it returned no sessions and no session was connected to, changed, or stopped. Future unrelated-session inventory/status queries are prohibited.

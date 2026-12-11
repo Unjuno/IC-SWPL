@@ -1,5 +1,13 @@
 # IC-SWPL Qwen移植 進捗
 
+## 2026-12-11 Qwen3-4B minimum development実行
+
+- 同じ承認済み専用Colab L4セッションでstage05を実行。CUは最終観測101.75、2.73 CU/hour、active assignment 1。GPU Controlと別の研究者セッションは使用せず、公式test splitにも触れていない。
+- Colab setup: 337 passed, 1 bottleneck warning。Qwen3-4B pinned revisionの実機F1 smoke PASS。profile attempt04は全32測定成功、OOMなし。測定に基づきminimum decisionを更新し、commit `b96dadf` と correction `8fff489` をGitHub mainへpush。
+- Minimum attempt03は10/10 optimizer updates完了。L4上step10 checkpoint、CLI audit PASS、watcher独立restore PASS。checkpoint SHAは`1c867f1b…c7aab6`、ログ境界未checkpoint 0 bytes。計算結果はハンドオフ済み。score/evalはユーザー指示どおりローカルで実施予定。
+- 22 entry handoff ZIPを作成し、archive CRCと全entry SHA256をローカル検証。archive/生artifactはGit外。独立Notebook audit再実行は、監査関数がtraining commitと現在HEADの完全一致を要求するため失敗（runはその後のNotebook setup/main同期で異なるHEADから監査）。CLIとwatcherの当初の監査記録はともにPASS。Notebook独立audit mismatchは未解消として保存し、shutdown auditも未実施のためColab runtimeを停止していない。
+- F1と10-update学習が成立したことは性能仮説の証拠ではない。H-F1/H-F2/H-F3はtask評価待ちのUNCERTAIN。次はローカルで凍結runの公平な対照評価、解析、結果報告、Notebook監査source/commit handlingの修正が必要。途中成果・過去失敗は外部monitor folderに維持。
+
 ## 2026-12-10 Colab監視の残時間ゲートを追加
 
 - 先行scopeのL4専用名は`status`でnot found、read-only `usage`はactive assignments 0 / 0.00 CU/時。scope期限前でも残時間が7,200秒のjob予約と900秒の停止監査を下回ったため、4分監視プロセスを停止済み。Qwen・データ・GPU実験は未開始。
