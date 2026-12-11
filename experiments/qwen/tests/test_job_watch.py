@@ -116,3 +116,17 @@ def test_development_notebooks_route_each_profile_stage_through_watcher():
     assert "watched_cli('f3_profile',profile_cmd,3600" in profile
     assert "f3_profile" in "".join(normal_sources)
     assert "verify_watched_job(watch,log,deadline_seconds=deadline)" in "".join(normal_sources)
+
+
+def test_normal_development_prefetches_and_verifies_pinned_qwen_weights_before_training():
+    repo=Path(__file__).resolve().parents[3]
+    cells=json.loads((repo/"notebooks/06_normal_development.ipynb").read_text(encoding="utf-8"))["cells"]
+    sources=["".join(cell.get("source",[])) for cell in cells if cell.get("cell_type")=="code"]
+    prefetch=next(i for i,source in enumerate(sources) if "snapshot_download(repo_id=MODEL_CONFIG['id']" in source)
+    train=next(i for i,source in enumerate(sources) if "model weight snapshot has not been fetched" in source)
+    assert prefetch < train
+    code=sources[prefetch]
+    assert "require_stage_approval()" in code
+    assert "safe_open(" in code and "keys!=expected" in code
+    assert "sha256" in code and "local_files_only=True" in code
+    assert "MODEL_CONFIG['revision']" in code
