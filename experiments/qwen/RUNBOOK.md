@@ -1,8 +1,8 @@
 # Phase F 実行・停止手順（Stage15 minimum実機検査済み／本確認試験未実施）
 
-## 2026-12-11 現行実験状態
+## 2026-12-12 現行実験状態
 
-Stage17のR1専用L4はsetupだけ完了した後に正確なstatusが`not found`となった。R2はL4要求の成功終了と専用status/URL `not found`が食い違ったため割当成立と扱わず、同名の状態確認のみで終了。Drive認可は行わず、Google Drive権限不要のCLI artifact export経路へ変更したcommit `8443ff1`（関連test 38 PASS、training-code hashはprofileと一致）をpush済み。R3専用名 `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T160157Z-r3` を4分間隔・最大30分で監視中、16:20 UTCまで5回の要求はprecondition failed/HTTP 503、専用status `not found`。CU残高84.10、2.73 CU/時、active assignments 1だが個別sessionを特定せず、GPU可用性を推定しない。Notebook01、モデル/データ取得、CUDA kernel smoke、学習、評価はまだ未実施。
+Stage17 R1はsetupのみ完了し、その後の正確なsession名statusが`not found`となった。R2は割当要求の成功終了と専用status/URL `not found`が食い違い、割当成立を確認できなかった。R3の専用名は `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T160157Z-r3`。7回目の割当要求はCLI成功と監視helperの検証を記録したが、後続の専用status/URLは`not found`で、監視ログには応答本文も永続session stateも残っていない。usageの観測値83.41 CU、2.73 CU/時、active assignment 1では所有者を特定できない。R3でNotebook01、モデル/データ取得、CUDA kernel smoke、学習、評価は未実施。Colab CLI 0.8.1の`status -s NAME`も内部で全assignmentを同期することをソース確認したため、以後`status`/`sessions`を呼ばず、ユーザーの別sessionを一覧・参照・操作しない。R3所有が研究者UIで確認されるまで新規割当・接続・停止をしない。詳細は[`PROGRESS.md`](PROGRESS.md)。
 
 Stage15ではQwen3-4B専用L4 F1、minimum profile、seed101の10-update相関IC-SWPL学習、CLI/watcher checkpoint auditと独立Notebook restore audit、checksum artifact転送を完了した。ローカルCPU BF16 dev評価4条件とpaired解析も完了。全条件のmacro accuracyは0.359375でcontrastは0、CI [0,0]だが、1 seed・64件のminimum開発試験であり、効能・同等性の証拠ではない。詳細は[`RESULTS.md`](RESULTS.md)および[`LIMITATIONS.md`](LIMITATIONS.md)。
 
@@ -22,9 +22,9 @@ CLI 0.8.1のcold runtimeではkernel WebSocket handshakeが10秒を超え、`col
 
 scope時計は最初のColab割当要求より前に開始し、監視時間も14,400秒の総上限へ算入する。既定の最小開発scopeではF1/profile/10-update学習に7,200秒、停止監査に900秒、割当後setupに最低4,200秒を予約し、割当要求を含む監視窓は最大1,800秒とする。合計14,100秒で、300秒は余裕となる。各割当要求timeoutはこの監視窓内に収める。新scopeのtimestampを過去の承認から引き継がない。
 
-**Colab CLI 0.8.1にGPU空きを返す読み取り専用コマンドはありません:** インストール済みCLIの`--help`と公式command一覧では`colab usage`はCU残高/使用率、`colab sessions/status`は既存session情報、`colab new`はruntime割当です。active assignments 0やCU残高からGPU availabilityを推定できません。したがって4分おきの`colab new`はread-only pollingではなく、成功時に課金される割当要求です。割当試行・監視時間・実験・監査を全て同じ承認scopeへ算入します。詳細は[CLI README](https://github.com/googlecolab/google-colab-cli/blob/main/README.md)と[session management docs](https://github.com/googlecolab/google-colab-cli/blob/main/docs/01_session_management.md)。
+**Colab CLI 0.8.1にGPU空きを返す読み取り専用コマンドはありません:** `colab usage`はCU残高/使用率、`colab new`はruntime割当です。active assignments 0やCU残高からGPU availabilityを推定できません。`colab status -s NAME`も内部で全assignmentを取得・同期するため、他sessionを見ずに済む指定statusではありません。`sessions`も使わないこと。専用runtime作成後は、保持された当該runtimeのローカルstateを使う`colab ls -s NAME /content`で対象runtimeだけを検査します。4分おきの`colab new`はread-only pollingではなく成功時に課金される割当要求です。割当試行・監視時間・実験・監査を同じ承認scopeへ算入します。詳細は[CLI README](https://github.com/googlecolab/google-colab-cli/blob/main/README.md)と[session management docs](https://github.com/googlecolab/google-colab-cli/blob/main/docs/01_session_management.md)。
 
-`tools/colab_cli_watch.py`は、Git外のscope JSONで`approved: true`、固有の参照、専用session名、GPU、scope開始Unix秒、総時間、7,200秒のjob予約、900秒の監査予約、4,200秒のsetup最低値、1,800秒の監視窓、240秒の間隔、180秒の割当要求timeoutを検証する。同一scopeのmonitor logが既にある場合も再実行を拒否する。4分ごとに指定session名/GPUの`colab new`割当要求を送り、`status`/`sessions`のassignment metadata同期は使わない。成功応答の`Session READY.`のみを確認し、実GPUはNotebook 01で検査する。要求前にjob/setup/auditの予約を差し引き、割当要求timeoutが総scopeと監視窓の両方に収まるか確認する。余裕がなければ要求を送らず停止し、raw CLI出力はログに保存しない。明示的なHTTP 502/503/504またはColab CLIの`Allocation refused (precondition failed)`（active session過多または一時的な利用・容量制限）を4分後にscope内で再試行する。timeoutや曖昧な応答は重複割当を避けて停止する。
+`tools/colab_cli_watch.py`は、Git外のscope JSONで承認、固有参照、session名、GPU、開始時刻、総時間、job/setup/audit予約を検証し、同一scopeのログ再利用を拒否する。watcherに渡す`--config`は新規のユーザープロファイル内private directoryに作り、割当と後続CLI操作で同じファイルを使う。success時は`Session READY.`を確認して終了し、全assignmentを同期する`status`/`sessions`を呼ばない。user profileのpersistent configへ専用session stateを保存する。成功後はまず`colab ls -s NAME /content`でその専用runtimeへread-only接続できることを確認し、失敗時はNotebookを送らずruntimeを保持して調査する。実GPUはNotebook 01で検査する。raw CLI出力はログに保存しない。HTTP 502/503/504等の明示拒否のみscope内でbounded retryし、timeoutや曖昧応答では停止して重複割当を避ける。
 
 実行例（JSONはscopeごとに新規作成し、秘密情報を入れず、GPU操作前に研究者承認を記録する）：
 
@@ -52,11 +52,11 @@ scope時計は最初のColab割当要求より前に開始し、監視時間も1
 python tools/colab_cli_watch.py \
   --approval /mnt/d/IC-SWPL-runtime/approvals/<new-scope>.json \
   --cli /home/user/.local/bin/colab \
-  --config /home/user/.cache/ic-swpl-colab-private/sessions.json \
+  --config /mnt/c/Users/user/AppData/Local/IC-SWPL/colab-cli-state/<new-scope>/sessions.json \
   --log /mnt/d/IC-SWPL-runtime/monitor/<new-scope>.jsonl
 ~~~
 
-Create the parent directory with owner-only permissions before starting the watcher (`mkdir -p /home/user/.cache/ic-swpl-colab-private && chmod 700 /home/user/.cache/ic-swpl-colab-private`). Keep the same explicit `--config` path for later `status`, `exec`, and file-transfer commands for that dedicated session; otherwise a later CLI process may not find the locally stored runtime token. Use a persistent WSL filesystem path: `/tmp` and `/dev/shm` may be cleared during a long experiment. Do not reuse a config file containing another user's session credentials.
+Before starting the watcher, create the scope-specific parent directory outside Git (for example `mkdir -p /mnt/c/Users/user/AppData/Local/IC-SWPL/colab-cli-state/<new-scope>`). The current Windows ACL on `C:\Users\user\AppData\Local` grants access to this user, SYSTEM and Administrators; verify the ACL with `icacls` before storing session state. Do not store CLI state under `D:\IC-SWPL-runtime`, whose inherited ACL currently grants Authenticated Users modify access. Pass the same explicit `--config` to allocation, `ls`, `exec`, transfer, and stop commands. Do not use `status` or `sessions`; `status -s` synchronizes the global assignment list. Never reuse a config containing another session's credentials. A transient `HOME` may be used only for CLI logs/settings; it must not contain the sole copy of the session state.
 
 exit code 0は指定した割当要求が`Session READY.`を返した状態（実GPU実機情報は未確認）、2は非一時的拒否またはCLI不在、3/4は応答不確定、5は監視窓終了、6は総scopeの残時間不足を示す。timeout/曖昧応答は同じscopeで再要求しない。同一monitor logを使ったwatcher再実行も拒否する。この監視helperはVM停止やjob監視をしない。
 
@@ -68,7 +68,11 @@ export GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_defa
 export REQUEST_TIMEOUT=60
 COLAB=/home/user/.local/bin/colab
 SESSION=ic-swpl-qwen3-4b-l4-run-20261210T220133Z
-$COLAB --auth=adc exec -s "$SESSION" --timeout 0 -f /mnt/d/IC-SWPL-runtime/monitor/01_setup.ipynb
+CONFIG=/mnt/c/Users/user/AppData/Local/IC-SWPL/colab-cli-state/<scope>/sessions.json
+# HOME is transient only for CLI logs; CONFIG is the persistent session-state file.
+# After allocation, verify only this target before sending a notebook:
+$COLAB --config "$CONFIG" --auth=adc ls -s "$SESSION" /content
+$COLAB --config "$CONFIG" --auth=adc exec -s "$SESSION" --timeout 0 -f /mnt/d/IC-SWPL-runtime/monitor/01_setup.ipynb
 # F1/profile用Notebook copyとshutdown auditも同じSESSIONへcolab execする。
 # 各output notebookはinput notebookの隣に保存される。input/outputともGit外に置く。
 ~~~
@@ -196,42 +200,42 @@ CLIはWSL/Linux側で一貫して実行する。WindowsとWSLはColab CLIの認�
 python3 -m venv "$HOME/.venvs/ic-swpl-colab-cli"
 "$HOME/.venvs/ic-swpl-colab-cli/bin/python" -m pip install google-colab-cli==0.8.1
 COLAB="$HOME/.venvs/ic-swpl-colab-cli/bin/colab"
+CLI_CONFIG=/mnt/c/Users/user/AppData/Local/IC-SWPL/colab-cli-state/<fresh-scope>/sessions.json
+mkdir -p "$(dirname "$CLI_CONFIG")"
+chmod 700 "$(dirname "$CLI_CONFIG")"
 "$COLAB" version
 "$COLAB" exec --help
 # Researcher: verify this identity matches the previously approved account before proceeding.
 # If it differs or cannot be verified, stop here. Never paste an OAuth code into chat.
-"$COLAB" whoami
+"$COLAB" --config "$CLI_CONFIG" whoami
 # Capture this Unix timestamp immediately before requesting the dedicated runtime.
 # Copy the integer into GPU_EXECUTION_APPROVAL["scope_started_unix_seconds"] in Notebook 03.
 date +%s
-# Do not run `colab sessions`: it enumerates other sessions. Verify only this new target below.
+# Do not run `colab sessions` or `colab status -s`: both can synchronize/list assignments.
+# Verify the new target with `colab ls -s NAME /content` using its persistent private config.
 # If creation was previously refused, do not retry until availability changes and the researcher authorizes it.
 # Only after identity, fresh approval, and target resource availability are confirmed,
 # choose a new unique name; replace the placeholder below (do not paste it literally).
 # Qwen3-4B candidate; use only after new G4/CU budget approval and account eligibility confirmation.
-"$COLAB" new -s NEW_UNIQUE_DEDICATED_SESSION --gpu G4
-"$COLAB" status -s NEW_UNIQUE_DEDICATED_SESSION
-"$COLAB" drivemount -s NEW_UNIQUE_DEDICATED_SESSION
-"$COLAB" exec -s NEW_UNIQUE_DEDICATED_SESSION --timeout 0 -f notebooks/01_setup.ipynb
+"$COLAB" --config "$CLI_CONFIG" new -s NEW_UNIQUE_DEDICATED_SESSION --gpu G4
+"$COLAB" --config "$CONFIG" ls -s NEW_UNIQUE_DEDICATED_SESSION /content
+"$COLAB" --config "$CONFIG" exec -s NEW_UNIQUE_DEDICATED_SESSION --timeout 0 -f notebooks/01_setup.ipynb
 ```
 
-`01_setup.ipynb`はDrive mountをOAuthで起動せず、`/content/drive/MyDrive`が既に存在することを確認する。setup完了後、必要ならCLI経由でNotebookを再実行し、statusとDrive lock archiveを確認する。lock三ファイルをローカルcloneでcommit/pushした後、runtimeを再起動する場合も同じ専用sessionだけを対象にし、Notebookをclean checkoutからsetupし直す。学習終了時は03_developmentのcheckpoint auditを通し、成果物確認前に専用sessionをstopしない。
+現行の`01_setup.ipynb`はDrive OAuth/mountを使わず、lock/provenanceをruntime-local artifactへ保存する。Python ABIまたはbase Torch/CUDA provenanceが違う場合のlock refreshも、既存lock三点をruntime-local archiveへ保存・checksum検証してからColab clone内の三点だけを削除する。生成した三点はColab CLIでlocalへdownloadし、Git上の変更をreviewしてcommitする。Drive/FUSEによる保存や`status`による確認は現行手順に含めない。通常の依存check失敗ではlock refreshをせず、原因を調査する。
 
-Colab runtimeのPython minorまたはbase Torch/CUDA buildが既存lockと異なる場合、`setup_env.sh install cuda`はprovenance mismatchで停止する。旧lock三点を保持・archiveしたうえで、新runtime内の作業cloneから三点を再resolveし、Driveへ保管してローカルcloneでreview/commit/pushする。Colab cloneの同期helperは、staged lock変更や無関係なdirty fileを拒否する。未staged lock三点だけなら、各ファイルのGit blobがfetch済み`origin/main`と一致し、三点すべてのDrive archiveも一致する場合に限って同期し、clean fast-forwardする。欠損・不一致・部分archiveではローカル成果物を変更しない。これはWSL fixtureでの同期検査であり、Google Drive FUSEのremote durabilityを保証しない。
-
-`01_setup.ipynb`の「Explicitly refresh locks after a runtime mismatch」cellは既定OFF。install cellがPython/Torch/CUDA provenance mismatchで止まった場合に限ってONにすると、helperが既存三点をDriveへcopyし、各fileのSHAを再読照合してからColab clone内の三点だけを削除する。archiveまたは再読照合が失敗した場合は元lockを残して停止する。その後setup cellをrerunしてlockをresolve/installし、検査後にDriveへ保管、ローカルでreview/commit/pushする。通常の依存check失敗ではlock refreshを使わず、原因を調査する。partial lock setまたは残った`.uploading` folderは手動で保全・確認し、自動削除しない。
-
-認証にはWSL/Linux側Colab CLIのOAuth2、または事前設定済みADCを使う。WSL homeがread-onlyのときはCLI起動時のlog作成が`EROFS`で失敗する。2026-12-07に確認した環境では、CLIの`HOME`を`/dev/shm`上へ置き、ADC credentialは既存の読み取り専用ファイルから読むと`new --help`および実際のG4要求が動作した。個人メールアドレスやcredential内容は保存・表示・記録しない。`/dev/shm`は揮発領域なので、WSL終了後にCLI設定/ログを保持しない。承認・要求記録はGit外のD:へ保存する。
+認証にはWSL/Linux側Colab CLIのOAuth2、または事前設定済みADCを使う。WSL homeがread-onlyの場合、CLIのログ/settings用`HOME`を一時領域に置けるが、session stateは必ずscope専用のpersistent `--config`へ書き、後続コマンドも同じconfigを指定する。`/dev/shm`は揮発領域であり、唯一のsession state保存先にしてはならない。個人メールアドレスやcredential内容は保存・表示・記録しない。承認・要求記録とprivate CLI stateはGit外へ保存する。
 
 ```bash
 CLI_HOME=/dev/shm/ic-swpl-colab-cli
+CLI_CONFIG=/mnt/d/IC-SWPL-runtime/colab-cli-state/<scope>/sessions.json
 mkdir -p "$CLI_HOME"
 HOME="$CLI_HOME" \
 GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_default_credentials.json \
-/home/user/.venvs/ic-swpl-colab-cli/bin/colab --auth=adc version
+/home/user/.venvs/ic-swpl-colab-cli/bin/colab --config "$CLI_CONFIG" --auth=adc version
 HOME="$CLI_HOME" \
 GOOGLE_APPLICATION_CREDENTIALS=/home/user/.config/gcloud/application_default_credentials.json \
-/home/user/.venvs/ic-swpl-colab-cli/bin/colab --auth=adc whoami
+/home/user/.venvs/ic-swpl-colab-cli/bin/colab --config "$CLI_CONFIG" --auth=adc whoami
 ```
 
 この一時HOMEはCLIのlog/settings用で、ADCファイルやOAuth codeの複製先にしない。CLIが表示するGoogle URLをブラウザーで開き、認証コードはチャットやGitへ貼らず、同じterminalの入力promptへ直接入力する。`--auth=adc`はgcloud ADCが必要。`colab auth`は稼働中VMへのGCP認証注入であり、CLI自体のログインではない。研究者本人の同意後、WSL側`whoami`出力のaccountを確認する。確認済みの承認アカウントと一致しない場合やidentityを取得できない場合はsessionを作成しない。別の学習sessionを含む全session一覧の取得、既存sessionの状態照会・接続・停止は行わない。新規sessionの作成がallocation refusalになった場合、可用性が変わるまで再試行しない。認証はGPU session作成や計算予算承認とは別条件。
