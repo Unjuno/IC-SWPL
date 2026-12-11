@@ -1,27 +1,27 @@
 {
   "numerical_review": {
-    "status": "acceptable",
-    "rationale": "Across both measured updates, the selected default AdamW/SDPA candidate exactly matches the reference controller update (max_abs=0, RMS=0; repeated update difference is also zero). It removes activation recomputation and reduces measured median update time from 8.9323 s to 5.5574 s. Peak reserved VRAM is 18,228,445,184 bytes (77.05% of 23,659,151,360), below the predeclared 90% ceiling. This short profile supports compute selection only and does not establish long-run stability or task efficacy."
+    "rationale": "Two successful paired comparisons report max_abs=0 and RMS=0 controller-update difference versus the reference. Repeat updates are identical. BF16 and backend limits remain relevant to downstream numerical interpretation.",
+    "status": "acceptable"
   },
-  "profile_results_sha256": "61b6aa8a64385ad131f68cf19259b7d1238a60701f2fd6221964c710ddd58d6f",
-  "rationale": "Selected chunk=65536, recompute=false, default AdamW, SDPA. The paired reference/candidate speed ratios are 1.6197x and 1.5948x; both exceed the fixed reference repeat-spread threshold 1.0202x. Median update time is 5.5574 s versus 8.9323 s for the reference. Controller updates match the reference exactly in both repeats. Peak reserved VRAM is 18,228,445,184 bytes (77.05% of total), under the predeclared 90% ceiling. This decision selects a compute profile only, not an accuracy winner.",
-  "reviewed_commit": "78a551899878c00f50cc4db3c39e134a1f8bec21",
+  "profile_results_sha256": "3c471253970a8e3e5e11690ce04feac34afce20938f746a084dfc4bed0008aa9",
+  "rationale": "Selected the two-repeat 65536/no-recompute/default-AdamW/SDPA variant: both paired speedups exceed the reference repeat spread, controller updates match the reference exactly in both pairs, and peak reserved VRAM remains below the predeclared 90% ceiling. This is a compute choice for the minimum development run, not a task-performance claim.",
+  "reviewed_commit": "8f9fac5fd453501800fe462991479cfb7bd3e23a",
   "selected_attention_backend": "sdpa",
   "selected_chunk": 65536,
   "selected_optimizer_backend": "default",
   "selected_recompute": false,
   "selection_evidence": {
+    "maximum_peak_reserved_fraction": 0.9,
+    "minimum_paired_speedup": 1.5710732668505811,
     "paired_speedups_reference_over_candidate": [
-      1.6196803778376294,
-      1.5948403848909112
+      1.5738345849858657,
+      1.5710732668505811
     ],
-    "minimum_paired_speedup": 1.5948403848909112,
-    "reference_range_over_median": 0.020172381761195558,
-    "required_speedup_strictly_greater_than": 1.0201723817611956,
     "peak_cuda_reserved_bytes_max": 18228445184,
-    "total_vram_bytes": 23659151360,
     "peak_reserved_fraction": 0.7704606520594998,
-    "maximum_peak_reserved_fraction": 0.9
+    "reference_range_over_median": 0.002016655524306671,
+    "required_speedup_strictly_greater_than": 1.0020166555243066,
+    "total_vram_bytes": 23659151360
   },
   "selection_rule": "paired_gain_exceeds_reference_spread_v1"
 }

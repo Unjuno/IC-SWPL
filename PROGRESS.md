@@ -1,3 +1,12 @@
+## 2026-12-11 stage13 F1・profile 完了、10-update学習準備
+
+- Colab CLIは専用L4 session `ic-swpl-qwen3-4b-stage12-l4-20261211`のみ照会し、14:19:40 JST時点でIDLE・L4を確認。別セッション一覧や操作は行っていない。
+- stage13 F1 smokeとprofileが完了。F1のbase凍結、controller有限勾配、入力依存変化、生成中の実効重み固定、KV-cache greedy一致はPASS。profileは16候補×2更新で32/32成功。
+- profile選択は事前ルールで検証: chunk=65536, recompute=false, default AdamW, SDPA。参照に対する速度比1.5738×/1.5711×、controller update差は両組max_abs=0/RMS=0、反復差0、peak reserved 18,228,445,184/23,659,151,360 bytes (77.05%)。最適化決定とraw profileをGitに記録する。
+- Windows/Linuxでtraining-code SHAが一致しない過去の原因をcommit `8f9fac5`でPOSIX pathへ正規化済み。stage13 profileのtraining-code SHA・commit・profile hashは学習前に再照合する。選択関連テスト24件PASS。
+- 10 optimizer-update学習はstage13承認（21,600秒scope、7,200秒GPU job枠、2,700秒minimum_train期限）内でこれから実施する。`src.checkpoint_watch`、CLI checkpoint audit、Notebook独立restore auditの全てが通るまでColab runtimeを停止しない。
+- ローカル評価はGPU学習とcheckpoint handoff後に行う。過去2つの失敗scopeとbaseline-only出力は保存し、今回の有効なpaired比較に混ぜない。公式test split未使用。
+
 # IC-SWPL Qwen移植 進捗
 
 ## 現在のsnapshot（2026-12-11）
