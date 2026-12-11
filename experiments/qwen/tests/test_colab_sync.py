@@ -92,7 +92,8 @@ def test_development_environment_provenance_matches_selected_4b_precision_config
     code = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"]
                      if cell.get("cell_type") == "code")
     assert "RUNTIME=environment_record()" in code
-    assert "if RUNTIME['bf16_supported']:" in code
+    assert "if RUNTIME.get('bf16_native_supported',False):" in code
+    assert "ALLOW_EMULATED_BF16" in code
     assert "ENV=json.loads(subprocess.check_output([str(Q/'.venv-cuda/bin/python')" in code
     assert "F1_WEIGHT_FLOOR=require_gpu_weight_memory_floor" in code
     assert "F1_DTYPES=[SMOKE_CONFIG['dtype']]  # F1 executes only the swpl_corr smoke arm" in code
@@ -104,18 +105,27 @@ def test_development_environment_provenance_matches_selected_4b_precision_config
     compile(setup_cell, "03_development_setup", "exec")
 
 
-def test_current_l4_scope_is_pinned_and_committed_template_stays_disabled():
+def test_t4_emulated_scope_template_stays_disabled_and_uses_pinned_4b_configs():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/03_development.ipynb").read_text(encoding="utf-8"))
     introduction = "".join(notebook["cells"][0]["source"])
     setup = "".join(notebook["cells"][1]["source"])
-    assert "current researcher-approved L4 scope" in introduction
-    assert "21,600 seconds total" in introduction
-    assert "compute capability 8.9" in introduction
-    assert "compatibility" in introduction
-    assert "ic-swpl-qwen3-4b-l4-cu-20261210T220133Z" in introduction
+    assert "T4/compute-capability 7.5" in introduction
+    assert "10-update minimum training" in introduction
+    assert "evaluate locally" in introduction
     assert '"approved": False' in setup
     assert "scope_started_unix_seconds\": None" in setup
+    assert "ALLOW_EMULATED_BF16=False" in setup
+    assert "elif RUNTIME['bf16_supported'] and ALLOW_EMULATED_BF16:" in setup
+    smoke = json.loads((repo / "experiments/qwen/configs/f0.4b.t4-emulated.json").read_text(encoding="utf-8"))
+    minimum = json.loads((repo / "experiments/qwen/configs/f3.minimum.4b.t4-emulated.json").read_text(encoding="utf-8"))
+    assert smoke["model"]["id"] == minimum["model"]["id"] == "Qwen/Qwen3-4B"
+    assert smoke["model"]["revision"] == minimum["model"]["revision"]
+    assert smoke["dtype"] == minimum["dtype"] == "bfloat16"
+    assert smoke["chunk"] == minimum["chunk"] == 65536
+    assert smoke["recompute"] is minimum["recompute"] is True
+    assert minimum["steps"] == 10 and minimum["grad_accum"] == 4 and minimum["draws"] == 2
+    assert minimum["train_per_task"] == 128 and minimum["dev_per_task"] == 32
 
 
 def test_offline_validation_planner_targets_primary_4b_minimum_config():
@@ -389,12 +399,9 @@ def test_gpu_model_and_training_data_cells_require_explicit_approval():
     assert "increment DATA_ATTEMPT" in data_cell
     markdown = "\n".join("".join(cell.get("source", [])) for cell in cells
                          if cell["cell_type"] == "markdown")
-    assert "Capture the Unix start timestamp before the first approved allocation-monitor request" in markdown
-    assert "21,600 seconds total from the first allocation-monitor request" in markdown
-    assert "4,200-second post-allocation setup reserve" in markdown
-    assert "900-second independent shutdown/audit reserve" in markdown
-    assert "ledger charges each job at least its reserved deadline" in markdown
-    assert "denies retries" in markdown
+    assert '"scope_started_unix_seconds": None' in setup
+    assert '"max_total_runtime_seconds": 21600' in setup
+    assert '"approved_command_budget_seconds": 7200' in setup
     train_matrix = "".join(cells[12]["source"])
     resume_preview = next("".join(cell["source"]) for cell in cells
                           if cell["cell_type"] == "code" and
