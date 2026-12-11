@@ -1,0 +1,53 @@
+{
+  "git_commit": "b1a3b08cc509eb2b1d79054ab26c797945611d01",
+  "expected_handoff_commit": "0d149df4063adb6cdfffd3af96b493834c73b3f4",
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "torch": "2.14.1+cu130",
+  "torch_cuda_build": "13.0",
+  "cuda_available": true,
+  "gpu": "NVIDIA L4",
+  "gpu_vram_bytes": 23659151360,
+  "gpu_vram_free_bytes": 23455727616,
+  "gpu_compute_capability": [8, 9],
+  "cuda_arch_list": ["sm_100", "sm_120", "sm_75", "sm_80", "sm_86", "sm_90"],
+  "bf16_supported": true,
+  "nvidia_smi": "NVIDIA L4, 580.82.07, 23034 MiB",
+  "cpu_logical_count": 12,
+  "ram_total_bytes": 56863301632,
+  "ram_available_bytes": 54729768960,
+  "disk_total_bytes": 253055008768,
+  "disk_free_bytes": 252448776192,
+  "packages": {
+    "torch": "2.14.1+cu130",
+    "transformers": "4.52.4",
+    "datasets": "3.6.0",
+    "numpy": "2.3.5",
+    "safetensors": "0.6.2",
+    "pytest": "8.3.5",
+    "huggingface-hub": "0.36.2"
+  },
+  "config_sha256": "dbc6f167f7d104d93646cdf5863813ea873a59435dc6da59b9843b8de877967f",
+  "model": {
+    "id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "local_checkpoint": null,
+    "local_manifest_sha": null
+  },
+  "tokenizer": {
+    "id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "datasets": {
+    "gsm8k": {
+      "id": "openai/gsm8k",
+      "subset": "main",
+      "revision": "740312add88f781978c0658806c59bc2815b9866"
+    },
+    "arc": {
+      "id": "allenai/ai2_arc",
+      "subset": "ARC-Challenge",
+      "revision": "210d026faf9955653af8916fad021475a3f00453"
+    }
+  }
+}
