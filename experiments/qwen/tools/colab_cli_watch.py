@@ -92,11 +92,33 @@ def _append_record(log_path: Path, attempt: int, event: str, **fields) -> None:
     print(json.dumps(row, separators=(",", ":")), flush=True)
 
 
+def _has_exact_persisted_session(config_path: Path, session: str) -> bool:
+    """Check the private CLI state without returning or logging its credentials."""
+    try:
+        data = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(data, dict) or set(data) != {session}:
+        return False
+    state = data.get(session)
+    return (
+        isinstance(state, dict)
+        and state.get("name") == session
+        and all(isinstance(state.get(key), str) and state[key]
+                for key in ("token", "url", "endpoint"))
+    )
+
+
 def run_watch(approval: dict, cli: str, log_path: Path, *,
-              config_path: Path | None = None,
+              config_path: Path,
               run=subprocess.run, now=time.time, sleep=time.sleep) -> int:
+    if config_path is None:
+        raise ValueError("an explicit persistent private CLI config path is required")
     if log_path.exists():
         raise ValueError("monitor log already exists; preserve it and use a new approved scope")
+    if config_path.exists():
+        raise ValueError("CLI config already exists; use a fresh private config for this scope")
+    config_path.parent.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env["COLAB_CLI_ASSIGN_RETRIES"] = "0"
     session = approval["session_name"]
@@ -160,8 +182,14 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
 
         if result.returncode == 0:
             if "session ready." in (result.stdout or "").lower():
+                if not _has_exact_persisted_session(config_path, session):
+                    _append_record(log_path, attempt, "session_state_not_persisted",
+                                   polling_stopped=True, session=session,
+                                   output_withheld=True)
+                    return 3
                 _append_record(log_path, attempt, "allocated_cli_ready",
                                session=session, requested_gpu=gpu,
+                               session_state_persisted=True,
                                hardware_verification="pending_notebook_01",
                                other_sessions_touched=False)
                 return 0
@@ -205,8 +233,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--approval", required=True, type=Path,
                         help="Git-external JSON record for this approved scope")
     parser.add_argument("--cli", default="colab", help="Pinned Colab CLI executable")
-    parser.add_argument("--config", type=Path,
-                        help="Private persistent Colab CLI sessions.json path")
+    parser.add_argument("--config", required=True, type=Path,
+                        help="Fresh private persistent Colab CLI sessions.json path")
     parser.add_argument("--log", required=True, type=Path,
                         help="Git-external append-only monitor log")
     args = parser.parse_args(argv)

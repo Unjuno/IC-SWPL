@@ -25,6 +25,20 @@ def approval(now=1000):
     }
 
 
+def config_path(tmp_path):
+    return tmp_path / "private" / "sessions.json"
+
+
+def persist_session(path, name="fixture-dedicated-session"):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({name: {
+        "name": name,
+        "token": "synthetic-token",
+        "url": "https://example.invalid",
+        "endpoint": "synthetic-endpoint",
+    }}), encoding="utf-8")
+
+
 def test_load_approval_fails_closed_on_disabled_or_underfunded_scope(tmp_path):
     path = tmp_path / "approval.json"
     record = approval()
@@ -66,6 +80,7 @@ def test_monitor_does_not_allocate_if_scope_has_no_headroom(tmp_path):
     record["scope_started_unix_seconds"] = 0
     calls = []
     code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           config_path=config_path(tmp_path),
                            run=lambda *a, **k: calls.append(a) or None,
                            now=lambda: 13000)
     assert code == 6
@@ -78,6 +93,7 @@ def test_monitor_does_not_start_request_that_cannot_finish_before_window(tmp_pat
     record = approval()
     calls = []
     code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           config_path=config_path(tmp_path),
                            run=lambda *a, **k: calls.append(a), now=lambda: 2700)
     assert code == 5
     assert calls == []
@@ -91,7 +107,7 @@ def test_monitor_refuses_to_reuse_an_existing_scope_log(tmp_path):
     log.write_text('{"event":"prior-attempt"}\n', encoding="utf-8")
     calls = []
     with pytest.raises(ValueError, match="new approved scope"):
-        watch.run_watch(record, "colab", log,
+        watch.run_watch(record, "colab", log, config_path=config_path(tmp_path),
                         run=lambda *a, **k: calls.append(a), now=lambda: 1000)
     assert calls == []
 
@@ -99,6 +115,7 @@ def test_monitor_refuses_to_reuse_an_existing_scope_log(tmp_path):
 def test_monitor_accepts_cli_ready_without_querying_any_session_status(tmp_path):
     record = approval()
     calls = []
+    session_config = config_path(tmp_path)
 
     class Result:
         returncode = 0
@@ -106,16 +123,19 @@ def test_monitor_accepts_cli_ready_without_querying_any_session_status(tmp_path)
 
     def fake_run(command, **kwargs):
         calls.append(command)
+        persist_session(session_config)
         return Result()
 
     code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
-                           run=fake_run, now=lambda: 1000)
+                           config_path=session_config, run=fake_run, now=lambda: 1000)
     assert code == 0
     assert calls == [
-        ["colab", "--auth=adc", "new", "-s", record["session_name"], "--gpu", "L4"],
+        ["colab", "--config", str(session_config), "--auth=adc", "new",
+         "-s", record["session_name"], "--gpu", "L4"],
     ]
     log = (tmp_path / "watch.jsonl").read_text()
     assert "Session READY" not in log
+    assert "synthetic-token" not in log
     assert '"other_sessions_touched":false' in log
 
 
@@ -130,6 +150,7 @@ def test_monitor_uses_explicit_private_cli_state_path_when_provided(tmp_path):
 
     def fake_run(command, **kwargs):
         calls.append(command)
+        persist_session(config_path)
         return Result()
 
     code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
@@ -150,16 +171,20 @@ def test_monitor_retries_explicit_503_on_four_minute_interval(tmp_path):
 
     def fake_run(command, **kwargs):
         calls.append(command)
-        return outputs.pop(0)
+        result = outputs.pop(0)
+        if result.returncode == 0:
+            persist_session(config_path(tmp_path))
+        return result
 
     def fake_sleep(seconds):
         clock[0] += seconds
 
     code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
-                           run=fake_run, now=lambda: clock[0], sleep=fake_sleep)
+                           config_path=config_path(tmp_path), run=fake_run,
+                           now=lambda: clock[0], sleep=fake_sleep)
     assert code == 0
     assert len(calls) == 2
-    assert all(call[2:5] == ["new", "-s", record["session_name"]] for call in calls)
+    assert all(call[4:7] == ["new", "-s", record["session_name"]] for call in calls)
     assert clock[0] == 1240
     log = (tmp_path / "watch.jsonl").read_text()
     assert "HTTP 503" not in log
@@ -180,17 +205,21 @@ def test_monitor_retries_colab_precondition_refusal_without_touching_other_sessi
 
     def fake_run(command, **kwargs):
         calls.append(command)
-        return outputs.pop(0)
+        result = outputs.pop(0)
+        if result.returncode == 0:
+            persist_session(config_path(tmp_path))
+        return result
 
     def fake_sleep(seconds):
         clock[0] += seconds
 
     log_path = tmp_path / "watch.jsonl"
-    code = watch.run_watch(record, "colab", log_path, run=fake_run,
+    code = watch.run_watch(record, "colab", log_path,
+                           config_path=config_path(tmp_path), run=fake_run,
                            now=lambda: clock[0], sleep=fake_sleep)
     assert code == 0
     assert len(calls) == 2
-    assert all(call[2:5] == ["new", "-s", record["session_name"]]
+    assert all(call[4:7] == ["new", "-s", record["session_name"]]
                for call in calls)
     assert clock[0] == 1240
     rows = [json.loads(line) for line in log_path.read_text().splitlines()]
@@ -208,6 +237,7 @@ def test_monitor_stops_after_uncertain_allocation_timeout(tmp_path):
         raise subprocess.TimeoutExpired(command, timeout=180)
 
     code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           config_path=config_path(tmp_path),
                            run=fake_run, now=lambda: 1000)
     assert code == 4
     assert len(calls) == 1
@@ -224,8 +254,56 @@ def test_monitor_stops_when_success_output_does_not_prove_cli_ready(tmp_path):
         return subprocess.CompletedProcess(command, 0, "unexpected success output", None)
 
     code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           config_path=config_path(tmp_path),
                            run=fake_run, now=lambda: 1000)
     assert code == 3
     assert len(calls) == 1
     log = (tmp_path / "watch.jsonl").read_text()
     assert '"event":"allocation_result_uncertain"' in log
+
+
+def test_monitor_requires_fresh_explicit_persistent_config_path(tmp_path):
+    record = approval()
+    log_path = tmp_path / "watch.jsonl"
+    calls = []
+    with pytest.raises(ValueError, match="persistent private CLI config"):
+        watch.run_watch(record, "colab", log_path, config_path=None,
+                        run=lambda *a, **k: calls.append(a), now=lambda: 1000)
+    assert calls == []
+
+    existing = config_path(tmp_path)
+    existing.parent.mkdir(parents=True)
+    persist_session(existing, "other-session")
+    with pytest.raises(ValueError, match="use a fresh private config"):
+        watch.run_watch(record, "colab", log_path, config_path=existing,
+                        run=lambda *a, **k: calls.append(a), now=lambda: 1000)
+    assert calls == []
+
+
+def test_monitor_refuses_session_ready_without_persisted_cli_state(tmp_path):
+    record = approval()
+    config = config_path(tmp_path)
+
+    def fake_run(command, **kwargs):
+        return subprocess.CompletedProcess(command, 0, "Session READY.", None)
+
+    code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           config_path=config, run=fake_run, now=lambda: 1000)
+    assert code == 3
+    rows = [json.loads(line) for line in (tmp_path / "watch.jsonl").read_text().splitlines()]
+    assert rows[-1]["event"] == "session_state_not_persisted"
+
+
+def test_monitor_refuses_state_file_for_another_session(tmp_path):
+    record = approval()
+    config = config_path(tmp_path)
+
+    def fake_run(command, **kwargs):
+        persist_session(config, "different-session")
+        return subprocess.CompletedProcess(command, 0, "Session READY.", None)
+
+    code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           config_path=config, run=fake_run, now=lambda: 1000)
+    assert code == 3
+    rows = [json.loads(line) for line in (tmp_path / "watch.jsonl").read_text().splitlines()]
+    assert rows[-1]["event"] == "session_state_not_persisted"
