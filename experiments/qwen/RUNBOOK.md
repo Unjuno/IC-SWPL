@@ -2,7 +2,7 @@
 
 ## 2026-12-11 現行実験状態
 
-Stage17 scopeで専用L4 `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T144227Z` を確保し、固定commit `b1a3b08` 上でNotebook 01を完了。L4/Python 3.13.18/PyTorch 2.14.1+cu130/CUDA 13.0/BF16の環境記録、offline tests 346 PASS、lock 3件のSHA一致、metadata CUDA preflightを確認。Drive認可は承認されていないため実施せず、専用のdrivemount要求プロセスをcancelした。その後の正確なsession statusは`not found`。モデル/データ取得、CUDA kernel smoke、学習、評価は未開始。Colab usageは85.22 CU、2.73 CU/時、active assignments 1だが、個別sessionの特定は行っておらず、GPU可用性は推定しない。他sessionは一覧・照会・接続・停止していない。Notebook 06をruntime-local artifact/checkpoint保存に切替中で、Notebook 07のCLI bundle download/verificationを計画停止前の必須手順とする。
+Stage17のR1専用L4はsetupだけ完了した後に正確なstatusが`not found`となった。Drive認可は行わず、現在はGoogle Drive権限不要のCLI artifact export経路を採用し、Notebook 06をruntime-local `/content/IC-SWPL/artifacts/runs`へ保存するcommit `8443ff1`をpush済み。関連Colab sync testは38件PASS、training-code hashはprofileと一致。R2専用名 `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T153129Z-r2` への要求は`Allocation refused (precondition failed)`、正確なstatus `not found`。この名前だけを4分間隔・最大30分で監視中。usage 84.77 CU、2.73 CU/時、active assignments 1だが他sessionを特定/列挙しておらず、GPU可用性は推定しない。モデル/データ取得、CUDA kernel smoke、学習、評価はまだ未実施。
 
 Stage15ではQwen3-4B専用L4 F1、minimum profile、seed101の10-update相関IC-SWPL学習、CLI/watcher checkpoint auditと独立Notebook restore audit、checksum artifact転送を完了した。ローカルCPU BF16 dev評価4条件とpaired解析も完了。全条件のmacro accuracyは0.359375でcontrastは0、CI [0,0]だが、1 seed・64件のminimum開発試験であり、効能・同等性の証拠ではない。詳細は[`RESULTS.md`](RESULTS.md)および[`LIMITATIONS.md`](LIMITATIONS.md)。
 
