@@ -17,7 +17,7 @@ from src.distribution import Controller
 from src.run import (atomic_torch_save, file_sha, load_training_state,
                      make_adamw, metrics_chain_digest, metrics_chain_next, rng_for,
                      save_training_state, audit_training_checkpoint, persist_training_checkpoint_audit, code_tree_sha,
-                     git_head, training_data_sha, rng_state, restore_rng_state)
+                     git_head, rng_state, restore_rng_state)
 from src.data import digest, read_json, write_json
 import src.run as run_module
 
@@ -580,7 +580,7 @@ def _make_auditable_run(folder, *, status="failed", complete_artifact=False, log
     record=(json.dumps({"step":checkpoint_step if record_step is None else record_step})+"\n").encode() if checkpoint_step else b""
     (folder/"train_metrics.jsonl").write_bytes(record+log_tail)
     config_sha=digest(config)
-    data_sha=training_data_sha(manifest)
+    data_sha=digest(manifest)
     code_sha=code_tree_sha()
     base_sha="c"*64
     save_training_state(folder/"training_state.pt",controller=model,optimizer=optimizer,
@@ -613,7 +613,7 @@ def test_pre_shutdown_audit_verifies_checkpoint_log_and_completed_artifact(tmp_p
     try:
         state=load_training_state(initial/"training_state.pt",controller=restored,
             optimizer=restored_optimizer,config_sha=digest(config),base_sha="c"*64,
-            data_sha=training_data_sha(manifest),code_sha=code_tree_sha(),device=torch.device("cpu"))
+            data_sha=digest(manifest),code_sha=code_tree_sha(),device=torch.device("cpu"))
         assert state["step"]==audit["step"]==0
         for expected,actual in zip(model.parameters(),restored.parameters()):
             assert torch.equal(expected,actual)
@@ -691,7 +691,7 @@ model=Controller(2,3,2,d=1,chunk=4)
 torch.manual_seed(123)
 optimizer=make_adamw(model.parameters(),lr=0.003,weight_decay=0.01,backend="default")
 state=load_training_state(folder/"training_state.pt",controller=model,optimizer=optimizer,
-    config_sha=digest(config),base_sha="c"*64,data_sha=training_data_sha(manifest),
+    config_sha=digest(config),base_sha="c"*64,data_sha=digest(manifest),
     code_sha=code_tree_sha(),device=torch.device("cpu"))
 optimizer_steps=sorted(int(state["step"].item()) for state in optimizer.state.values())
 assert len(optimizer_steps)==8 and optimizer_steps==[1]*8
@@ -750,7 +750,7 @@ def test_pre_shutdown_audit_falls_back_from_corrupt_latest_generation(tmp_path):
         step=2,order=[0],cursor=0,skipped=0,tokens=4,order_rng=random.Random(5),
         metrics_offset=len(record),metrics_sha=metrics_chain_digest(record),
         config_sha=digest(config),base_sha="c"*64,
-        data_sha=training_data_sha(manifest),
+        data_sha=digest(manifest),
         code_sha=code_tree_sha())
     latest=(failed/"training_state.pt.latest").read_text(encoding="ascii").strip()
     newest=failed/latest
@@ -774,7 +774,7 @@ def test_pre_shutdown_audit_and_resume_loader_choose_same_restorable_generation(
         step=2,order=[0],cursor=0,skipped=0,tokens=4,order_rng=random.Random(7),
         metrics_offset=len(records),metrics_sha=metrics_chain_digest(records),
         config_sha=digest(config),base_sha="c"*64,
-        data_sha=training_data_sha(manifest),code_sha=code_tree_sha())
+        data_sha=digest(manifest),code_sha=code_tree_sha())
     latest=(run_dir/"training_state.pt.latest").read_text(encoding="ascii").strip()
     newest=run_dir/latest
     payload=torch.load(newest,map_location="cpu",weights_only=False)
@@ -797,7 +797,7 @@ def test_pre_shutdown_audit_and_resume_loader_choose_same_restorable_generation(
     try:
         state=load_training_state(run_dir/"training_state.pt",controller=restored,
             optimizer=restored_optimizer,config_sha=digest(config),base_sha="c"*64,
-            data_sha=training_data_sha(manifest),code_sha=code_tree_sha(),device=torch.device("cpu"))
+            data_sha=digest(manifest),code_sha=code_tree_sha(),device=torch.device("cpu"))
     finally:
         restore_rng_state(rng_before)
     assert audit["step"]==state["step"]==1

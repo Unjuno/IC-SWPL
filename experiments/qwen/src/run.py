@@ -1434,7 +1434,9 @@ def audit_training_checkpoint(run_dir):
     log_path=folder/"train_metrics.jsonl"
     if not log_path.is_file():
         raise ValueError("training metrics log is missing")
-    data_sha=training_data_sha(manifest)
+    # Match train() and load_training_state(), which bind the whole immutable
+    # manifest so checkpoint restore and shutdown audit use the same digest.
+    data_sha=digest(manifest)
     expected={"config_sha":digest(config),"data_sha":data_sha,
               "code_sha":run["code_tree_sha"],"base_sha":run["base_sha"]}
     audit_controller,audit_optimizer=checkpoint_validation_components(config,run.get("arm"))
