@@ -4,7 +4,7 @@
     "status": "acceptable"
   },
   "profile_results_sha256": "0123f1198255dd527b23efb8b0f945ba5012c1c0772969eb582edf7d0a2e041e",
-  "rationale": "After the checkpoint-audit fix, 16 candidates x 2 measured updates completed without failures or OOM. The selected chunk=65536, recompute=false, default AdamW, SDPA candidate achieved paired reference/candidate ratios 1.5492x and 1.5892x, exceeding the measured reference spread threshold 1.0100x. Median update time was 5.336 s versus the 8.281 s reference median. Peak reserved memory was 16.98 GiB (77.05% of 22.03 GiB). Paired controller updates and repeat updates matched exactly. This short resource profile supports compute settings only, not task efficacy or long-run stability.",
+  "rationale": "After the checkpoint-audit fix, 16 candidates x 2 measured updates completed without failures or OOM. The selected chunk=65536, recompute=false, default AdamW, SDPA candidate achieved paired reference/candidate ratios 1.549236x and 1.589224x, exceeding the exact measured reference spread threshold 1.007438x. Median update time was 5.336 s versus 8.373 s for the reference. Peak reserved memory was 16.98 GiB (77.05% of 22.03 GiB). Paired controller updates and repeat updates matched exactly. This short resource profile supports compute settings only, not task efficacy or long-run stability.",
   "reviewed_commit": "f9039111f4cdb65cb542f4b759556380b089395c",
   "selected_attention_backend": "sdpa",
   "selected_chunk": 65536,
