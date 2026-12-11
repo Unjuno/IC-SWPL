@@ -51,13 +51,13 @@ def require_clean_checkout():
 def code_tree_sha():
     root=Path(__file__).resolve().parents[1]
     files=code_tree_files(root)
-    # Canonicalize repository paths and text newlines so autocrlf checkouts
-    # produce the same digest on Windows and POSIX. Keep file_sha() byte-exact
-    # for model/checkpoint/data artifacts.
-    def source_sha(path):
-        data=Path(path).read_bytes().replace(b"\r\n",b"\n")
-        return hashlib.sha256(data).hexdigest()
-    return digest({p.relative_to(root).as_posix():source_sha(p) for p in files})
+    return digest({p.relative_to(root).as_posix():code_tree_file_sha(p) for p in files})
+
+
+def code_tree_file_sha(path):
+    """Hash source text with canonical LF newlines; artifact hashes stay byte-exact."""
+    data=Path(path).read_bytes().replace(b"\r\n",b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def code_tree_files(root):

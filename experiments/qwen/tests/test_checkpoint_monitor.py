@@ -128,12 +128,14 @@ def test_monitoring_code_is_provenanced_without_invalidating_training_profile(mo
     import src.run as run
 
     training_files = []
-    monkeypatch.setattr(run, "file_sha", lambda path: training_files.append(Path(path).name) or "a" * 64)
+    monkeypatch.setattr(run, "code_tree_file_sha",
+                        lambda path: training_files.append(Path(path).name) or "a" * 64)
     run.training_code_sha()
     assert "checkpoint_watch.py" not in training_files
 
     full_tree_files = []
-    monkeypatch.setattr(run, "file_sha", lambda path: full_tree_files.append(Path(path).name) or "b" * 64)
+    monkeypatch.setattr(run, "code_tree_file_sha",
+                        lambda path: full_tree_files.append(Path(path).name) or "b" * 64)
     run.code_tree_sha()
     assert "checkpoint_watch.py" in full_tree_files
     assert "job_watch.py" not in training_files
