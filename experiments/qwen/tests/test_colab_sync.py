@@ -293,13 +293,14 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "'approved':False" in joined
     assert "RUN_PROFILE=False" in joined and "RUN_NORMAL_TRAINING=False" in joined
     assert "normal_f3_profile" in joined and "normal_f3_seed_{SEED}" in joined
+    assert "qwen3-4b-stage17-normal-profile-2026-12-12.json" in joined
     assert "job_budget_seconds':6300 if STAGE=='profile' else 36000" in joined
     assert "total_seconds':14400 if STAGE=='profile' else 45000" in joined
     assert "'--max-seconds','3600'" in joined
     assert "RUNS=ROOT/'artifacts'/'runs'" in joined
     assert "DRIVE_MOUNT" not in joined and "/content/drive" not in joined
     assert "require_minimum_setup_headroom(scope)" in joined
-    assert "qwen3-4b-stage16-normal-profile-2026-12-11.json" in joined
+    assert "qwen3-4b-stage17-normal-profile-2026-12-12.json" in joined
     assert "expected_gpu='Tesla T4' if TAG.endswith('_emulated') else 'NVIDIA L4'" in joined
     assert "RUNTIME=json.loads(subprocess.check_output([str(Q/'.venv-cuda/bin/python')" in joined
     assert "decoder.raw_decode(preflight_run.stdout,offset)" in joined
