@@ -1,26 +1,26 @@
 {
   "numerical_review": {
-    "rationale": "Both paired measurements exceed the predeclared baseline repeat-spread threshold; peak reserved VRAM is below the predeclared 90% cap. The selected controller update differs from the reference by max_abs=9.83e-5 and RMS=6.63e-7 over 90,782 values; the repeated selected update difference has the same scale. This small observed drift is acceptable for a throughput-only profile, with no task-score or model-quality claim.",
+    "rationale": "Both paired timings exceed the predeclared spread threshold and peak reserved VRAM is within the ceiling. The selected candidate update differs from its paired reference by max_abs=8.91e-5 and RMS=7.55e-7 on repeat 0, and exactly zero on repeat 1; the selected candidate repeated update difference is max_abs=7.83e-5 and RMS=6.58e-7 over 90,782 values. These small observed differences are acceptable for a throughput-only profile; they are not evidence of functional equivalence or task efficacy.",
     "status": "acceptable"
   },
-  "profile_results_sha256": "71546a3cfa86fc401945dd6e0f327d5881ff0175d60b16417036a5b54fbb6753",
-  "rationale": "Select chunk 65,536, no recomputation, default AdamW, SDPA. Paired speedups versus the reference were 1.6322x and 1.6152x, above the reference repeat-spread requirement of 1.0204x. Peak reserved VRAM was 18,360,565,760 / 23,659,151,360 bytes (77.60%), below the 90% limit. Fused AdamW offered no material throughput gain. This is a compute configuration choice, not evidence of task efficacy.",
-  "reviewed_commit": "fc546184a291b4fc7d18533795f58b356015f9be",
+  "profile_results_sha256": "f841af03adeb81a0dd008151e84c563cd622d458b4d4b91663e84cb7310388b0",
+  "rationale": "Select chunk 65,536, no recomputation, default AdamW, SDPA. Paired speedups versus the reference were 1.6099x and 1.5923x, both above the measured reference repeat-spread threshold of 1.0204x. Peak reserved VRAM was 18,360,565,760 / 23,659,151,360 bytes (77.60%), below the predeclared 90% ceiling. This is a throughput configuration decision, not task-quality evidence.",
+  "reviewed_commit": "24dac4f9dcd4a59a0856f0323f589e19e5e4aa82",
   "selected_attention_backend": "sdpa",
   "selected_chunk": 65536,
   "selected_optimizer_backend": "default",
   "selected_recompute": false,
   "selection_evidence": {
     "maximum_peak_reserved_fraction": 0.9,
-    "minimum_paired_speedup": 1.6152229919154633,
+    "minimum_paired_speedup": 1.592309307038246,
     "paired_speedups_reference_over_candidate": [
-      1.6321591676350784,
-      1.6152229919154633
+      1.6099425129121736,
+      1.592309307038246
     ],
     "peak_cuda_reserved_bytes_max": 18360565760,
     "peak_reserved_fraction": 0.7760449849034653,
-    "reference_range_over_median": 0.02041517255489525,
-    "required_speedup_strictly_greater_than": 1.0204151725548953,
+    "reference_range_over_median": 0.01222520677275111,
+    "required_speedup_strictly_greater_than": 1.012225206772751,
     "total_vram_bytes": 23659151360
   },
   "selection_rule": "paired_gain_exceeds_reference_spread_v1"

@@ -1,0 +1,33 @@
+{
+  "bf16_supported": true,
+  "code_tree_sha": "7a9b074cd65fc2586235ea3bcd428e017da028075c6ee076a560f668879f5731",
+  "cuda": "13.0",
+  "cuda_arch_list": [
+    "sm_100",
+    "sm_120",
+    "sm_75",
+    "sm_80",
+    "sm_86",
+    "sm_90"
+  ],
+  "device": "cuda",
+  "git_commit": "24dac4f9dcd4a59a0856f0323f589e19e5e4aa82",
+  "gpu": "NVIDIA L4",
+  "gpu_compute_capability": [
+    8,
+    9
+  ],
+  "nvidia_smi": "NVIDIA L4, 580.82.07, 2040 MHz, 6251 MHz, 23034 MiB",
+  "packages": {
+    "datasets": "3.6.0",
+    "huggingface-hub": "0.36.2",
+    "numpy": "2.3.5",
+    "safetensors": "0.6.2",
+    "torch": "2.14.1+cu130",
+    "transformers": "4.52.4"
+  },
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "vram_bytes": 23659151360
+}
