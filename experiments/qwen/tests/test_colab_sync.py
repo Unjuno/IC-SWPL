@@ -1097,20 +1097,23 @@ def test_sync_checkout_requires_clean_tree_when_already_at_remote_head(tmp_path)
     assert git("rev-parse", "HEAD", cwd=work) == before
 
 
-def test_stage16_normal_profile_decision_is_bound_and_artifact_gap_is_explicit():
+def test_stage17_normal_profile_decision_is_bound_and_prior_artifact_gap_is_explicit():
     repo=Path(__file__).resolve().parents[3]
     root=repo/"experiments/qwen"
-    results=json.loads((root/"results/qwen3-4b-stage16-normal-profile-2026-12-11.json").read_text(encoding="utf-8"))
+    results=json.loads((root/"results/qwen3-4b-stage17-normal-profile-2026-12-12.json").read_text(encoding="utf-8"))
     decision=json.loads((root/"configs/optimization_decision.json").read_text(encoding="utf-8"))
     config=json.loads((root/"configs/f3.optimized.json").read_text(encoding="utf-8"))
     audit=json.loads((root/"results/qwen3-4b-stage16-normal-profile-audit-2026-12-11.json").read_text(encoding="utf-8"))
     from src.profiling import validate_profile_decision
     assert results["status"]=="complete" and len(results["variants"])==32
     assert validate_profile_decision(results,decision)==decision
+    assert results["provenance"]["git_commit"]==decision["reviewed_commit"]
     assert (config["chunk"],config["recompute"],config["optimizer_backend"],config["attention_backend"])==(
         decision["selected_chunk"],decision["selected_recompute"],
         decision["selected_optimizer_backend"],decision["selected_attention_backend"])
     assert config["max_job_seconds"]==7200
+    # Preserve the prior Stage16 artifact-gap audit as history; it is not the
+    # profile evidence used by the current normal-training matrix.
     assert audit["profile"]["watcher"]["state"]=="complete"
     assert audit["profile"]["run_status"]["state"]=="complete"
     assert audit["artifact_recovery"]["state"]=="partial_after_runtime_loss"
