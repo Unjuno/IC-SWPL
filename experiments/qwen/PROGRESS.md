@@ -1,3 +1,10 @@
+# 2026-12-12 Stage18 R7 minimum training and local evaluation completed
+
+- Dedicated Colab CLI T4 run used pinned Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c`; actual model weights were fetched and used. F1 passed; a 16-candidate profile retained chunk 65,536/recompute/default AdamW/SDPA because all four recompute-off candidates OOMed and no alternate beat reference noise.
+- Seed 101, 10 controller updates completed. CLI checkpoint audit, checkpoint watcher, independent Notebook restore audit, archive checksum, and three local weight-shard checks passed. BF16 was emulated on T4. See `results/minimum_t4_emulated_r7/README.md`.
+- Four-arm evaluation ran locally on CPU (32 GSM8K dev + 32 ARC-Challenge dev examples; no official test split). Frozen, correlated, correlation-removed, and expected-weight conditions all scored macro 0.359375 (ARC 0.71875, GSM8K 0.0). One seed and degenerate intervals leave H-F1–H-F3 `UNCERTAIN`; H-F4 was not tested. Full raw development records and audit are in `results/qwen3-4b-r7-minimum-local-eval-2026-12-12/`.
+- This completes the minimum implementation check only. Normal development sweep and fixed independent confirmation have not run; this project is not complete.
+
 # 2026-12-11 Stage16 normal F3 profile complete; artifact handoff partial
 
 ## 2026-12-12 R3 ownership unresolved; GPU work paused safely

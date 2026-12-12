@@ -1,6 +1,6 @@
 # Qwen3-4B T4 minimum profile — R7
 
-Status: minimum profile complete; 10-update training not yet run.
+Status: minimum profile, 10-update training, verified artifact handoff, and local four-arm development evaluation completed. See the linked [R7 Qwen3-4B local evaluation](../qwen3-4b-r7-minimum-local-eval-2026-12-12/README.md). The old statements below describe the profile stage and are preserved as stage-specific provenance.
 
 ## Execution provenance
 

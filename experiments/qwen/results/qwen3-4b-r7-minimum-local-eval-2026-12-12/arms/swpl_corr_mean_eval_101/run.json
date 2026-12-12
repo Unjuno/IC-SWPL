@@ -1,0 +1,31 @@
+{
+  "arm": "swpl_corr_mean_eval",
+  "checkpoint": "D:\\IC-SWPL-runtime\\runs\\r7-20261212T000000Z\\verified_export\\f3_minimum_qwen3_4b_bf16_t4_emulated\\train\\swpl_corr_101",
+  "code_tree_sha": "0c5d9f352666ffe980f235700d50a379fc585eaf6905a3b8bf24eed9b39fb58f",
+  "command": "eval",
+  "config_sha": "b04dad55e622880ce3694741728ab3e62dc449d0994808f09a56dec57f024ac4",
+  "confirmation_approval": null,
+  "confirmation_sha": null,
+  "device": "cpu",
+  "eval_batch_id": null,
+  "eval_shards": 1,
+  "evaluation_dtype": "bfloat16",
+  "execution_approval": {
+    "approval_job": "dev_eval_swpl_corr_mean_eval",
+    "approved_command_budget_seconds": 16800,
+    "approved_total_runtime_seconds": 21600,
+    "ledger_entry_id": "626205ccc11d12baabcdbcf32f02f3d4fefac27cebdd47aa7cb2abe67162b182",
+    "ledger_path": "D:\\IC-SWPL-runtime\\runs\\r7-20261212T000000Z\\local_minimum_dev_eval_bf16.retry5.ledger.json",
+    "reference": "researcher-conversation-local-minimum-dev-eval-r7-20261212-retry5",
+    "scope_kind": "local_minimum_dev_eval_bf16",
+    "scope_started_unix_seconds": 1797025763
+  },
+  "git_commit": "82654ec39e0e36047690c6c7b05015adfda56e2f",
+  "job_deadline_seconds": 4200,
+  "optimization": null,
+  "resume_from": null,
+  "runtime_probe_config": null,
+  "seed": 101,
+  "shard_index": 0,
+  "split": "dev"
+}

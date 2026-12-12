@@ -1,0 +1,56 @@
+{
+  "approval_reference": "researcher-conversation-local-minimum-dev-eval-r7-20261212-retry5",
+  "approval_scope_started_unix_seconds": 1797025763,
+  "charged_seconds": 16800,
+  "command_budget_exceeded": false,
+  "command_budget_overrun_seconds": 0,
+  "failed_jobs": [],
+  "job_count": 4,
+  "jobs": [
+    {
+      "actual_seconds": 1615,
+      "approval_job": "dev_eval_frozen",
+      "charged_seconds": 4200,
+      "command": "eval",
+      "reserved_seconds": 4200,
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 3631,
+      "approval_job": "dev_eval_swpl_corr",
+      "charged_seconds": 4200,
+      "command": "eval",
+      "reserved_seconds": 4200,
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 3599,
+      "approval_job": "dev_eval_swpl_corr_ind_eval",
+      "charged_seconds": 4200,
+      "command": "eval",
+      "reserved_seconds": 4200,
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 1725,
+      "approval_job": "dev_eval_swpl_corr_mean_eval",
+      "charged_seconds": 4200,
+      "command": "eval",
+      "reserved_seconds": 4200,
+      "status": "complete"
+    }
+  ],
+  "local_eval_job_seconds": 4200,
+  "remaining_command_seconds": 0,
+  "remaining_job_reservations_seconds": 0,
+  "scope_elapsed_seconds": 11025,
+  "scope_kind": "local_minimum_dev_eval_bf16",
+  "scope_overrun_seconds": 0,
+  "scope_remaining_seconds": 10575,
+  "scope_started_unix_seconds": 1797025763,
+  "shutdown_reserve_seconds": 900,
+  "total_scope_exceeded": false,
+  "work_budget_exceeded": false,
+  "work_deadline_unix_seconds": 1797046463,
+  "work_overrun_seconds": 0
+}

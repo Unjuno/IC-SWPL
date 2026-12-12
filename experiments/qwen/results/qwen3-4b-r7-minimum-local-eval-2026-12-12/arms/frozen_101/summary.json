@@ -1,0 +1,62 @@
+{
+  "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+  "checkpoint_artifact_sha": null,
+  "draws": 64,
+  "eval_items_sha256": "113e044b3b6fc5d163ff5f4abb91abb730e494f27dca35db41bbac50959d21ab",
+  "eval_shards": 1,
+  "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+  "evaluation_dtype": "bfloat16",
+  "evaluation_loop_mean_seconds_per_generation_request": 24.875268326562946,
+  "evaluation_loop_mean_seconds_per_request": 24.875268326562946,
+  "evaluation_loop_seconds": 1592.0171729000285,
+  "evaluation_request_timing": {
+    "count": 64,
+    "max_seconds": 48.05185850011185,
+    "mean_seconds": 24.875215400013985,
+    "median_seconds": 16.655507100047544,
+    "note": "host wall time from before per-example tokenization on draw 0 through request scoring; excludes JSONL write time",
+    "p95_seconds": 47.042932025121985
+  },
+  "evaluation_setup_components": {
+    "base_hash_seconds": 16.464249899843708,
+    "checkpoint_load_seconds": 0.0,
+    "checkpoint_validation_seconds": 0.0,
+    "dataset_validation_seconds": 0.0008033998310565948,
+    "model_load_seconds": 2.24867260013707
+  },
+  "evaluation_setup_seconds": 19.120885899988934,
+  "evaluation_total_seconds": 1611.1424462001305,
+  "examples": 64,
+  "generation_request_count": 64,
+  "generation_request_timing": {
+    "count": 64,
+    "max_seconds": 48.05185850011185,
+    "mean_seconds": 24.875215400013985,
+    "median_seconds": 16.655507100047544,
+    "note": "host wall time from before per-example tokenization on draw 0 through request scoring; excludes JSONL write time",
+    "p95_seconds": 47.042932025121985
+  },
+  "host_memory_before_model_load": {
+    "available_bytes": 35808194560,
+    "available_commit_bytes": 23975550976,
+    "process": {
+      "peak_rss_bytes": 199729152,
+      "rss_bytes": 199729152,
+      "source": "Windows GetProcessMemoryInfo"
+    },
+    "source": "Windows GlobalMemoryStatusEx",
+    "total_bytes": 68542832640
+  },
+  "length_failures": 0,
+  "macro_accuracy": 0.359375,
+  "nll_enabled": false,
+  "nll_missing_draws": 0,
+  "shard_index": 0,
+  "task_accuracy": {
+    "arc": 0.71875,
+    "gsm8k": 0.0
+  },
+  "timing_note": "evaluation_request_timing includes all requests, including length failures that skip generation. generation_request_timing includes only requests that actually generated; use it with evaluation_loop_mean_seconds_per_generation_request for conservative timing review. Request timers are synchronized host wall time through scoring and include per-example tokenization/scorer preparation on draw 0, but exclude JSONL writes. evaluation_loop_seconds includes the full loop and JSONL close. Prefill/decode event breakdown is omitted in normal evaluation to avoid instrumentation overhead. Partial FLOPs exclude most model operations.",
+  "token_weighted_nll": null,
+  "weight_diagnostic_first_example_per_task": {}
+}

@@ -1,5 +1,14 @@
 # Current limitations
 
+## Stage18 R7 Qwen3-4B minimum result
+
+- The dedicated T4 run fetched the actual pinned Qwen3-4B weight shards, passed F1, completed the profiled 10-update minimum controller training, and passed checkpoint export/restore audits. The four-arm evaluation was performed locally on CPU. These checks do not establish that the method improves task performance.
+- Evaluation is one seed (101), 32 development examples per task, with GSM8K at 0/32 for every arm. All four arm accuracies tie. The observed zero differences and degenerate bootstrap intervals do not show equivalence or prove no effect. H-F1–H-F3 are `UNCERTAIN`; H-F4 has not been tested.
+- T4 used emulated BF16. CPU evaluation latency must not be extrapolated to GPU or Colab costs. Profile timing and memory apply only to the pinned Qwen3-4B layer-14 down projection and recorded T4 environment.
+- The expected-weight condition rounds a pre-cast expectation; this need not equal the expectation of rounded stochastic weights, so H-F3's stochasticity attribution is finite-precision confounded.
+- No 100-update development sweep, multi-seed analysis, or independently preregistered confirmation has run. The official test split was not accessed.
+- Large model, controller, and complete training artifacts remain outside Git; the committed record contains raw local development responses, summaries and lightweight provenance only.
+
 - The completed Qwen3-4B run trained the distribution controller for only 10 optimizer updates. It validates the instrumented training/checkpoint path, not a converged or competitive method.
 - Current scored results use one seed and 64 development requests. They cannot establish generalization, a null effect, equivalence, or statistical power for confirmation.
 - All arms scored 0 on GSM8K in this small sample. The tied aggregate score must not be described as evidence of utility.

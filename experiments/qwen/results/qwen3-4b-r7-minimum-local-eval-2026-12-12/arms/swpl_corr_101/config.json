@@ -1,0 +1,67 @@
+{
+  "alpha": 0.05,
+  "arms": [
+    "frozen",
+    "swpl_corr",
+    "swpl_corr_ind_eval",
+    "swpl_corr_mean_eval"
+  ],
+  "attention_backend": "sdpa",
+  "bootstrap_reps": 2000,
+  "chunk": 65536,
+  "compute_nll": false,
+  "copula_dim": 4,
+  "data_seed": 20261204,
+  "datasets": {
+    "arc": {
+      "id": "allenai/ai2_arc",
+      "revision": "210d026faf9955653af8916fad021475a3f00453",
+      "subset": "ARC-Challenge"
+    },
+    "gsm8k": {
+      "id": "openai/gsm8k",
+      "revision": "740312add88f781978c0658806c59bc2815b9866",
+      "subset": "main"
+    }
+  },
+  "dev_per_task": 32,
+  "draws": 2,
+  "dtype": "bfloat16",
+  "eval_shards": 1,
+  "eval_shards_per_process": 1,
+  "grad_accum": 4,
+  "grad_clip": 1,
+  "initial_support_fraction": 0.25,
+  "layer": 14,
+  "lora_rank": 8,
+  "lr": 0.0001,
+  "max_job_seconds": 2700,
+  "max_new_tokens": 128,
+  "max_tokens": 512,
+  "model": {
+    "id": "Qwen/Qwen3-4B",
+    "local_checkpoint": null,
+    "local_manifest_sha": null,
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "optimizer_backend": "default",
+  "recompute": true,
+  "seeds": [
+    101
+  ],
+  "sft_dtype": "float32",
+  "sft_lr": 1e-05,
+  "shape": [
+    2560,
+    9728
+  ],
+  "stage": "dev",
+  "steps": 10,
+  "threshold": 0.05,
+  "tokenizer": {
+    "id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "train_per_task": 128,
+  "weight_decay": 0
+}

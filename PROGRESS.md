@@ -1,3 +1,9 @@
+# 2026-12-12 Stage18 Qwen3-4B minimum run and local evaluation
+
+- Actually fetched and verified Qwen3-4B pinned weights in the dedicated Colab CLI T4 run; F1 and 16-candidate profile completed, followed by the approved 10-update minimum controller training. T4 BF16 was emulated. CLI, watcher and independent restore audits passed and the artifact bundle checksum verified.
+- Evaluated locally on CPU using four arms and 64 pinned development examples (32 GSM8K + 32 ARC-Challenge); no official test data. All arms tied at macro accuracy 0.359375; GSM8K was 0/32 throughout. One seed means H-F1–H-F3 remain `UNCERTAIN`; H-F4 untested. This is not evidence of equivalence or efficacy.
+- Detailed committed record: `experiments/qwen/results/qwen3-4b-r7-minimum-local-eval-2026-12-12/`. Normal development tuning and independently fixed confirmation remain outstanding; master goal remains active.
+
 # 2026-12-11 Stage17 seed101 allocation monitor active
 
 - The exact Stage16 dedicated Colab target returned `not found` on a named read-only status query; read-only usage then showed 86.14 CU, 0.00 CU/hour, and 0 active assignments. No session list or unrelated session was queried.
