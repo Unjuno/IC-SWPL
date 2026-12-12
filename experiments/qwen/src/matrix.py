@@ -173,8 +173,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                     or [arm for arm in arms if arm in TRAIN_ARMS]!=list(NORMAL_F3_ARMS)
                     or not normal_f3_config_match(c,allow_profiled_settings=True)):
                 raise ValueError("normal-F3 seed scope requires the five predeclared train arms for exactly one seed")
-            if approved_total_runtime_seconds!=43_200 or approved_command_budget_seconds!=36_000:
-                raise ValueError("normal-F3 seed scope is fixed at 43,200 total and 36,000 cooperative job seconds")
+            if approved_total_runtime_seconds!=45_000 or approved_command_budget_seconds!=36_000:
+                raise ValueError("normal-F3 seed scope is fixed at 45,000 total and 36,000 cooperative job seconds")
         else:
             raise ValueError("training approval scope kind is not a supported training sequence")
         if not isinstance(approval_reference,str) or not approval_reference.strip():

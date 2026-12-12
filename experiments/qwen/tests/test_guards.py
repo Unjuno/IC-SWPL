@@ -492,7 +492,7 @@ def test_normal_f3_matrix_emits_bounded_per_seed_jobs(tmp_path):
     generated=list(commands(c,"configs/f3.optimized.json",str(data_dir),"runs/f3","cuda",
         seeds=[101],phase="train",profile_results=str(profile_path),
         optimization_decision=str(decision_path),approval_reference="normal-seed-101",
-        approved_total_runtime_seconds=43_200,approved_command_budget_seconds=36_000,
+        approved_total_runtime_seconds=45_000,approved_command_budget_seconds=36_000,
         approval_ledger="runs/normal-101.json",approval_job="normal_f3_train",
         approval_scope_started_unix_seconds=1_800_000_000,
         approval_scope_kind="normal_f3_seed_101"))
@@ -505,7 +505,7 @@ def test_normal_f3_matrix_emits_bounded_per_seed_jobs(tmp_path):
         list(commands(c,"configs/f3.optimized.json",str(data_dir),"runs/f3","cuda",
             seeds=[101,102],phase="train",profile_results=str(profile_path),
             optimization_decision=str(decision_path),approval_reference="normal-seed-101",
-            approved_total_runtime_seconds=43_200,approved_command_budget_seconds=36_000,
+            approved_total_runtime_seconds=45_000,approved_command_budget_seconds=36_000,
             approval_ledger="runs/normal-101.json",approval_job="normal_f3_train",
             approval_scope_started_unix_seconds=1_800_000_000,
             approval_scope_kind="normal_f3_seed_101"))
