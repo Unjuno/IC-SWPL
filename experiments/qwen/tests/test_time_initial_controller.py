@@ -1,5 +1,6 @@
 from argparse import Namespace
 from collections import Counter
+from statistics import median
 from types import SimpleNamespace
 
 import pytest
@@ -39,3 +40,23 @@ def test_measure_only_effective_weight_and_detect_overrun():
     h.cap = .01
     with pytest.raises(ArithmeticError):
         probe.run_trial(h, torch.ones(1, 7), "ind", 1)
+
+
+def test_published_timing_references_verified_initialization():
+    row = probe.read_json(probe.EVIDENCE / "panel32/initial_cpu_timing.json")
+    initial = probe.read_json(probe.FIRST)["copies"][0]
+    assert probe.digest(row) == "c5d643645032b27f21d38864c87fc12fcee5490f1c4ecbc036cdf8bddbc6fb26"
+    assert row["state"] == "complete" and row["elapsed_seconds"] < row["deadline_seconds"]
+    assert row["controller_sha256"] == initial["controller_sha256"]
+    assert row["initial_generation_sha256"] == initial["generation_sha256"]
+    assert row["base_sha"] == initial["base_sha"]
+    assert row["library_sha256"] == probe.read_json(
+        probe.EVIDENCE / "profile_results.json")["provenance"]["training_code_sha"]
+    assert row["prompt_list_sha256"] == probe.digest(probe.PROMPTS)
+    assert row["generated_answers"] == row["scored_answers"] == 0
+    assert [(r["prompt_index"], r["mode"]) for r in row["trials"]] == probe.order()
+    assert len({r["effective_sha256"] for r in row["trials"]}) == 9
+    for mode in probe.MODES:
+        trials = [r for r in row["trials"] if r["mode"] == mode]
+        assert row["median_seconds"][mode] == median(r["controller_seconds"] for r in trials)
+        assert all(0 < r["max_abs_delta"] <= row["cap"] for r in trials)

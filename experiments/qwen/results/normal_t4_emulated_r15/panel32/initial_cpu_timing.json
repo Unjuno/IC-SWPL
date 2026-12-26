@@ -1,0 +1,110 @@
+{
+  "approval_reference_sha256": "0c23b2f5e720a9fd2730e506e95ae42115ce377fbeb3008a27a71d747006178e",
+  "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+  "cap": 0.0011485916562378408,
+  "commit": "7b4c1f8846542b0a1fac5349106cb68f97126f71",
+  "config_sha256": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+  "controller_sha256": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+  "deadline_seconds": 1200,
+  "device": "cpu",
+  "dtype": "bfloat16",
+  "elapsed_seconds": 48.062000000005355,
+  "generated_answers": 0,
+  "initial_generation_sha256": "27f0c4e5b8e818ac0d4d9af4e57071e64f56f67c483951b27c882234c36560ab",
+  "library_sha256": "5167b0d2c0d9c8ce2ab35ed2b5b562819f5e93b4c93c4a13fe8545288245cb47",
+  "median_seconds": {
+    "corr": 2.6656956000006176,
+    "ind": 2.5816515999977128,
+    "mean": 2.1226815999980317
+  },
+  "prompt_list_sha256": "c4c1c5859183344cef87e2e5a2343a18336343a5e6360f0f3f239325556d4604",
+  "schema": 1,
+  "scored_answers": 0,
+  "state": "complete",
+  "threads": 4,
+  "torch": "2.10.0+cpu",
+  "trials": [
+    {
+      "controller_seconds": 2.7822295000005397,
+      "effective_sha256": "2b38ec6daa559c51e08a1be96c2ed397b770d789daaf8d7f77aefa916c38c369",
+      "fraction_unchanged": 0.18235634251644736,
+      "max_abs_delta": 0.00048828125,
+      "mode": "corr",
+      "prompt_index": 0,
+      "prompt_tokens": 21,
+      "separate_first_task_diagnostic_seconds": 1.2273427000036463
+    },
+    {
+      "controller_seconds": 2.5816515999977128,
+      "effective_sha256": "1b0e7faceaa1e222aab5b5086b146a8d5c683f7ef0e06928ffa742c2521b509b",
+      "fraction_unchanged": 0.17387827823036595,
+      "max_abs_delta": 0.00048828125,
+      "mode": "ind",
+      "prompt_index": 0,
+      "prompt_tokens": 21
+    },
+    {
+      "controller_seconds": 2.1344080999988364,
+      "effective_sha256": "8e672fc31ef92d0e3e7bf14481da1531dd2d145a560d3390e64ea28753e36e0c",
+      "fraction_unchanged": 0.9220528452019943,
+      "max_abs_delta": 6.103515625e-05,
+      "mode": "mean",
+      "prompt_index": 0,
+      "prompt_tokens": 21
+    },
+    {
+      "controller_seconds": 2.588658900000155,
+      "effective_sha256": "1dec14f843fecd5b8d1fc1c0f79617aac04c36faf0141857892f50e0ec4efcc7",
+      "fraction_unchanged": 0.1740271718878495,
+      "max_abs_delta": 0.00048828125,
+      "mode": "ind",
+      "prompt_index": 1,
+      "prompt_tokens": 23
+    },
+    {
+      "controller_seconds": 2.1002986000021338,
+      "effective_sha256": "913a555874aa813e84ee34af358a781b580b3b092833c70e44fb45498fecc24a",
+      "fraction_unchanged": 0.9220696700246711,
+      "max_abs_delta": 6.103515625e-05,
+      "mode": "mean",
+      "prompt_index": 1,
+      "prompt_tokens": 23
+    },
+    {
+      "controller_seconds": 2.5824109999957727,
+      "effective_sha256": "711fb865a45a71d3847fda4b5794f2e3719dbf528f6967db5f7d9b2da5a2bd83",
+      "fraction_unchanged": 0.18194399381938733,
+      "max_abs_delta": 0.00048828125,
+      "mode": "corr",
+      "prompt_index": 1,
+      "prompt_tokens": 23
+    },
+    {
+      "controller_seconds": 2.1226815999980317,
+      "effective_sha256": "b58e0a84674c6569eb0236fb067ef5001bfabbd5bb72ea4a3c78a2c0a676a3e6",
+      "fraction_unchanged": 0.9220708345112048,
+      "max_abs_delta": 6.103515625e-05,
+      "mode": "mean",
+      "prompt_index": 2,
+      "prompt_tokens": 28
+    },
+    {
+      "controller_seconds": 2.6656956000006176,
+      "effective_sha256": "f6748172d6a84a6b66ddaf2cf0437d9ab9e3837a938c5bd1c4b9e750e67bfed5",
+      "fraction_unchanged": 0.172407371119449,
+      "max_abs_delta": 0.00048828125,
+      "mode": "corr",
+      "prompt_index": 2,
+      "prompt_tokens": 28
+    },
+    {
+      "controller_seconds": 2.578631399999722,
+      "effective_sha256": "c76aaf0b06bab377c4b5f5caa63847681fa1c933840c1791eb345d67167bf2aa",
+      "fraction_unchanged": 0.17389542429070723,
+      "max_abs_delta": 0.00048828125,
+      "mode": "ind",
+      "prompt_index": 2,
+      "prompt_tokens": 28
+    }
+  ]
+}

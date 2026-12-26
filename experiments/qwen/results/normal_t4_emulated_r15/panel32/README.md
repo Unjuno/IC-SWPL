@@ -35,6 +35,28 @@ This baseline alone gives no comparison of trained methods. H-F1 through H-F3 re
 
 The [design simulation](../calibration/README.md) tests the interval estimator on hypothetical data. With a real five-point gap the probability of obtaining a positive interval ranged from 18.3% to 33.1% in the two single-seed scenarios. This sensitivity analysis does not estimate Qwen's effect.
 
+## Initial controller timing
+
+[Full CPU timing record](initial_cpu_timing.json) · [Timing tool](../../../tools/time_initial_controller.py) · [Step-zero receipt](../seed_101/first_update_restore.json)
+
+At [7b4c1f8](https://github.com/Unjuno/IC-SWPL/commit/7b4c1f8846542b0a1fac5349106cb68f97126f71), the local CPU restored the audited Colab initialization and constructed all 24,903,680 entries of the target matrix once per condition and synthetic prompt. The three mode orders were cyclically counterbalanced. No answers were generated, and no task dataset entered this timing run. Four threads, idle priority, BF16 and Torch 2.10.0+cpu matched the intended evaluation host.
+
+| Initial controller | Median construction (s) | Range (s) | Equal to base after casting, mean | Largest absolute change |
+|---|---:|---:|---:|---:|
+| Correlated | 2.666 | 2.582–2.782 | 17.89% | 0.00048828 |
+| Independent inference | 2.582 | 2.579–2.589 | 17.39% | 0.00048828 |
+| Mean before rounding | 2.123 | 2.100–2.134 | 92.21% | 0.00006104 |
+
+The nine matrices had distinct byte hashes. All stayed below the absolute cap of 0.00114859. Equal-to-base entries include any exact zero changes before casting. The difference in unchanged fractions illustrates why the mean control needs a separate rounding analysis. These values concern the initialization and reveal no task effect.
+
+As a scheduling check, combining 128 frozen requests at the observed mean time with 128 correlated constructions at their median, frozen setup, and two first-task diagnostics gives about 4,114 seconds. Retain the 4,800-second per-method CPU deadline. Host load, generation lengths and checkpoint startup may alter actual elapsed times. A previous [separate timing probe](../../qwen3-4b-local-batch-probe-2026-12-26/README.md) illustrates host variability.
+
+To reproduce the timing check in the clean timing checkout, set `HF_HUB_OFFLINE=1`, empty `CUDA_VISIBLE_DEVICES`, and set both `OMP_NUM_THREADS` and `MKL_NUM_THREADS` to four. Supply the externally archived initial ZIP with its manifest in the same directory, the pinned local Qwen snapshot, a dedicated new directory and a local scope reference. The initial controller, base and source hashes are checked. An independently rerun training job has its own archive identity and needs its corresponding receipt.
+
+```sh
+python -m tools.time_initial_controller --initial "$INITIAL_ZIP" --out "$OUT" --approval-reference "$REFERENCE" --execute
+```
+
 ## Response diagnostics after all arms finish
 
 Check the complete seed-101 ledger, frozen model, prompts, controller digests and per-request scores before comparing exact decoded strings. The score report and response diagnostics each require a new output path.
