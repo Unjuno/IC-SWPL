@@ -1,0 +1,154 @@
+{
+  "all_token_sequences_equal": true,
+  "approval_reference_sha256": "0baf32a223c8cf2e551ea7796677a6fd663b9e67d7a5a1ddca76c088210777ab",
+  "base_after": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+  "base_before": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+  "config_sha256": "f0d43d893e7e8ae086950e083e5e920e5fc563d4ddff8dddf78099f857d6b730",
+  "controller_seconds": [
+    19.143269000000146,
+    16.03616019999754,
+    16.837262999993982,
+    10.09364739999728
+  ],
+  "controller_seed": 101,
+  "cooperative_deadline_seconds": 2700,
+  "dataset_accessed": false,
+  "device": "cpu",
+  "dtype": "bfloat16",
+  "elapsed_seconds": 2695.688000000002,
+  "git_commit": "a9948bca88ffd4a1b13ac539375db6757734a09d",
+  "host_memory_preload": {
+    "available_bytes": 39815004160,
+    "available_commit_bytes": 46087786496,
+    "process": {
+      "peak_rss_bytes": 215339008,
+      "rss_bytes": 204853248,
+      "source": "Windows GetProcessMemoryInfo"
+    },
+    "source": "Windows GlobalMemoryStatusEx",
+    "total_bytes": 68542832640
+  },
+  "max_new_tokens": 32,
+  "model": {
+    "id": "Qwen/Qwen3-4B",
+    "local_checkpoint": null,
+    "local_manifest_sha": null,
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "model_load_elapsed_seconds": 130.06300000000192,
+  "parameter_counts": {
+    "additional_parameters": 90782,
+    "additional_tensor_bytes": 363128,
+    "base_parameters": 4022468096,
+    "base_tensor_bytes": 8044936192,
+    "trainable_parameters": 90782
+  },
+  "prompt_lengths": [
+    35,
+    35,
+    35,
+    35
+  ],
+  "purpose": "untrained controller timing and parity on four synthetic prompts",
+  "replays": [
+    {
+      "batched": false,
+      "forward_calls": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "matches_serial": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "output_lengths": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "token_digest": "4f7d9c57569d0060c3482abc9627805f20965cde1738233087f7d1e252ea0b7c",
+      "total_seconds": 56.92988700000569
+    },
+    {
+      "batched": true,
+      "forward_calls": [
+        32
+      ],
+      "matches_serial": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "output_lengths": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "token_digest": "4f7d9c57569d0060c3482abc9627805f20965cde1738233087f7d1e252ea0b7c",
+      "total_seconds": 39.47429199999897
+    },
+    {
+      "batched": true,
+      "forward_calls": [
+        32
+      ],
+      "matches_serial": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "output_lengths": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "token_digest": "4f7d9c57569d0060c3482abc9627805f20965cde1738233087f7d1e252ea0b7c",
+      "total_seconds": 287.5306328000006
+    },
+    {
+      "batched": false,
+      "forward_calls": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "matches_serial": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "output_lengths": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "token_digest": "4f7d9c57569d0060c3482abc9627805f20965cde1738233087f7d1e252ea0b7c",
+      "total_seconds": 411.3136292000054
+    }
+  ],
+  "request_count": 4,
+  "schema": 1,
+  "serial_over_batch": 1.431915792969769,
+  "serial_over_batch_including_controller": 1.3130110307304692,
+  "state": "complete",
+  "task_scoring": false,
+  "threads": 4,
+  "weight_hashes": [
+    "35f2596b80c2a7da4d66595dcc16749ce259f3b3fb2895cc1988d07ebedb5ede",
+    "599d946ea612e5fad78cc62581be44048866dc241ecd3e7a6e203421243b7f6d",
+    "f785ddc0360bc743568c9ab5d91fe2eddd443da065cb57117f41c370ee49cb0e",
+    "e4575ba9d36e812daa9db00b80ae1e7da750d753f3234eb54093f2a288d55a7a"
+  ]
+}
