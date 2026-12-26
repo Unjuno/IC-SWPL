@@ -69,6 +69,8 @@ def test_running_milestone_roundtrip_uses_only_the_published_metrics(tmp_path):
                         metrics_offset=len(newer), metrics_sha=metrics_chain_digest(newer))
     target = tmp_path / "exports"
     report = watch.export_milestone(folder, target, snapshot, 1)
+    with pytest.raises(ValueError, match="invalid milestone"):
+        watch.export_milestone(folder, target, snapshot, 0)
     tag = report["tag"]
     assert tag == "swpl_corr_101-after-001"
     restored = tmp_path / "restored"

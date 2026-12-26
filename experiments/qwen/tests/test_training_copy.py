@@ -25,7 +25,8 @@ def test_permutation_replays_skips_exact_boundary_and_reshuffle():
             validate_order({**state, **mutation}, cfg, 101)
 
 
-def test_intermediate_cpu_copy_requires_external_digest_rng_and_optimizer(tmp_path, monkeypatch):
+@pytest.mark.parametrize("step", [0, 1])
+def test_intermediate_cpu_copy_requires_external_digest_rng_and_optimizer(tmp_path, monkeypatch, step):
     folder = tmp_path / "lora_101"
     folder.mkdir()
     cfg = dict(shape=[4, 5], lora_rank=2, lr=.001, weight_decay=0., steps=4, grad_accum=1,
@@ -38,9 +39,11 @@ def test_intermediate_cpu_copy_requires_external_digest_rng_and_optimizer(tmp_pa
                         "environment": {}, "optimization_profile": {}, "optimization_decision": {}}.items():
         write_json(folder / (name + ".json"), value)
     model, optimizer = run.checkpoint_validation_components(cfg, "lora")
-    sum(p.square().mean() for p in model.parameters()).backward()
-    optimizer.step()
-    metrics = (json.dumps(dict(step=1, grad_norm=.1, loss=.2, target_tokens=6, length_skips=0))+"\n").encode()
+    metrics = b""
+    if step:
+        sum(p.square().mean() for p in model.parameters()).backward()
+        optimizer.step()
+        metrics = (json.dumps(dict(step=1, grad_norm=.1, loss=.2, target_tokens=6, length_skips=0))+"\n").encode()
     (folder / "train_metrics.jsonl").write_bytes(metrics)
     rng = random.Random(101)
     order = list(range(4))
@@ -51,11 +54,12 @@ def test_intermediate_cpu_copy_requires_external_digest_rng_and_optimizer(tmp_pa
     for label, cuda_rng in (("present", [torch.zeros(4, dtype=torch.uint8)]), ("missing", None)):
         state["torch_cuda"] = cuda_rng
         run.save_training_state(folder / "training_state.pt", controller=model, optimizer=optimizer,
-            step=1, order=order, cursor=1, skipped=0, tokens=6, order_rng=rng,
+            step=step, order=order, cursor=step, skipped=0, tokens=step*6, order_rng=rng,
             metrics_offset=len(metrics), metrics_sha=run.metrics_chain_digest(metrics),
             config_sha=digest(cfg), data_sha=digest(data), code_sha=meta["code_tree_sha"], base_sha=meta["base_sha"])
-        receipt = watch.export_milestone(folder, tmp_path / label, watch.observe_latest_checkpoint(folder), 1)
+        receipt = watch.export_milestone(folder, tmp_path / label, watch.observe_latest_checkpoint(folder), step)
         tag = receipt["tag"]
+        assert tag == f"lora_101-after-{step:03d}"
         stem = tmp_path / label / tag / tag
         paths = (stem.with_suffix(".zip"), stem.with_suffix(".manifest.json"))
         with pytest.raises(ValueError, match="digest mismatch"):
@@ -65,7 +69,8 @@ def test_intermediate_cpu_copy_requires_external_digest_rng_and_optimizer(tmp_pa
                 verify(*paths, receipt["archive_sha256"], commit)
         else:
             checked = verify(*paths, receipt["archive_sha256"], commit)
-            assert checked["step"] == 1 and checked["cpu_state_restore"] == "passed"
+            assert checked["step"] == step and checked["cpu_state_restore"] == "passed"
+            assert bool(checked["adamw_parameter_states"]) is bool(step)
             assert checked["cuda_rng"] == "stored_only" and checked["shutdown_authorized"] is False
             with pytest.raises(ValueError, match="identity mismatch"):
                 verify(*paths, receipt["archive_sha256"], "5"*40)

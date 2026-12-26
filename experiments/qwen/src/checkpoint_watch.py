@@ -68,7 +68,8 @@ def export_milestone(run_dir, target, snapshot, threshold):
     name = snapshot["generation"]
     match = GENERATION.fullmatch(name)
     if (not match or int(match.group(1)) != snapshot["step"] or
-            threshold not in (1, 25, 50, 75) or snapshot["step"] < threshold):
+            threshold not in (0, 1, 25, 50, 75) or snapshot["step"] < threshold
+            or (threshold == 0 and snapshot["step"] != 0)):
         raise ValueError("invalid milestone or generation")
     output.mkdir(parents=True, exist_ok=True)
     tag = f"{folder.name}-after-{threshold:03d}"
@@ -166,7 +167,9 @@ def run_monitored(command, run_dir, *, deadline_seconds, poll_seconds=30,
     last_checkpoint_elapsed = None
     events = []
     milestones = []
-    last_threshold = 0
+    # Save the actual initialized controller when it is observed. Never
+    # relabel a later or resumed update as the initialization.
+    last_threshold = -1
     termination_sent = False
     with log_path.open("a", encoding="utf-8") as output:
         process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT,
