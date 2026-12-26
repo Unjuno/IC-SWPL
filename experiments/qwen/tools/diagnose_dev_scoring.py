@@ -43,7 +43,7 @@ def verified_log(path, expected):
     raise ValueError("development log digest mismatch")
 
 
-def audit_arm(path, data):
+def audit_arm(path, data, *, scored=None):
     run = read_json(path / "run.json")
     config = read_json(path / "config.json")
     summary = read_json(path / "summary.json")
@@ -80,6 +80,9 @@ def audit_arm(path, data):
             valid = value is not None and not item["length_failure"]
             result[rule]["parsed"] += int(valid)
             result[rule]["correct"] += int(valid and value == target)
+            if scored is not None:
+                scored[rule].append({"task": task, "id": item["id"], "draw": item["draw"],
+                                     "success": bool(valid and value == target)})
     for task, counts in tasks.items():
         if counts["recorded"]["correct"] / counts["draws"] != summary["task_accuracy"][task]:
             raise ValueError("summary and per-draw scores disagree")

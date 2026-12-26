@@ -51,3 +51,22 @@ python -m tools.diagnose_dev_scoring --data "$MINIMUM_DATA" \
   --out /tmp/r7-scoring-diagnostic.json
 diff --strip-trailing-cr "$R/scoring_diagnostic.json" /tmp/r7-scoring-diagnostic.json
 ```
+
+### Paired effects conditional on the single development seed
+
+The [paired replay](paired_scoring.json) matched the data, base weights, precision, code and controller checksums. Each draw was scored separately. We resampled paired examples within task 10,000 times with seed 741, holding training seed 101 fixed. Differences are correlated IC-SWPL minus the named control, in percentage points.
+
+| Contrast | Strict protocol | Historical score | Post hoc Markdown sensitivity | Descriptive interval for sensitivity |
+|---|---:|---:|---:|---:|
+| H-F1 against frozen | 0 | 0 | +1.5625 | 95% [0, 4.6875] |
+| H-F2 against decorrelated | 0 | 0 | 0 | 97.5% [−4.6875, 4.6875] |
+| H-F3 against expected weights | 0 | 0 | +1.5625 | 97.5% [0, 6.25] |
+
+The strict and historical paired bootstrap distributions had zero spread. No informative interval or equivalence claim follows from that outcome. The exploratory intervals include zero and omit between-training-seed uncertainty. H-F2 and H-F3 use the protocol's within-family Bonferroni levels. Changing the parser after seeing these outputs limits all sensitivity findings to exploration. No official test data entered the analysis.
+
+```bash
+python -m tools.compare_dev_scoring --data "$MINIMUM_DATA" \
+  --arms "$R"/arms/{frozen,swpl_corr,swpl_corr_ind_eval,swpl_corr_mean_eval}_101 \
+  --out /tmp/r7-paired-scoring.json
+diff --strip-trailing-cr "$R/paired_scoring.json" /tmp/r7-paired-scoring.json
+```

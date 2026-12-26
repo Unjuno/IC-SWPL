@@ -2,6 +2,8 @@
 
 ## Minimum scoring discrepancy (2026-12-26)
 
+The [paired replay and uncertainty estimates](results/qwen3-4b-r7-minimum-local-eval-2026-12-12/README.md#paired-effects-conditional-on-the-single-development-seed) show zero observed differences for both the protocol and historical rules. All three exploratory intervals include zero. The example bootstrap with one training seed cannot quantify variation across trained controllers.
+
 The [R7 scoring audit](results/qwen3-4b-r7-minimum-local-eval-2026-12-12/README.md#scoring-audit-on-2026-12-26) reproduced all 384 saved development labels. The deployed parser gave every arm macro accuracy 0.359375. The protocol's bare-output rule gave every arm zero. All ARC generations contained more than a bare label, and the deployed parser missed Markdown-formatted final numbers in GSM8K. A post hoc last-line sensitivity check yielded macro 0.500000 for frozen/expected weights and 0.515625 for correlated/decorrelated weights. One seed, 10 updates, formatting failures and the exploratory choice of parsing rule preclude an efficacy claim. H-F1 through H-F3 remain UNCERTAIN.
 
 ## Normal seed-101 first launch diagnostic (2026-12-12)

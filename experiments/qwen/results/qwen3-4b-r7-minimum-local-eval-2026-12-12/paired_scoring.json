@@ -1,0 +1,304 @@
+{
+  "bootstrap_seed": 741,
+  "comparisons": {
+    "H-F1": {
+      "control": "frozen",
+      "rules": {
+        "markdown_sensitivity": {
+          "bootstrap_ci": [
+            0.0,
+            0.046875
+          ],
+          "bootstrap_reps": 10000,
+          "ci": [
+            0.0,
+            0.046875
+          ],
+          "combined_variance_components": null,
+          "confidence": 0.95,
+          "effect": 0.015625,
+          "interval_method": "crossed percentile bootstrap",
+          "seed_effects": {
+            "101": 0.015625
+          },
+          "seeds": 1,
+          "variance_components_by_task": {
+            "arc": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            },
+            "gsm8k": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            }
+          }
+        },
+        "protocol": {
+          "bootstrap_ci": [
+            0.0,
+            0.0
+          ],
+          "bootstrap_reps": 10000,
+          "ci": null,
+          "combined_variance_components": null,
+          "confidence": 0.95,
+          "effect": 0.0,
+          "interval_method": "crossed percentile bootstrap",
+          "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+          "seed_effects": {
+            "101": 0.0
+          },
+          "seeds": 1,
+          "variance_components_by_task": {
+            "arc": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            },
+            "gsm8k": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            }
+          }
+        },
+        "recorded": {
+          "bootstrap_ci": [
+            0.0,
+            0.0
+          ],
+          "bootstrap_reps": 10000,
+          "ci": null,
+          "combined_variance_components": null,
+          "confidence": 0.95,
+          "effect": 0.0,
+          "interval_method": "crossed percentile bootstrap",
+          "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+          "seed_effects": {
+            "101": 0.0
+          },
+          "seeds": 1,
+          "variance_components_by_task": {
+            "arc": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            },
+            "gsm8k": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            }
+          }
+        }
+      },
+      "status": "UNCERTAIN"
+    },
+    "H-F2": {
+      "control": "swpl_corr_ind_eval",
+      "rules": {
+        "markdown_sensitivity": {
+          "bootstrap_ci": [
+            -0.046875,
+            0.046875
+          ],
+          "bootstrap_reps": 10000,
+          "ci": [
+            -0.046875,
+            0.046875
+          ],
+          "combined_variance_components": null,
+          "confidence": 0.975,
+          "effect": 0.0,
+          "interval_method": "crossed percentile bootstrap",
+          "seed_effects": {
+            "101": 0.0
+          },
+          "seeds": 1,
+          "variance_components_by_task": {
+            "arc": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            },
+            "gsm8k": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            }
+          }
+        },
+        "protocol": {
+          "bootstrap_ci": [
+            0.0,
+            0.0
+          ],
+          "bootstrap_reps": 10000,
+          "ci": null,
+          "combined_variance_components": null,
+          "confidence": 0.975,
+          "effect": 0.0,
+          "interval_method": "crossed percentile bootstrap",
+          "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+          "seed_effects": {
+            "101": 0.0
+          },
+          "seeds": 1,
+          "variance_components_by_task": {
+            "arc": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            },
+            "gsm8k": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            }
+          }
+        },
+        "recorded": {
+          "bootstrap_ci": [
+            0.0,
+            0.0
+          ],
+          "bootstrap_reps": 10000,
+          "ci": null,
+          "combined_variance_components": null,
+          "confidence": 0.975,
+          "effect": 0.0,
+          "interval_method": "crossed percentile bootstrap",
+          "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+          "seed_effects": {
+            "101": 0.0
+          },
+          "seeds": 1,
+          "variance_components_by_task": {
+            "arc": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            },
+            "gsm8k": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            }
+          }
+        }
+      },
+      "status": "UNCERTAIN"
+    },
+    "H-F3": {
+      "control": "swpl_corr_mean_eval",
+      "rules": {
+        "markdown_sensitivity": {
+          "bootstrap_ci": [
+            0.0,
+            0.0625
+          ],
+          "bootstrap_reps": 10000,
+          "ci": [
+            0.0,
+            0.0625
+          ],
+          "combined_variance_components": null,
+          "confidence": 0.975,
+          "effect": 0.015625,
+          "interval_method": "crossed percentile bootstrap",
+          "seed_effects": {
+            "101": 0.015625
+          },
+          "seeds": 1,
+          "variance_components_by_task": {
+            "arc": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            },
+            "gsm8k": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            }
+          }
+        },
+        "protocol": {
+          "bootstrap_ci": [
+            0.0,
+            0.0
+          ],
+          "bootstrap_reps": 10000,
+          "ci": null,
+          "combined_variance_components": null,
+          "confidence": 0.975,
+          "effect": 0.0,
+          "interval_method": "crossed percentile bootstrap",
+          "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+          "seed_effects": {
+            "101": 0.0
+          },
+          "seeds": 1,
+          "variance_components_by_task": {
+            "arc": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            },
+            "gsm8k": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            }
+          }
+        },
+        "recorded": {
+          "bootstrap_ci": [
+            0.0,
+            0.0
+          ],
+          "bootstrap_reps": 10000,
+          "ci": null,
+          "combined_variance_components": null,
+          "confidence": 0.975,
+          "effect": 0.0,
+          "interval_method": "crossed percentile bootstrap",
+          "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+          "seed_effects": {
+            "101": 0.0
+          },
+          "seeds": 1,
+          "variance_components_by_task": {
+            "arc": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            },
+            "gsm8k": {
+              "reason": "need at least two seeds, examples, and draws",
+              "status": "UNCERTAIN"
+            }
+          }
+        }
+      },
+      "status": "UNCERTAIN"
+    }
+  },
+  "estimand": "correlated minus control in macro accuracy after independent scoring",
+  "generator_sha256": {
+    "101": "a6d9190a75a0797633616be2f07cf0156ed76b75845d3ce15a35b6686aaa659f"
+  },
+  "input_log_sha256": {
+    "frozen_101": "113e044b3b6fc5d163ff5f4abb91abb730e494f27dca35db41bbac50959d21ab",
+    "swpl_corr_101": "4132eee99b860d622f24e2a5087a48322e3e8ebaedf02884d5c54e83e32b9fd7",
+    "swpl_corr_ind_eval_101": "60612b84cce56114999f343b85e68948bbb1b3b25426103ba3d11aab159b4535",
+    "swpl_corr_mean_eval_101": "f898570c162dfd281d7c909dd765efc7092231675d55ffdf9845bc5250f29a52"
+  },
+  "interpretation": [
+    "Descriptive development data. No confirmatory decision.",
+    "With one training seed, only observed examples are resampled and between-seed uncertainty is unknown.",
+    "Replicating deterministic scores aligns cells without creating independent observations.",
+    "H-F1 is separate. H-F2 and H-F3 use Bonferroni within their family. Sensitivity rules are exploratory.",
+    "H-F3 includes the finite-precision difference between the expectation and the rounded controller mean."
+  ],
+  "primary_rule": "protocol",
+  "provenance": {
+    "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+    "code_tree_sha": "0c5d9f352666ffe980f235700d50a379fc585eaf6905a3b8bf24eed9b39fb58f",
+    "commit": "82654ec39e0e36047690c6c7b05015adfda56e2f",
+    "config_sha": "b04dad55e622880ce3694741728ab3e62dc449d0994808f09a56dec57f024ac4",
+    "dev_sha256": "ffcac1e74e4122948fb88e7c6a66ed3af5ef7d1db37e548c54477989da663293",
+    "dtype": "bfloat16",
+    "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763"
+  },
+  "schema": 1,
+  "scope": "development_only",
+  "seeds": [
+    101
+  ]
+}
