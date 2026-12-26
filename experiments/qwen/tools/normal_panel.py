@@ -170,7 +170,12 @@ def execute(a):
         raise ValueError("only one seed-101 frozen baseline can be paired across development seeds")
     commit = run.require_clean_checkout()
     cfg = run.read_config(a.config)
-    if cfg != run.read_config(Q / "configs" / "f3.optimized.t4-r15.json"):
+    if getattr(a, "repeat", False):
+        from tools.repeat_release import reviewed
+        expected, decision, _ = reviewed()
+        if cfg != expected or commit == decision["reviewed_commit"] or getattr(a, "format_probe", False):
+            raise ValueError("repeat requires the reviewed post-profile development release")
+    elif cfg != run.read_config(Q / "configs" / "f3.optimized.t4-r15.json"):
         raise ValueError("local execution requires the exact R15 reviewed compute settings")
     arms = ("frozen",) if baseline else METHODS
     kind = "local_normal_dev_eval_bf16_" + ("baseline" if baseline else f"seed_{a.seed}")
@@ -218,6 +223,7 @@ def main():
     parser.add_argument("--out", type=Path)
     parser.add_argument("--plan-sha256")
     parser.add_argument("--format-probe", action="store_true", help="separate frozen-only diagnostic with its own locked prompt digest")
+    parser.add_argument("--repeat", action="store_true", help="require the normal_repeat_01 profile")
     parser.add_argument("--execute", action="store_true")
     a = parser.parse_args()
     if a.execute:

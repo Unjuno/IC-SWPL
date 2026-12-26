@@ -2,6 +2,14 @@
 
 ## 2026-12-26 通常開発の実行条件と途中保存
 
+### 中断後に独立した通常開発を新しく行う場合
+
+`normal_repeat_01` は、元の台帳と学習状態を引き継がず、初期状態から5条件すべてを再測定するための系列。元の記録はそのまま保存する。実機測定前にこの名前の設定や結果を作らない。
+
+1. Notebook 06 で新たにF1とプロファイルを測定し、転送と監査が済んだ結果を `results/normal_repeat_01/` に保存する。元の分割と基準モデルの照合にR15を使う。新規の設定は `configs/f3.optimized.repeat.json`、選択根拠は `configs/optimization_decision.repeat.json` に保存する。
+2. 測定後のクリーンなコミットで `python -c "from tools.repeat_release import reviewed; reviewed()"` を実行する。Notebook 06 の学習用コピーでもプロファイル、設定、決定の3パスをこの系列にそろえる。R15のプロファイルを再利用しない。
+3. 学習後に `tools.report_training` へ `--repeat` を渡す。全体のエクスポート、5件の学習、各条件のCLI・監視・Notebook監査と外部コピーの検査に成功した後、同じコミットで `tools.normal_panel --repeat` を使う。既存の32問と抽出回数を維持し、凍結基準も同じコミットで再測定する。以前の出力を新系列のスコアに混ぜない。
+
 ### ホスト側での定期回収
 
 [R15 の中断](results/normal_t4_emulated_r15/seed_101/interruption/README.md)では、モデルの更新を51回観測したが、復元できる最新の学習状態は50回目だった。通常開発の5条件を学習する際は、専用セッションに対して、学習コマンドとは別のWSL端末で次の回収処理を起動する。実行場所は `experiments/qwen`。ホストがスリープしたりプロセスが終了したりすると、その間の回収は行えない。

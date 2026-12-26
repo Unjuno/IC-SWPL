@@ -1,4 +1,4 @@
-"""Offline resource and matched-work audit for an exported R15 normal training seed."""
+"""Offline resource and matched-work audit for an exported five-arm normal training seed."""
 import argparse
 import hashlib
 import json
@@ -76,23 +76,24 @@ def summarize_run(folder, receipt, audit_entry, cfg, arm, seed):
             "checkpoint_report": receipt}, series
 
 
-def check_budget(report, seed, name, cfg):
+def check_budget(report, seed, name, cfg, *, t4=True):
     jobs = report["jobs"]
-    if (report["scope_kind"] != normal_training_scope(seed, True)
+    if (report["scope_kind"] != normal_training_scope(seed, t4)
+            or cfg["max_job_seconds"] != (9900 if t4 else 7200)
             or report["failed_jobs"] or report["job_count"] != len(NORMAL_F3_ARMS)
             or len(jobs) != len(NORMAL_F3_ARMS) or report["remaining_command_seconds"] != 0
             or any(report[k] is not False for k in (
                 "work_budget_exceeded", "total_scope_exceeded", "command_budget_exceeded"))):
         raise ValueError("incomplete or over-budget training scope")
     for job, arm in zip(jobs, NORMAL_F3_ARMS, strict=True):
-        if (job["command"] != "train" or job["approval_job"] != normal_training_job(arm, seed, True)
+        if (job["command"] != "train" or job["approval_job"] != normal_training_job(arm, seed, t4)
                 or job["status"] != "complete" or job["reserved_seconds"] != cfg["max_job_seconds"]
                 or not 0 < job["actual_seconds"] <= job["reserved_seconds"]
                 or PurePosixPath(job["run_path"]).parts[-3:] != (name, "train", f"{arm}_{seed}")):
             raise ValueError("training job does not belong to the selected seed directory")
 
 
-def verify_ledger(root, budget, key):
+def verify_ledger(root, budget, key, *, t4=True):
     """Reconcile the archived ledger against the time-of-execution audit, without reopening it."""
     name = PurePosixPath(budget["path"]).name
     ref = name.removesuffix(".json")
@@ -100,11 +101,12 @@ def verify_ledger(root, budget, key):
         raise ValueError("unexpected training scope key")
     ledger = read_json(root / "approval_ledgers" / name)
     start = budget["scope_started_unix_seconds"]
+    total, jobs = (58500, 49500) if t4 else (45000, 36000)
     if (ledger["approval_reference_sha256"] != ref or ledger["scope_started_unix_seconds"] != start
             or ledger["scope_kind"] != budget["scope_kind"]
-            or ledger["approved_total_runtime_seconds"] != 58500
-            or ledger["approved_command_budget_seconds"] != 49500
-            or budget["work_deadline_unix_seconds"] != start + 58500 - 900
+            or ledger["approved_total_runtime_seconds"] != total
+            or ledger["approved_command_budget_seconds"] != jobs
+            or budget["work_deadline_unix_seconds"] != start + total - 900
             or len(ledger["entries"]) != len(budget["jobs"])):
         raise ValueError("training scope differs from archived budget")
     previous = start
@@ -134,18 +136,30 @@ def verified_tree(archive, manifest, extracted, expected):
     return root
 
 
-def report(root, copies, seed, key, commit):
+def report(root, copies, seed, key, commit, *, repeat=False):
     if not re.fullmatch("[a-f0-9]{12}", key) or not re.fullmatch("[a-f0-9]{40}", commit):
         raise ValueError("expected a training key and full commit")
-    directory = root / ("normal_f3_" + EXPERIMENT) / f"seed_{seed}_{key}"
-    cfg = read_json(Q / "configs/f3.optimized.t4-r15.json")
-    smoke = read_json(EVIDENCE / "smoke/summary.json")
-    profile = read_json(EVIDENCE / "profile_results.json")
-    decision = read_json(Q / "configs/optimization_decision.t4-r15.json")
+    if repeat:
+        from tools.repeat_release import REPEAT, reviewed
+        from src.profiling import same_profile_hardware
+        from src.run import require_clean_checkout, code_tree_sha
+        cfg, decision, t4 = reviewed()
+        if commit != require_clean_checkout() or commit == decision["reviewed_commit"]:
+            raise ValueError("use the clean post-profile training release")
+        expected_tree = code_tree_sha()
+        evidence = REPEAT
+    else:
+        cfg = read_json(Q / "configs/f3.optimized.t4-r15.json")
+        decision = read_json(Q / "configs/optimization_decision.t4-r15.json")
+        t4, evidence = True, EVIDENCE
+    experiment = EXPERIMENT if t4 else "qwen3_4b_bf16"
+    directory = root / ("normal_f3_" + experiment) / f"seed_{seed}_{key}"
+    smoke = read_json(evidence / "smoke/summary.json")
+    profile = read_json(evidence / "profile_results.json")
     note = read_json(directory / "notebook_shutdown_audit.json")
     budget = note["budget"]
-    check_budget(budget, seed, directory.name, cfg)
-    ledger = verify_ledger(root, budget, key)
+    check_budget(budget, seed, directory.name, cfg, t4=t4)
+    ledger = verify_ledger(root, budget, key, t4=t4)
     if (note["commit"] != commit or note["seed"] != seed
             or [a["arm"] for a in note["audits"]] != list(NORMAL_F3_ARMS)):
         raise ValueError("wrong notebook shutdown audit")
@@ -155,6 +169,10 @@ def report(root, copies, seed, key, commit):
         cli = read_json(folder / "checkpoint_audit.json")
         watcher = read_json(folder / "checkpoint_watch.json")
         run = read_json(folder / "run.json")
+        if repeat:
+            same_profile_hardware(read_json(evidence / "environment.json"), read_json(folder / "environment.json"))
+            if run["code_tree_sha"] != expected_tree:
+                raise ValueError("training code differs from the verified release")
         approval = run["execution_approval"]
         reference = hashlib.sha256(approval["reference"].encode("utf-8")).hexdigest()
         if tree is None:
@@ -166,7 +184,7 @@ def report(root, copies, seed, key, commit):
                 or run["config_sha"] != digest(cfg) or read_json(folder / "config.json") != cfg
                 or read_json(folder / "optimization_profile.json") != profile
                 or read_json(folder / "optimization_decision.json") != decision
-                or read_json(folder / "data_manifest.json") != read_json(EVIDENCE / "manifest.json")
+                or read_json(folder / "data_manifest.json") != read_json(evidence / "manifest.json")
                 or entry["run_dir"] != job["run_path"] or entry["status"] != "complete"
                 or entry["step"] != cfg["steps"] or entry["seed"] != seed or entry["fallback_generation"]
                 or entry["uncheckpointed_log_bytes"] != 0 or run["base_sha"] != entry["base_sha"]
@@ -175,13 +193,13 @@ def report(root, copies, seed, key, commit):
                 or cli["result"] != entry or watcher["final_audit"] != entry
                 or file_sha(folder / "controller.safetensors") != entry["inference_artifact_sha256"]):
             raise ValueError("inconsistent training provenance or checkpoint audit for " + arm)
-        stamp = root / "handoff" / f"normal_{EXPERIMENT}_s{seed}_{arm}_{key}"
+        stamp = root / "handoff" / f"normal_{experiment}_s{seed}_{arm}_{key}"
         handoff = verify_handoff(stamp.with_suffix(".zip"), stamp.with_suffix(".manifest.json"))
         if not handoff["verified"] or any(run[k] != v for k, v in handoff["run"].items()):
             raise ValueError("independent handoff verification failed")
         for item in read_json(stamp.with_suffix(".manifest.json"))["entries"]:
             source, relative = item["path"].split("/", 1)
-            base = folder if source == "checkpoint" else root / ("normal_data_" + EXPERIMENT)
+            base = folder if source == "checkpoint" else root / ("normal_data_" + experiment)
             if file_sha(base / relative) != item["sha256"]:
                 raise ValueError("handoff and full transfer disagree")
         receipt = audit_copies(folder.with_suffix(".checkpoint-watch.jsonl"), copies, commit)
@@ -190,7 +208,8 @@ def report(root, copies, seed, key, commit):
             raise ValueError("the cumulative target-token or length-skip sequence differs across arms")
         counts = series
         results.append({**arm_report, "handoff_sha256": handoff["archive_sha256"]})
-    return {"schema": 1, "scope": "R15_NORMAL_TRAINING_RESOURCES", "seed": seed, "commit": commit,
+    scope = "REPEAT_01_NORMAL_TRAINING_RESOURCES" if repeat else "R15_NORMAL_TRAINING_RESOURCES"
+    return {"schema": 1, "scope": scope, "seed": seed, "commit": commit,
             "code_tree_sha": tree, "config_sha": digest(cfg), "base_sha": smoke["base_sha"],
             "budget_audit_sha256": digest(budget), "notebook_audit_sha256": digest(note),
             "archived_ledger_sha256": digest(ledger),
@@ -208,9 +227,10 @@ def main():
     parser.add_argument("--seed", type=int, choices=(101, 102, 103), required=True)
     for field in ("key", "commit", "archive-sha256"):
         parser.add_argument("--" + field, required=True)
+    parser.add_argument("--repeat", action="store_true", help="use the fresh normal_repeat_01 profile")
     a = parser.parse_args()
     root = verified_tree(a.archive, a.manifest, a.extracted, a.archive_sha256)
-    published = report(root, a.copies, a.seed, a.key, a.commit)
+    published = report(root, a.copies, a.seed, a.key, a.commit, repeat=a.repeat)
     published["archive_sha256"] = a.archive_sha256
     with a.out.open("x", encoding="utf-8", newline="\n") as output:
         json.dump(published, output, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
