@@ -109,6 +109,29 @@ def command(seed, out, runs):
             "16200", "--approved-command-budget-seconds", "9900", "--execute"]
 
 
+def test_profile_notebook_preserves_the_ledger_audit_before_acceptance(tmp_path):
+    import textwrap
+
+    source = cell("normalf3_05")
+    start = source.index("    profile_budget=audit_approval_budget")
+    end = source.index("    print(json.dumps(report", start)
+    code = textwrap.dedent(source[start:end])
+    profile = read_json(R15 / "budget_audit.json")
+    def execute(folder, record):
+        exec(code, dict(primary=primary, ledger=tmp_path / "ledger", profile_dir=folder,
+                        read_json=read_json, write_json=write_json,
+                        GPU_APPROVAL=dict(reference="fixture", total_seconds=14400, job_budget_seconds=6300),
+                        audit_approval_budget=lambda *a, **kw: record))
+    execute(tmp_path, profile)
+    with pytest.raises(RuntimeError, match="Preserve previous"):
+        execute(tmp_path, profile)
+    bad = {**profile, "work_budget_exceeded": True}
+    with pytest.raises(RuntimeError, match="over-budget"):
+        execute(tmp_path / "failed", bad)
+    assert read_json(tmp_path / "failed/budget_audit.json") == bad
+    assert read_json(tmp_path / "budget_audit.json") == profile
+
+
 def test_primary_notebook_launch_is_bound_to_one_preview(tmp_path):
     runs = tmp_path / "runs"
     out = runs / "new"
