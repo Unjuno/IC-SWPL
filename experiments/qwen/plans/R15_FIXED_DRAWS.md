@@ -23,3 +23,14 @@ n [q log(q/p) + (1-q) log((1-q)/(1-p))] ≤ log(160).
 Use the continuous limits at zero and one. The lower tail follows from the same bound for one minus the observations. Each of eight tails receives 1/160 error. Find endpoints by integer comparisons on a grid with denominator 38,400,000,000 and round outward. Even if no successes occur the upper endpoint is positive. Subtract each known deterministic score from the target interval. For the decorrelated comparison subtract its upper endpoint from the target lower endpoint and vice versa.
 
 This conditional bound quantifies Monte Carlo uncertainty for these two fixed designs only. It cannot quantify generalization to other questions, training seeds or hardware. It cannot resolve changes to the parser, saturation of strict scores, or the finite-precision issue in the mean control. Report as a diagnostic without assigning PASS or FAIL to any hypothesis.
+
+## Reproduce the 32-input check
+
+From `experiments/qwen`, verify the full seed-101 report directly against the two raw scopes. Use a new JSON path.
+
+```sh
+python -m tools.fixed_draws --data "$DATA" --baseline "$BASELINE" --methods "$METHODS" --out "$NEW_JSON"
+python -m pytest -q tests/test_fixed_draws.py
+```
+
+The output records the source digest and hashes of the initial random states in order. It also checks the low 32 bits of the integer seeds for duplicates. These are reconstructed from the keys, without generating scores. Divide each integer limit by the reported scale for the probability or contrast. The tests independently evaluate both neighboring grid points at every interior endpoint for every possible count at n = 128 and n = 192. They also sum the exact count probabilities by convolution for four pairs of heterogeneous Bernoulli rates.
