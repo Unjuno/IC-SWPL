@@ -77,3 +77,17 @@ def test_dev_pairing_rejects_missing_arm_mixed_code_and_wrong_controller():
     for key in ("config_sha", "evaluation_base_sha", "code_tree_sha", "dev_sha256", "controller_sha"):
         with pytest.raises(ValueError):
             paired_report(records[:-1] + [{**records[-1], key:"9"*64}])
+
+
+def test_r7_graph_reproduces_checked_evidence():
+    import json
+    from xml.etree import ElementTree as ET
+    from tools.plot_r7_scoring import ROOT, figure
+    scores, pairs = [json.loads((ROOT / (stem + ".json")).read_text(encoding="utf-8"))
+                     for stem in ("scoring_diagnostic", "paired_scoring")]
+    svg = figure(scores, pairs)
+    assert svg == (ROOT / "scoring.svg").read_text(encoding="utf-8")
+    assert len(ET.fromstring(svg).findall("{http://www.w3.org/2000/svg}circle")) == 3
+    pairs["input_log_sha256"]["frozen_101"] = "a"*64
+    with pytest.raises(ValueError, match="matched R7"):
+        figure(scores, pairs)

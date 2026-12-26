@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 744" width="1120" height="744" role="img" aria-labelledby="title desc">
+  <title id="title">Qwen3-4B development results under three scoring rules</title>
+  <desc id="desc">All four arms scored zero for strict accuracy and 35.94 percent for historical accuracy. Only the exploratory rule separates the arms. Each exploratory interval includes zero.</desc>
+  <rect x="0" y="0" width="1120" height="744" fill="#ffffff" />
+  <text x="38" y="39" fill="#14615c" font-size="15" font-weight="700" text-anchor="start" font-family="Arial, Helvetica, sans-serif">IC-SWPL    /    QWEN3-4B    /    R7 DEVELOPMENT</text>
+  <text x="38" y="83" fill="#1e3142" font-size="31" font-weight="700" text-anchor="start" font-family="Arial, Helvetica, sans-serif">How the scoring rule changes measured accuracy</text>
+  <text x="38" y="115" fill="#1e3142" font-size="17" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">10 updates   •   Training seed 101   •   32 ARC and 32 GSM8K items   •   384 individually scored requests</text>
+  <rect x="38" y="138" width="1044" height="1" fill="#bdcbd6" />
+  <text x="38" y="170" fill="#1e3142" font-size="19" font-weight="700" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Macro accuracy</text>
+  <text x="284" y="170" fill="#14615c" font-size="19" font-weight="700" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Protocol</text>
+  <text x="505" y="170" fill="#506785" font-size="13" font-weight="400" text-anchor="end" font-family="Arial, Helvetica, sans-serif">0–100%</text>
+  <text x="38" y="208" fill="#1e3142" font-size="17" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Frozen Qwen</text>
+  <rect x="284" y="197" width="145" height="12" fill="#e9eef2" />
+  <rect x="284" y="197" width="0.0" height="12" fill="#14615c" />
+  <text x="506" y="208" fill="#14615c" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">0.00%</text>
+  <text x="38" y="254" fill="#1e3142" font-size="17" font-weight="700" text-anchor="start" font-family="Arial, Helvetica, sans-serif">IC-SWPL, correlated</text>
+  <rect x="284" y="243" width="145" height="12" fill="#e9eef2" />
+  <rect x="284" y="243" width="0.0" height="12" fill="#14615c" />
+  <text x="506" y="254" fill="#14615c" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">0.00%</text>
+  <text x="38" y="300" fill="#1e3142" font-size="17" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Decorrelation</text>
+  <rect x="284" y="289" width="145" height="12" fill="#e9eef2" />
+  <rect x="284" y="289" width="0.0" height="12" fill="#14615c" />
+  <text x="506" y="300" fill="#14615c" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">0.00%</text>
+  <text x="38" y="346" fill="#1e3142" font-size="17" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Expected weights</text>
+  <rect x="284" y="335" width="145" height="12" fill="#e9eef2" />
+  <rect x="284" y="335" width="0.0" height="12" fill="#14615c" />
+  <text x="506" y="346" fill="#14615c" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">0.00%</text>
+  <text x="553" y="170" fill="#506785" font-size="19" font-weight="700" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Historical</text>
+  <text x="774" y="170" fill="#506785" font-size="13" font-weight="400" text-anchor="end" font-family="Arial, Helvetica, sans-serif">0–100%</text>
+  <rect x="553" y="197" width="145" height="12" fill="#e9eef2" />
+  <rect x="553" y="197" width="52.109375" height="12" fill="#506785" />
+  <text x="775" y="208" fill="#506785" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">35.94%</text>
+  <rect x="553" y="243" width="145" height="12" fill="#e9eef2" />
+  <rect x="553" y="243" width="52.109375" height="12" fill="#506785" />
+  <text x="775" y="254" fill="#506785" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">35.94%</text>
+  <rect x="553" y="289" width="145" height="12" fill="#e9eef2" />
+  <rect x="553" y="289" width="52.109375" height="12" fill="#506785" />
+  <text x="775" y="300" fill="#506785" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">35.94%</text>
+  <rect x="553" y="335" width="145" height="12" fill="#e9eef2" />
+  <rect x="553" y="335" width="52.109375" height="12" fill="#506785" />
+  <text x="775" y="346" fill="#506785" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">35.94%</text>
+  <text x="822" y="170" fill="#a34b19" font-size="19" font-weight="700" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Post hoc</text>
+  <text x="1043" y="170" fill="#506785" font-size="13" font-weight="400" text-anchor="end" font-family="Arial, Helvetica, sans-serif">0–100%</text>
+  <rect x="822" y="197" width="145" height="12" fill="#e9eef2" />
+  <rect x="822" y="197" width="72.5" height="12" fill="#a34b19" />
+  <text x="1044" y="208" fill="#a34b19" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">50.00%</text>
+  <rect x="822" y="243" width="145" height="12" fill="#e9eef2" />
+  <rect x="822" y="243" width="74.765625" height="12" fill="#a34b19" />
+  <text x="1044" y="254" fill="#a34b19" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">51.56%</text>
+  <rect x="822" y="289" width="145" height="12" fill="#e9eef2" />
+  <rect x="822" y="289" width="74.765625" height="12" fill="#a34b19" />
+  <text x="1044" y="300" fill="#a34b19" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">51.56%</text>
+  <rect x="822" y="335" width="145" height="12" fill="#e9eef2" />
+  <rect x="822" y="335" width="72.5" height="12" fill="#a34b19" />
+  <text x="1044" y="346" fill="#a34b19" font-size="16" font-weight="700" text-anchor="end" font-family="Arial, Helvetica, sans-serif">50.00%</text>
+  <text x="38" y="386" fill="#1e3142" font-size="15" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Protocol requires a bare label or number. Historical scores allow some explanations. Post hoc scores also accept bold final answers.</text>
+  <rect x="38" y="411" width="1044" height="1" fill="#bdcbd6" />
+  <text x="38" y="449" fill="#934617" font-size="23" font-weight="700" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Post hoc sensitivity only</text>
+  <text x="38" y="479" fill="#1e3142" font-size="17" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Paired differences in percentage points, correlated IC-SWPL minus each control</text>
+  <rect x="361" y="510" width="1" height="140" fill="#d3dde4" />
+  <text x="361" y="503" fill="#506785" font-size="14" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">-6</text>
+  <rect x="463" y="510" width="1" height="140" fill="#d3dde4" />
+  <text x="463" y="503" fill="#506785" font-size="14" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">-3</text>
+  <rect x="565" y="510" width="2" height="140" fill="#516575" />
+  <text x="565" y="503" fill="#506785" font-size="14" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">0</text>
+  <rect x="667" y="510" width="1" height="140" fill="#d3dde4" />
+  <text x="667" y="503" fill="#506785" font-size="14" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">3</text>
+  <rect x="769" y="510" width="1" height="140" fill="#d3dde4" />
+  <text x="769" y="503" fill="#506785" font-size="14" font-weight="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif">6</text>
+  <text x="38" y="539" fill="#1e3142" font-size="16" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">H-F1   Frozen Qwen</text>
+  <rect x="565.0" y="532.5" width="159.375" height="3" fill="#a34b19" />
+  <rect x="564.0" y="527" width="2" height="14" fill="#a34b19" />
+  <rect x="723.375" y="527" width="2" height="14" fill="#a34b19" />
+  <circle cx="618.125" cy="534" r="7" fill="#a34b19" />
+  <text x="1080" y="539" fill="#1e3142" font-size="16" font-weight="600" text-anchor="end" font-family="Arial, Helvetica, sans-serif">+1.56   [0.00, 4.69]   95% CI</text>
+  <text x="38" y="586" fill="#1e3142" font-size="16" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">H-F2   Decorrelation</text>
+  <rect x="405.625" y="579.5" width="318.75" height="3" fill="#a34b19" />
+  <rect x="404.625" y="574" width="2" height="14" fill="#a34b19" />
+  <rect x="723.375" y="574" width="2" height="14" fill="#a34b19" />
+  <circle cx="565.0" cy="581" r="7" fill="#a34b19" />
+  <text x="1080" y="586" fill="#1e3142" font-size="16" font-weight="600" text-anchor="end" font-family="Arial, Helvetica, sans-serif">+0.00   [-4.69, 4.69]   97.5% CI</text>
+  <text x="38" y="633" fill="#1e3142" font-size="16" font-weight="600" text-anchor="start" font-family="Arial, Helvetica, sans-serif">H-F3   Expected weights</text>
+  <rect x="565.0" y="626.5" width="212.5" height="3" fill="#a34b19" />
+  <rect x="564.0" y="621" width="2" height="14" fill="#a34b19" />
+  <rect x="776.5" y="621" width="2" height="14" fill="#a34b19" />
+  <circle cx="618.125" cy="628" r="7" fill="#a34b19" />
+  <text x="1080" y="633" fill="#1e3142" font-size="16" font-weight="600" text-anchor="end" font-family="Arial, Helvetica, sans-serif">+1.56   [0.00, 6.25]   97.5% CI</text>
+  <rect x="38" y="671" width="1044" height="1" fill="#bdcbd6" />
+  <text x="38" y="701" fill="#1e3142" font-size="16" font-weight="700" text-anchor="start" font-family="Arial, Helvetica, sans-serif">All three intervals include zero. A single trained controller cannot measure variation across training seeds.</text>
+  <text x="38" y="726" fill="#1e3142" font-size="15" font-weight="400" text-anchor="start" font-family="Arial, Helvetica, sans-serif">Intervals resample examples within task. Strict and historical effects had zero bootstrap spread, which cannot establish equivalence.</text>
+</svg>

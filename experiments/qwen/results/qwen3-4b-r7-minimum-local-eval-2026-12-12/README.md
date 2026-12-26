@@ -54,6 +54,8 @@ diff --strip-trailing-cr "$R/scoring_diagnostic.json" /tmp/r7-scoring-diagnostic
 
 ### Paired effects conditional on the single development seed
 
+![Accuracy and conditional paired intervals for the R7 development draws](scoring.svg)
+
 The [paired replay](paired_scoring.json) matched the data, base weights, precision, code and controller checksums. Each draw was scored separately. We resampled paired examples within task 10,000 times with seed 741, holding training seed 101 fixed. Differences are correlated IC-SWPL minus the named control, in percentage points.
 
 | Contrast | Strict protocol | Historical score | Post hoc Markdown sensitivity | Descriptive interval for sensitivity |
@@ -69,4 +71,6 @@ python -m tools.compare_dev_scoring --data "$MINIMUM_DATA" \
   --arms "$R"/arms/{frozen,swpl_corr,swpl_corr_ind_eval,swpl_corr_mean_eval}_101 \
   --out /tmp/r7-paired-scoring.json
 diff --strip-trailing-cr "$R/paired_scoring.json" /tmp/r7-paired-scoring.json
+python -m tools.plot_r7_scoring --out /tmp/r7-scoring.svg
+diff --strip-trailing-cr "$R/scoring.svg" /tmp/r7-scoring.svg
 ```
