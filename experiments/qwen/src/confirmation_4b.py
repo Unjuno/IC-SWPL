@@ -83,3 +83,43 @@ def check_job(cfg, *, seed, arm, device, scope, job, total, command, out, ledger
 def check_attestation(approval, reference, plan_sha):
     if approval["approval_reference"] != reference or approval["plan_sha256"] != plan_sha:
         raise ValueError("training scope differs from the confirmation approval")
+
+
+def verify_terminal(path, cfg, args, info, meta):
+    """Check a Colab seed copied to the CPU checkout against all three restore receipts."""
+    note = read_json(path / "notebook_shutdown_audit.json")
+    cli = read_json(path / "checkpoint_audit.json")
+    watcher = read_json(path / "checkpoint_watch.json")
+    restored = note["restored"]
+    report = note["budget"]
+    colab = check_design(cfg)
+    provenance = meta["execution_approval"]
+    if (note["plan_sha256"] != args.confirm_plan_sha or meta["confirmation_sha"] != args.confirm_plan_sha
+            or meta.get("confirmation_approval") != args._confirmation_approval
+            or note["commit"] != info["git_commit"] or note["seed"] != args.seed
+            or meta["device"] != "cuda" or meta.get("resume_from")
+            or provenance["scope_kind"] != CONFIRM_SCOPE or provenance["approval_job"] != CONFIRM_JOB
+            or provenance["approved_total_runtime_seconds"] != colab["scope_seconds_per_seed"]
+            or provenance["approved_command_budget_seconds"] != T4_F3_JOB_SECONDS
+            or provenance["scope_started_unix_seconds"] != report["scope_started_unix_seconds"]):
+        raise ValueError("training transfer differs from approved confirmation run")
+    check_attestation(args._confirmation_approval, provenance["reference"], args.confirm_plan_sha)
+    if (report["scope_kind"] != CONFIRM_SCOPE or report["job_count"] != 1 or report["failed_jobs"]
+            or any(report[k] for k in ("command_budget_exceeded", "work_budget_exceeded", "total_scope_exceeded"))
+            or report["remaining_job_reservations_seconds"] or report["path"] != provenance["ledger_path"]):
+        raise ValueError("transferred seed lacks a successful approval ledger")
+    job, = report["jobs"]
+    expected = dict(arm="swpl_corr", seed=args.seed, status="complete", step=cfg["steps"],
+                    configured_steps=cfg["steps"], base_sha=info["base_sha"], uncheckpointed_log_bytes=0,
+                    inference_artifact_sha256=info["artifact_sha"], run_dir=job["run_path"])
+    if (job["command"] != "train" or job["approval_job"] != CONFIRM_JOB
+            or job["status"] != "complete" or job["reserved_seconds"] != T4_F3_JOB_SECONDS
+            or watcher["state"] != "passed" or watcher["command_exit_code"] != 0 or cli["state"] != "passed"
+            or cli["result"] != restored or watcher["final_audit"] != restored
+            or restored["fallback_generation"] is not False
+            or any(restored[k] != v for k,v in expected.items())):
+        raise ValueError("transferred seed has conflicting restore receipts")
+    if (note["handoff"]["verified"] is not True
+            or any(note["handoff"]["run"][k] != info[k]
+                   for k in ("arm", "seed", "git_commit", "code_tree_sha", "config_sha", "base_sha"))):
+        raise ValueError("confirmation handoff differs from approved metadata")

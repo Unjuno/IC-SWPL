@@ -78,3 +78,49 @@ def test_each_training_window_can_be_reserved_only_once(tmp_path):
     reserve(a["ledger"], **args, **params)
     with pytest.raises(ValueError):
         reserve(a["ledger"], **args, **params)
+
+
+def test_transfer_rejects_even_one_inconsistent_receipt(tmp_path):
+    from types import SimpleNamespace
+    from src.data import write_json
+
+    c, *_ = fixture()
+    approval = dict(approval_reference="offline-fixture", plan_sha256="d"*64)
+    args = SimpleNamespace(seed=1001, confirm_plan_sha=approval["plan_sha256"], _confirmation_approval=approval)
+    info = dict(arm="swpl_corr", seed=1001, git_commit="a"*40, base_sha="b"*64,
+                code_tree_sha="c"*64, artifact_sha="e"*64, config_sha=digest(c))
+    source = "/fixture/train/swpl_corr_1001"
+    restored = dict(arm="swpl_corr", seed=1001, status="complete", step=100, configured_steps=100,
+                    base_sha=info["base_sha"], inference_artifact_sha256=info["artifact_sha"],
+                    uncheckpointed_log_bytes=0, run_dir=source, fallback_generation=False)
+    job = dict(run_path=source, command="train", approval_job=CONFIRM_JOB,
+               status="complete", reserved_seconds=9900)
+    execution = dict(scope_kind=CONFIRM_SCOPE, approval_job=CONFIRM_JOB, ledger_path="/fixture/ledger",
+                     scope_started_unix_seconds=100, reference="offline-fixture",
+                     approved_total_runtime_seconds=16200, approved_command_budget_seconds=9900)
+    meta = dict(device="cuda", execution_approval=execution, confirmation_approval=approval,
+                confirmation_sha=args.confirm_plan_sha)
+    budget = dict(scope_kind=CONFIRM_SCOPE, path="/fixture/ledger", job_count=1, failed_jobs=[],
+                  jobs=[job], remaining_job_reservations_seconds=0, scope_started_unix_seconds=100,
+                  command_budget_exceeded=False, work_budget_exceeded=False, total_scope_exceeded=False)
+    note = dict(seed=1001, commit=info["git_commit"], plan_sha256=args.confirm_plan_sha, restored=restored,
+                budget=budget, handoff=dict(verified=True, run=info))
+    cli = dict(state="passed", result=restored)
+    watcher = dict(state="passed", command_exit_code=0, final_audit=restored)
+
+    def verify():
+        for key, value in (("checkpoint_audit", cli), ("checkpoint_watch", watcher), ("notebook_shutdown_audit", note)):
+            write_json(tmp_path / f"{key}.json", value)
+        cf.verify_terminal(tmp_path, c, args, info, meta)
+
+    verify()
+    for target, key, changed in ((watcher, "final_audit", {**restored, "step": 99}),
+                                 (cli, "state", "failed"), (budget, "work_budget_exceeded", True),
+                                 (execution, "approved_total_runtime_seconds", 16201),
+                                 (meta, "confirmation_sha", "5"*64), (note, "seed", 1002),
+                                 (note["handoff"], "verified", False)):
+        previous = target[key]
+        target[key] = changed
+        with pytest.raises(ValueError):
+            verify()
+        target[key] = previous

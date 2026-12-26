@@ -1690,6 +1690,10 @@ def validate_checkpoint_bundle(c,args,source,base_sha=None):
                 or not split_path.is_file() or file_sha(split_path)!=actual_manifest_sha):
             raise ValueError(f"checkpoint {split} data mismatch or corrupt split")
 
+    from . import confirmation_4b as cf
+    if cf.is_4b(c):
+        cf.check_profile(c,profile,decision,read_json(path/"environment.json"))
+        cf.verify_terminal(path,c,args,info,run)
     model_manifest=None
     if source=="sft":
         model_manifest=read_json(path/"model_manifest.json")

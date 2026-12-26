@@ -1349,3 +1349,34 @@ def test_4b_confirmation_matrix_to_guard_includes_one_watched_job(tmp_path, monk
     env["vram_bytes"] += 1
     with pytest.raises(ValueError, match="vram_bytes"):
         run.guard(c, SimpleNamespace(**values))
+
+
+def test_confirmation_stage_review_does_not_reserve_until_watched_launch(tmp_path, monkeypatch):
+    from tools import confirmation_stage as stage
+    c, kw, _ = confirmation_4b_fixture(tmp_path)
+    req = dict(config=kw["config"], data=kw["data"], seed=1001, out=kw["out"],
+               plan=kw["plan"], plan_sha256=kw["plan_sha"], approval=kw["confirmation_approval"],
+               profile=kw["profile_results"], decision=kw["optimization_decision"],
+               scope_started_unix_seconds=kw["approval_scope_started_unix_seconds"])
+    monkeypatch.setattr(stage.run, "require_clean_checkout", stage.run.git_head)
+    p = stage.prepared(req)
+    assert not p["ledger"].exists() and not p["dest"].exists()
+    assert p["command"][1:3] == ["-m", "src.checkpoint_watch"]
+    assert p["approval"]["approval_reference"] == "unit-test-only"
+    assert p["command"] == list(commands(c, **kw))[0]
+    with pytest.raises(ValueError, match="plan/hash"):
+        stage.prepared({**req, "plan_sha256": "e"*64})
+    with pytest.raises(ValueError, match="scope clock"):
+        stage.prepared({**req, "scope_started_unix_seconds": 1})
+    calls = []
+    monkeypatch.setattr(stage.subprocess, "run", lambda *a, **k: calls.append((a, k)))
+    observation = dict(cu_per_hour=1.32, remaining_cu=9, observed_unix_seconds=int(time.time()))
+    with pytest.raises(ValueError, match="observation"):
+        stage.train(p, {**observation, "remaining_cu": 1})
+    assert not calls and not p["ledger"].exists()
+    stage.train(p, observation)
+    assert p["ledger"].is_file() and not p["dest"].exists()
+    assert calls == [((p["command"],), dict(cwd=stage.Q, check=True))]
+    with pytest.raises(FileExistsError):
+        stage.train(p, observation)
+    assert len(calls) == 1
