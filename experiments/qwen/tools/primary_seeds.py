@@ -115,6 +115,9 @@ def check_prior_report(previous, seed, commit, cfg):
             or not all(re.fullmatch("[0-9a-f]{64}", previous[key]) for key in
                        ("archive_sha256", "notebook_audit_sha256", "budget_audit_sha256", "archived_ledger_sha256"))):
         raise ValueError("missing or inconsistent external transfer report for preceding seed")
+    if not full and (previous["primary_plan_sha256"] != PLAN_SHA
+                     or previous["shared_method_sha256"] != METHOD_SHA):
+        raise ValueError("supplemental transfers have different plans or model code")
     for row in previous["arms"]:
         receipt = row["checkpoint_report"]
         final = receipt["copies"][-1]

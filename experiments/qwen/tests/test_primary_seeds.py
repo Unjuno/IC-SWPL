@@ -34,6 +34,8 @@ def previous_for(seed):
               "seed": prev, "commit": sha, "base_sha": plan["base_sha256"], "config_sha": digest(CFG),
               "code_tree_sha": "e"*64, "archive_sha256": "a"*64, "budget_audit_sha256": "f"*64,
               "archived_ledger_sha256": "1"*64, "notebook_audit_sha256": "d"*64, "arms": []}
+    if not full:
+        report.update(primary_plan_sha256=primary.PLAN_SHA, shared_method_sha256=primary.METHOD_SHA)
     for arm in budget.NORMAL_F3_ARMS if full else ("swpl_corr",):
         end = {"cpu_state_restore": "passed", "base_sha": plan["base_sha256"],
                "status": "complete", "step": 100}

@@ -1,4 +1,4 @@
-"""Offline resource and matched-work audit for an exported R15 normal training seed."""
+"""Offline resource and matched-work audit for normal or supplemental development."""
 import argparse
 import hashlib
 import json
@@ -8,7 +8,10 @@ import re
 import statistics
 import sys
 
-from src.approval_budget import NORMAL_F3_ARMS, normal_training_job, normal_training_scope
+from src.approval_budget import (NORMAL_F3_ARMS, PRIMARY_TRAIN_LIMITS, PRIMARY_TRAIN_SCOPES,
+                                 T4_F3_COMMAND_SECONDS, T4_F3_TOTAL_SECONDS, normal_training_job,
+                                 normal_training_scope)
+from tools import primary_seeds as primary
 from src.artifact_transfer import verify_runtime_artifacts
 from src.data import digest, read_json
 from src.run import file_sha, metrics_chain_digest
@@ -100,11 +103,13 @@ def verify_ledger(root, budget, key):
         raise ValueError("unexpected training scope key")
     ledger = read_json(root / "approval_ledgers" / name)
     start = budget["scope_started_unix_seconds"]
+    total, commands = (PRIMARY_TRAIN_LIMITS if budget["scope_kind"] in PRIMARY_TRAIN_SCOPES.values()
+                       else (T4_F3_TOTAL_SECONDS, T4_F3_COMMAND_SECONDS))
     if (ledger["approval_reference_sha256"] != ref or ledger["scope_started_unix_seconds"] != start
             or ledger["scope_kind"] != budget["scope_kind"]
-            or ledger["approved_total_runtime_seconds"] != 58500
-            or ledger["approved_command_budget_seconds"] != 49500
-            or budget["work_deadline_unix_seconds"] != start + 58500 - 900
+            or ledger["approved_total_runtime_seconds"] != total
+            or ledger["approved_command_budget_seconds"] != commands
+            or budget["work_deadline_unix_seconds"] != start + total - 900
             or len(ledger["entries"]) != len(budget["jobs"])):
         raise ValueError("training scope differs from archived budget")
     previous = start
@@ -134,23 +139,41 @@ def verified_tree(archive, manifest, extracted, expected):
     return root
 
 
-def report(root, copies, seed, key, commit):
+def report(root, copies, seed, key, commit, *, previous=None):
     if not re.fullmatch("[a-f0-9]{12}", key) or not re.fullmatch("[a-f0-9]{40}", commit):
         raise ValueError("expected a training key and full commit")
     directory = root / ("normal_f3_" + EXPERIMENT) / f"seed_{seed}_{key}"
-    cfg = read_json(Q / "configs/f3.optimized.t4-r15.json")
-    smoke = read_json(EVIDENCE / "smoke/summary.json")
-    profile = read_json(EVIDENCE / "profile_results.json")
-    decision = read_json(Q / "configs/optimization_decision.t4-r15.json")
     note = read_json(directory / "notebook_shutdown_audit.json")
     budget = note["budget"]
-    check_budget(budget, seed, directory.name, cfg)
+    extra = {}
+    if previous is None:
+        arms = NORMAL_F3_ARMS
+        scope = primary.NORMAL_REPORT
+        cfg = read_json(Q / "configs/f3.optimized.t4-r15.json")
+        evidence = EVIDENCE
+        decision = read_json(Q / "configs/optimization_decision.t4-r15.json")
+        check_budget(budget, seed, directory.name, cfg)
+    else:
+        arms = ("swpl_corr",)
+        scope = primary.PRIMARY_REPORT
+        cfg = read_json(primary.CONFIG)
+        evidence = primary.PROFILE
+        decision = read_json(primary.DECISION)
+        primary.check_completed_budget(budget, seed, directory.name)
+        prior_sha = primary.check_prior_report(previous, seed, commit, cfg)
+        if (note["primary_plan_sha256"] != primary.PLAN_SHA or note["prior_report_sha256"] != prior_sha
+                or read_json(evidence / "manifest.json") != read_json(EVIDENCE / "manifest.json")):
+            raise ValueError("unmatched supplemental plan, data or previous transfer")
+        extra = {"primary_plan_sha256": primary.PLAN_SHA, "prior_report_sha256": prior_sha,
+                 "shared_method_sha256": primary.METHOD_SHA}
+    smoke = read_json(evidence / "smoke/summary.json")
+    profile = read_json(evidence / "profile_results.json")
     ledger = verify_ledger(root, budget, key)
     if (note["commit"] != commit or note["seed"] != seed
-            or [a["arm"] for a in note["audits"]] != list(NORMAL_F3_ARMS)):
+            or [a["arm"] for a in note["audits"]] != list(arms)):
         raise ValueError("wrong notebook shutdown audit")
     results, counts, tree = [], None, None
-    for arm, entry, job in zip(NORMAL_F3_ARMS, note["audits"], budget["jobs"], strict=True):
+    for arm, entry, job in zip(arms, note["audits"], budget["jobs"], strict=True):
         folder = directory / "train" / f"{arm}_{seed}"
         cli = read_json(folder / "checkpoint_audit.json")
         watcher = read_json(folder / "checkpoint_watch.json")
@@ -190,13 +213,14 @@ def report(root, copies, seed, key, commit):
             raise ValueError("the cumulative target-token or length-skip sequence differs across arms")
         counts = series
         results.append({**arm_report, "handoff_sha256": handoff["archive_sha256"]})
-    return {"schema": 1, "scope": "R15_NORMAL_TRAINING_RESOURCES", "seed": seed, "commit": commit,
+    return {"schema": 1, "scope": scope, **extra, "seed": seed, "commit": commit,
             "code_tree_sha": tree, "config_sha": digest(cfg), "base_sha": smoke["base_sha"],
             "budget_audit_sha256": digest(budget), "notebook_audit_sha256": digest(note),
             "archived_ledger_sha256": digest(ledger),
             "sum_process_seconds": sum(r["process_seconds"] for r in results),
             "scope_elapsed_at_audit": budget["scope_elapsed_seconds"],
-            "controls": "Shared frozen base, configuration and per-step token/skip counters. No task scoring.",
+            "controls": ("Shared frozen base, configuration and per-step token/skip counters. No task scoring."
+                         if previous is None else "Single supplemental controller. No comparison or task scoring."),
             "timing": "Process times include setup. Per-update samples include checkpoint saves. These clocks overlap.",
             "arms": results}
 
@@ -208,9 +232,12 @@ def main():
     parser.add_argument("--seed", type=int, choices=(101, 102, 103), required=True)
     for field in ("key", "commit", "archive-sha256"):
         parser.add_argument("--" + field, required=True)
+    parser.add_argument("--previous-report", type=Path,
+                        help="only for a supplemental seed. Require the prior seed's host-verified report")
     a = parser.parse_args()
     root = verified_tree(a.archive, a.manifest, a.extracted, a.archive_sha256)
-    published = report(root, a.copies, a.seed, a.key, a.commit)
+    previous = read_json(a.previous_report) if a.previous_report else None
+    published = report(root, a.copies, a.seed, a.key, a.commit, previous=previous)
     published["archive_sha256"] = a.archive_sha256
     with a.out.open("x", encoding="utf-8", newline="\n") as output:
         json.dump(published, output, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)

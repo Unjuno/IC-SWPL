@@ -29,6 +29,30 @@ def test_transport_bound_to_remote_and_unmodified_files(tmp_path):
         verified_tree(*args, expected)
 
 
+def test_supplemental_ledger_is_bound_to_its_own_shorter_budget(tmp_path):
+    from src.approval_budget import PRIMARY_TRAIN_SCOPES
+    seed = 102
+    h = "5"*64
+    name = f"seed_{seed}_{h[:12]}"
+    path = f"/content/{name}/train/swpl_corr_{seed}"
+    job = {"command":"train", "status":"complete", "run_path":path, "reserved_seconds":9900,
+           "approval_job":normal_training_job("swpl_corr", seed, True), "actual_seconds":9000,
+           "charged_seconds":9900}
+    report = dict(scope_kind=PRIMARY_TRAIN_SCOPES[seed], path=f"/content/ledgers/{h}.json",
+                  scope_started_unix_seconds=100, work_deadline_unix_seconds=15400, jobs=[job])
+    ledger = dict(approval_reference_sha256=h, scope_started_unix_seconds=100,
+                  scope_kind=report["scope_kind"], approved_total_runtime_seconds=16200,
+                  approved_command_budget_seconds=9900, entries=[
+                      dict(job, id=hashlib.sha256(path.encode()).hexdigest(), scope_kind=report["scope_kind"],
+                           started_unix_seconds=101, finished_unix_seconds=9101)])
+    target = tmp_path / "approval_ledgers" / f"{h}.json"
+    write_json(target, ledger)
+    assert verify_ledger(tmp_path, report, h[:12]) == ledger
+    write_json(target, {**ledger, "approved_total_runtime_seconds":58500})
+    with pytest.raises(ValueError, match="archived budget"):
+        verify_ledger(tmp_path, report, h[:12])
+
+
 def test_budget_binds_order_seed_and_scope_directory(tmp_path):
     seed, name = 101, "seed_101_abe31cc40abd"
     cfg = {"max_job_seconds": 9900}
