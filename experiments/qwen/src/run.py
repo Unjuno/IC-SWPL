@@ -2486,7 +2486,8 @@ def partial_flops(cfg,arm,prompt_tokens,forward_calls):
         controller=2*m*cfg["lora_rank"]
     else:
         d=0 if arm in {"swpl_ind","det"} else cfg["copula_dim"]
-        controller=2*1024*16+2*m*(25*16+16*(10+d))
+        # The down projection has one output row per model hidden feature.
+        controller=2*rows*16+2*m*(25*16+16*(10+d))
     return {"target_linear_flops_est":target,"controller_dense_flops_est":controller}
 
 
@@ -2863,13 +2864,16 @@ def smoke(args,c,out):
         stat=stats(h.wrapper.base.weight,eff,h.cap)
         if stat["delta_max"]>h.cap or stat["changed_fraction"]==0:
             raise RuntimeError("cap violation or all changes rounded away")
+        # This is one unpadded prompt. Do not infer padding from an EOS ID.
+        prompt_attention_mask=torch.ones_like(prompt)
         weight_ids=[]
         hook=h.wrapper.register_forward_pre_hook(
             lambda module,_:weight_ids.append(id(module._effective) if module._effective is not None else None))
         before=h.wrapper.bind_count
         try:
             with h.bind(eff):
-                a=model.generate(input_ids=prompt,max_new_tokens=3,min_new_tokens=2,do_sample=False,use_cache=True,
+                a=model.generate(input_ids=prompt,attention_mask=prompt_attention_mask,
+                                 max_new_tokens=3,min_new_tokens=2,do_sample=False,use_cache=True,
                                  temperature=None,top_p=None,top_k=None,
                                  output_logits=True,return_dict_in_generate=True)
         finally:
@@ -2885,7 +2889,8 @@ def smoke(args,c,out):
         before=h.wrapper.bind_count
         try:
             with h.bind(eff):
-                b=model.generate(input_ids=prompt,max_new_tokens=3,min_new_tokens=2,do_sample=False,use_cache=False,
+                b=model.generate(input_ids=prompt,attention_mask=prompt_attention_mask,
+                                 max_new_tokens=3,min_new_tokens=2,do_sample=False,use_cache=False,
                                  temperature=None,top_p=None,top_k=None,
                                  output_logits=True,return_dict_in_generate=True)
         finally:

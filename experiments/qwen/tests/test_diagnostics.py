@@ -17,3 +17,11 @@ def test_partial_flops():
     assert f["target_linear_flops_est"]==2*1024*3072*10
     assert f["controller_dense_flops_est"]==0
     assert partial_flops(c,"swpl_corr",8,3)["controller_dense_flops_est"]>0
+
+
+def test_4b_controller_flops_include_the_2560_wide_prompt():
+    c=read_config(Path(__file__).resolve().parents[1]/"configs/f3.4b.json")
+    for arm, rank in (("swpl_corr",4), ("swpl_ind",0), ("det",0), ("swpl_corr_ind_eval",4)):
+        measured=partial_flops(c,arm,8,3)
+        assert measured["controller_dense_flops_est"] == 2*2560*16 + 2*2560*9728*(25*16+16*(10+rank))
+        assert measured["target_linear_flops_est"] == 2*2560*9728*10
