@@ -2,6 +2,19 @@
 
 ## 2026-12-26 通常開発の実行条件と途中保存
 
+### ホスト側での定期回収
+
+[R15 の中断](results/normal_t4_emulated_r15/seed_101/interruption/README.md)では、モデルの更新を51回観測したが、復元できる最新の学習状態は50回目だった。通常開発の5条件を学習する際は、専用セッションに対して、学習コマンドとは別のWSL端末で次の回収処理を起動する。実行場所は `experiments/qwen`。ホストがスリープしたりプロセスが終了したりすると、その間の回収は行えない。
+
+```sh
+python3 -m tools.collect_milestones --scope "$TRAINING_SCOPE" --out "$HOST_RECEIPTS" \
+  --config "$PRIVATE_SESSION_DIR/sessions.json" --cli "$HOME/.local/bin/colab"
+```
+
+`TRAINING_SCOPE` は実行時にGit外へ保存した承認記録。専用セッション名と同名のディレクトリにあるCLI設定を使う。対象はL4のネイティブBF16と、T4の明示的なBF16エミュレーション。4分ごとに監視ログを取得し、公開されたZIPとマニフェストを照合する。承認枠の終了時刻を超えて新しい取得を始めない。途中の取得に失敗したファイルは `pending-*` に残す。同じ承認記録と保存先で再起動できる。取得に失敗しただけではセッション終了と判定しない。
+
+`collection.jsonl` には観測した更新数と回収済みの更新番号を分けて記録する。各条件について `events/` 内の受理済みログと `transfers/` を使い、別途 `tools.report_checkpoints` でCPU復元検査を行う。回収処理にはランタイムの割当、学習、停止、台帳変更の機能はない。停止前にはCLI、監視処理、Notebookの各検査と全体のエクスポート検証を完了する。
+
 ### GPU 別の時間上限
 
 1 seed ごとに専用の承認台帳を作る。いずれも学習順は `swpl_corr`、`swpl_ind`、`swpl_static`、`det`、`lora` で、各 100 更新、勾配累積 16 とする。動作確認と通常プロファイルの枠は従来通り合計 14,400 秒、ジョブ予約 6,300 秒。下表の時間は協調停止用の上限であり、所要時間の実測値や Colab の稼働保証を意味しない。
