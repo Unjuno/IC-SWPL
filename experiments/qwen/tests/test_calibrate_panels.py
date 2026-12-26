@@ -55,3 +55,34 @@ def test_simulation_seed_repeatability_and_hypothesis_family():
     assert [r["confidence"] for r in x["comparisons"].values()] == [.95,.975,.975]
     with pytest.raises(ValueError):
         sim.simulated_cells(np.random.default_rng(0), cfg, args[1], [.65], .05)
+
+
+def test_resource_grid_counts_and_regimes_do_not_change_original_panel():
+    cfg = sim.read_json(sim.GRID)
+    designs = cfg["scenarios"]
+    sim.validate_grid(designs)
+    assert [x["requests"] for x in designs] == [576, 3840, 3840, 3840, 3840, 7680]
+    assert cfg["confidence"] == CFG["confidence"]
+    assert sim.regime_settings(CFG, "near_floor") == CFG
+    assert sim.regime_settings(cfg, "interior") == cfg
+    varied = sim.regime_settings(cfg, "seed_sensitive")
+    assert varied["target_seed_offset"] == .05 and cfg["target_seed_offset"] == .01
+    assert varied["shared_seed_offset"] == .03
+    with pytest.raises(ValueError, match="conditional success"):
+        sim.regime_settings({**cfg, "shared_seed_offset": .03}, "near_floor")
+    with pytest.raises(ValueError, match="only seed spread"):
+        sim.regime_settings({**cfg, "offset_overrides": {"interior": {"bootstrap_reps": 1}}}, "interior")
+    for changed in ([], [designs[0]]*2, [{**designs[0], "requests": 575}], [{**designs[0], "training_seeds": 1}]):
+        with pytest.raises(ValueError):
+            sim.validate_grid(changed)
+
+
+def test_allocation_sensitivity_uses_crossed_intervals_and_actual_draw_counts():
+    cfg = sim.regime_settings(sim.read_json(sim.GRID), "seed_sensitive")
+    for d in cfg["scenarios"]:
+        res = sim.simulate({**cfg, "simulation_reps": 2}, d, [.65, .30], 0., np.random.default_rng(541))
+        assert res["shared_secondary_family_null_exclusion"]["denominator"] == 2
+        for stats in res["comparisons"].values():
+            assert stats["raw_coverage"]["denominator"] == 2
+            assert 0 <= stats["usable_above_zero"]["count"] <= stats["usable_excludes_zero"]["count"] <= 2
+        json.dumps(res, allow_nan=False)

@@ -32,3 +32,22 @@ python -m tools.cost_r15 --training "$TRAIN_REPORT" --scores "$PANEL_REPORT" \
 ```
 
 No row fixes a statistical design, counts as researcher approval or starts a job. A viable independent trial requires a separate release, fixed prompts, complete code and data provenance, precision and power review, and approval of that exact plan before any official test access.
+
+## A fixed-cost sensitivity study before choosing a trial
+
+The [synthetic resource grid](r15-budget-calibration.json) compares alternatives before the trained R15 answers are available. No official item, reference answer or actual model score enters the calculation. All rows assume two equally sized task strata. S is the number of independent training seeds, N the number of unique inputs **per task**, and D the number of single-draw requests per stochastic condition. The existing four-arm schedule counts `2 × N × S × (2 + 2D)` requests.
+
+| S | N | D | Total requests |
+|---:|---:|---:|---:|
+| 3 | 16 | 2 | 576 |
+| 3 | 64 | 4 | 3,840 |
+| 5 | 64 | 2 | 3,840 |
+| 10 | 32 | 2 | 3,840 |
+| 20 | 16 | 2 | 3,840 |
+| 5 | 128 | 2 | 7,680 |
+
+Equal request counts can have different training costs and wall times. The same frozen output is repeated only in accounting. The simulated target is reused across all three comparisons. Input difficulty is shared across seeds. The two stochastic conditions receive independent draw noise. The expected-weight score is constant across draws. The current plan makes no provision for omitting invalid or truncated answers.
+
+The original [development calibration](r15-panel-calibration.json) supplies the interior and near-floor risks and latent variance assumptions. A third scenario keeps the interior risks and increases the common and target-only seed shifts to ±3 and ±5 percentage points. Each of 54 cells uses 1,000 independent simulations with a population gap of 0, 5 or 10 points. The analysis uses the same crossed variance components and Satterthwaite t intervals as the existing multi-seed analysis. The accompanying 200 bootstrap replicates do not determine these intervals. Report the frequency of intervals entirely above zero separately from the frequency also reaching a 5-point observed difference. The primary interval is 95%. Each of the two mechanism comparisons uses 97.5% with Bonferroni correction within that pair. Under the shared null, record how often either mechanism interval excludes zero. Keep the frequency of collapsed intervals and Wilson Monte Carlo intervals.
+
+Run `python -m tools.calibrate_panels --budget-grid --out "$NEW_DIR"` on a clean CPU checkout from `experiments/qwen`. The default command continues to exercise the original two small development panels. Results describe these simulated assumptions only. Any proposed official subsample needs its own sampling rule, release, review and explicit researcher approval.
