@@ -1,0 +1,103 @@
+{
+  "scope": "Dedicated Colab CLI requests after the R15 interruption. Account totals only. No session acquired in these windows.",
+  "windows": [
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "precondition_failed",
+          "seconds": 7.004179954528809,
+          "utc": "2026-12-26T22:40:01.786664+00:00"
+        },
+        {
+          "attempt": 2,
+          "outcome": "precondition_failed",
+          "seconds": 4.880590915679932,
+          "utc": "2026-12-26T22:43:59.967437+00:00"
+        },
+        {
+          "attempt": 3,
+          "outcome": "precondition_failed",
+          "seconds": 6.018761396408081,
+          "utc": "2026-12-26T22:48:01.231577+00:00"
+        },
+        {
+          "attempt": 4,
+          "outcome": "precondition_failed",
+          "seconds": 4.3173744678497314,
+          "utc": "2026-12-26T22:51:59.662756+00:00"
+        },
+        {
+          "attempt": 5,
+          "outcome": "precondition_failed",
+          "seconds": 5.281331539154053,
+          "utc": "2026-12-26T22:56:00.773441+00:00"
+        },
+        {
+          "attempt": 6,
+          "outcome": "precondition_failed",
+          "seconds": 1.5916378498077393,
+          "utc": "2026-12-26T22:59:57.232651+00:00"
+        }
+      ],
+      "end_utc": "2026-12-26T23:03:55.769080+00:00",
+      "gpu": "L4",
+      "host_log_sha256": "49eb693ad5727e00d20c3009eefebf52c060b21649518923f83647ce4f100416",
+      "initial_account_assignments": null,
+      "initial_account_cu": 58.55,
+      "interval_seconds": 240,
+      "outcome": "stopped_no_request_window",
+      "source_commit": "49d04d8c8e1a11fedf03801c016cbb1e46a419d3",
+      "window": "r16"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "precondition_failed",
+          "seconds": 1.6477723121643066,
+          "utc": "2026-12-26T23:04:20.189828+00:00"
+        },
+        {
+          "attempt": 2,
+          "outcome": "precondition_failed",
+          "seconds": 6.038550853729248,
+          "utc": "2026-12-26T23:08:24.969909+00:00"
+        },
+        {
+          "attempt": 3,
+          "outcome": "precondition_failed",
+          "seconds": 4.987001657485962,
+          "utc": "2026-12-26T23:12:24.222860+00:00"
+        },
+        {
+          "attempt": 4,
+          "outcome": "precondition_failed",
+          "seconds": 5.115376234054565,
+          "utc": "2026-12-26T23:16:25.140453+00:00"
+        },
+        {
+          "attempt": 5,
+          "outcome": "precondition_failed",
+          "seconds": 4.977604150772095,
+          "utc": "2026-12-26T23:20:25.306427+00:00"
+        },
+        {
+          "attempt": 6,
+          "outcome": "precondition_failed",
+          "seconds": 5.925223112106323,
+          "utc": "2026-12-26T23:24:26.508357+00:00"
+        }
+      ],
+      "end_utc": "2026-12-26T23:28:21.070131+00:00",
+      "gpu": "T4",
+      "host_log_sha256": "fb9980459588b293629daabca40706131d33d766a251b5a03c2a935e4eb39861",
+      "initial_account_assignments": 1,
+      "initial_account_cu": 54.86,
+      "interval_seconds": 240,
+      "outcome": "stopped_no_request_window",
+      "source_commit": "5ad685633116f2da993150656e81d2f331b1f1c4",
+      "window": "r17"
+    }
+  ]
+}

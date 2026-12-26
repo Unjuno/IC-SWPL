@@ -2,6 +2,8 @@
 
 ## R15 development (2026-12-26)
 
+- [R15 lost its runtime](results/normal_t4_emulated_r15/seed_101/interruption/README.md) during a gap in host monitoring. Only the first two arms have verified terminal copies. Step 51 of the static control appears in the log, while its last externally restored checkpoint is step 50. No whole-seed comparison can be made. The new host collector needs a running host, network access and valid CLI credentials.
+
 - The original frozen model returned no bare answers on the 32-input panel. An intervention can change the probability of complying with an instruction, the probability of solving the task, or both. Report format acceptance and each predeclared score separately. The [extra-instruction results](results/normal_t4_emulated_r15/FORMAT_PROBE.md) reuse these inputs after observing that floor. They provide no independent evidence for IC-SWPL.
 - In the [additional 169-input comparison](results/normal_t4_emulated_r15/remaining_format/README.md), a shorter answer requirement could also change the solution strategy. A gain in strict correctness coincided with a loss in GSM8K correctness under the Markdown sensitivity rule. The initial 32 questions motivated this diagnostic and remain separate. Both batches come from development data.
 
