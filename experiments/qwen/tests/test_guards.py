@@ -495,12 +495,14 @@ def test_normal_f3_matrix_emits_bounded_per_seed_jobs(tmp_path):
         approved_total_runtime_seconds=45_000,approved_command_budget_seconds=36_000,
         approval_ledger="runs/normal-101.json",approval_job="normal_f3_train",
         approval_scope_started_unix_seconds=1_800_000_000,
-        approval_scope_kind="normal_f3_seed_101"))
+        approval_scope_kind="normal_f3_seed_101",python_executable="/venv-cuda/bin/python"))
     assert len(generated)==len(NORMAL_F3_ARMS)==5
     assert [cmd[cmd.index("--approval-job")+1] for cmd in generated]==[
         f"normal_f3_train_{arm}_101" for arm in NORMAL_F3_ARMS]
     assert all(cmd[cmd.index("--approval-scope-kind")+1]=="normal_f3_seed_101"
                and "src.checkpoint_watch" in cmd for cmd in generated)
+    assert all(cmd[0]=="/venv-cuda/bin/python"
+               and cmd[cmd.index("--")+1]=="/venv-cuda/bin/python" for cmd in generated)
     with pytest.raises(ValueError,match="exactly one seed"):
         list(commands(c,"configs/f3.optimized.json",str(data_dir),"runs/f3","cuda",
             seeds=[101,102],phase="train",profile_results=str(profile_path),

@@ -1,5 +1,9 @@
 # IC-SWPL Qwen experiment results
 
+## Normal seed-101 first launch diagnostic (2026-12-12)
+
+The first generated `swpl_corr_101` command exited before initializing a training run. `src.run` rejected its runtime package record because the command matrix used the Colab notebook kernel's `/usr/bin/python3`, while the profile and verified environment used `.venv-cuda/bin/python` (PyTorch/Transformers package records differed). The run directory and `status.json` were never created, and the approval ledger had zero training entries; no optimizer update or training checkpoint was produced. The observed failure and missing run artifacts are recorded outside Git at `D:\IC-SWPL-runtime\monitor\normal-f3-seed101-python-mismatch-incident.json`. The generator and Notebook now allow/require the CUDA venv interpreter for normal-development commands, and a regression test checks that both the watcher and child training process use that interpreter. A fresh recovery approval scope is required before retrying.
+
 ## Stage17 Qwen3-4B current-code runtime profile (2026-12-12)
 
 A dedicated Colab CLI NVIDIA L4 session fetched and verified the pinned Qwen3-4B weights at revision `1cfa9a7208912126459214e8b04321603b3df60c` (three safetensors shards, 8,044,982,000 weight bytes) and ran the real-model F1 integration smoke. Zero-perturbation, input-conditioned controller gradients, frozen base weights, perturbation bounds, single effective weights during generation, and cached/uncached greedy equality passed. The smoke emitted a Transformers attention-mask warning because `pad_token_id == eos_token_id`; this is retained for follow-up review.

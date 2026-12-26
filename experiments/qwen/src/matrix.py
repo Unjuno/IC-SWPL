@@ -53,9 +53,12 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
              approval_ledger=None,approval_job=None,approval_scope_started_unix_seconds=None,
              controller_checkpoint=None,confirmation_approval=None,evaluation_dtype=None,
              evaluation_job_seconds=None,approval_scope_kind="development",controller_checkpoints=None,
-             local_setup_allowance_seconds=None):
+             local_setup_allowance_seconds=None,python_executable=None):
     if phase not in {"all","train","eval"}:
         raise ValueError("phase must be all, train, or eval")
+    executable=sys.executable if python_executable is None else str(python_executable)
+    if not executable.strip():
+        raise ValueError("python_executable must be a nonempty executable path")
     if evaluation_dtype is not None and (phase!="eval" or c["stage"]!="dev"
             or c.get("dtype")!="bfloat16" or evaluation_dtype not in {"float32","bfloat16"}
             or device!="cpu" or type(evaluation_job_seconds)is not int
@@ -229,10 +232,10 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                                    "--approval-scope-kind",approval_scope_kind,
                                    "--approval-job",stage_job]
                     run_dir=f"{out}/train/{arm}_{seed}"
-                    training=[sys.executable,"-m","src.run","train","--config",config,"--data",data,
+                    training=[executable,"-m","src.run","train","--config",config,"--data",data,
                               "--seed",str(seed),"--arm",arm,"--device",device,
                               "--out",run_dir,*train_args,"--execute",*approval]
-                    yield [sys.executable,"-m","src.checkpoint_watch","--run-dir",run_dir,
+                    yield [executable,"-m","src.checkpoint_watch","--run-dir",run_dir,
                            "--deadline-seconds",str(positive(c.get("max_job_seconds"),"max_job_seconds")),
                            "--",*training]
         if phase in {"all","eval"}:
@@ -249,7 +252,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                     for start in range(0,shard_count,shards_per_process):
                         indices=range(start,min(start+shards_per_process,shard_count))
                         # Reuse the frozen base load within the reviewed process time limit.
-                        a=[sys.executable,"-m","src.run","eval-shards","--config",config,"--data",data,
+                        a=[executable,"-m","src.run","eval-shards","--config",config,"--data",data,
                            "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
                            "--out",f"{out}/eval","--shard-indices",
                            *[str(index) for index in indices],"--execute",*approval]
@@ -262,7 +265,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                 else:
                     for index in range(shard_count):
                         name=f"{arm}_{seed}" if shard_count==1 else f"{arm}_{seed}_shard{index:03d}"
-                        a=[sys.executable,"-m","src.run","eval","--config",config,"--data",data,
+                        a=[executable,"-m","src.run","eval","--config",config,"--data",data,
                            "--split",split,"--seed",str(seed),"--arm",arm,"--device",device,
                            "--out",f"{out}/eval/{name}","--shard-index",str(index),"--execute",*approval]
                         if evaluation_dtype:
@@ -318,6 +321,7 @@ def main():
                    help="approved job stage (development evaluation uses the first stage)")
     p.add_argument("--format",choices=("shell","json"),default="shell",
                    help="render commands for review or as argv arrays for a platform-native runner")
+    p.add_argument("--python-executable",help="Python interpreter used for generated commands; defaults to this CLI interpreter")
     a=p.parse_args()
     c=read_config(a.config)
     checkpoint_map={}
@@ -380,7 +384,8 @@ def main():
                         a.controller_checkpoint,a.confirmation_approval,a.evaluation_dtype,
                         a.evaluation_job_seconds,a.approval_scope_kind,
                         controller_checkpoints=checkpoint_map or None,
-                        local_setup_allowance_seconds=a.local_setup_allowance_seconds))
+                        local_setup_allowance_seconds=a.local_setup_allowance_seconds,
+                        python_executable=a.python_executable))
     if a.format=="json":
         print(json.dumps(planned,ensure_ascii=False))
     else:
