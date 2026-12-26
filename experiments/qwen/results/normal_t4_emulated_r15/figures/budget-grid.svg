@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 805" width="1280" height="805" role="img" aria-labelledby="title desc">
+  <title id="title">Detecting a simulated five-point gain</title>
+  <desc id="desc">H-F1    /    Synthetic binary outcomes    /    1,000 trials per cell    /    Same effect, different training and evaluation allocations</desc>
+  <rect x="0" y="0" width="1280.000" height="805" rx="0" fill="#ffffff" />
+  <text x="42" y="40" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">IC-SWPL    /    QWEN3-4B    /    R15 DEVELOPMENT</text>
+  <text x="1238" y="40" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="end">26 DEC 2026     UTC</text>
+  <text x="42" y="85" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start">Detecting a simulated five-point gain</text>
+  <text x="42" y="119" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">H-F1    /    Synthetic binary outcomes    /    1,000 trials per cell    /    Same effect, different training and evaluation allocations</text>
+  <rect x="42" y="142" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <circle cx="50.000" cy="177" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="67" y="183" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">95% interval entirely above zero</text>
+  <circle cx="413.000" cy="177" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="430" y="183" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Also meets the five-point estimate threshold</text>
+  <text x="1237" y="183" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">Rates in percent</text>
+  <text x="428" y="230" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start">Interior</text>
+  <text x="428" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">0</text>
+  <text x="504" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">50</text>
+  <text x="580" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">100</text>
+  <text x="705" y="230" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start">Near floor</text>
+  <text x="705" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">0</text>
+  <text x="781" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">50</text>
+  <text x="857" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">100</text>
+  <text x="982" y="230" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start">Larger seed shifts</text>
+  <text x="982" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">0</text>
+  <text x="1058" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">50</text>
+  <text x="1134" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">100</text>
+  <text x="42" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">S</text>
+  <text x="102" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">N</text>
+  <text x="159" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">D</text>
+  <text x="226" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">Requests</text>
+  <text x="330" y="258" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">GPU h</text>
+  <text x="42" y="309" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">3</text>
+  <text x="102" y="309" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">16</text>
+  <text x="159" y="309" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">2</text>
+  <text x="226" y="309" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">576</text>
+  <text x="330" y="309" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">7.3</text>
+  <rect x="428" y="293" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="449.888" cy="294" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="650" y="300" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">14.4</text>
+  <rect x="428" y="312" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="449.736" cy="313" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="650" y="319" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">14.3</text>
+  <rect x="705" y="293" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="737.680" cy="294" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="927" y="300" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">21.5</text>
+  <rect x="705" y="312" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="734.032" cy="313" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="927" y="319" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">19.1</text>
+  <rect x="982" y="293" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1002.064" cy="294" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="1204" y="300" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">13.2</text>
+  <rect x="982" y="312" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1002.064" cy="313" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="1204" y="319" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">13.2</text>
+  <rect x="34" y="332" width="1212.000" height="57" rx="0" fill="#eef7f6" />
+  <text x="42" y="367" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">3</text>
+  <text x="102" y="367" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">64</text>
+  <text x="159" y="367" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">4</text>
+  <text x="226" y="367" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">3,840</text>
+  <text x="330" y="367" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">7.3</text>
+  <rect x="428" y="351" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="516.920" cy="352" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="650" y="358" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">58.5</text>
+  <rect x="428" y="370" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="494.576" cy="371" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="650" y="377" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">43.8</text>
+  <rect x="705" y="351" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="846.512" cy="352" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="927" y="358" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">93.1</text>
+  <rect x="705" y="370" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="775.224" cy="371" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="927" y="377" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">46.2</text>
+  <rect x="982" y="351" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1015.896" cy="352" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="1204" y="358" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">22.3</text>
+  <rect x="982" y="370" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1013.768" cy="371" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="1204" y="377" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">20.9</text>
+  <rect x="34" y="390" width="1212.000" height="57" rx="0" fill="#eef7f6" />
+  <text x="42" y="425" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">5</text>
+  <text x="102" y="425" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">64</text>
+  <text x="159" y="425" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">2</text>
+  <text x="226" y="425" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">3,840</text>
+  <text x="330" y="425" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">12.2</text>
+  <rect x="428" y="409" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="536.528" cy="410" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="650" y="416" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">71.4</text>
+  <rect x="428" y="428" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="509.928" cy="429" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="650" y="435" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">53.9</text>
+  <rect x="705" y="409" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="856.088" cy="410" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="927" y="416" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">99.4</text>
+  <rect x="705" y="428" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="781.912" cy="429" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="927" y="435" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">50.6</text>
+  <rect x="982" y="409" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1021.064" cy="410" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="1204" y="416" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">25.7</text>
+  <rect x="982" y="428" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1019.696" cy="429" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="1204" y="435" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">24.8</text>
+  <rect x="34" y="448" width="1212.000" height="57" rx="0" fill="#eef7f6" />
+  <text x="42" y="483" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">10</text>
+  <text x="102" y="483" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">32</text>
+  <text x="159" y="483" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">2</text>
+  <text x="226" y="483" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">3,840</text>
+  <text x="330" y="483" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">24.4</text>
+  <rect x="428" y="467" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="495.336" cy="468" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="650" y="474" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">44.3</text>
+  <rect x="428" y="486" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="491.840" cy="487" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="650" y="493" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">42.0</text>
+  <rect x="705" y="467" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="840.888" cy="468" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="927" y="474" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">89.4</text>
+  <rect x="705" y="486" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="777.200" cy="487" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="927" y="493" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">47.5</text>
+  <rect x="982" y="467" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1031.552" cy="468" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="1204" y="474" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">32.6</text>
+  <rect x="982" y="486" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1031.552" cy="487" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="1204" y="493" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">32.6</text>
+  <rect x="34" y="506" width="1212.000" height="57" rx="0" fill="#eef7f6" />
+  <text x="42" y="541" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">20</text>
+  <text x="102" y="541" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">16</text>
+  <text x="159" y="541" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">2</text>
+  <text x="226" y="541" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">3,840</text>
+  <text x="330" y="541" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">48.7</text>
+  <rect x="428" y="525" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="462.504" cy="526" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="650" y="532" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">22.7</text>
+  <rect x="428" y="544" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="462.200" cy="545" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="650" y="551" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">22.5</text>
+  <rect x="705" y="525" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="774.464" cy="526" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="927" y="532" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">45.7</text>
+  <rect x="705" y="544" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="757.136" cy="545" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="927" y="551" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">34.3</text>
+  <rect x="982" y="525" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1013.920" cy="526" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="1204" y="532" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">21.0</text>
+  <rect x="982" y="544" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1013.920" cy="545" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="1204" y="551" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">21.0</text>
+  <text x="42" y="599" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">5</text>
+  <text x="102" y="599" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">128</text>
+  <text x="159" y="599" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">2</text>
+  <text x="226" y="599" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">7,680</text>
+  <text x="330" y="599" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start">12.2</text>
+  <rect x="428" y="583" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="566.776" cy="584" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="650" y="590" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">91.3</text>
+  <rect x="428" y="602" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="502.936" cy="603" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="650" y="609" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">49.3</text>
+  <rect x="705" y="583" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="857.000" cy="584" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="927" y="590" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">100.0</text>
+  <rect x="705" y="602" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="779.784" cy="603" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="927" y="609" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">49.2</text>
+  <rect x="982" y="583" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1022.736" cy="584" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <text x="1204" y="590" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">26.8</text>
+  <rect x="982" y="602" width="152.000" height="2" rx="0" fill="#d5e0e6" />
+  <circle cx="1019.544" cy="603" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="1204" y="609" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="end">24.7</text>
+  <rect x="42" y="640" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <text x="42" y="673" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">S training seeds    /    N questions per task    /    D draws per stochastic condition    /    Shading marks equal request counts.</text>
+  <text x="42" y="706" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">GPU hours scale one measured 100-update T4 process. Setup outside training and local CPU inference are excluded.</text>
+  <text x="42" y="739" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Larger seed shifts keep the interior task risks. Rates include collapsed intervals in the denominator. No official inputs were used.</text>
+  <text x="42" y="775" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">Source    calibration/budget-grid.json    /    Assumed effects only    /    No model efficacy decision</text>
+</svg>

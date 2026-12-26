@@ -7,12 +7,18 @@ import pytest
 from tools import calibrate_panels as sim
 
 
-def test_committed_panel_simulation_matches_plan_and_denominators():
-    path = sim.Q / "results/normal_t4_emulated_r15/calibration/simulation.json"
-    assert sha256(path.read_bytes()).hexdigest() == "dff0e87c45a8e0e692a347e2f94a6f8f71aecb3a1189973284bca33676cc2b7e"
-    cfg = sim.read_json(sim.PLAN)
+@pytest.mark.parametrize("name,plan,release,expected", [
+    ("simulation.json", sim.PLAN, "aaee5e4777eb7645ec7f6f19c5ccde2f8fa13457",
+     "dff0e87c45a8e0e692a347e2f94a6f8f71aecb3a1189973284bca33676cc2b7e"),
+    ("budget-grid.json", sim.GRID, "6011fb16ab7c330a2deb01d35c2e1fc86f0566dd",
+     "ee293174b77d1a8fec64f30d6f9c748f76d8f09ef3da834e8e74d9f93ae3083c"),
+])
+def test_committed_panel_simulation_matches_plan_and_denominators(name, plan, release, expected):
+    path = sim.Q / "results/normal_t4_emulated_r15/calibration" / name
+    assert sha256(path.read_bytes()).hexdigest() == expected
+    cfg = sim.read_json(plan)
     report = sim.read_json(path)
-    assert report["commit"] == "aaee5e4777eb7645ec7f6f19c5ccde2f8fa13457"
+    assert report["commit"] == release
     assert report["plan_sha256"] == sim.digest(cfg)
     assert set(report["source"]) == {"src/analysis.py", "src/calibrate.py", "tools/calibrate_panels.py"}
     n = cfg["simulation_reps"]
