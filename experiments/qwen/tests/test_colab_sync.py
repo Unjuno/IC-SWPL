@@ -19,6 +19,20 @@ LOCK_PATHS = (
 )
 
 
+def test_colab_notebooks_have_unique_cell_ids_and_only_execute_code_cells():
+    root = Path(__file__).resolve().parents[3] / "notebooks"
+    for name in ("01_setup", "02_validation", "03_development", "04_confirmation",
+                 "05_analysis", "06_normal_development", "07_artifact_export"):
+        notebook = json.loads((root / (name + ".ipynb")).read_text(encoding="utf-8"))
+        assert notebook["nbformat"] == 4
+        if notebook["nbformat_minor"] >= 5:
+            ids = [cell["id"] for cell in notebook["cells"]]
+            assert all(ids) and len(set(ids)) == len(ids), name
+        for index, cell in enumerate(notebook["cells"]):
+            if cell["cell_type"] != "code":
+                assert not ({"execution_count", "outputs"} & cell.keys()), (name, index)
+
+
 def test_snapshot_matches_pinned_receipt_including_tokenizer_and_shards(tmp_path):
     files = {}
     for name in ("part.safetensors", "model.safetensors.index.json", "tokenizer.json"):

@@ -185,3 +185,34 @@ def test_probe_cannot_replace_baseline_or_methods(tmp_path, monkeypatch):
         audit_arm(folder, a.data, panel_only=True)
     with pytest.raises(ValueError, match="stay separate"):
         audit_arm(folder, a.data, panel_only=True, format_only=True)
+
+
+def test_frozen_format_archive_has_every_original_id_and_byte_exact_log():
+    from src.data import read_jsonl
+    from src.run import file_sha
+    import tools.format_probe as probe
+
+    root = probe.ROOT / "format_probe"
+    folder = root / "panel/frozen_101"
+    plan = read_json(probe.LOCK)
+    report = read_json(root / "transitions.json")
+    assert plan == read_json(folder / "panel.json") == read_json(root / "panel.json")
+    assert report["scope"] == plan["scope"] == probe.SCOPE
+    assert report["plan_sha256"] == digest(plan) == read_json(folder / "run.json")["panel_sha256"]
+    assert report["original"]["log_sha256"] == file_sha(probe.BASE / "eval_items.jsonl")
+    for rel, item in read_json(root / "file_receipts.json").items():
+        assert file_sha(root / rel) == item["published_sha256"]
+        if not item["path_fields_replaced"]:
+            assert item["original_sha256"] == item["published_sha256"]
+    observed = report["appended_instruction"]
+    raw = folder / "eval_items.jsonl"
+    assert file_sha(raw) == observed["log_sha256"] == read_json(folder / "summary.json")["eval_items_sha256"]
+    items = read_jsonl(raw)
+    assert [(r["id"], r["draw"]) for r in items] == [(key, 0) for key in plan["ordered_ids"]]
+    assert len(items) == 32 and sum(r["success"] for r in items) == 13
+    assert sum(r["generation_forward_calls"] == plan["max_new_tokens"] for r in items) == 4
+    for name, accepted, correct in (("arc", 16, 12), ("gsm8k", 7, 1)):
+        assert observed["tasks"][name]["protocol"] == {"parsed": accepted, "correct": correct}
+        assert report["format_transitions"][name] == {
+            "requests": 16, "both_formatted": 0, "lost_format": 0,
+            "neither_formatted": 16-accepted, "newly_formatted": accepted}
