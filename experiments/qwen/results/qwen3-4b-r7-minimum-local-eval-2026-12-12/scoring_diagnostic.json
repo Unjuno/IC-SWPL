@@ -1,0 +1,202 @@
+{
+  "note": "Protocol requires a bare number or label. Markdown sensitivity is post hoc. Token-limit counts include possible EOS on the final step. No draw is discarded.",
+  "records": [
+    {
+      "arm": "frozen",
+      "commit": "82654ec39e0e36047690c6c7b05015adfda56e2f",
+      "dev_sha256": "ffcac1e74e4122948fb88e7c6a66ed3af5ef7d1db37e548c54477989da663293",
+      "log_sha256": "113e044b3b6fc5d163ff5f4abb91abb730e494f27dca35db41bbac50959d21ab",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.5,
+        "protocol": 0.0,
+        "recorded": 0.359375
+      },
+      "max_new_tokens": 128,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 32,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 23,
+            "parsed": 32
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 23,
+            "parsed": 32
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 16,
+          "draws": 32,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 9,
+            "parsed": 12
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 1
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 2
+          }
+        }
+      }
+    },
+    {
+      "arm": "swpl_corr",
+      "commit": "82654ec39e0e36047690c6c7b05015adfda56e2f",
+      "dev_sha256": "ffcac1e74e4122948fb88e7c6a66ed3af5ef7d1db37e548c54477989da663293",
+      "log_sha256": "4132eee99b860d622f24e2a5087a48322e3e8ebaedf02884d5c54e83e32b9fd7",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.515625,
+        "protocol": 0.0,
+        "recorded": 0.359375
+      },
+      "max_new_tokens": 128,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 46,
+            "parsed": 64
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 46,
+            "parsed": 64
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 31,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 20,
+            "parsed": 27
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 2
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 3
+          }
+        }
+      }
+    },
+    {
+      "arm": "swpl_corr_ind_eval",
+      "commit": "82654ec39e0e36047690c6c7b05015adfda56e2f",
+      "dev_sha256": "ffcac1e74e4122948fb88e7c6a66ed3af5ef7d1db37e548c54477989da663293",
+      "log_sha256": "60612b84cce56114999f343b85e68948bbb1b3b25426103ba3d11aab159b4535",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.515625,
+        "protocol": 0.0,
+        "recorded": 0.359375
+      },
+      "max_new_tokens": 128,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 46,
+            "parsed": 64
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 46,
+            "parsed": 64
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 33,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 20,
+            "parsed": 27
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 2
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 4
+          }
+        }
+      }
+    },
+    {
+      "arm": "swpl_corr_mean_eval",
+      "commit": "82654ec39e0e36047690c6c7b05015adfda56e2f",
+      "dev_sha256": "ffcac1e74e4122948fb88e7c6a66ed3af5ef7d1db37e548c54477989da663293",
+      "log_sha256": "f898570c162dfd281d7c909dd765efc7092231675d55ffdf9845bc5250f29a52",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.5,
+        "protocol": 0.0,
+        "recorded": 0.359375
+      },
+      "max_new_tokens": 128,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 32,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 23,
+            "parsed": 32
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 23,
+            "parsed": 32
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 16,
+          "draws": 32,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 9,
+            "parsed": 13
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 1
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 2
+          }
+        }
+      }
+    }
+  ],
+  "scope": "development_only"
+}

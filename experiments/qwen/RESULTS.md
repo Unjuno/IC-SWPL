@@ -1,5 +1,9 @@
 # IC-SWPL Qwen experiment results
 
+## Minimum scoring discrepancy (2026-12-26)
+
+The [R7 scoring audit](results/qwen3-4b-r7-minimum-local-eval-2026-12-12/README.md#scoring-audit-on-2026-12-26) reproduced all 384 saved development labels. The deployed parser gave every arm macro accuracy 0.359375. The protocol's bare-output rule gave every arm zero. All ARC generations contained more than a bare label, and the deployed parser missed Markdown-formatted final numbers in GSM8K. A post hoc last-line sensitivity check yielded macro 0.500000 for frozen/expected weights and 0.515625 for correlated/decorrelated weights. One seed, 10 updates, formatting failures and the exploratory choice of parsing rule preclude an efficacy claim. H-F1 through H-F3 remain UNCERTAIN.
+
 ## Normal seed-101 first launch diagnostic (2026-12-12)
 
 The first generated `swpl_corr_101` command exited before initializing a training run. `src.run` rejected its runtime package record because the command matrix used the Colab notebook kernel's `/usr/bin/python3`, while the profile and verified environment used `.venv-cuda/bin/python` (the recorded package comparison did not identify the specific differing packages). The run directory and `status.json` were never created, and the approval ledger had zero training entries; no optimizer update or training checkpoint was produced. The observed failure and missing run artifacts are recorded outside Git at `D:\IC-SWPL-runtime\monitor\normal-f3-seed101-python-mismatch-incident.json`. The generator and Notebook now allow/require the CUDA venv interpreter for normal-development commands, and a regression test checks that both the watcher and child training process use that interpreter. There was no training state to recover. A fresh launch will leave the earlier attempt and ledger untouched, repeat the profile on the changed training code, and use a new scope.

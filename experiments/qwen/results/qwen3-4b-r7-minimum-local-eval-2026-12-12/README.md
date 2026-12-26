@@ -28,3 +28,26 @@ All jobs exited successfully, each produced a summary and complete per-request J
 All four aggregate scores tie because ARC is the only task with nonzero accuracy and its observed answers happened to be identical under these settings. GSM8K is at floor (0/32 for every arm). The paired bootstrap intervals are exactly [0, 0], but this degenerate one-seed development bootstrap is not evidence of equality. The expectation arm is a BF16-rounded pre-cast expectation and need not equal the expectation of rounded sampled weights. These results leave H-F1, H-F2, and H-F3 `UNCERTAIN`; H-F4 was not tested.
 
 Raw `eval_items.jsonl`, summaries, run metadata, statuses, resource metrics and environments are stored under `arms/`. `analysis_summary.json` is from the repository paired-bootstrap CLI. `approval_audit.json` records the terminal local compute accounting.
+
+## Scoring audit on 2026-12-26
+
+All 384 saved item/draw outcomes reproduced with the historical evaluator. Section 3 of the protocol instead requires one bare valid ARC label or one number. The historical evaluator accepts a leading ARC choice with an explanation and some final-number phrases. This materially changed absolute accuracy. None of the ARC outputs consisted solely of a valid label. On GSM8K, the deployed parser also missed explicit answers inside Markdown emphasis.
+
+| Arm | ARC correct as saved | GSM8K parsed as saved | GSM8K at 128 calls | Protocol macro | Exploratory GSM8K correct | Exploratory macro |
+|---|---:|---:|---:|---:|---:|---:|
+| Frozen | 23/32 | 2/32 | 16/32 | 0 | 9/32 | 0.500000 |
+| Correlated | 46/64 | 3/64 | 31/64 | 0 | 20/64 | 0.515625 |
+| Correlation removed | 46/64 | 4/64 | 33/64 | 0 | 20/64 | 0.515625 |
+| Expected weight | 23/32 | 2/32 | 16/32 | 0 | 9/32 | 0.500000 |
+
+The exploratory rule additionally recognizes a bold, explicitly labeled number on the last line. It was developed after seeing outputs and cannot support a confirmatory claim. No reference is used for extraction. All denominators include failed parses. Reaching 128 calls can include an EOS token on the last step. It does not establish truncation. Every input fit. The 64 draws for a stochastic arm comprise two requests on each of 32 examples. No response is selected or combined. The historical results above remain unchanged.
+
+Reproduce from `experiments/qwen` with the original development bundle or the regenerated minimum split whose dev SHA-256 is `ffcac1e74e4122948fb88e7c6a66ed3af5ef7d1db37e548c54477989da663293`. The diagnostic reconstructs and verifies the original per-arm JSONL checksums even after Git line-ending normalization.
+
+```bash
+R=results/qwen3-4b-r7-minimum-local-eval-2026-12-12
+python -m tools.diagnose_dev_scoring --data "$MINIMUM_DATA" \
+  --arms "$R"/arms/{frozen,swpl_corr,swpl_corr_ind_eval,swpl_corr_mean_eval}_101 \
+  --out /tmp/r7-scoring-diagnostic.json
+diff --strip-trailing-cr "$R/scoring_diagnostic.json" /tmp/r7-scoring-diagnostic.json
+```
