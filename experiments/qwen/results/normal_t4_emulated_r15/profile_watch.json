@@ -1,0 +1,16 @@
+{
+  "command_exit_code": 0,
+  "command_sha256": "3f1ca6dc3299d04d5d79f653ccef6a30053b21dcf37b76c10a4fe0cce15ee9f8",
+  "deadline_seconds": 3600,
+  "elapsed_seconds": 3304.536213086,
+  "elapsed_wall_seconds": 3304.5362560749054,
+  "ended_at_utc": "2026-12-26T02:42:42.966252+00:00",
+  "forced_kill": false,
+  "heartbeat_at_utc": "2026-12-26T02:42:39.536312+00:00",
+  "log_path": "/content/IC-SWPL/artifacts/runs/job_watch/b677ccaba3db8d824f18c2a9af611ec05c41dcf7/f3_profile_qwen3_4b_bf16_emulated_b356de9d0416.log",
+  "log_sha256": "ea4e717b90e7e0dbaf2475489dadfd860a852302af8a602e3eabd2bc20eec16f",
+  "pid": 6980,
+  "schema": 1,
+  "started_at_utc": "2026-12-26T01:47:38.430062+00:00",
+  "state": "complete"
+}

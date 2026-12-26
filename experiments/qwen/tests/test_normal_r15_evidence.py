@@ -58,3 +58,47 @@ def test_r15_gpu_smoke_and_independent_cpu_base_hash():
     assert watcher["elapsed_seconds"] <= watcher["deadline_seconds"]
     memory = read_json(R15 / "smoke" / "resource_metrics.json")
     assert 0 < memory["peak_cuda_allocated_bytes"] <= memory["peak_cuda_reserved_bytes"] <= env["vram_bytes"]
+
+
+
+def test_current_t4_review_matches_same_vm_and_training_code():
+    from src.approval_budget import check_normal_training_limits
+    from src.data import digest
+    from src.matrix import validate_training_evidence
+    from src.profiling import same_profile_hardware
+    from src.run import read_config
+
+    profile_path = R15 / "profile_results.json"
+    decision_path = ROOT / "configs" / "optimization_decision.t4-r15.json"
+    cfg = read_config(ROOT / "configs" / "f3.optimized.t4-r15.json")
+    base = read_config(ROOT / "configs" / "f3.4b.json")
+    assert {k for k in cfg if cfg[k] != base[k]} <= {
+        "chunk", "recompute", "optimizer_backend", "attention_backend", "max_job_seconds"}
+    profile = read_json(profile_path)
+    env = read_json(R15 / "environment.json")
+    smoke = validate_f1_artifacts(R15 / "smoke", base, env["git_commit"], env["code_tree_sha"], 101)
+    same_profile_hardware(smoke["environment"], env)
+    inputs = read_json(R15 / "profile_inputs.json")
+    assert inputs == profile["profile_inputs"]
+    assert inputs["f1_run_sha256"] == smoke["run_sha256"]
+    assert inputs["f1_summary_sha256"] == smoke["summary_sha256"]
+    assert inputs["f1_base_sha"] == profile["model_base_sha"] == smoke["base_sha"]
+    assert inputs["data_manifest_sha"] == digest(read_json(R15 / "manifest.json"))
+    assert inputs["split"] == "train" and len(set(inputs["row_ids"])) == 16
+    assert inputs["official_test_read"] is False and inputs["task_scores_computed"] is False
+    assert profile["provenance"]["git_commit"] == env["git_commit"]
+    assert profile["provenance"]["config_sha"] == digest(base)
+    assert read_json(R15 / "status.json")["state"] == "complete"
+    watch = read_json(R15 / "profile_watch.json")
+    assert watch["state"] == "complete" and watch["command_exit_code"] == 0
+    assert watch["elapsed_seconds"] <= watch["deadline_seconds"] == 3600
+    budget = read_json(R15 / "budget_audit.json")
+    assert [job["approval_job"] for job in budget["jobs"]] == ["f1_smoke", "f3_profile"]
+    assert not budget["failed_jobs"] and all(job["status"] == "complete" for job in budget["jobs"])
+    assert not any(budget[k] for k in ("command_budget_exceeded", "work_budget_exceeded", "total_scope_exceeded"))
+    check_normal_training_limits("normal_f3_seed_t4_101", 101, cfg, 58500, 49500)
+    validate_training_evidence(cfg, R15, profile_path, decision_path)
+    notebook = read_json(ROOT.parents[1] / "notebooks" / "06_normal_development.ipynb")
+    selection = "".join(notebook["cells"][3]["source"])
+    for name in ("normal_t4_emulated_r15/profile_results.json", "f3.optimized.t4-r15.json", decision_path.name):
+        assert selection.count(name) == 1

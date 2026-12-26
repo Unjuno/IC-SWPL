@@ -306,6 +306,7 @@ def test_colab_notebooks_have_unique_valid_cell_ids():
 @pytest.mark.parametrize("folder,emulated", [
     ("qwen3-4b-stage17-normal-profile-2026-12-12", False),
     ("normal_t4_emulated_r6", True),
+    ("normal_t4_emulated_r15", True),
 ])
 def test_notebook_checks_measured_device_before_training(folder, emulated):
     root = Path(__file__).resolve().parents[1] / "results" / folder

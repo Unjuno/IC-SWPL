@@ -1,0 +1,27 @@
+{
+  "selected_chunk": 131072,
+  "selected_recompute": true,
+  "selected_optimizer_backend": "default",
+  "selected_attention_backend": "sdpa",
+  "profile_results_sha256": "26497ded435cab83224d26b7ccc5d52530332a869f7eca2b781891ed3b966abc",
+  "reviewed_commit": "b677ccaba3db8d824f18c2a9af611ec05c41dcf7",
+  "selection_rule": "paired_gain_exceeds_reference_spread_v1",
+  "selection_evidence": {
+    "paired_speedups_reference_over_candidate": [
+      1.0089352784256305,
+      1.0149093833237517
+    ],
+    "minimum_paired_speedup": 1.0089352784256305,
+    "reference_range_over_median": 0.0037182472185293266,
+    "required_speedup_strictly_greater_than": 1.0037182472185293,
+    "peak_cuda_reserved_bytes_max": 9653190656,
+    "total_vram_bytes": 15637086208,
+    "peak_reserved_fraction": 0.6173266891028193,
+    "maximum_peak_reserved_fraction": 0.9
+  },
+  "rationale": "Dedicated Tesla T4, CC 7.5, emulated BF16, seed 101, 16 fixed training examples. Candidate (131072, True, 'default', 'sdpa') took 86.8136 and 86.6241 s vs 87.5893 and 87.9156 s for the reference. Paired ratios 1.008935 and 1.014909, threshold 1.003718. Peak reserved 9,653,190,656 bytes (61.733% of runtime VRAM). All four 131072 variants cleared the paired threshold and memory limit. Retain recomputation, reference AdamW and SDPA. Changing only the chunk size keeps the reference backends at comparable speed. Four no-recompute variants ran out of memory during warmup. No task scores were used.",
+  "numerical_review": {
+    "status": "acceptable",
+    "rationale": "Over 90,782 controller values, maximum absolute update differences vs reference were 1.1920929e-07 and 1.1920929e-07, RMS 6.016844e-10 and 6.016844e-10. Maximum absolute difference between repeats 0. Both selected gradients were finite and the diagnostic loss matched the reference. Eager attention changed the diagnostic loss and had maximum update differences near 2e-4. The small timing difference did not warrant that change. These measurements concern one update only."
+  }
+}

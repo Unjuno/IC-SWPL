@@ -30,3 +30,16 @@ All ten snapshot files (8,060,896,856 bytes) matched the pinned SHA-256 records.
 - Train and development file digests matched the [local reconstruction](../qwen3-4b-local-verification-2026-12-26.json). The training and profile code use the prompt for conditioning. Answer tokens enter the supervised loss.
 
 From `experiments/qwen`, run `python -m pytest -q tests/test_normal_r15_evidence.py` to check the archived evidence offline. This checks file relationships and the F1 gate. A new GPU execution requires its own ledger and runtime checks.
+
+## Normal-shape profile on the same device
+
+At commit `b677ccaba3db8d824f18c2a9af611ec05c41dcf7`, the [profile](profile_results.json) completed with four failed candidates. [Sixteen length-stratified training inputs](profile_inputs.json) were reused in two orders of candidates. Every measured update started from the same controller. No test inputs or task scores entered selection.
+
+| Configuration | First update (s) | Second update (s) | Max reserved (bytes) |
+|---|---:|---:|---:|
+| 65,536, recompute, default AdamW, SDPA | 87.5893 | 87.9156 | 9,657,384,960 |
+| 131,072, recompute, default AdamW, SDPA | 86.8136 | 86.6241 | 9,653,190,656 |
+
+Twelve variants completed 24 measured updates. All four variants without recomputation ran out of memory in warmup. Their eight skipped measurements are recorded separately. All four 131,072 variants cleared the paired speed threshold of 1.003718 and the 90% memory limit. The [decision](../../configs/optimization_decision.t4-r15.json) retains the reference backends. The [chosen settings](../../configs/f3.optimized.t4-r15.json) give paired speed ratios 1.008935 and 1.014909 with a maximum absolute controller difference of 1.1921 × 10⁻⁷ relative to reference. Replicate updates matched each other exactly. These are short-run throughput and numerical checks.
+
+The [watcher](profile_watch.json) recorded 3,304.54 s, including the [process](status.json) at 3,301.97 s. The [ledger audit](budget_audit.json) shows no overrun. Its charged seconds are internal deadline reservations. Colab account readings were 71.90 CU before allocation and 70.54 CU at 02:42:56 UTC. These include setup and integration and are subject to billing lag. The independently verified 40-file export has archive SHA-256 `1e591b4a311cc6023215da2912b4dfaef48a97fc1ae54a2e0c91a3a3fbf3fe57`.
