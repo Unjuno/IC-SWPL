@@ -33,6 +33,10 @@ From `experiments/qwen`, run `python -m pytest -q tests/test_normal_r15_evidence
 
 ## Normal-shape profile on the same device
 
+![All T4 timing pairs, peak reserved memory and the four configurations that exhausted memory](figures/profile.svg)
+
+Rebuild the profile and [separate frozen-model format diagnostic](FORMAT_PROBE.md) figures from `experiments/qwen` with `python -m tools.plot_r15 --out "$FRESH_DIRECTORY"`. The renderer checks the profile decision, plan and raw response digests. The two dots show separate observations on the same training batch. They do not represent confidence bounds.
+
 At commit `b677ccaba3db8d824f18c2a9af611ec05c41dcf7`, the [profile](profile_results.json) completed with four failed candidates. [Sixteen length-stratified training inputs](profile_inputs.json) were reused in two orders of candidates. Every measured update started from the same controller. No test inputs or task scores entered selection.
 
 | Configuration | First update (s) | Second update (s) | Max reserved (bytes) |

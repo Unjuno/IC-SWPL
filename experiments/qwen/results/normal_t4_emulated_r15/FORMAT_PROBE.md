@@ -21,6 +21,8 @@ Use a fresh output directory and local scope reference. The public archive prese
 
 ## Observed on the locked development prompts
 
+![Response-format acceptance and correctness under three parsers for each prompt condition and task](figures/format.svg)
+
 The [run](format_probe/panel/frozen_101/run.json) used commit `2ace178b8bd32ce55241c624417877c290356a94`. Its 32 CPU requests took 952.57 s including model setup in the evaluation routine. The recorded process time was 955.64 s. The independent [budget audit](format_probe/budget_audit.json) passed. The [raw log](format_probe/panel/frozen_101/eval_items.jsonl), [transition counts](format_probe/transitions.json) and [file hashes](format_probe/file_receipts.json) preserve every response, including four generations at the 128-token limit.
 
 | Task and prompt | Format accepted | Strict correct | Original parser correct | Markdown sensitivity correct | At token limit |
