@@ -1,0 +1,292 @@
+{
+  "assumptions": [
+    "Frozen Qwen once. Five training arms per seed plus two inference ablations. SFT excluded.",
+    "Serial CPU only. Match R7 mean request times and setup costs by arm when observed.",
+    "For unmeasured arms use fastest and slowest measured timing scenarios. These are not confidence limits.",
+    "Host load, generated length and controller differences can move actual time outside these scenarios.",
+    "No estimate of GPU cost or CU consumption is implied. This file grants no execution approval."
+  ],
+  "config_sha256": "f0d43d893e7e8ae086950e083e5e920e5fc563d4ddff8dddf78099f857d6b730",
+  "projections": [
+    {
+      "by_arm": {
+        "det": {
+          "eval_processes": 1,
+          "eval_requests": 256,
+          "eval_runs": 1,
+          "fast_seconds": 6387.193964900216,
+          "generation_forward_calls_upper": 32768,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 100,
+          "same_arm_timing": false,
+          "slow_seconds": 7237.918433200102,
+          "training_micro_forwards": 1600,
+          "training_runs": 1
+        },
+        "frozen": {
+          "eval_processes": 1,
+          "eval_requests": 256,
+          "eval_runs": 1,
+          "fast_seconds": 6387.193964900216,
+          "generation_forward_calls_upper": 32768,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 0,
+          "same_arm_timing": true,
+          "slow_seconds": 6387.193964900216,
+          "training_micro_forwards": 0,
+          "training_runs": 0
+        },
+        "lora": {
+          "eval_processes": 1,
+          "eval_requests": 256,
+          "eval_runs": 1,
+          "fast_seconds": 6387.193964900216,
+          "generation_forward_calls_upper": 32768,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 100,
+          "same_arm_timing": false,
+          "slow_seconds": 7237.918433200102,
+          "training_micro_forwards": 1600,
+          "training_runs": 1
+        },
+        "swpl_corr": {
+          "eval_processes": 1,
+          "eval_requests": 1024,
+          "eval_runs": 1,
+          "fast_seconds": 28894.114833400585,
+          "generation_forward_calls_upper": 131072,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 100,
+          "same_arm_timing": true,
+          "slow_seconds": 28894.114833400585,
+          "training_micro_forwards": 1600,
+          "training_runs": 1
+        },
+        "swpl_corr_ind_eval": {
+          "eval_processes": 1,
+          "eval_requests": 1024,
+          "eval_runs": 1,
+          "fast_seconds": 28631.99470610055,
+          "generation_forward_calls_upper": 131072,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 0,
+          "same_arm_timing": true,
+          "slow_seconds": 28631.99470610055,
+          "training_micro_forwards": 0,
+          "training_runs": 0
+        },
+        "swpl_corr_mean_eval": {
+          "eval_processes": 1,
+          "eval_requests": 256,
+          "eval_runs": 1,
+          "fast_seconds": 6822.832146500237,
+          "generation_forward_calls_upper": 32768,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 0,
+          "same_arm_timing": true,
+          "slow_seconds": 6822.832146500237,
+          "training_micro_forwards": 0,
+          "training_runs": 0
+        },
+        "swpl_ind": {
+          "eval_processes": 1,
+          "eval_requests": 1024,
+          "eval_runs": 1,
+          "fast_seconds": 25491.40003970056,
+          "generation_forward_calls_upper": 131072,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 100,
+          "same_arm_timing": false,
+          "slow_seconds": 28894.114833400585,
+          "training_micro_forwards": 1600,
+          "training_runs": 1
+        },
+        "swpl_static": {
+          "eval_processes": 1,
+          "eval_requests": 1024,
+          "eval_runs": 1,
+          "fast_seconds": 25491.40003970056,
+          "generation_forward_calls_upper": 131072,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 100,
+          "same_arm_timing": false,
+          "slow_seconds": 28894.114833400585,
+          "training_micro_forwards": 1600,
+          "training_runs": 1
+        }
+      },
+      "counts": {
+        "eval_processes": 8,
+        "eval_requests": 5120,
+        "eval_runs": 8,
+        "generation_forward_calls_upper": 655360,
+        "nll_extra_forwards_upper": 0,
+        "optimizer_updates": 500,
+        "training_micro_forwards": 8000,
+        "training_runs": 5
+      },
+      "cpu_hours": {
+        "fast": 37.35925657225087,
+        "slow": 39.72227838447304
+      },
+      "four_arm_cpu_hours": 19.648926569694886,
+      "seeds": [
+        101
+      ]
+    },
+    {
+      "by_arm": {
+        "det": {
+          "eval_processes": 3,
+          "eval_requests": 768,
+          "eval_runs": 3,
+          "fast_seconds": 19161.58189470065,
+          "generation_forward_calls_upper": 98304,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 300,
+          "same_arm_timing": false,
+          "slow_seconds": 21713.755299600307,
+          "training_micro_forwards": 4800,
+          "training_runs": 3
+        },
+        "frozen": {
+          "eval_processes": 1,
+          "eval_requests": 256,
+          "eval_runs": 1,
+          "fast_seconds": 6387.193964900216,
+          "generation_forward_calls_upper": 32768,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 0,
+          "same_arm_timing": true,
+          "slow_seconds": 6387.193964900216,
+          "training_micro_forwards": 0,
+          "training_runs": 0
+        },
+        "lora": {
+          "eval_processes": 3,
+          "eval_requests": 768,
+          "eval_runs": 3,
+          "fast_seconds": 19161.58189470065,
+          "generation_forward_calls_upper": 98304,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 300,
+          "same_arm_timing": false,
+          "slow_seconds": 21713.755299600307,
+          "training_micro_forwards": 4800,
+          "training_runs": 3
+        },
+        "swpl_corr": {
+          "eval_processes": 3,
+          "eval_requests": 3072,
+          "eval_runs": 3,
+          "fast_seconds": 86682.34450020175,
+          "generation_forward_calls_upper": 393216,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 300,
+          "same_arm_timing": true,
+          "slow_seconds": 86682.34450020175,
+          "training_micro_forwards": 4800,
+          "training_runs": 3
+        },
+        "swpl_corr_ind_eval": {
+          "eval_processes": 3,
+          "eval_requests": 3072,
+          "eval_runs": 3,
+          "fast_seconds": 85895.98411830165,
+          "generation_forward_calls_upper": 393216,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 0,
+          "same_arm_timing": true,
+          "slow_seconds": 85895.98411830165,
+          "training_micro_forwards": 0,
+          "training_runs": 0
+        },
+        "swpl_corr_mean_eval": {
+          "eval_processes": 3,
+          "eval_requests": 768,
+          "eval_runs": 3,
+          "fast_seconds": 20468.496439500712,
+          "generation_forward_calls_upper": 98304,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 0,
+          "same_arm_timing": true,
+          "slow_seconds": 20468.496439500712,
+          "training_micro_forwards": 0,
+          "training_runs": 0
+        },
+        "swpl_ind": {
+          "eval_processes": 3,
+          "eval_requests": 3072,
+          "eval_runs": 3,
+          "fast_seconds": 76474.20011910168,
+          "generation_forward_calls_upper": 393216,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 300,
+          "same_arm_timing": false,
+          "slow_seconds": 86682.34450020175,
+          "training_micro_forwards": 4800,
+          "training_runs": 3
+        },
+        "swpl_static": {
+          "eval_processes": 3,
+          "eval_requests": 3072,
+          "eval_runs": 3,
+          "fast_seconds": 76474.20011910168,
+          "generation_forward_calls_upper": 393216,
+          "nll_extra_forwards_upper": 0,
+          "optimizer_updates": 300,
+          "same_arm_timing": false,
+          "slow_seconds": 86682.34450020175,
+          "training_micro_forwards": 4800,
+          "training_runs": 3
+        }
+      },
+      "counts": {
+        "eval_processes": 22,
+        "eval_requests": 14848,
+        "eval_runs": 22,
+        "generation_forward_calls_upper": 1900544,
+        "nll_extra_forwards_upper": 0,
+        "optimizer_updates": 1500,
+        "training_micro_forwards": 24000,
+        "training_runs": 15
+      },
+      "cpu_hours": {
+        "fast": 108.52932862514139,
+        "slow": 115.6183940618079
+      },
+      "four_arm_cpu_hours": 55.39833861747343,
+      "seeds": [
+        101,
+        102,
+        103
+      ]
+    }
+  ],
+  "r7_cpu_bf16_4_threads": {
+    "frozen": {
+      "loop_seconds_per_request": 24.875268326562946,
+      "requests": 64,
+      "setup_seconds": 19.12527330010198,
+      "summary_sha256": "961dd5ea95dedf4bee4f53c176b2afc171fd808aab2c422f8b38e814c00b0c5c"
+    },
+    "swpl_corr": {
+      "loop_seconds_per_request": 28.198172396094378,
+      "requests": 128,
+      "setup_seconds": 19.18629979994148,
+      "summary_sha256": "bec587214870449baf62e4a2113d45ebd47962e8b43f04b1cbc0a8e579d9f267"
+    },
+    "swpl_corr_ind_eval": {
+      "loop_seconds_per_request": 27.942323657813176,
+      "requests": 128,
+      "setup_seconds": 19.05528049985878,
+      "summary_sha256": "f900228b723a34b5276ba8b88d174eeb7e4289e3c0b33151da816dad0a781080"
+    },
+    "swpl_corr_mean_eval": {
+      "loop_seconds_per_request": 26.576138131251355,
+      "requests": 64,
+      "setup_seconds": 19.340784899890423,
+      "summary_sha256": "ec96d86f127202b8eb13538776d28e204d13f6abd033095d20dd22a82b6580ed"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Qwen3-4B normal-development execution plan
 
-Status: Stage16 normal-shape profile completed on dedicated L4 in 1,931.7 s; all 16 candidates × 2 measured updates completed. The watcher reports exit 0, but the runtime disappeared before ledger/full artifact/shutdown audit recovery. CLI now reports the exact dedicated session not found and the researcher stop confirmation is pending. The reviewed optimized config/decision is committed; normal training has not started. All ceilings below are cooperative deadlines, not provider-enforced limits or price quotes.
+Stage16 lost part of its runtime evidence. Stage17 completed a fresh L4 profile. The first normal launch failed before any optimizer update when the generated command used the wrong interpreter. The matrix fix and F1 mask change altered the code fingerprint, so a new measured profile is required. Historical runs and ledgers stay untouched. All runtime limits below are cooperative.
 
 ## Research boundary
 
@@ -32,16 +32,16 @@ Per-seed candidate scope:
 - Setup and model/data preparation minimum: 4,200 s (70 min); bounded allocation monitoring up to 1,800 s (30 min) is part of the 8,100 s pre-job remainder; shutdown audit 900 s; 2,100 s remaining slack.
 - Shutdown reserve: 900 s (15 min).
 
-The direct normal-shape profile is about 21.6 s per measured optimizer update for the selected candidate; this implies about 2,160 s for 100 updates before between-run overhead. This is a profile extrapolation, not training throughput evidence. The 7,200 s arm deadline remains the cooperative cap until a complete arm is measured.
+The historical Stage17 candidate took 21.901 and 21.874 seconds per measured update on an L4. Multiplying the mean by 100 gives about 2,189 seconds before training-specific overhead. Do not project these observations onto another GPU without a fresh profile. The per-arm cooperative limit is 7,200 seconds.
 
 Across Stage A and three seed scopes, the candidate ceilings sum to 149,400 s (41.5 h): 114,300 s of cooperative job reservations, 16,800 s of setup minimums, up to 7,200 s of maximum allocation monitoring, 3,600 s of shutdown reserves, plus 7,500 s of scope slack. This ceiling is not an instruction to run all seeds: use actual CU balance/rate and measured training timing to decide whether another seed is affordable. It is not evidence that runs will fit or that the provider will allocate the GPU.
 
 ## Remaining work before this stage can run
 
-- Recover the complete profile runtime ledger/full artifact handoff if available; until the researcher confirms that the exact source runtime stopped, do not mutate its run or ledger or allocate a recovery runtime.
+- Preserve earlier evidence. Use distinct output directories and approval ledgers for fresh launches. Recovery of a running record still requires source shutdown confirmation.
 - `notebooks/06_normal_development.ipynb` provides a disabled profile and per-seed path with separate ledgers, CUDA preflight, watched commands, per-update checkpoints, independent restore audits and verified handoff. Its training-stage path is statically compiled/tested only; Colab execution remains unverified.
 - Define the full SFT training/memory gate and normal local-evaluation budget/ledger.
-- Obtain a new dedicated GPU/runtime approval covering the chosen stage(s), actual GPU, runtime ceiling, and cost/CU ceiling. The historical refused L4 scope is expired.
+- Bind each stage to the approved existing CU balance. Check actual account-wide drain and the stage time limits. Do not purchase additional units or attach to unrelated sessions.
 - Measure the F1, profile, training, checkpoint I/O, setup/download, and local evaluation times/peak memory. Replace these static reservations only after evidence and review.
 
 ## Local scoring path status
@@ -49,6 +49,6 @@ Across Stage A and three seed scopes, the candidate ceilings sum to 149,400 s (4
 - `src.matrix` and `src.run` now support one fixed-baseline scope plus one seven-method scope per trained seed. Frozen baseline is evaluated once rather than repeated for all three seeds; both correlation ablations reuse the correlated controller checkpoint.
 - `notebooks/_qwen_handoff.py` can now verify and safely extract a packaged handoff into a new local directory, with per-file size/hash rechecks and atomic publication.
 - Local scoring preserves BF16 for the primary comparison; FP32 is a separate sensitivity condition. Per-job deadlines must be measured and explicitly approved; the code's 2,700-second minimum is not evidence that an arm fits.
-- CPU fixture coverage passed, but Qwen load, local runtime, memory, artifact transfer, and any score remain unverified. See `LOCAL_EVAL_RUNBOOK.md`.
+- The minimum R7 transfer and local BF16 scoring completed. The [local runbook](LOCAL_EVAL_RUNBOOK.md) gives separate projections for the full matrix, with one shared fixed baseline.
 
-No GPU/model/data operation has been started by this planning change or by Notebook 06 preparation.
+The [results log](RESULTS.md) distinguishes historical measurements from pending work.
