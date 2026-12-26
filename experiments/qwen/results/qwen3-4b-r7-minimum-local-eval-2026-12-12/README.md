@@ -5,7 +5,7 @@ Status: four-arm minimum development evaluation completed on local CPU. This is 
 ## Provenance
 
 - Training/runtime source: commit `82654ec39e0e36047690c6c7b05015adfda56e2f`; code-tree SHA `0c5d9f352666ffe980f235700d50a379fc585eaf6905a3b8bf24eed9b39fb58f`.
-- Model: `Qwen/Qwen3-4B`, revision `1cfa9a7208912126459214e8b04321603b3df60c`. All three 8,060,896,856-byte weight shards were materialized locally and SHA-256 checked against the fetched model receipt. The model cache and controller checkpoint remain outside Git; the receipt is included here.
+- Model: `Qwen/Qwen3-4B`, revision `1cfa9a7208912126459214e8b04321603b3df60c`. Three weight shards totaling 8,044,982,000 bytes were materialized locally and SHA-256 checked against the fetched model receipt. The complete 10-file snapshot totals 8,060,896,856 bytes. The model cache and controller checkpoint remain outside Git; the receipt is included here.
 - Controller: seed 101, `swpl_corr`, 10 optimizer updates, trained on the dedicated Colab T4 profile condition, BF16 emulated on T4. The transferred controller checkpoint and its training audit are in the external verified R7 artifact bundle.
 - Data: GSM8K main and ARC-Challenge at the pinned revisions in `arms/frozen_101/data_manifest.json`; 32 fixed development examples per task. No official test split was accessed.
 - Local evaluator: Windows CPU, Python 3.11.9, PyTorch 2.10.0+cpu, Transformers 4.52.4, `datasets` 3.6.0, AVX2, 4 Torch/OpenMP/MKL threads. Inference used BF16. This does not estimate GPU throughput.

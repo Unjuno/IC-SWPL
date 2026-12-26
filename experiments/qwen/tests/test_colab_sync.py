@@ -1165,12 +1165,14 @@ def test_stage17_normal_profile_decision_is_bound_and_prior_artifact_gap_is_expl
     repo=Path(__file__).resolve().parents[3]
     root=repo/"experiments/qwen"
     results=json.loads((root/"results/qwen3-4b-stage17-normal-profile-2026-12-12/profile_results.json").read_text(encoding="utf-8"))
-    decision=json.loads((root/"configs/optimization_decision.json").read_text(encoding="utf-8"))
-    config=json.loads((root/"configs/f3.optimized.json").read_text(encoding="utf-8"))
+    decision=json.loads((root/"results/qwen3-4b-stage17-normal-profile-2026-12-12/optimization_decision.json").read_text(encoding="utf-8"))
+    config=json.loads((root/"results/qwen3-4b-stage17-normal-profile-2026-12-12/f3.optimized.json").read_text(encoding="utf-8"))
     audit=json.loads((root/"results/qwen3-4b-stage16-normal-profile-audit-2026-12-11.json").read_text(encoding="utf-8"))
     from src.profiling import validate_profile_decision
     assert results["status"]=="complete" and len(results["variants"])==32
     assert validate_profile_decision(results,decision)==decision
+    threshold=decision["selection_evidence"]["required_speedup_strictly_greater_than"]
+    assert f"{threshold:.6f}x" in decision["rationale"]
     assert results["provenance"]["git_commit"]==decision["reviewed_commit"]
     assert (config["chunk"],config["recompute"],config["optimizer_backend"],config["attention_backend"])==(
         decision["selected_chunk"],decision["selected_recompute"],

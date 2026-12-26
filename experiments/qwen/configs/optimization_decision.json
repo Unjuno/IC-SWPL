@@ -4,7 +4,7 @@
     "status": "acceptable"
   },
   "profile_results_sha256": "f841af03adeb81a0dd008151e84c563cd622d458b4d4b91663e84cb7310388b0",
-  "rationale": "Select chunk 65,536, no recomputation, default AdamW, SDPA. Paired speedups versus the reference were 1.6099x and 1.5923x, both above the measured reference repeat-spread threshold of 1.0204x. Peak reserved VRAM was 18,360,565,760 / 23,659,151,360 bytes (77.60%), below the predeclared 90% ceiling. This is a throughput configuration decision, not task-quality evidence.",
+  "rationale": "Select chunk 65,536, no recomputation, default AdamW, SDPA. Paired speedups versus the reference were 1.6099x and 1.5923x, both above the measured reference repeat-spread threshold of 1.012225x. Peak reserved VRAM was 18,360,565,760 / 23,659,151,360 bytes (77.60%), below the predeclared 90% ceiling. This is a throughput configuration decision, not task-quality evidence.",
   "reviewed_commit": "24dac4f9dcd4a59a0856f0323f589e19e5e4aa82",
   "selected_attention_backend": "sdpa",
   "selected_chunk": 65536,
