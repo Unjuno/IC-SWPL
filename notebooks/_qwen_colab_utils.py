@@ -17,6 +17,35 @@ ROOT = Path(os.environ.get("IC_SWPL_ROOT", "/content/IC-SWPL"))
 QWEN3_4B_PARAMETER_COUNT_ESTIMATE = 4_030_000_000
 
 
+def require_profile_runtime(runtime, profile, measured, *, emulated_bf16):
+    """Bind the notebook device to the reviewed profile and its own environment."""
+    provenance = profile["provenance"]
+    for key in ("git_commit", "code_tree_sha"):
+        if not provenance.get(key) or provenance[key] != measured.get(key):
+            raise ValueError(f"Profile environment lacks matching {key}")
+    vram = profile["profile_inputs"]["total_vram_bytes"]
+    gpu = measured.get("gpu")
+    capability = measured.get("gpu_compute_capability")
+    if (measured.get("device") != "cuda" or not isinstance(gpu, str) or not gpu.strip()
+            or type(vram) is not int or vram <= 0 or vram != measured.get("vram_bytes")
+            or not isinstance(capability, list) or len(capability) != 2
+            or any(type(number) is not int or number < 0 for number in capability)
+            or runtime.get("gpu") != gpu or runtime.get("gpu_vram_bytes") != vram
+            or runtime.get("gpu_compute_capability") != capability):
+        raise ValueError("Training hardware differs from the measured profile")
+    if profile["profile_config"]["dtype"] == "bfloat16":
+        if emulated_bf16:
+            if (gpu != "Tesla T4" or capability != [7, 5]
+                    or runtime.get("bf16_native_supported") is not False):
+                raise ValueError("Emulated BF16 requires the reviewed T4 profile")
+        elif capability[0] < 8 or runtime.get("bf16_native_supported") is not True:
+            raise ValueError("Native BF16 profile requires native support")
+        if measured.get("bf16_supported") is not True or runtime.get("bf16_supported") is not True:
+            raise ValueError("BF16 unavailable for the reviewed profile")
+    elif emulated_bf16 or profile["profile_config"]["dtype"] != "float32":
+        raise ValueError("Precision differs from the reviewed profile")
+
+
 def verify_snapshot_receipt(snapshot, observed, expected):
     """Match the freshly hashed weight shards and smaller files to a pinned receipt."""
     if any(not expected.get(key) or observed.get(key) != expected[key]

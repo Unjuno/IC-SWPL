@@ -303,6 +303,36 @@ def test_colab_notebooks_have_unique_valid_cell_ids():
         assert len(ids) == len(set(ids)), notebook_path
 
 
+@pytest.mark.parametrize("folder,emulated", [
+    ("qwen3-4b-stage17-normal-profile-2026-12-12", False),
+    ("normal_t4_emulated_r6", True),
+])
+def test_notebook_checks_measured_device_before_training(folder, emulated):
+    root = Path(__file__).resolve().parents[1] / "results" / folder
+    measured = json.loads((root / "environment.json").read_text(encoding="utf-8"))
+    profile = json.loads((root / "profile_results.json").read_text(encoding="utf-8"))
+    runtime = dict(gpu=measured["gpu"], gpu_vram_bytes=measured["vram_bytes"],
+                   gpu_compute_capability=measured["gpu_compute_capability"],
+                   bf16_supported=True, bf16_native_supported=not emulated)
+    check = colab_utils.require_profile_runtime
+    check(runtime, profile, measured, emulated_bf16=emulated)
+    for key, value in (("gpu", "foreign device"), ("gpu_vram_bytes", 0),
+                       ("gpu_compute_capability", [6, 0]), ("bf16_supported", False),
+                       ("bf16_native_supported", emulated)):
+        with pytest.raises(ValueError):
+            check({**runtime, key: value}, profile, measured, emulated_bf16=emulated)
+    for key in ("git_commit", "code_tree_sha", "gpu", "gpu_compute_capability",
+                "vram_bytes", "bf16_supported", "device"):
+        with pytest.raises(ValueError):
+            check(runtime, profile, {**measured, key: None}, emulated_bf16=emulated)
+    with pytest.raises(ValueError):
+        check(runtime, profile, measured, emulated_bf16=not emulated)
+    if not emulated:
+        # Simulated new, matching native device records exercise the generic gate.
+        new = dict(gpu="synthetic native GPU", gpu_compute_capability=[9, 0])
+        check({**runtime, **new}, profile, {**measured, **new}, emulated_bf16=False)
+
+
 def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/06_normal_development.ipynb").read_text(encoding="utf-8"))
@@ -325,7 +355,9 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "DRIVE_MOUNT" not in joined and "/content/drive" not in joined
     assert "require_minimum_setup_headroom(scope)" in joined
     assert "python_executable=str(Q/'.venv-cuda/bin/python')" in joined
-    assert "expected_gpu='Tesla T4' if TAG.endswith('_emulated') else 'NVIDIA L4'" in joined
+    assert "measured=read_json(PROFILE_RESULT.parent/'environment.json')" in joined
+    assert "profile['profile_config']['dtype']!=NORMAL_CONFIG['dtype']" in joined
+    assert "require_profile_runtime(RUNTIME,profile,measured,emulated_bf16=TAG.endswith('_emulated'))" in joined
     assert "RUNTIME=json.loads(subprocess.check_output([str(Q/'.venv-cuda/bin/python')" in joined
     assert "decoder.raw_decode(preflight_run.stdout,offset)" in joined
     assert "preflight_report.get('cuda_kernel_smoke') not in {'pass','pass_compatible_cubin'}" in joined
@@ -336,6 +368,7 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert profile.index("require_verified_snapshot()") < profile.index("--cuda-kernel-smoke")
     assert profile.index("--cuda-kernel-smoke") < profile.index("src.run','data'")
     train = next(source for source in code if "from src.matrix import commands" in source)
+    assert train.index("require_profile_runtime(") < train.index("same_profile_hardware(measured,current)") < train.index("save_training_state")
     assert train.index("require_verified_snapshot()") < train.index("save_training_state")
     assert "save_training_state" in train and "load_training_state" in train
     assert train.index("require_stage_approval()") < train.index("save_training_state") < train.index("src.run','data'")
