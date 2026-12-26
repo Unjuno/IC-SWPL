@@ -129,3 +129,31 @@ def test_first_two_copies_are_still_intermediate_and_start_from_profiled_weights
         assert saved["generation_sha256"] == observed["sha256"]
         assert saved["archive_sha256"] == copied["archive_sha256"]
         assert saved["cpu_state_restore"] == "passed" and saved["cuda_rng"] == "stored_only"
+
+
+def test_baseline_raw_panel_and_parser_counts_are_preserved():
+    from src.data import digest, read_jsonl
+    from src.run import file_sha
+
+    scope = R15 / "panel32/baseline"
+    folder = scope / "panel/frozen_101"
+    record, = read_json(scope / "scores.json")
+    plan = read_json(R15 / "local_panel_plan.json")
+    assert plan == read_json(scope / "panel.json") == read_json(folder / "panel.json")
+    assert digest(plan) == record["panel_sha256"]
+    assert record["base_sha"] == record["evaluation_base_sha"] == read_json(R15 / "smoke/summary.json")["base_sha"]
+    assert record["commit"] == read_json(R15 / "seed_101/first_update_restore.json")["commit"]
+    receipt = read_json(scope / "file_receipts.json")
+    for key, entry in receipt.items():
+        assert file_sha(scope / key) == entry["published_sha256"]
+        if not entry["path_fields_replaced"]:
+            assert entry["published_sha256"] == entry["original_sha256"]
+    raw = folder / "eval_items.jsonl"
+    items = read_jsonl(raw)
+    assert file_sha(raw) == record["log_sha256"] == read_json(folder / "summary.json")["eval_items_sha256"]
+    assert [(item["id"], item["draw"]) for item in items] == [(key, 0) for key in plan["ordered_ids"]]
+    assert len(items) == record["request_count"] == 32
+    assert not any(item["length_failure"] for item in items)
+    assert sum(item["success"] for item in items) == 12
+    assert sum(item["generation_forward_calls"] == plan["max_new_tokens"] for item in items) == 5
+    assert record["macro_accuracy"] == {"protocol": 0., "recorded": .375, "markdown_sensitivity": .5625}

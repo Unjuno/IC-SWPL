@@ -1,0 +1,68 @@
+[
+  {
+    "arm": "frozen",
+    "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+    "code_tree_sha": "ead423e5d42f780a3d8f9cd6536f16aec1bfa8c526039e728b752c1d1966f74b",
+    "commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+    "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+    "controller_sha": null,
+    "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+    "dtype": "bfloat16",
+    "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+    "log_sha256": "b2a364cf4afeba4beff30b1c6934187b5ec5bb6715d7d8dd4a11e8e77d577d5a",
+    "macro_accuracy": {
+      "markdown_sensitivity": 0.5625,
+      "protocol": 0.0,
+      "recorded": 0.375
+    },
+    "max_new_tokens": 128,
+    "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+    "parameter_counts": {
+      "additional_parameters": 0,
+      "additional_tensor_bytes": 0,
+      "base_parameters": 4022468096,
+      "base_tensor_bytes": 8044936192,
+      "trainable_parameters": 0
+    },
+    "request_count": 32,
+    "seconds_per_request": 29.263994924999906,
+    "seed": 101,
+    "tasks": {
+      "arc": {
+        "at_token_limit": 0,
+        "draws": 16,
+        "input_length_failures": 0,
+        "markdown_sensitivity": {
+          "correct": 12,
+          "parsed": 16
+        },
+        "protocol": {
+          "correct": 0,
+          "parsed": 0
+        },
+        "recorded": {
+          "correct": 12,
+          "parsed": 16
+        }
+      },
+      "gsm8k": {
+        "at_token_limit": 5,
+        "draws": 16,
+        "input_length_failures": 0,
+        "markdown_sensitivity": {
+          "correct": 6,
+          "parsed": 6
+        },
+        "protocol": {
+          "correct": 0,
+          "parsed": 0
+        },
+        "recorded": {
+          "correct": 0,
+          "parsed": 0
+        }
+      }
+    },
+    "total_seconds": 960.698967700002
+  }
+]
