@@ -10,6 +10,8 @@ An [additional 169-input comparison](experiments/qwen/results/normal_t4_emulated
 
 The [current Qwen log](experiments/qwen/PROGRESS.md) records the rechecked local weights, training and development split hashes, checkpoint and ledger fixes, and unresolved GPU work. The [scoring audit](experiments/qwen/RESULTS.md) reproduces all 384 minimum-run results and documents the divergence from the strict protocol. H-F1 through H-F3 remain UNCERTAIN. No independent confirmation has been run.
 
+A separate [4B confirmation candidate](https://github.com/Unjuno/IC-SWPL/blob/7ee35576ca1dd701d302115d87e83905cd0acfc6/experiments/qwen/plans/CONFIRM_4B.md) and [Notebook 08](https://github.com/Unjuno/IC-SWPL/blob/7ee35576ca1dd701d302115d87e83905cd0acfc6/notebooks/08_confirmation_training.ipynb) are available for review. The candidate passed 513 offline tests on Ubuntu and 509 on Windows with four platform skips. The notebook ran locally with execution disabled. It still needs its own GPU validation, a feasible design based on the completed development study, a frozen plan and researcher approval before any official test access. The current development release stays fixed.
+
 # 2026-12-12 Stage18 Qwen3-4B minimum run and local evaluation
 
 - Actually fetched and verified Qwen3-4B pinned weights in the dedicated Colab CLI T4 run; F1 and 16-candidate profile completed, followed by the approved 10-update minimum controller training. T4 BF16 was emulated. CLI, watcher and independent restore audits passed and the artifact bundle checksum verified.
