@@ -38,7 +38,10 @@ def validate_training_evidence(config,data,profile_path,decision_path):
                 "max_tokens"):
         if profile.get("profile_config",{}).get(key)!=config.get(key):
             raise ValueError(f"profiled training-relevant setting differs: {key}")
-    if provenance.get("seed") not in config.get("seeds",[]):
+    from . import confirmation_4b as cf
+    if cf.is_4b(config):
+        cf.check_profile(config,profile,decision,read_json(profile_environment))
+    elif provenance.get("seed") not in config.get("seeds",[]):
         raise ValueError("profile seed is outside training configuration")
     if (config.get("chunk"),config.get("recompute"),config.get("optimizer_backend"),
             config.get("attention_backend"))!=(decision["selected_chunk"],
@@ -72,6 +75,20 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
     seeds=seeds or c["seeds"]
     if not set(arms)<=set(c["arms"]) or not set(seeds)<=set(c["seeds"]):
         raise ValueError("selection outside config")
+    from . import confirmation_4b as cf
+    if cf.is_4b(c):
+        from .run import confirmation_attestation
+        cf.check_design(c)
+        attestation = confirmation_attestation(c,data,plan,plan_sha,confirmation_approval)
+        if phase=="all" or (phase=="eval" and device!="cpu"):
+            raise ValueError("separate Colab confirmation training from local CPU evaluation")
+        if phase=="train":
+            if len(seeds)!=1 or list(arms)!=["swpl_corr"]:
+                raise ValueError("select one confirmed seed and only swpl_corr for training")
+            cf.check_attestation(attestation,approval_reference,plan_sha)
+            cf.check_job(c,seed=seeds[0],arm=arms[0],device=device,scope=approval_scope_kind,
+                         job=approval_job,total=approved_total_runtime_seconds,command=approved_command_budget_seconds,
+                         out=Path(out)/"train"/f"swpl_corr_{seeds[0]}",ledger=approval_ledger,plan_sha=plan_sha)
     local_eval=(phase=="eval" and c["stage"]=="dev")
     if local_eval and approval_scope_kind=="development":
         # Preserve the existing direct Python API behavior; the CLI requires the explicit local scope.
@@ -179,7 +196,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                 raise ValueError("normal-F3 seed scope requires the five predeclared train arms for exactly one seed")
             t4 = check_normal_training_limits(approval_scope_kind, scope_seed, c,
                                              approved_total_runtime_seconds, approved_command_budget_seconds)
-        else:
+        elif not (cf.is_4b(c) and approval_scope_kind==cf.CONFIRM_SCOPE):
             raise ValueError("training approval scope kind is not a supported training sequence")
         if not isinstance(approval_reference,str) or not approval_reference.strip():
             raise ValueError("training commands require a researcher approval reference")

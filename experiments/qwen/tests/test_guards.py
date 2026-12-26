@@ -1227,3 +1227,125 @@ def test_runtime_probe_preserves_completed_sample_when_deadline_expires(tmp_path
     assert len(candidate["samples"])==1
     assert candidate["samples"][0]["repeat"]==0
     assert (out/"resource_metrics.json").is_file()
+
+
+def confirmation_4b_fixture(tmp_path):
+    """A fresh candidate timing/approval fixture. No Colab calls or official rows."""
+    from datetime import datetime, timezone
+    from src.planning import PRIMARY
+    from src.timing_audit import _environment_identity_from_record
+    from src.confirmation_4b import ledger_path
+    from src.approval_budget import CONFIRM_JOB, CONFIRM_SCOPE
+
+    c = read_config(CONFIG / "f3.4b.json")
+    c.update(stage="confirm", seeds=[1001, 1002], arms=PRIMARY.copy(), minimum_decision_seeds=2,
+             steps=100, draws=2, max_job_seconds=9900, chunk=32768)
+    manifest = {"source": manifest_key(c), "files": {}}
+    for split in ("train", "dev"):
+        rows = []
+        for i in range(c[split+"_per_task"]):
+            q = f"synthetic {split} {i}"
+            rows.extend([make_row("gsm8k", split, i, {"question": q, "answer": "#### 2"}),
+                         make_row("arc", split, i, {"question": q, "choices": {"label": ["A", "B"],
+                                  "text": ["x", "y"]}, "answerKey": "B"})])
+        file = tmp_path / f"{split}.jsonl"
+        write_jsonl(file, rows)
+        manifest["files"][split] = digest_bytes(file.read_bytes())
+    write_json(tmp_path/"manifest.json", manifest)
+    profile, decision = write_matrix_profile_evidence(tmp_path, c, manifest)
+    env = {"device": "cuda", "gpu": "Tesla T4", "vram_bytes": 8_000_000_000, "bf16_supported": True,
+           "gpu_compute_capability": [7, 5], "nvidia_smi": "Tesla T4, fixture-driver, 100, 100, 8000",
+           "torch": "fixture", "packages": {"transformers": "fixture"}}
+    write_json(profile.parent/"environment.json", env)
+    gpu = _environment_identity_from_record(env, "training")
+    cpu = {"device": "cpu", "torch_num_threads": 4, "torch_parallel_info_sha256": "6"*64}
+    timing = timing_source(tmp_path, c)
+    path = Path(timing["path"])
+    report = read_json(path)
+    del report["report_sha256"]
+    report["environments"] = {"training": gpu, "evaluation": cpu}
+    report["timing_config_identities"]["evaluation"]["evaluation_dtype"] = "bfloat16"
+    report["report_sha256"] = digest(report)
+    write_json(path, report)
+    timing["report_sha256"] = report["report_sha256"]
+    colab = dict(device="Tesla T4", precision="bfloat16_emulated", development_profile_seed=101,
+                 profile_sha256=digest(read_json(profile)), decision_sha256=digest(read_json(decision)),
+                 training_environment_sha256=digest(gpu), scope_seconds_per_seed=16200,
+                 max_gpu_seconds=32400, max_cu_per_hour=1.32, max_cu=11.88)
+    c["confirmation_budget"] = dict(timing_source=timing, runtime_margin_fraction=.1,
+        runtime_margin_rationale="synthetic fixture only", test_examples=20,
+        test_examples_by_task={"gsm8k":10,"arc":10}, train_step_seconds=.01, eval_draw_seconds=.001,
+        job_overhead_seconds=1, max_hours=10, evaluation_device="cpu", evaluation_environment_sha256=digest(cpu),
+        colab=colab)
+    cfg = tmp_path / "fixture.json"
+    write_json(cfg, c)
+    plan = plan_payload(c, tmp_path)
+    assert plan["budget_estimate"]["colab"] == colab
+    assert plan["budget_estimate"]["serial_hours_including_overhead"] > 9
+    sha = digest(plan)
+    write_json(tmp_path / "plan.json", plan)
+    approval = dict(schema=1, status="approved", approval_reference="unit-test-only",
+                    plan_sha256=sha, approved_at_utc=datetime.now(timezone.utc).isoformat())
+    sidecar = tmp_path / "fixture-attestation.json"
+    write_json(sidecar, approval)
+    dest = tmp_path / "output"
+    folder = dest / "train/swpl_corr_1001"
+    kw = dict(config=str(cfg), data=str(tmp_path), out=str(dest), device="cuda", phase="train",
+              plan=str(tmp_path/"plan.json"), plan_sha=sha, arms=["swpl_corr"], seeds=[1001],
+              profile_results=str(profile), optimization_decision=str(decision),
+              approval_reference="unit-test-only", approved_total_runtime_seconds=16200,
+              approved_command_budget_seconds=9900, approval_ledger=str(ledger_path(folder,1001,sha)),
+              approval_job=CONFIRM_JOB, approval_scope_started_unix_seconds=int(time.time()),
+              confirmation_approval=str(sidecar), approval_scope_kind=CONFIRM_SCOPE)
+    return c, kw, env
+
+
+def test_4b_confirmation_matrix_to_guard_includes_one_watched_job(tmp_path, monkeypatch):
+    from src import run
+    c, kw, env = confirmation_4b_fixture(tmp_path)
+    monkeypatch.setattr(run, "environment", lambda device: env)
+    command, = list(commands(c, **kw))
+    assert command[1:3] == ["-m", "src.checkpoint_watch"]
+    from src.checkpoint_watch import _deadline_seconds
+    assert _deadline_seconds(command[command.index("--deadline-seconds")+1]) == 9900
+    args = command[command.index("--")+1:]
+    assert args[1:4] == ["-m", "src.run", "train"]
+    assert "--execute" in args and args[-1] == kw["confirmation_approval"]
+
+    class GuardVerified(Exception):
+        pass
+
+    # Parse the actual generated command. Stop before reservation or any model work.
+    def inspect_only(config, parsed):
+        guard(config, parsed)
+        assert parsed._confirmation_approval["plan_sha256"] == kw["plan_sha"]
+        assert parsed.command == "train" and parsed.seed == 1001 and parsed.arm == "swpl_corr"
+        raise GuardVerified
+
+    import sys
+    with monkeypatch.context() as scoped:
+        scoped.setattr(sys, "argv", [args[2], *args[3:]])
+        scoped.setattr(run, "require_clean_checkout", run.git_head)
+        scoped.setattr(run, "guard", inspect_only)
+        with pytest.raises(GuardVerified):
+            run.main()
+    values = dict(kw)
+    values["out"] = args[args.index("--out")+1]
+    values["confirm_plan_sha"] = values.pop("plan_sha")
+    values.update(execute=True, seed=1001, arm="swpl_corr", command="train", resume_from=None)
+    run.guard(c, SimpleNamespace(**values))
+    assert not (tmp_path / "test.jsonl").exists()
+    assert not Path(kw["approval_ledger"]).exists() and not Path(kw["out"]).exists()
+    for change in (dict(approval_reference="other"), dict(approval_ledger=str(tmp_path / "other")),
+                   dict(approval_scope_kind="development"), dict(seed=101), dict(arm="lora"),
+                   dict(confirmation_approval=None), dict(confirm_plan_sha="f"*64), dict(resume_from="other")):
+        with pytest.raises(ValueError):
+            run.guard(c, SimpleNamespace(**{**values, **change}))
+    for change in (dict(approval_reference="other"), dict(phase="all"), dict(seeds=[1001,1002]),
+                   dict(arms=["swpl_ind"]), dict(approved_total_runtime_seconds=16201),
+                   dict(confirmation_approval=None), dict(plan_sha="f"*64)):
+        with pytest.raises(ValueError):
+            list(commands(c, **{**kw, **change}))
+    env["vram_bytes"] += 1
+    with pytest.raises(ValueError, match="vram_bytes"):
+        run.guard(c, SimpleNamespace(**values))

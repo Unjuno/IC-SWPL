@@ -88,6 +88,11 @@ def verified_timing_report(source, cfg):
                 or not re.fullmatch(r"[0-9a-f]{64}", evaluation.get("torch_parallel_info_sha256") or "")
                 or b.get("evaluation_environment_sha256")!=digest(evaluation)):
             raise ValueError("CPU evaluation requires the exact measured host settings in the plan")
+    from .confirmation_4b import is_4b, check_design
+    if is_4b(cfg):
+        training = report.get("environments",{}).get("training")
+        if not training or digest(training) != check_design(cfg)["training_environment_sha256"]:
+            raise ValueError("4B training timing does not match the declared GPU environment")
     ignored_identity_keys={"training":{"draws","eval_shards","eval_shards_per_process"},
                            "evaluation":{"draws","eval_shards"}}
     for kind in ("training","evaluation"):
@@ -137,6 +142,12 @@ def confirmation_budget(cfg):
     hours = report["estimated_serial_hours"] + jobs * overhead / 3600
     longest_train = cfg["steps"] * step + overhead if totals["training_runs"] else 0
     longest_eval = max(report["max_eval_requests_per_process"].values()) * draw + overhead
+    from .confirmation_4b import check_design, is_4b
+    gpu = check_design(cfg) if is_4b(cfg) else None
+    if gpu:
+        # The CPU evaluation is outside the Colab windows. Include the entire GPU
+        # reservations in serial time, without counting their training time twice.
+        hours += (gpu["max_gpu_seconds"] - totals["training_runs"]*longest_train) / 3600
     if hours > max_hours or max(longest_train, longest_eval) > job_limit:
         raise ValueError("estimated total or individual job exceeds approved time budget")
     hourly, max_usd = b.get("hourly_usd"), b.get("max_usd")
@@ -144,10 +155,11 @@ def confirmation_budget(cfg):
         raise ValueError("provide both hourly_usd and max_usd or neither")
     cost = None
     if hourly is not None:
-        cost = hours * positive(hourly, "hourly_usd")
+        cost = (gpu["max_gpu_seconds"]/3600 if gpu else hours) * positive(hourly, "hourly_usd")
         if cost > positive(max_usd, "max_usd"):
             raise ValueError("estimated total exceeds approved cost budget")
     return {"status": "PASS_ESTIMATE_ONLY", "timing_source": timing,
+            **({"colab":gpu} if gpu else {}),
             "runtime_margin_fraction":margin,"runtime_margin_rationale":rationale,
             "test_examples": b["test_examples"], "job_count": jobs,
             "serial_hours_including_overhead": hours, "estimated_compute_usd": cost,

@@ -58,6 +58,13 @@ T4_F3_JOB_SECONDS = 9_900
 T4_F3_COMMAND_SECONDS = T4_F3_JOB_SECONDS * len(NORMAL_F3_ARMS)
 T4_F3_TOTAL_SECONDS = T4_F3_COMMAND_SECONDS + 9_000
 
+# One independently approved seed and one watched, frozen-base training job.
+CONFIRM_SCOPE = "confirm_4b_t4"
+CONFIRM_JOB = "confirm_4b_train_corr"
+JOB_SEQUENCES[CONFIRM_SCOPE] = (CONFIRM_JOB,)
+JOB_COMMANDS[CONFIRM_JOB] = "train"
+JOB_RESERVATIONS[CONFIRM_JOB] = T4_F3_JOB_SECONDS
+
 
 def normal_training_scope(seed, t4=False):
     if seed not in NORMAL_F3_SEEDS:
@@ -83,7 +90,7 @@ def check_normal_training_limits(scope, seed, config, total_seconds, command_sec
 
 def require_training_profile_device(scope, measured):
     """Bind the longer training scope to recorded T4 emulation on the actual device."""
-    expected = scope.startswith("normal_f3_seed_t4_")
+    expected = scope == CONFIRM_SCOPE or scope.startswith("normal_f3_seed_t4_")
     observed = measured.get("gpu") == "Tesla T4"
     if (expected != observed or expected and
             (measured.get("device") != "cuda" or measured.get("gpu_compute_capability") != [7, 5]

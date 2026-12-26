@@ -112,6 +112,7 @@ def test_bf16_confirmation_keeps_statistical_result_but_withholds_f3_attribution
     c["confirmation_budget"]={"test_examples_by_task":{"gsm8k":2,"arc":2},"test_examples":4}
     args.split="test"
     args.confirm_plan_sha="unused-fixture"
+    args._confirmation_approval={"plan_sha256":args.confirm_plan_sha,"approval_reference":"fixture"}
     monkeypatch.setattr(run,"guard",lambda *a,**kw:None)
     rows=[]
     for task in ("gsm8k", "arc"):
@@ -126,18 +127,21 @@ def test_bf16_confirmation_keeps_statistical_result_but_withholds_f3_attribution
     for arm in c["arms"]:
         for index in range(2):
             d=root/f"{arm}_{index}"
-            items=[{"task":row["task"],"id":row["id"],"draw":k,"success":True}
+            items=[{"task":row["task"],"id":row["id"],"draw":k,"success":True,
+                    "answer":row["reference"],"prompt_tokens":4,"request_fits":True,"length_failure":False}
                    for row in select_shard(rows,2,index)
                    for k in (range(c["draws"]) if arm in {"swpl_corr","swpl_corr_ind_eval"} else range(1))]
             (d/"eval_items.jsonl").write_text("".join(json.dumps(x)+"\n" for x in items),encoding="utf-8")
             summary=read_json(d/"summary.json")
             summary["eval_items_sha256"]=run.file_sha(d/"eval_items.jsonl")
+            summary["endpoint"]=run.CONFIRMATION_ENDPOINT
             write_json(d/"summary.json",summary)
             write_json(d/"data_manifest.json",manifest)
             run_json=read_json(d/"run.json")
             run_json["config_sha"]=digest(c)
             run_json["split"]="test"
             run_json["confirmation_sha"]=args.confirm_plan_sha
+            run_json["confirmation_approval"]=args._confirmation_approval
             write_json(d/"run.json",run_json)
     run.analyze(args,c,out)
     report=read_json(out/"summary.json")["prespecified"]["swpl_corr_mean_eval"]

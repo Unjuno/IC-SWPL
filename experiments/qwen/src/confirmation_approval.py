@@ -13,6 +13,8 @@ APPROVAL_FIELDS={"schema","status","approval_reference","plan_sha256","approved_
 
 def verify_confirmation_approval(path, *, expected_plan):
     """Require an explicit, timestamped researcher attestation for this full plan."""
+    if not path:
+        raise ValueError("researcher confirmation approval file is required before test access")
     path=Path(path)
     if not path.is_file():
         raise ValueError("researcher confirmation approval file is required before test access")

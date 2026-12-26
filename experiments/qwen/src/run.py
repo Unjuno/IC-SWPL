@@ -193,9 +193,28 @@ def check_confirmation_device(c, args):
         raise ValueError("a CPU evaluation must use an explicit measured CPU budget")
 
 
+def confirmation_attestation(c, data, plan, plan_sha, approval):
+    from .confirmation_approval import verify_confirmation_approval
+    expected = plan_payload(c, data)
+    if not plan or read_json(plan) != expected or plan_sha != digest(expected):
+        raise ValueError("confirmation plan/hash mismatch; explicit approval required")
+    return verify_confirmation_approval(approval, expected_plan=expected)
+
+
 def guard(c,args):
+    from . import confirmation_4b as cf
     if not args.execute:
         raise SystemExit("not executed: explicit --execute required")
+    if getattr(args,"split",None)=="test" or c["stage"]=="confirm":
+        if c["stage"]!="confirm" or not getattr(args,"data",None):
+            raise ValueError("test requires confirmation configuration")
+        args._confirmation_approval=confirmation_attestation(
+            c,args.data,args.plan,args.confirm_plan_sha,getattr(args,"confirmation_approval",None))
+        if getattr(args,"command",None) in {"eval","eval-shards"}:
+            check_confirmation_device(c,args)
+    if getattr(args,"approval_scope_kind",None)==cf.CONFIRM_SCOPE and (
+            getattr(args,"command",None)!="train" or not cf.is_4b(c)):
+        raise ValueError("confirmation GPU scope requires a 4B confirmation training command")
     protected_dev_eval=(getattr(args,"command",None)=="eval" and getattr(args,"split",None)=="dev")
     protected_cpu_probe=getattr(args,"command",None)=="runtime-probe"
     if getattr(args,"command",None)=="eval-shards" and getattr(args,"split",None)=="dev":
@@ -254,6 +273,14 @@ def guard(c,args):
                 and args.warmup_repeats==1 and args.measurement_repeats==2
                 and isinstance(selected_threads,list) and selected_threads==[1,4,8,16]
                 and 16==torch.get_num_threads())
+        if args.command=="train" and cf.is_4b(c):
+            cf.check_attestation(args._confirmation_approval,approval_reference,args.confirm_plan_sha)
+            cf.check_job(c,seed=args.seed,arm=args.arm,device=args.device,scope=scope_kind,
+                         job=stage,total=approved_seconds,command=command_budget,out=args.out,
+                         ledger=ledger,plan_sha=args.confirm_plan_sha)
+            if getattr(args,"resume_from",None):
+                raise ValueError("a fresh confirmation training job cannot reuse another checkpoint")
+            stage_matches[cf.CONFIRM_JOB]=True
         if args.command=="train" and c.get("stage")=="dev" and c.get("steps")==100 and c.get("grad_accum")==16:
             arm=getattr(args,"arm",None)
             seed=getattr(args,"seed",None)
@@ -391,25 +418,17 @@ def guard(c,args):
                     "max_tokens"):
             if profile.get("profile_config",{}).get(key)!=c.get(key):
                 raise ValueError(f"profiled training-relevant setting differs: {key}")
-        if provenance.get("seed") not in c["seeds"]:
+        if cf.is_4b(c):
+            cf.check_profile(c,profile,decision,profile_environment)
+            cf.check_profile(c,profile,decision,current_environment)
+        elif provenance.get("seed") not in c["seeds"]:
             raise ValueError("profile seed is outside training configuration")
         if (c.get("chunk"),c.get("recompute"),c.get("optimizer_backend"),
                 c.get("attention_backend")) != (
                 decision["selected_chunk"],decision["selected_recompute"],
                 decision["selected_optimizer_backend"],decision["selected_attention_backend"]):
             raise ValueError("training config does not use the reviewed profile selection")
-    if getattr(args,"split",None)=="test" or c["stage"]=="confirm":
-        if c["stage"]!="confirm" or not getattr(args,"data",None):
-            raise ValueError("test requires confirmation configuration")
-        expected=plan_payload(c,args.data)
-        p=read_json(args.plan) if args.plan else None
-        if p!=expected or args.confirm_plan_sha!=digest(expected):
-            raise ValueError("confirmation plan/hash mismatch; explicit approval required")
-        from .confirmation_approval import verify_confirmation_approval
-        args._confirmation_approval=verify_confirmation_approval(
-            getattr(args,"confirmation_approval",None),expected_plan=expected)
-        if getattr(args,"command",None) in {"eval","eval-shards"}:
-            check_confirmation_device(c,args)
+
 
 
 def seed_all(seed):
