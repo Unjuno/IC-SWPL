@@ -38,6 +38,18 @@ python -m src.artifact_transfer extract --archive "$LOCAL/$TAG/$TAG.zip" \
 
 途中コピーは生成器・optimizer・乱数・データ位置を含むが、取得した時点の `running` 状態を保持する。これだけで停止や再開は認めない。計画停止前には全ジョブの終端状態、CLI、監視プロセス、Notebook の独立した復元監査と、最終成果物のローカル検証を完了する。突然の喪失時は元ランタイムの停止を研究者が確認するまで元の記録や台帳を変更しない。継続時は別途承認された範囲で新規出力先を使用する。
 
+### PC での途中保存・終端コピーの検査
+
+取得した自分の学習 ZIP とマニフェストに対し、監視イベントから別途得た ZIP の SHA-256 と学習コミットを指定する。検査は GPU を使わず、ソースのランタイムや台帳を変更しない。
+
+```sh
+CUDA_VISIBLE_DEVICES='' python -m tools.verify_training_copy \
+  --archive "$LOCAL/$TAG/$TAG.zip" --manifest "$LOCAL/$TAG/$TAG.manifest.json" \
+  --watcher-sha256 "$ARCHIVE_SHA" --commit "$TRAIN_COMMIT" > "$LOCAL/$TAG/cpu_restore.json"
+```
+
+ファイル全体・世代別のハッシュ照合後に、CPU 上で生成器・AdamW・Python/NumPy/PyTorch CPU 乱数の状態を読み戻す。データ順序を seed から再構成して位置を照合し、ログの境界と連鎖ハッシュを検査する。完了したコピーでは推論用 safetensors の全テンソルも照合する。CUDA 乱数は単一 GPU 用のバイト列の存在・型・形状のみを確認する。実機での乱数復元は元の GPU 監査に委ねる。出力の `shutdown_authorized` は常に `false` である。
+
 ## 2026-12-12 時点の記録
 
 Stage17 R1はsetupのみ完了し、その後の正確なsession名statusが`not found`となった。R2は割当要求の成功終了と専用status/URL `not found`が食い違い、割当成立を確認できなかった。R3の専用名は `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T160157Z-r3`。7回目の割当要求はCLI成功と監視helperの検証を記録したが、後続の専用status/URLは`not found`で、監視ログには応答本文も永続session stateも残っていない。usageの観測値83.41 CU、2.73 CU/時、active assignment 1では所有者を特定できない。R3でNotebook01、モデル/データ取得、CUDA kernel smoke、学習、評価は未実施。Colab CLI 0.8.1の`status -s NAME`も内部で全assignmentを同期することをソース確認したため、以後`status`/`sessions`を呼ばず、ユーザーの別sessionを一覧・参照・操作しない。R3所有が研究者UIで確認されるまで新規割当・接続・停止をしない。詳細は[`PROGRESS.md`](PROGRESS.md)。
