@@ -78,12 +78,23 @@ def verified_timing_report(source, cfg):
                                          "initial_support_fraction","chunk","recompute")}}
     if report.get("model_config_identity")!=expected_identity:
         raise ValueError("confirmation timing report model/config identity differs")
+    evaluation = report.get("environments",{}).get("evaluation",{})
+    b = cfg["confirmation_budget"]
+    if b.get("evaluation_device","cuda") not in {"cpu","cuda"}:
+        raise ValueError("unknown evaluation device")
+    if evaluation.get("device")=="cpu" or b.get("evaluation_device")=="cpu":
+        if (b.get("evaluation_device")!="cpu" or evaluation.get("device")!="cpu"
+                or type(evaluation.get("torch_num_threads")) is not int or evaluation["torch_num_threads"] < 1
+                or not re.fullmatch(r"[0-9a-f]{64}", evaluation.get("torch_parallel_info_sha256") or "")
+                or b.get("evaluation_environment_sha256")!=digest(evaluation)):
+            raise ValueError("CPU evaluation requires the exact measured host settings in the plan")
     ignored_identity_keys={"training":{"draws","eval_shards","eval_shards_per_process"},
                            "evaluation":{"draws","eval_shards"}}
     for kind in ("training","evaluation"):
         identity=report.get("timing_config_identities",{}).get(kind)
+        expected = {**cfg, "evaluation_dtype": cfg["dtype"]} if kind=="evaluation" else cfg
         if (not isinstance(identity,dict)
-                or any(cfg.get(key)!=value for key,value in identity.items()
+                or any(expected.get(key)!=value for key,value in identity.items()
                        if key not in ignored_identity_keys[kind])):
             raise ValueError(f"confirmation timing report {kind} settings differ from confirmation config")
     return {"path":source["path"],"report_sha256":recorded,

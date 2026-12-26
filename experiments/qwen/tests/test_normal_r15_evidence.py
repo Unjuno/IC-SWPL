@@ -61,7 +61,9 @@ def test_r15_gpu_smoke_and_independent_cpu_base_hash():
 
 
 
-def test_current_t4_review_matches_same_vm_and_training_code():
+def test_archived_t4_review_is_self_consistent_and_requires_reprofiling_after_scope_change():
+    import pytest
+    from src.profiling import validate_profile_decision
     from src.approval_budget import check_normal_training_limits
     from src.data import digest
     from src.matrix import validate_training_evidence
@@ -97,7 +99,15 @@ def test_current_t4_review_matches_same_vm_and_training_code():
     assert not budget["failed_jobs"] and all(job["status"] == "complete" for job in budget["jobs"])
     assert not any(budget[k] for k in ("command_budget_exceeded", "work_budget_exceeded", "total_scope_exceeded"))
     check_normal_training_limits("normal_f3_seed_t4_101", 101, cfg, 58500, 49500)
-    validate_training_evidence(cfg, R15, profile_path, decision_path)
+    assert profile["provenance"]["training_code_sha"] == "5167b0d2c0d9c8ce2ab35ed2b5b562819f5e93b4c93c4a13fe8545288245cb47"
+    decision = read_json(decision_path)
+    validate_profile_decision(profile, decision)
+    for key in ("chunk", "recompute", "optimizer_backend", "attention_backend"):
+        assert cfg[key] == decision["selected_" + key]
+    # The new budget and command checks are part of the execution fingerprint.
+    # Old measurements remain evidence for R15 only.
+    with pytest.raises(ValueError, match="profiled training implementation"):
+        validate_training_evidence(cfg, R15, profile_path, decision_path)
     notebook = read_json(ROOT.parents[1] / "notebooks" / "06_normal_development.ipynb")
     selection = "".join(notebook["cells"][3]["source"])
     for name in ("normal_t4_emulated_r15/profile_results.json", "f3.optimized.t4-r15.json", decision_path.name):

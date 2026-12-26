@@ -157,3 +157,35 @@ def test_deadline_is_cooperative():
     with pytest.raises(TimeoutError):
         d.check()
     Deadline(None, clock=lambda: now[0]).check()
+
+
+def test_measured_eval_precision_and_cpu_environment_must_match_the_plan(tmp_path):
+    from pathlib import Path
+    from src.data import read_json
+
+    c = configuration(tmp_path)
+    b = c["confirmation_budget"]
+    path = Path(b["timing_source"]["path"])
+    old = read_json(path)
+    cpu = {"device": "cpu", "torch_num_threads": 4, "torch_parallel_info_sha256": "f"*64}
+
+    def assign(dtype, environment):
+        report = {k: v for k, v in old.items() if k != "report_sha256"}
+        report["environments"] = {"evaluation": environment}
+        report["timing_config_identities"]["evaluation"]["evaluation_dtype"] = dtype
+        sha = digest(report)
+        write_json(path, {**report, "report_sha256": sha})
+        b["timing_source"]["report_sha256"] = sha
+
+    assign("bfloat16", cpu)
+    with pytest.raises(ValueError, match="CPU"):
+        confirmation_budget(c)
+    b.update(evaluation_device="cpu", evaluation_environment_sha256=digest(cpu))
+    assert confirmation_budget(c)["status"] == "PASS_ESTIMATE_ONLY"
+    assign("float32", cpu)
+    with pytest.raises(ValueError, match="evaluation settings"):
+        confirmation_budget(c)
+    for environment in ({**cpu, "torch_num_threads": 16}, {"device": "cuda:0"}):
+        assign("bfloat16", environment)
+        with pytest.raises(ValueError, match="CPU"):
+            confirmation_budget(c)

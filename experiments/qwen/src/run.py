@@ -178,6 +178,21 @@ def plan_payload(c,data):
             "decision_threshold":c["threshold"],"minimum_decision_seeds":c["minimum_decision_seeds"]}
 
 
+def check_confirmation_device(c, args):
+    """Require the same CPU execution settings used for local timing estimates."""
+    b = c["confirmation_budget"]
+    if b.get("evaluation_device", "cuda") == "cpu":
+        if args.device != "cpu":
+            raise ValueError("approved evaluation device is CPU")
+        import torch
+        from .timing_audit import _environment_identity_from_record
+        measured = _environment_identity_from_record(environment(torch.device("cpu")), "current", allow_cpu=True)
+        if digest(measured) != b.get("evaluation_environment_sha256"):
+            raise ValueError("CPU evaluation environment differs from the approved timing source")
+    elif not re.fullmatch(r"cuda(?::[0-9]+)?", args.device):
+        raise ValueError("a CPU evaluation must use an explicit measured CPU budget")
+
+
 def guard(c,args):
     if not args.execute:
         raise SystemExit("not executed: explicit --execute required")
@@ -393,6 +408,8 @@ def guard(c,args):
         from .confirmation_approval import verify_confirmation_approval
         args._confirmation_approval=verify_confirmation_approval(
             getattr(args,"confirmation_approval",None),expected_plan=expected)
+        if getattr(args,"command",None) in {"eval","eval-shards"}:
+            check_confirmation_device(c,args)
 
 
 def seed_all(seed):

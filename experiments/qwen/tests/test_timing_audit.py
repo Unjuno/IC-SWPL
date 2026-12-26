@@ -211,3 +211,48 @@ def test_timing_audit_requires_minimum_generated_request_sample(tmp_path):
 
     with pytest.raises(ValueError,match="fewer than 100 generated requests"):
         audit_timing_sources([train],[evaluation])
+
+
+def test_cpu_timing_identity_uses_thread_and_library_evidence(tmp_path):
+    from pathlib import Path
+    from src.data import read_json
+    from src.timing_audit import _eval_sample
+    base = Path(__file__).resolve().parents[1] / "results/normal_t4_emulated_r15/panel32/baseline/panel/frozen_101"
+    cpu = read_json(base / "environment.json")
+    with pytest.raises(ValueError, match="CUDA"):
+        _environment_identity_from_record(cpu, "training")
+    item = _environment_identity_from_record(cpu, "local", allow_cpu=True)
+    assert item["device"] == "cpu" and item["torch_num_threads"] == 4
+    assert item["cpu_capability"] == cpu["cpu_capability"]
+    for patch in ({"torch_num_threads": 0}, {"torch_num_interop_threads": True}, {"gpu": "fake"},
+                  {"cpu_capability": ""}, {"mkldnn_enabled": None}, {"torch_parallel_info": ""}):
+        with pytest.raises(ValueError, match="CPU"):
+            _environment_identity_from_record({**cpu, **patch}, "local", allow_cpu=True)
+    with pytest.raises(ValueError, match="fewer than 100 generated"):
+        _eval_sample(base, 100)
+
+    train = tmp_path / "train"
+    create_run(train, "train")
+    write_json(train/"resource_metrics.json", {"timing_components": {
+        "optimizer_update_checkpoint_seconds_samples": [1.] * 100, "optimizer_updates": 100,
+        "setup_seconds_before_training_loop": 1, "final_artifact_save_seconds": 1}})
+    runs = []
+    for i in range(2):
+        path = tmp_path/f"local{i}"
+        create_run(path, "eval", "dev")
+        write_json(path/"status.json", {"state": "complete", "process_elapsed_seconds": 360.})
+        write_eval_measurements(path, [2.] * 100, 350.)
+        write_json(path/"resource_metrics.json", {"elapsed_seconds": 350.1})
+        write_json(path/"run.json", {**read_json(path/"run.json"), "device": "cpu"})
+        write_json(path/"environment.json", {**cpu, "torch_num_threads": 4 + i})
+        runs.append(path)
+    report = audit_timing_sources([train], runs[:1])
+    assert report["environments"]["evaluation"] == item
+    with pytest.raises(ValueError, match="different .*environments"):
+        audit_timing_sources([train], runs)
+    write_json(path/"run.json", {**read_json(path/"run.json"), "device": "cuda"})
+    with pytest.raises(ValueError, match="device"):
+        audit_timing_sources([train], [path])
+    write_json(train/"environment.json", cpu)
+    with pytest.raises(ValueError, match="CUDA"):
+        audit_timing_sources([train], runs[:1])

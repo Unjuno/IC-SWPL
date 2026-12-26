@@ -50,3 +50,27 @@ def test_confirmation_recomputes_every_success_and_length_failure():
                 dict(long, success=True), dict(ok, prompt_tokens=True), dict(ok, success=1)):
         with pytest.raises(ValueError, match="confirmation score"):
             run.check_confirmation_scores(cfg, data, [bad])
+
+
+def test_confirmation_device_gate_rechecks_cpu_runtime(monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+    from src.data import read_json, digest
+    from src.timing_audit import _environment_identity_from_record
+
+    args = SimpleNamespace(device="cpu")
+    base = Path(__file__).resolve().parents[1] / "results/normal_t4_emulated_r15/panel32/baseline/panel/frozen_101"
+    env = read_json(base/"environment.json")
+    ref = _environment_identity_from_record(env, "dev", allow_cpu=True)
+    monkeypatch.setattr(run, "environment", lambda device: env)
+    cfg = {"confirmation_budget": {}}
+    with pytest.raises(ValueError, match="CPU budget"):
+        run.check_confirmation_device(cfg, args)
+    cfg["confirmation_budget"].update(evaluation_device="cpu", evaluation_environment_sha256=digest(ref))
+    run.check_confirmation_device(cfg, args)
+    env["torch_num_threads"] = 8
+    with pytest.raises(ValueError, match="differs"):
+        run.check_confirmation_device(cfg, args)
+    args.device = "cuda"
+    with pytest.raises(ValueError, match="device"):
+        run.check_confirmation_device(cfg, args)
