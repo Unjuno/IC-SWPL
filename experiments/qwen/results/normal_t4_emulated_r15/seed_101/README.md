@@ -20,3 +20,16 @@ python -m tools.report_checkpoints \
 ```
 
 Use the training commit for evaluation. The analysis tool can run on a later checkout. Never use these intermediate copies as completed inference artifacts.
+
+## Verifying the completed seed
+
+Run this only after all five terminal jobs, the independent notebook restore audit, and handoff verification on Colab. Use the exported `runs` archive, its sidecar, the independently recorded remote ZIP digest, an unchanged extraction directory and the separate directory of watcher copies. The lightweight Git records alone do not contain the optimizer tensors.
+
+```sh
+python -m tools.report_training \
+  --archive "$ARCHIVE" --manifest "$MANIFEST" --archive-sha256 "$REMOTE_SHA256" \
+  --extracted "$EXTRACTED" --copies "$COPIES" --seed 101 --key 25a1ee148397 \
+  --commit 4266a0b0c67091b934c396e0e082e80ecac269d1 --out "$NEW_REPORT"
+```
+
+This rechecks every exported file and handoff against its manifest, binds the archived ledger to the notebook audit and compares the restored controller and optimizer checkpoints against the observed generation hashes. It requires the cumulative target-token and skipped-example counters to agree at every step between arms. The training loss and gradient series are diagnostics. Only paired evaluations on held-out prompts address answer quality.
