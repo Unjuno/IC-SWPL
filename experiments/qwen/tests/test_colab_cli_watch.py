@@ -190,6 +190,36 @@ def test_monitor_retries_explicit_503_on_four_minute_interval(tmp_path):
     assert "HTTP 503" not in log
 
 
+def test_slow_host_preserves_window_and_never_catches_up_in_a_burst(tmp_path):
+    path = tmp_path / "approval.json"
+    path.write_text(json.dumps(dict(approval(), request_timeout_seconds=361)))
+    with pytest.raises(ValueError, match="monitor timings"):
+        watch.load_approval(path, now=1000)
+    path.write_text(json.dumps(dict(approval(), request_timeout_seconds=360)))
+    record = watch.load_approval(path, now=1000)
+    clock = [1000]
+    starts = []
+
+    def request(command, **kwargs):
+        assert kwargs["timeout"] == 360
+        starts.append(clock[0])
+        clock[0] += 320 if len(starts) == 1 else 10
+        return subprocess.CompletedProcess(command, 1, "HTTP 503")
+
+    def wait(seconds):
+        clock[0] += seconds
+
+    code = watch.run_watch(record, "colab", tmp_path / "watch.jsonl",
+                           config_path=config_path(tmp_path), run=request,
+                           now=lambda: clock[0], sleep=wait)
+    assert code == 5
+    assert starts == [1000, 1320, 1560, 1800, 2040, 2280]
+    assert all(start + 360 <= 2800 for start in starts)
+    records = [json.loads(line) for line in (tmp_path / "watch.jsonl").read_text().splitlines()]
+    assert records[1]["host_command_seconds"] == 320
+    assert records[-1]["event"] == "stopped_no_request_window"
+
+
 def test_monitor_retries_colab_precondition_refusal_without_touching_other_sessions(tmp_path):
     record = approval()
     calls = []

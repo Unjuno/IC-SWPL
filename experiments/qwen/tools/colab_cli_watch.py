@@ -57,9 +57,11 @@ def load_approval(path: Path, now: int | None = None) -> dict:
         raise ValueError("approved total does not cover jobs, shutdown audit, and setup reserve")
     if record["minimum_post_allocation_setup_seconds"] != MINIMUM_POST_ALLOCATION_SETUP_SECONDS:
         raise ValueError("setup reserve differs from the reviewed experiment scope")
-    fixed_timing = {"max_monitor_seconds": 1800, "poll_interval_seconds": 240,
-                    "request_timeout_seconds": 180}
-    if any(record[key] != value for key, value in fixed_timing.items()):
+    # The host timeout includes starting Python and loading the CLI from disk.
+    # The longer option consumes the same monitor window and permits fewer launches.
+    fixed_timing = {"max_monitor_seconds": 1800, "poll_interval_seconds": 240}
+    if (any(record[key] != value for key, value in fixed_timing.items())
+            or record["request_timeout_seconds"] not in (180, 360)):
         raise ValueError("monitor timings differ from the reviewed four-minute scope")
     if record["max_monitor_seconds"] >= record["approved_total_runtime_seconds"]:
         raise ValueError("monitor window exceeds the approved scope")
@@ -150,6 +152,7 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
     attempt = 0
     _append_record(log_path, attempt, "monitor_started", session=session, gpu=gpu,
                    poll_interval_seconds=interval, max_monitor_seconds=approval["max_monitor_seconds"],
+                   host_command_timeout_seconds=request_timeout,
                    other_sessions_touched=False)
 
     if not has_allocation_headroom(approval, now()):
@@ -186,12 +189,14 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
         if config_path is not None:
             command.extend(["--config", str(config_path)])
         command.extend(["--auth=adc", "new", "-s", session, "--gpu", gpu])
+        launched = now()
         try:
             result = run(command,
                          env=env, text=True, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, timeout=request_timeout)
         except subprocess.TimeoutExpired:
             _append_record(log_path, attempt, "allocation_request_uncertain",
+                           host_command_seconds=now() - launched,
                            polling_stopped=True, session=session)
             return 4
         except OSError:
@@ -208,6 +213,7 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
                     return 3
                 _append_record(log_path, attempt, "allocated_cli_ready",
                                session=session, requested_gpu=gpu,
+                               host_command_seconds=now() - launched,
                                session_state_persisted=True,
                                hardware_verification="pending_notebook_01",
                                other_sessions_touched=False)
@@ -238,6 +244,7 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
         }
         _append_record(log_path, attempt, "allocation_refused",
                        session=session, transient=transient,
+                       host_command_seconds=now() - launched,
                        error_category=error_category,
                        named_status="not_queried_to_avoid_session_enumeration")
         if not transient:
@@ -245,7 +252,8 @@ def run_watch(approval: dict, cli: str, log_path: Path, *,
                            reason="allocation/auth/configuration error")
             return 2
 
-        next_attempt = start + attempt * interval
+        # Never catch up missed launches in a burst after a slow CLI call.
+        next_attempt = launched + interval
         delay = max(0, next_attempt - now())
         if now() + delay >= max_end:
             break
