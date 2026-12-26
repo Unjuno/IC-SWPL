@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "name": "R15_SYNTHETIC_PANEL_SENSITIVITY_ONLY",
+  "scenarios": [
+    {
+      "id": "main",
+      "training_seeds": 1,
+      "inputs_per_task": 16,
+      "draws": 4
+    },
+    {
+      "id": "supplemental",
+      "training_seeds": 3,
+      "inputs_per_task": 8,
+      "draws": 4
+    }
+  ],
+  "task_probabilities": {
+    "interior": [
+      0.65,
+      0.3
+    ],
+    "near_floor": [
+      0.03,
+      0.02
+    ]
+  },
+  "target_effects": [
+    0,
+    0.05
+  ],
+  "positive_threshold": 0.05,
+  "latent_variance": {
+    "example": 0.85,
+    "trained_example": 0.1,
+    "independent_request": 0.05
+  },
+  "shared_seed_offset": 0.005,
+  "target_seed_offset": 0.01,
+  "simulation_reps": 1000,
+  "simulation_seed": 2026122604,
+  "bootstrap_reps": 10000,
+  "bootstrap_seed": 741,
+  "confidence": {
+    "H-F1": 0.95,
+    "H-F2": 0.975,
+    "H-F3": 0.975
+  },
+  "diagnostic": "Before trained normal panel responses. Hypothetical binary scores. A sensitivity analysis, without any model, data, task scores or official tests.",
+  "operating_rule": "Count collapsed intervals as unavailable and report their frequency separately. Also record coverage of the raw intervals and coverage conditional on availability.",
+  "method": "Two standard-normal task difficulty arrays, shared seed and target-only symmetric offsets, shared seed-by-input latent value, independent request residuals across stochastic arms. Frozen outcomes are fixed across seeds and draws. Mean outcomes are fixed across draws. The same correlated requests enter H-F1 to H-F3."
+}

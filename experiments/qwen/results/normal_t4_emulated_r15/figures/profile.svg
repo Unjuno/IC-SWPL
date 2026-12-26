@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 970" width="1280" height="970" role="img" aria-labelledby="title desc">
+  <title id="title">Larger weight chunks shortened the measured update</title>
+  <desc id="desc">Tesla T4, 15.64 GB   /   BF16 emulation   /   Identical 16 training inputs   /   Two timed updates per viable configuration</desc>
+  <rect x="0" y="0" width="1280.000" height="970" rx="0" fill="#ffffff" />
+  <text x="42" y="40" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">IC-SWPL    /    QWEN3-4B    /    R15 DEVELOPMENT</text>
+  <text x="1238" y="40" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="end">26 DEC 2026     UTC</text>
+  <text x="42" y="85" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start">Larger weight chunks shortened the measured update</text>
+  <text x="42" y="119" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Tesla T4, 15.64 GB   /   BF16 emulation   /   Identical 16 training inputs   /   Two timed updates per viable configuration</text>
+  <rect x="42" y="142" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <text x="42" y="181" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="start">With recomputation</text>
+  <circle cx="423.000" cy="174" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <text x="438" y="180" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">First update</text>
+  <circle cx="588.000" cy="174" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="603" y="180" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Second update</text>
+  <rect x="826" y="164" width="24.000" height="19" rx="3" fill="#d9f2ec" />
+  <text x="860" y="180" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">Selected for training</text>
+  <text x="42" y="224" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">Chunk</text>
+  <text x="190" y="224" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">AdamW</text>
+  <text x="303" y="224" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">Attention</text>
+  <text x="427" y="224" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">Seconds per update</text>
+  <text x="935" y="224" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">First / second (s)</text>
+  <text x="1114" y="224" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">Peak reserved</text>
+  <text x="1238" y="247" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="end">GB</text>
+  <text x="435" y="250" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">86</text>
+  <text x="524" y="250" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">87</text>
+  <text x="613" y="250" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">88</text>
+  <text x="702" y="250" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">89</text>
+  <text x="791" y="250" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">90</text>
+  <text x="880" y="250" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="middle">91</text>
+  <rect x="42" y="260" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <rect x="435" y="264" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="264" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="264" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="264" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="264" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="264" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="42" y="287" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">32,768</text>
+  <text x="190" y="287" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Default</text>
+  <text x="303" y="287" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">SDPA</text>
+  <circle cx="813.323" cy="275.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="765.443" cy="288.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="287" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">90.25 / 89.71</text>
+  <text x="1238" y="287" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.657</text>
+  <rect x="435" y="302" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="302" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="302" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="302" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="302" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="302" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="190" y="325" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Default</text>
+  <text x="303" y="325" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Eager</text>
+  <circle cx="758.683" cy="313.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="790.124" cy="326.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="325" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">89.64 / 89.99</text>
+  <text x="1238" y="325" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.620</text>
+  <rect x="435" y="340" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="340" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="340" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="340" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="340" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="340" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="190" y="363" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Fused</text>
+  <text x="303" y="363" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">SDPA</text>
+  <circle cx="771.350" cy="351.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="759.028" cy="364.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="363" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">89.78 / 89.64</text>
+  <text x="1238" y="363" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.657</text>
+  <rect x="435" y="378" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="378" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="378" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="378" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="378" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="378" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="190" y="401" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Fused</text>
+  <text x="303" y="401" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Eager</text>
+  <circle cx="795.918" cy="389.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="757.356" cy="402.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="401" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">90.06 / 89.62</text>
+  <text x="1238" y="401" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.620</text>
+  <rect x="42" y="422" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <rect x="435" y="426" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="426" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="426" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="426" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="426" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="426" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="42" y="449" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">65,536</text>
+  <text x="120" y="449" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" text-anchor="start">Ref.</text>
+  <text x="190" y="449" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Default</text>
+  <text x="303" y="449" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">SDPA</text>
+  <circle cx="576.451" cy="437.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="605.490" cy="450.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="449" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">87.59 / 87.92</text>
+  <text x="1238" y="449" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.657</text>
+  <rect x="435" y="464" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="464" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="464" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="464" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="464" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="464" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="190" y="487" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Default</text>
+  <text x="303" y="487" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Eager</text>
+  <circle cx="582.351" cy="475.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="601.068" cy="488.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="487" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">87.66 / 87.87</text>
+  <text x="1238" y="487" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.620</text>
+  <rect x="435" y="502" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="502" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="502" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="502" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="502" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="502" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="190" y="525" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Fused</text>
+  <text x="303" y="525" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">SDPA</text>
+  <circle cx="631.035" cy="513.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="612.871" cy="526.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="525" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">88.20 / 88.00</text>
+  <text x="1238" y="525" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.657</text>
+  <rect x="435" y="540" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="540" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="540" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="540" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="540" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="540" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="190" y="563" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Fused</text>
+  <text x="303" y="563" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Eager</text>
+  <circle cx="562.895" cy="551.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="586.475" cy="564.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="563" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">87.44 / 87.70</text>
+  <text x="1238" y="563" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.620</text>
+  <rect x="42" y="584" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <rect x="33" y="589" width="1214.000" height="35" rx="4" fill="#d9f2ec" />
+  <rect x="435" y="588" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="588" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="588" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="588" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="588" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="588" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="42" y="611" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">131,072</text>
+  <text x="120" y="611" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="700" text-anchor="start">Used</text>
+  <text x="190" y="611" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">Default</text>
+  <text x="303" y="611" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">SDPA</text>
+  <circle cx="507.413" cy="599.5" r="5" fill="#00695d" stroke="#00695d" stroke-width="2" />
+  <circle cx="490.546" cy="612.5" r="5" fill="white" stroke="#00695d" stroke-width="2" />
+  <text x="935" y="611" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">86.81 / 86.62</text>
+  <text x="1238" y="611" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end">9.653</text>
+  <rect x="435" y="626" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="626" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="626" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="626" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="626" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="626" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="190" y="649" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Default</text>
+  <text x="303" y="649" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Eager</text>
+  <circle cx="500.816" cy="637.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="493.725" cy="650.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="649" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">86.74 / 86.66</text>
+  <text x="1238" y="649" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.615</text>
+  <rect x="435" y="664" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="664" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="664" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="664" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="664" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="664" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="190" y="687" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Fused</text>
+  <text x="303" y="687" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">SDPA</text>
+  <circle cx="503.803" cy="675.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="492.230" cy="688.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="687" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">86.77 / 86.64</text>
+  <text x="1238" y="687" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.653</text>
+  <rect x="435" y="702" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="524" y="702" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="613" y="702" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="702" y="702" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="791" y="702" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <rect x="880" y="702" width="1.000" height="36" rx="0" fill="#d5e0e6" />
+  <text x="190" y="725" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Fused</text>
+  <text x="303" y="725" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Eager</text>
+  <circle cx="486.959" cy="713.5" r="5" fill="#33578a" stroke="#33578a" stroke-width="2" />
+  <circle cx="491.749" cy="726.5" r="5" fill="white" stroke="#33578a" stroke-width="2" />
+  <text x="935" y="725" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">86.58 / 86.64</text>
+  <text x="1238" y="725" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end">9.615</text>
+  <rect x="33" y="760" width="1214.000" height="80" rx="5" fill="#fdf0e7" />
+  <text x="48" y="789" fill="#963f16" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Without recomputation   /   All four configurations ran out of memory during warmup</text>
+  <text x="48" y="820" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">65,536 weights per chunk   •   Default or fused AdamW   ×   SDPA or eager attention   •   Eight planned timings are missing.</text>
+  <text x="42" y="879" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Reference time divided by selected time was 1.0089 and 1.0149. Both exceeded the prespecified threshold.</text>
+  <text x="42" y="908" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">The selected setting retained the reference optimizer and attention backend. The timings include neither scoring nor generation.</text>
+  <text x="42" y="943" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">Source    R15 profile_results.json and optimization_decision.t4-r15.json    /    Peak reserved memory is the larger of the paired peaks.</text>
+</svg>

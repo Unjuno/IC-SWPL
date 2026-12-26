@@ -1,0 +1,2063 @@
+{
+  "commit": "aaee5e4777eb7645ec7f6f19c5ccde2f8fa13457",
+  "elapsed_seconds": 218.15856299999723,
+  "numpy": "2.3.5",
+  "plan_sha256": "440ed67c0379742e510aab7965dde8e3c81672707fc410315a2c93b8487d1361",
+  "python": "3.11.9",
+  "scenarios": [
+    {
+      "comparisons": {
+        "H-F1": {
+          "confidence": 0.95,
+          "covers_population_given_usable": {
+            "count": 911,
+            "denominator": 1000,
+            "fraction": 0.911,
+            "wilson_95": [
+              0.8917426484378812,
+              0.9271117560869926
+            ]
+          },
+          "mean_effect": 0.0011875,
+          "mean_raw_width": 0.18241601562499998,
+          "raw_coverage": {
+            "count": 911,
+            "denominator": 1000,
+            "fraction": 0.911,
+            "wilson_95": [
+              0.8917426484378812,
+              0.9271117560869926
+            ]
+          },
+          "unavailable": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero": {
+            "count": 46,
+            "denominator": 1000,
+            "fraction": 0.046,
+            "wilson_95": [
+              0.03466249276326498,
+              0.06081220394161907
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 45,
+            "denominator": 1000,
+            "fraction": 0.045,
+            "wilson_95": [
+              0.03379951228563171,
+              0.059682837936223455
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 888,
+            "denominator": 1000,
+            "fraction": 0.888,
+            "wilson_95": [
+              0.8669499763240903,
+              0.906080459091119
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 911,
+            "denominator": 1000,
+            "fraction": 0.911,
+            "wilson_95": [
+              0.8917426484378812,
+              0.9271117560869926
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 89,
+            "denominator": 1000,
+            "fraction": 0.089,
+            "wilson_95": [
+              0.07288824391300744,
+              0.10825735156211885
+            ]
+          }
+        },
+        "H-F2": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 948,
+            "denominator": 995,
+            "fraction": 0.9527638190954774,
+            "wilson_95": [
+              0.9377516132442018,
+              0.9642934430991613
+            ]
+          },
+          "mean_effect": 0.000671875,
+          "mean_raw_width": 0.11160332031250002,
+          "raw_coverage": {
+            "count": 953,
+            "denominator": 1000,
+            "fraction": 0.953,
+            "wilson_95": [
+              0.9380600619184716,
+              0.9644728948936154
+            ]
+          },
+          "unavailable": {
+            "count": 5,
+            "denominator": 1000,
+            "fraction": 0.005,
+            "wilson_95": [
+              0.0021375355273244596,
+              0.011650955373375113
+            ]
+          },
+          "usable_above_zero": {
+            "count": 22,
+            "denominator": 1000,
+            "fraction": 0.022,
+            "wilson_95": [
+              0.014572707764791058,
+              0.03308567334739963
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 17,
+            "denominator": 1000,
+            "fraction": 0.017,
+            "wilson_95": [
+              0.010640689856816328,
+              0.027055958840229925
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 940,
+            "denominator": 1000,
+            "fraction": 0.94,
+            "wilson_95": [
+              0.9235289252086434,
+              0.953103527324068
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 948,
+            "denominator": 1000,
+            "fraction": 0.948,
+            "wilson_95": [
+              0.93244426068072,
+              0.9601269637162226
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 47,
+            "denominator": 1000,
+            "fraction": 0.047,
+            "wilson_95": [
+              0.0355271051063845,
+              0.06193993808152845
+            ]
+          }
+        },
+        "H-F3": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 955,
+            "denominator": 998,
+            "fraction": 0.9569138276553106,
+            "wilson_95": [
+              0.9424669277832385,
+              0.9678567486531011
+            ]
+          },
+          "mean_effect": 0.00109375,
+          "mean_raw_width": 0.1284400390625001,
+          "raw_coverage": {
+            "count": 957,
+            "denominator": 1000,
+            "fraction": 0.957,
+            "wilson_95": [
+              0.942580996155916,
+              0.9679213465882865
+            ]
+          },
+          "unavailable": {
+            "count": 2,
+            "denominator": 1000,
+            "fraction": 0.002,
+            "wilson_95": [
+              0.000548643588120728,
+              0.007262807863492177
+            ]
+          },
+          "usable_above_zero": {
+            "count": 23,
+            "denominator": 1000,
+            "fraction": 0.023,
+            "wilson_95": [
+              0.015374276932992918,
+              0.03427645066222667
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 20,
+            "denominator": 1000,
+            "fraction": 0.02,
+            "wilson_95": [
+              0.012983682916415136,
+              0.030690005229717786
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 921,
+            "denominator": 1000,
+            "fraction": 0.921,
+            "wilson_95": [
+              0.9026250851159918,
+              0.9361527842391708
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 955,
+            "denominator": 1000,
+            "fraction": 0.955,
+            "wilson_95": [
+              0.9403171620637766,
+              0.9662004877143683
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 43,
+            "denominator": 1000,
+            "fraction": 0.043,
+            "wilson_95": [
+              0.03207865341171336,
+              0.057419003844084014
+            ]
+          }
+        }
+      },
+      "design": {
+        "draws": 4,
+        "id": "main",
+        "inputs_per_task": 16,
+        "training_seeds": 1
+      },
+      "elapsed_seconds": 23.342273299997032,
+      "population_gap": 0,
+      "regime": "interior",
+      "rng_spawn_key": [
+        0
+      ],
+      "shared_secondary_family_null_exclusion": {
+        "count": 87,
+        "denominator": 1000,
+        "fraction": 0.087,
+        "wilson_95": [
+          0.071074421452375,
+          0.10608648105669352
+        ]
+      },
+      "task_probabilities": [
+        0.65,
+        0.3
+      ]
+    },
+    {
+      "comparisons": {
+        "H-F1": {
+          "confidence": 0.95,
+          "covers_population_given_usable": {
+            "count": 893,
+            "denominator": 1000,
+            "fraction": 0.893,
+            "wilson_95": [
+              0.8723150421383737,
+              0.91067712569198
+            ]
+          },
+          "mean_effect": 0.0501640625,
+          "mean_raw_width": 0.18962968749999992,
+          "raw_coverage": {
+            "count": 893,
+            "denominator": 1000,
+            "fraction": 0.893,
+            "wilson_95": [
+              0.8723150421383737,
+              0.91067712569198
+            ]
+          },
+          "unavailable": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero": {
+            "count": 205,
+            "denominator": 1000,
+            "fraction": 0.205,
+            "wilson_95": [
+              0.18113008647590156,
+              0.23112770103057595
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 204,
+            "denominator": 1000,
+            "fraction": 0.204,
+            "wilson_95": [
+              0.1801790152622816,
+              0.23008642576116703
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 891,
+            "denominator": 1000,
+            "fraction": 0.891,
+            "wilson_95": [
+              0.8701675082488096,
+              0.9088399666154863
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 893,
+            "denominator": 1000,
+            "fraction": 0.893,
+            "wilson_95": [
+              0.8723150421383737,
+              0.91067712569198
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 207,
+            "denominator": 1000,
+            "fraction": 0.207,
+            "wilson_95": [
+              0.18303292798076143,
+              0.23320955249177389
+            ]
+          }
+        },
+        "H-F2": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 922,
+            "denominator": 1000,
+            "fraction": 0.922,
+            "wilson_95": [
+              0.9037173834289277,
+              0.9370528324092638
+            ]
+          },
+          "mean_effect": 0.048953125,
+          "mean_raw_width": 0.12324404296875006,
+          "raw_coverage": {
+            "count": 922,
+            "denominator": 1000,
+            "fraction": 0.922,
+            "wilson_95": [
+              0.9037173834289277,
+              0.9370528324092638
+            ]
+          },
+          "unavailable": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero": {
+            "count": 331,
+            "denominator": 1000,
+            "fraction": 0.331,
+            "wilson_95": [
+              0.3025295138380275,
+              0.36076393053009015
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 304,
+            "denominator": 1000,
+            "fraction": 0.304,
+            "wilson_95": [
+              0.27628526933638214,
+              0.33321481998995545
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 935,
+            "denominator": 1000,
+            "fraction": 0.935,
+            "wilson_95": [
+              0.9179944906866292,
+              0.948676229430938
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 922,
+            "denominator": 1000,
+            "fraction": 0.922,
+            "wilson_95": [
+              0.9037173834289277,
+              0.9370528324092638
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 331,
+            "denominator": 1000,
+            "fraction": 0.331,
+            "wilson_95": [
+              0.3025295138380275,
+              0.36076393053009015
+            ]
+          }
+        },
+        "H-F3": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 917,
+            "denominator": 999,
+            "fraction": 0.9179179179179179,
+            "wilson_95": [
+              0.8992531745990809,
+              0.9333809298803352
+            ]
+          },
+          "mean_effect": 0.0493203125,
+          "mean_raw_width": 0.14634619140625005,
+          "raw_coverage": {
+            "count": 917,
+            "denominator": 1000,
+            "fraction": 0.917,
+            "wilson_95": [
+              0.8982635048659464,
+              0.9325449785571007
+            ]
+          },
+          "unavailable": {
+            "count": 1,
+            "denominator": 1000,
+            "fraction": 0.001,
+            "wilson_95": [
+              0.00017654637062607809,
+              0.0056425585979579355
+            ]
+          },
+          "usable_above_zero": {
+            "count": 230,
+            "denominator": 1000,
+            "fraction": 0.23,
+            "wilson_95": [
+              0.20497969372023053,
+              0.2570867558619693
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 222,
+            "denominator": 1000,
+            "fraction": 0.222,
+            "wilson_95": [
+              0.19733303685615078,
+              0.2487946408618179
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 926,
+            "denominator": 1000,
+            "fraction": 0.926,
+            "wilson_95": [
+              0.9080945943544141,
+              0.940645007415893
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 917,
+            "denominator": 1000,
+            "fraction": 0.917,
+            "wilson_95": [
+              0.8982635048659464,
+              0.9325449785571007
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 230,
+            "denominator": 1000,
+            "fraction": 0.23,
+            "wilson_95": [
+              0.20497969372023053,
+              0.2570867558619693
+            ]
+          }
+        }
+      },
+      "design": {
+        "draws": 4,
+        "id": "main",
+        "inputs_per_task": 16,
+        "training_seeds": 1
+      },
+      "elapsed_seconds": 23.538015799997083,
+      "population_gap": 0.05,
+      "regime": "interior",
+      "rng_spawn_key": [
+        1
+      ],
+      "shared_secondary_family_null_exclusion": null,
+      "task_probabilities": [
+        0.65,
+        0.3
+      ]
+    },
+    {
+      "comparisons": {
+        "H-F1": {
+          "confidence": 0.95,
+          "covers_population_given_usable": {
+            "count": 646,
+            "denominator": 656,
+            "fraction": 0.9847560975609756,
+            "wilson_95": [
+              0.9721687822444853,
+              0.9916991158665172
+            ]
+          },
+          "mean_effect": -0.000265625,
+          "mean_raw_width": 0.0549767578125,
+          "raw_coverage": {
+            "count": 990,
+            "denominator": 1000,
+            "fraction": 0.99,
+            "wilson_95": [
+              0.9816905311296853,
+              0.9945592455544707
+            ]
+          },
+          "unavailable": {
+            "count": 344,
+            "denominator": 1000,
+            "fraction": 0.344,
+            "wilson_95": [
+              0.3152044922028449,
+              0.37398945644464826
+            ]
+          },
+          "usable_above_zero": {
+            "count": 9,
+            "denominator": 1000,
+            "fraction": 0.009,
+            "wilson_95": [
+              0.004742060667477063,
+              0.01701581616533807
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 8,
+            "denominator": 1000,
+            "fraction": 0.008,
+            "wilson_95": [
+              0.004059195818806103,
+              0.015706334530980144
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 528,
+            "denominator": 1000,
+            "fraction": 0.528,
+            "wilson_95": [
+              0.4970108021953935,
+              0.5587748993294154
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 646,
+            "denominator": 1000,
+            "fraction": 0.646,
+            "wilson_95": [
+              0.6158536169290485,
+              0.6750289695931695
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 10,
+            "denominator": 1000,
+            "fraction": 0.01,
+            "wilson_95": [
+              0.005440754445529249,
+              0.018309468870314774
+            ]
+          }
+        },
+        "H-F2": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 644,
+            "denominator": 646,
+            "fraction": 0.9969040247678018,
+            "wilson_95": [
+              0.9887827130735599,
+              0.9991505609361891
+            ]
+          },
+          "mean_effect": 0.00021875,
+          "mean_raw_width": 0.03936953125000002,
+          "raw_coverage": {
+            "count": 998,
+            "denominator": 1000,
+            "fraction": 0.998,
+            "wilson_95": [
+              0.9927371921365079,
+              0.9994513564118793
+            ]
+          },
+          "unavailable": {
+            "count": 354,
+            "denominator": 1000,
+            "fraction": 0.354,
+            "wilson_95": [
+              0.32497103040683056,
+              0.38414638307095145
+            ]
+          },
+          "usable_above_zero": {
+            "count": 2,
+            "denominator": 1000,
+            "fraction": 0.002,
+            "wilson_95": [
+              0.000548643588120728,
+              0.007262807863492177
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 1,
+            "denominator": 1000,
+            "fraction": 0.001,
+            "wilson_95": [
+              0.00017654637062607809,
+              0.0056425585979579355
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 596,
+            "denominator": 1000,
+            "fraction": 0.596,
+            "wilson_95": [
+              0.5652754709915896,
+              0.6259897913791838
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 644,
+            "denominator": 1000,
+            "fraction": 0.644,
+            "wilson_95": [
+              0.6138239300340224,
+              0.6730739635221378
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 2,
+            "denominator": 1000,
+            "fraction": 0.002,
+            "wilson_95": [
+              0.000548643588120728,
+              0.007262807863492177
+            ]
+          }
+        },
+        "H-F3": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 559,
+            "denominator": 563,
+            "fraction": 0.9928952042628775,
+            "wilson_95": [
+              0.9818760358360257,
+              0.9972337158653934
+            ]
+          },
+          "mean_effect": -1.5625e-05,
+          "mean_raw_width": 0.04152705078125005,
+          "raw_coverage": {
+            "count": 996,
+            "denominator": 1000,
+            "fraction": 0.996,
+            "wilson_95": [
+              0.9897604437227377,
+              0.9984434118595916
+            ]
+          },
+          "unavailable": {
+            "count": 437,
+            "denominator": 1000,
+            "fraction": 0.437,
+            "wilson_95": [
+              0.40655624686835734,
+              0.4679259247008226
+            ]
+          },
+          "usable_above_zero": {
+            "count": 4,
+            "denominator": 1000,
+            "fraction": 0.004,
+            "wilson_95": [
+              0.0015565881404084308,
+              0.010239556277262253
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 4,
+            "denominator": 1000,
+            "fraction": 0.004,
+            "wilson_95": [
+              0.0015565881404084308,
+              0.010239556277262253
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 493,
+            "denominator": 1000,
+            "fraction": 0.493,
+            "wilson_95": [
+              0.46209940740448396,
+              0.5239541672143138
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 559,
+            "denominator": 1000,
+            "fraction": 0.559,
+            "wilson_95": [
+              0.5280590840830492,
+              0.5894893584156553
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 4,
+            "denominator": 1000,
+            "fraction": 0.004,
+            "wilson_95": [
+              0.0015565881404084308,
+              0.010239556277262253
+            ]
+          }
+        }
+      },
+      "design": {
+        "draws": 4,
+        "id": "main",
+        "inputs_per_task": 16,
+        "training_seeds": 1
+      },
+      "elapsed_seconds": 24.05274410000129,
+      "population_gap": 0,
+      "regime": "near_floor",
+      "rng_spawn_key": [
+        2
+      ],
+      "shared_secondary_family_null_exclusion": {
+        "count": 5,
+        "denominator": 1000,
+        "fraction": 0.005,
+        "wilson_95": [
+          0.0021375355273244596,
+          0.011650955373375113
+        ]
+      },
+      "task_probabilities": [
+        0.03,
+        0.02
+      ]
+    },
+    {
+      "comparisons": {
+        "H-F1": {
+          "confidence": 0.95,
+          "covers_population_given_usable": {
+            "count": 799,
+            "denominator": 949,
+            "fraction": 0.8419388830347735,
+            "wilson_95": [
+              0.8173565672373221,
+              0.8637640892916766
+            ]
+          },
+          "mean_effect": 0.049671875,
+          "mean_raw_width": 0.11366542968749999,
+          "raw_coverage": {
+            "count": 799,
+            "denominator": 1000,
+            "fraction": 0.799,
+            "wilson_95": [
+              0.7730388134679094,
+              0.8226727849577289
+            ]
+          },
+          "unavailable": {
+            "count": 51,
+            "denominator": 1000,
+            "fraction": 0.051,
+            "wilson_95": [
+              0.03900094277526684,
+              0.06643548634476165
+            ]
+          },
+          "usable_above_zero": {
+            "count": 275,
+            "denominator": 1000,
+            "fraction": 0.275,
+            "wilson_95": [
+              0.24822587402252644,
+              0.30349616729597334
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 258,
+            "denominator": 1000,
+            "fraction": 0.258,
+            "wilson_95": [
+              0.23184403439388107,
+              0.2860081167131276
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 827,
+            "denominator": 1000,
+            "fraction": 0.827,
+            "wilson_95": [
+              0.8023165344033985,
+              0.8491807655470485
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 799,
+            "denominator": 1000,
+            "fraction": 0.799,
+            "wilson_95": [
+              0.7730388134679094,
+              0.8226727849577289
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 275,
+            "denominator": 1000,
+            "fraction": 0.275,
+            "wilson_95": [
+              0.24822587402252644,
+              0.30349616729597334
+            ]
+          }
+        },
+        "H-F2": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 877,
+            "denominator": 962,
+            "fraction": 0.9116424116424117,
+            "wilson_95": [
+              0.8920314312337118,
+              0.9279789263326771
+            ]
+          },
+          "mean_effect": 0.050390625,
+          "mean_raw_width": 0.11779189453125011,
+          "raw_coverage": {
+            "count": 877,
+            "denominator": 1000,
+            "fraction": 0.877,
+            "wilson_95": [
+              0.8551887673529645,
+              0.8959258567489271
+            ]
+          },
+          "unavailable": {
+            "count": 38,
+            "denominator": 1000,
+            "fraction": 0.038,
+            "wilson_95": [
+              0.02780900450930263,
+              0.05172692033135032
+            ]
+          },
+          "usable_above_zero": {
+            "count": 247,
+            "denominator": 1000,
+            "fraction": 0.247,
+            "wilson_95": [
+              0.22127210294989538,
+              0.27466423684379554
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 223,
+            "denominator": 1000,
+            "fraction": 0.223,
+            "wilson_95": [
+              0.19828813022889644,
+              0.24983189397210112
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 877,
+            "denominator": 1000,
+            "fraction": 0.877,
+            "wilson_95": [
+              0.8551887673529645,
+              0.8959258567489271
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 877,
+            "denominator": 1000,
+            "fraction": 0.877,
+            "wilson_95": [
+              0.8551887673529645,
+              0.8959258567489271
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 247,
+            "denominator": 1000,
+            "fraction": 0.247,
+            "wilson_95": [
+              0.22127210294989538,
+              0.27466423684379554
+            ]
+          }
+        },
+        "H-F3": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 857,
+            "denominator": 952,
+            "fraction": 0.9002100840336135,
+            "wilson_95": [
+              0.8795329773212299,
+              0.9176703590355615
+            ]
+          },
+          "mean_effect": 0.049828125,
+          "mean_raw_width": 0.1222135742187501,
+          "raw_coverage": {
+            "count": 857,
+            "denominator": 1000,
+            "fraction": 0.857,
+            "wilson_95": [
+              0.8339350119390162,
+              0.8773326825022975
+            ]
+          },
+          "unavailable": {
+            "count": 48,
+            "denominator": 1000,
+            "fraction": 0.048,
+            "wilson_95": [
+              0.036393301020807914,
+              0.06306608865013393
+            ]
+          },
+          "usable_above_zero": {
+            "count": 183,
+            "denominator": 1000,
+            "fraction": 0.183,
+            "wilson_95": [
+              0.16026284116890502,
+              0.20816332371093696
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 173,
+            "denominator": 1000,
+            "fraction": 0.173,
+            "wilson_95": [
+              0.1508192344529515,
+              0.19768346559660158
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 857,
+            "denominator": 1000,
+            "fraction": 0.857,
+            "wilson_95": [
+              0.8339350119390162,
+              0.8773326825022975
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 857,
+            "denominator": 1000,
+            "fraction": 0.857,
+            "wilson_95": [
+              0.8339350119390162,
+              0.8773326825022975
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 183,
+            "denominator": 1000,
+            "fraction": 0.183,
+            "wilson_95": [
+              0.16026284116890502,
+              0.20816332371093696
+            ]
+          }
+        }
+      },
+      "design": {
+        "draws": 4,
+        "id": "main",
+        "inputs_per_task": 16,
+        "training_seeds": 1
+      },
+      "elapsed_seconds": 24.28298039999936,
+      "population_gap": 0.05,
+      "regime": "near_floor",
+      "rng_spawn_key": [
+        3
+      ],
+      "shared_secondary_family_null_exclusion": null,
+      "task_probabilities": [
+        0.03,
+        0.02
+      ]
+    },
+    {
+      "comparisons": {
+        "H-F1": {
+          "confidence": 0.95,
+          "covers_population_given_usable": {
+            "count": 968,
+            "denominator": 998,
+            "fraction": 0.969939879759519,
+            "wilson_95": [
+              0.9574120570614151,
+              0.9788638294487675
+            ]
+          },
+          "mean_effect": -0.0014583333333333334,
+          "mean_raw_width": 0.23390294145516274,
+          "raw_coverage": {
+            "count": 970,
+            "denominator": 1000,
+            "fraction": 0.97,
+            "wilson_95": [
+              0.9574965858524128,
+              0.9789062611711653
+            ]
+          },
+          "unavailable": {
+            "count": 2,
+            "denominator": 1000,
+            "fraction": 0.002,
+            "wilson_95": [
+              0.000548643588120728,
+              0.007262807863492177
+            ]
+          },
+          "usable_above_zero": {
+            "count": 17,
+            "denominator": 1000,
+            "fraction": 0.017,
+            "wilson_95": [
+              0.010640689856816328,
+              0.027055958840229925
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 17,
+            "denominator": 1000,
+            "fraction": 0.017,
+            "wilson_95": [
+              0.010640689856816328,
+              0.027055958840229925
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 968,
+            "denominator": 1000,
+            "fraction": 0.968,
+            "wilson_95": [
+              0.9551752619162314,
+              0.9772428921412891
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 968,
+            "denominator": 1000,
+            "fraction": 0.968,
+            "wilson_95": [
+              0.9551752619162314,
+              0.9772428921412891
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 30,
+            "denominator": 1000,
+            "fraction": 0.03,
+            "wilson_95": [
+              0.0210937388288347,
+              0.042503414147587126
+            ]
+          }
+        },
+        "H-F2": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 999,
+            "denominator": 1000,
+            "fraction": 0.999,
+            "wilson_95": [
+              0.9943574414020421,
+              0.9998234536293739
+            ]
+          },
+          "mean_effect": -0.0005572916666666665,
+          "mean_raw_width": 0.13625313334095013,
+          "raw_coverage": {
+            "count": 999,
+            "denominator": 1000,
+            "fraction": 0.999,
+            "wilson_95": [
+              0.9943574414020421,
+              0.9998234536293739
+            ]
+          },
+          "unavailable": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 999,
+            "denominator": 1000,
+            "fraction": 0.999,
+            "wilson_95": [
+              0.9943574414020421,
+              0.9998234536293739
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 999,
+            "denominator": 1000,
+            "fraction": 0.999,
+            "wilson_95": [
+              0.9943574414020421,
+              0.9998234536293739
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 1,
+            "denominator": 1000,
+            "fraction": 0.001,
+            "wilson_95": [
+              0.00017654637062607809,
+              0.0056425585979579355
+            ]
+          }
+        },
+        "H-F3": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 997,
+            "denominator": 998,
+            "fraction": 0.998997995991984,
+            "wilson_95": [
+              0.9943461784281564,
+              0.9998230997852144
+            ]
+          },
+          "mean_effect": 0.00022916666666666674,
+          "mean_raw_width": 0.15459790040707078,
+          "raw_coverage": {
+            "count": 999,
+            "denominator": 1000,
+            "fraction": 0.999,
+            "wilson_95": [
+              0.9943574414020421,
+              0.9998234536293739
+            ]
+          },
+          "unavailable": {
+            "count": 2,
+            "denominator": 1000,
+            "fraction": 0.002,
+            "wilson_95": [
+              0.000548643588120728,
+              0.007262807863492177
+            ]
+          },
+          "usable_above_zero": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 995,
+            "denominator": 1000,
+            "fraction": 0.995,
+            "wilson_95": [
+              0.9883490446266249,
+              0.9978624644726756
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 997,
+            "denominator": 1000,
+            "fraction": 0.997,
+            "wilson_95": [
+              0.9912169859464969,
+              0.9989792161188614
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 1,
+            "denominator": 1000,
+            "fraction": 0.001,
+            "wilson_95": [
+              0.00017654637062607809,
+              0.0056425585979579355
+            ]
+          }
+        }
+      },
+      "design": {
+        "draws": 4,
+        "id": "supplemental",
+        "inputs_per_task": 8,
+        "training_seeds": 3
+      },
+      "elapsed_seconds": 32.600649600004544,
+      "population_gap": 0,
+      "regime": "interior",
+      "rng_spawn_key": [
+        4
+      ],
+      "shared_secondary_family_null_exclusion": {
+        "count": 2,
+        "denominator": 1000,
+        "fraction": 0.002,
+        "wilson_95": [
+          0.000548643588120728,
+          0.007262807863492177
+        ]
+      },
+      "task_probabilities": [
+        0.65,
+        0.3
+      ]
+    },
+    {
+      "comparisons": {
+        "H-F1": {
+          "confidence": 0.95,
+          "covers_population_given_usable": {
+            "count": 933,
+            "denominator": 998,
+            "fraction": 0.9348697394789579,
+            "wilson_95": [
+              0.9178318352599102,
+              0.9485727164360795
+            ]
+          },
+          "mean_effect": 0.05055729166666667,
+          "mean_raw_width": 0.2517262398868743,
+          "raw_coverage": {
+            "count": 933,
+            "denominator": 1000,
+            "fraction": 0.933,
+            "wilson_95": [
+              0.9157879467581331,
+              0.9468980803933762
+            ]
+          },
+          "unavailable": {
+            "count": 2,
+            "denominator": 1000,
+            "fraction": 0.002,
+            "wilson_95": [
+              0.000548643588120728,
+              0.007262807863492177
+            ]
+          },
+          "usable_above_zero": {
+            "count": 74,
+            "denominator": 1000,
+            "fraction": 0.074,
+            "wilson_95": [
+              0.05935499258410698,
+              0.09190540564558597
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 73,
+            "denominator": 1000,
+            "fraction": 0.073,
+            "wilson_95": [
+              0.05845902621241335,
+              0.0908090255342507
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 932,
+            "denominator": 1000,
+            "fraction": 0.932,
+            "wilson_95": [
+              0.9146861384770105,
+              0.9460075421914699
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 933,
+            "denominator": 1000,
+            "fraction": 0.933,
+            "wilson_95": [
+              0.9157879467581331,
+              0.9468980803933762
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 76,
+            "denominator": 1000,
+            "fraction": 0.076,
+            "wilson_95": [
+              0.06114944807170235,
+              0.0940956431240484
+            ]
+          }
+        },
+        "H-F2": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 968,
+            "denominator": 1000,
+            "fraction": 0.968,
+            "wilson_95": [
+              0.9551752619162314,
+              0.9772428921412891
+            ]
+          },
+          "mean_effect": 0.05090625,
+          "mean_raw_width": 0.15618740774777268,
+          "raw_coverage": {
+            "count": 968,
+            "denominator": 1000,
+            "fraction": 0.968,
+            "wilson_95": [
+              0.9551752619162314,
+              0.9772428921412891
+            ]
+          },
+          "unavailable": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero": {
+            "count": 141,
+            "denominator": 1000,
+            "fraction": 0.141,
+            "wilson_95": [
+              0.12080112670494819,
+              0.1639464858876804
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 140,
+            "denominator": 1000,
+            "fraction": 0.14,
+            "wilson_95": [
+              0.11986857462597704,
+              0.1628866914836227
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 968,
+            "denominator": 1000,
+            "fraction": 0.968,
+            "wilson_95": [
+              0.9551752619162314,
+              0.9772428921412891
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 968,
+            "denominator": 1000,
+            "fraction": 0.968,
+            "wilson_95": [
+              0.9551752619162314,
+              0.9772428921412891
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 141,
+            "denominator": 1000,
+            "fraction": 0.141,
+            "wilson_95": [
+              0.12080112670494819,
+              0.1639464858876804
+            ]
+          }
+        },
+        "H-F3": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 962,
+            "denominator": 998,
+            "fraction": 0.9639278557114228,
+            "wilson_95": [
+              0.9504660753610545,
+              0.9738318680381235
+            ]
+          },
+          "mean_effect": 0.05118229166666667,
+          "mean_raw_width": 0.18229193395894847,
+          "raw_coverage": {
+            "count": 962,
+            "denominator": 1000,
+            "fraction": 0.962,
+            "wilson_95": [
+              0.9482730796686497,
+              0.9721909954906974
+            ]
+          },
+          "unavailable": {
+            "count": 2,
+            "denominator": 1000,
+            "fraction": 0.002,
+            "wilson_95": [
+              0.000548643588120728,
+              0.007262807863492177
+            ]
+          },
+          "usable_above_zero": {
+            "count": 75,
+            "denominator": 1000,
+            "fraction": 0.075,
+            "wilson_95": [
+              0.06025180497346736,
+              0.0930009397392545
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 75,
+            "denominator": 1000,
+            "fraction": 0.075,
+            "wilson_95": [
+              0.06025180497346736,
+              0.0930009397392545
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 962,
+            "denominator": 1000,
+            "fraction": 0.962,
+            "wilson_95": [
+              0.9482730796686497,
+              0.9721909954906974
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 962,
+            "denominator": 1000,
+            "fraction": 0.962,
+            "wilson_95": [
+              0.9482730796686497,
+              0.9721909954906974
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 75,
+            "denominator": 1000,
+            "fraction": 0.075,
+            "wilson_95": [
+              0.06025180497346736,
+              0.0930009397392545
+            ]
+          }
+        }
+      },
+      "design": {
+        "draws": 4,
+        "id": "supplemental",
+        "inputs_per_task": 8,
+        "training_seeds": 3
+      },
+      "elapsed_seconds": 31.792545700001938,
+      "population_gap": 0.05,
+      "regime": "interior",
+      "rng_spawn_key": [
+        5
+      ],
+      "shared_secondary_family_null_exclusion": null,
+      "task_probabilities": [
+        0.65,
+        0.3
+      ]
+    },
+    {
+      "comparisons": {
+        "H-F1": {
+          "confidence": 0.95,
+          "covers_population_given_usable": {
+            "count": 666,
+            "denominator": 666,
+            "fraction": 1.0,
+            "wilson_95": [
+              0.9942651223358775,
+              1.0
+            ]
+          },
+          "mean_effect": 0.0003593750000000001,
+          "mean_raw_width": 0.0752563009549329,
+          "raw_coverage": {
+            "count": 1000,
+            "denominator": 1000,
+            "fraction": 1.0,
+            "wilson_95": [
+              0.996173241514445,
+              1.0
+            ]
+          },
+          "unavailable": {
+            "count": 334,
+            "denominator": 1000,
+            "fraction": 0.334,
+            "wilson_95": [
+              0.3054523188740042,
+              0.36381816494320013
+            ]
+          },
+          "usable_above_zero": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 641,
+            "denominator": 1000,
+            "fraction": 0.641,
+            "wilson_95": [
+              0.6107804510612619,
+              0.6701404030458117
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 666,
+            "denominator": 1000,
+            "fraction": 0.666,
+            "wilson_95": [
+              0.6361818350568,
+              0.6945476811259959
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          }
+        },
+        "H-F2": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 722,
+            "denominator": 722,
+            "fraction": 1.0,
+            "wilson_95": [
+              0.9947075786674743,
+              1.0
+            ]
+          },
+          "mean_effect": 0.0005885416666666665,
+          "mean_raw_width": 0.05419659545117979,
+          "raw_coverage": {
+            "count": 1000,
+            "denominator": 1000,
+            "fraction": 1.0,
+            "wilson_95": [
+              0.996173241514445,
+              1.0
+            ]
+          },
+          "unavailable": {
+            "count": 278,
+            "denominator": 1000,
+            "fraction": 0.278,
+            "wilson_95": [
+              0.2511220562741525,
+              0.30657702449343394
+            ]
+          },
+          "usable_above_zero": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 718,
+            "denominator": 1000,
+            "fraction": 0.718,
+            "wilson_95": [
+              0.6893175585138386,
+              0.7450139747864594
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 722,
+            "denominator": 1000,
+            "fraction": 0.722,
+            "wilson_95": [
+              0.6934229755065661,
+              0.7488779437258474
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          }
+        },
+        "H-F3": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 647,
+            "denominator": 647,
+            "fraction": 1.0,
+            "wilson_95": [
+              0.9940977041818221,
+              1.0
+            ]
+          },
+          "mean_effect": 0.00029687499999999994,
+          "mean_raw_width": 0.05457902346278462,
+          "raw_coverage": {
+            "count": 1000,
+            "denominator": 1000,
+            "fraction": 1.0,
+            "wilson_95": [
+              0.996173241514445,
+              1.0
+            ]
+          },
+          "unavailable": {
+            "count": 353,
+            "denominator": 1000,
+            "fraction": 0.353,
+            "wilson_95": [
+              0.32399373843890167,
+              0.3831313285558515
+            ]
+          },
+          "usable_above_zero": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 636,
+            "denominator": 1000,
+            "fraction": 0.636,
+            "wilson_95": [
+              0.605710772604704,
+              0.665248349087225
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 647,
+            "denominator": 1000,
+            "fraction": 0.647,
+            "wilson_95": [
+              0.6168686714441486,
+              0.6760062615610983
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 0,
+            "denominator": 1000,
+            "fraction": 0.0,
+            "wilson_95": [
+              0.0,
+              0.0038267584855551234
+            ]
+          }
+        }
+      },
+      "design": {
+        "draws": 4,
+        "id": "supplemental",
+        "inputs_per_task": 8,
+        "training_seeds": 3
+      },
+      "elapsed_seconds": 29.47152410000126,
+      "population_gap": 0,
+      "regime": "near_floor",
+      "rng_spawn_key": [
+        6
+      ],
+      "shared_secondary_family_null_exclusion": {
+        "count": 0,
+        "denominator": 1000,
+        "fraction": 0.0,
+        "wilson_95": [
+          0.0,
+          0.0038267584855551234
+        ]
+      },
+      "task_probabilities": [
+        0.03,
+        0.02
+      ]
+    },
+    {
+      "comparisons": {
+        "H-F1": {
+          "confidence": 0.95,
+          "covers_population_given_usable": {
+            "count": 778,
+            "denominator": 938,
+            "fraction": 0.8294243070362474,
+            "wilson_95": [
+              0.804021314967535,
+              0.8521400742049219
+            ]
+          },
+          "mean_effect": 0.049671875,
+          "mean_raw_width": 0.15330173094565416,
+          "raw_coverage": {
+            "count": 778,
+            "denominator": 1000,
+            "fraction": 0.778,
+            "wilson_95": [
+              0.7512053591381822,
+              0.8026669631438492
+            ]
+          },
+          "unavailable": {
+            "count": 62,
+            "denominator": 1000,
+            "fraction": 0.062,
+            "wilson_95": [
+              0.04866418011998064,
+              0.07868806031336564
+            ]
+          },
+          "usable_above_zero": {
+            "count": 34,
+            "denominator": 1000,
+            "fraction": 0.034,
+            "wilson_95": [
+              0.024431348663226313,
+              0.04713519024531107
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 34,
+            "denominator": 1000,
+            "fraction": 0.034,
+            "wilson_95": [
+              0.024431348663226313,
+              0.04713519024531107
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 786,
+            "denominator": 1000,
+            "fraction": 0.786,
+            "wilson_95": [
+              0.7595111793607143,
+              0.8102999147855483
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 778,
+            "denominator": 1000,
+            "fraction": 0.778,
+            "wilson_95": [
+              0.7512053591381822,
+              0.8026669631438492
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 34,
+            "denominator": 1000,
+            "fraction": 0.034,
+            "wilson_95": [
+              0.024431348663226313,
+              0.04713519024531107
+            ]
+          }
+        },
+        "H-F2": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 830,
+            "denominator": 950,
+            "fraction": 0.8736842105263158,
+            "wilson_95": [
+              0.8510433973564847,
+              0.8933151052376743
+            ]
+          },
+          "mean_effect": 0.04896354166666667,
+          "mean_raw_width": 0.15765641737098737,
+          "raw_coverage": {
+            "count": 830,
+            "denominator": 1000,
+            "fraction": 0.83,
+            "wilson_95": [
+              0.805465935038086,
+              0.8520084043614475
+            ]
+          },
+          "unavailable": {
+            "count": 50,
+            "denominator": 1000,
+            "fraction": 0.05,
+            "wilson_95": [
+              0.03813026239274882,
+              0.06531382024425081
+            ]
+          },
+          "usable_above_zero": {
+            "count": 26,
+            "denominator": 1000,
+            "fraction": 0.026,
+            "wilson_95": [
+              0.017803938201616326,
+              0.03782382884268993
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 26,
+            "denominator": 1000,
+            "fraction": 0.026,
+            "wilson_95": [
+              0.017803938201616326,
+              0.03782382884268993
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 828,
+            "denominator": 1000,
+            "fraction": 0.828,
+            "wilson_95": [
+              0.8033660485432,
+              0.8501235978902758
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 830,
+            "denominator": 1000,
+            "fraction": 0.83,
+            "wilson_95": [
+              0.805465935038086,
+              0.8520084043614475
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 26,
+            "denominator": 1000,
+            "fraction": 0.026,
+            "wilson_95": [
+              0.017803938201616326,
+              0.03782382884268993
+            ]
+          }
+        },
+        "H-F3": {
+          "confidence": 0.975,
+          "covers_population_given_usable": {
+            "count": 821,
+            "denominator": 939,
+            "fraction": 0.8743343982960596,
+            "wilson_95": [
+              0.8515962774936602,
+              0.8940221861654499
+            ]
+          },
+          "mean_effect": 0.049046875,
+          "mean_raw_width": 0.16354154960985007,
+          "raw_coverage": {
+            "count": 821,
+            "denominator": 1000,
+            "fraction": 0.821,
+            "wilson_95": [
+              0.7960253362714628,
+              0.8435178847808108
+            ]
+          },
+          "unavailable": {
+            "count": 61,
+            "denominator": 1000,
+            "fraction": 0.061,
+            "wilson_95": [
+              0.0477797751260337,
+              0.07758011882428367
+            ]
+          },
+          "usable_above_zero": {
+            "count": 18,
+            "denominator": 1000,
+            "fraction": 0.018,
+            "wilson_95": [
+              0.011415740009567788,
+              0.028273255170507345
+            ]
+          },
+          "usable_above_zero_and_reaches_threshold": {
+            "count": 18,
+            "denominator": 1000,
+            "fraction": 0.018,
+            "wilson_95": [
+              0.011415740009567788,
+              0.028273255170507345
+            ]
+          },
+          "usable_and_covers_given_seed_effect": {
+            "count": 819,
+            "denominator": 1000,
+            "fraction": 0.819,
+            "wilson_95": [
+              0.7939304685301967,
+              0.841628059556019
+            ]
+          },
+          "usable_and_covers_population": {
+            "count": 821,
+            "denominator": 1000,
+            "fraction": 0.821,
+            "wilson_95": [
+              0.7960253362714628,
+              0.8435178847808108
+            ]
+          },
+          "usable_excludes_zero": {
+            "count": 18,
+            "denominator": 1000,
+            "fraction": 0.018,
+            "wilson_95": [
+              0.011415740009567788,
+              0.028273255170507345
+            ]
+          }
+        }
+      },
+      "design": {
+        "draws": 4,
+        "id": "supplemental",
+        "inputs_per_task": 8,
+        "training_seeds": 3
+      },
+      "elapsed_seconds": 29.073644299998705,
+      "population_gap": 0.05,
+      "regime": "near_floor",
+      "rng_spawn_key": [
+        7
+      ],
+      "shared_secondary_family_null_exclusion": null,
+      "task_probabilities": [
+        0.03,
+        0.02
+      ]
+    }
+  ],
+  "scope": "R15_SYNTHETIC_PANEL_SENSITIVITY_ONLY",
+  "source": {
+    "src/analysis.py": "2780572d49a98168d65e4ffb353d28db7cf842815c0f7f504ef6aa538f5f23f6",
+    "src/calibrate.py": "f1fff34580c43468ece5bf26ab17f43460860c22bd0afe609beee245e1889ed8",
+    "tools/calibrate_panels.py": "ede85e108c7bf264b21829fe06f220fcf9215951625b5c9d81eb9b3daaed9731"
+  }
+}

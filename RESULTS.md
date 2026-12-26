@@ -1,5 +1,9 @@
 # Qwen3-4B development results (running record)
 
+## R15 normal development (2026-12-26 UTC)
+
+The [T4 run record](experiments/qwen/results/normal_t4_emulated_r15/README.md) documents the model hashes, GPU integration check and actual training profile. The [frozen local baseline and prompt diagnostic](experiments/qwen/results/normal_t4_emulated_r15/FORMAT_PROBE.md) quantify a format sensitivity that can dominate strict accuracy. With identical frozen weights and 32 shared inputs, an additional instruction changed strict accuracy from 0/32 to 13/32. The Markdown sensitivity score went from 18/32 to 13/32. These are paired prompt diagnostics and cannot answer the hypotheses about the controller. See [results](experiments/qwen/RESULTS.md), [limitations](experiments/qwen/LIMITATIONS.md) and the [Japanese manuscript](experiments/qwen/MANUSCRIPT.ja.md).
+
 ## Stage13 mechanism and optimization checks
 
 - Real Qwen3-4B/L4 F1 integration smoke: PASS for frozen base weights, finite controller gradient, input-conditioned effective-weight change, one effective weight held across generation, and greedy KV-cache sequence equality. F1 records a raw cached logit maximum difference of 0.2754 despite equal greedy sequence (minimum top-1 margin 10.75); do not claim backend-independent logit equivalence.

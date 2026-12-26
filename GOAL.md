@@ -1,6 +1,10 @@
 # IC-SWPL Qwen移植研究ゴール
 
-## 目的
+## 進行中の開発系列（2026年12月26日）
+
+専用のColab T4で[Qwen3-4Bの実機検査・通常開発用の速度計測](experiments/qwen/results/normal_t4_emulated_r15/README.md)を終え、seed 101で5方式を各100更新する系列を開始した。生成と採点はローカルCPUで行う。[固定モデルの32問](experiments/qwen/results/normal_t4_emulated_r15/panel32/README.md)と[追加指示の診断](experiments/qwen/results/normal_t4_emulated_r15/FORMAT_PROBE.md)を区別する。現行の開発試験、条件付きの[追加seed](experiments/qwen/plans/PRIMARY_SEEDS.md)、事前固定と研究者承認を要する独立確認を別々に記録する。既存CUの範囲で進め、別セッションには介入しない。
+
+## 目的と初期経過
 
 既存のIC-SWPLパイロットを維持し、入力依存の確率的な実重み制御を事後学習済みQwenへ移植する。Google Colab上で環境・データ・コードrevisionを追跡可能にし、実機検査、開発試験、独立確認試験、解析、報告を承認済み計算予算内で行う。成功結果を前提とせず、研究仮説を妥当な方法で検証して証拠と結論を残す。
 
