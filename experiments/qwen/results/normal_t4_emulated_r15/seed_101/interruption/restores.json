@@ -1,0 +1,166 @@
+{
+  "arm": "swpl_static",
+  "checkpoint_observations": 52,
+  "code_tree_sha": "ead423e5d42f780a3d8f9cd6536f16aec1bfa8c526039e728b752c1d1966f74b",
+  "commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+  "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+  "copies": [
+    {
+      "adamw_parameter_states": 0,
+      "archive_sha256": "7a159a055a7804faf42e3607662dd226404f2c21e6ee5bdf7f226406fa14b9df",
+      "arm": "swpl_static",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "change_from_initial": {
+        "changed": 0,
+        "max_abs": 0.0,
+        "numel": 90782,
+        "rms": 0.0
+      },
+      "change_from_previous": null,
+      "commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+      "controller_sha256": "8aa9e1f2bf73441e233f5971af420de20babb8cbce5692418ed8e368102be44d",
+      "cpu_state_restore": "passed",
+      "cuda_rng": "stored_only",
+      "cursor": 0,
+      "generation": "training_state.step00000000.01798270686991614112.pt",
+      "generation_sha256": "95c5c066e60cf2e29c99122289d7c9f3ececfc4fc3c11fa9021c185e905a8ffa",
+      "last_update": null,
+      "metrics_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observed_elapsed_seconds": 90.00957445300082,
+      "seed": 101,
+      "shutdown_authorized": false,
+      "status": "running",
+      "step": 0,
+      "tag": "swpl_static_101-after-000",
+      "tokens": 0
+    },
+    {
+      "adamw_parameter_states": 8,
+      "archive_sha256": "4101691c7c1ffe63443df4ac49162133ae67d8ac89effefdfccfb690a8ecf817",
+      "arm": "swpl_static",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "change_from_initial": {
+        "changed": 49822,
+        "max_abs": 0.00010000169277191162,
+        "numel": 90782,
+        "rms": 7.230406490238933e-05
+      },
+      "change_from_previous": {
+        "changed": 49822,
+        "max_abs": 0.00010000169277191162,
+        "numel": 90782,
+        "rms": 7.230406490238933e-05
+      },
+      "commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+      "controller_sha256": "348efb9aced2628fdddb02b57699773b83046ea5238688c3b370f8c7f1494df6",
+      "cpu_state_restore": "passed",
+      "cuda_rng": "stored_only",
+      "cursor": 16,
+      "generation": "training_state.step00000001.01798270776555684870.pt",
+      "generation_sha256": "c5fe7d9d970023c042163dcf8596f478913f46f3c240a2309474f6b03cd979d4",
+      "last_update": {
+        "grad_norm": 0.07539203017950058,
+        "length_skips": 0,
+        "loss": 12.757326126098633,
+        "step": 1,
+        "target_tokens": 39
+      },
+      "metrics_sha256": "4ba3b2e39d9fa45972a96f40e309c92b8015627d9df04f5d058c196e4ac07e8d",
+      "observed_elapsed_seconds": 180.07065770999907,
+      "seed": 101,
+      "shutdown_authorized": false,
+      "status": "running",
+      "step": 1,
+      "tag": "swpl_static_101-after-001",
+      "tokens": 39
+    },
+    {
+      "adamw_parameter_states": 8,
+      "archive_sha256": "1719ab2e8dbf0405de822a67fd226cadf54cf95d1b462345a3a8d7ac9ef71c9f",
+      "arm": "swpl_static",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "change_from_initial": {
+        "changed": 49822,
+        "max_abs": 0.0025957822799682617,
+        "numel": 90782,
+        "rms": 0.0010729089285017774
+      },
+      "change_from_previous": {
+        "changed": 49819,
+        "max_abs": 0.0024973154067993164,
+        "numel": 90782,
+        "rms": 0.0010284703412143346
+      },
+      "commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+      "controller_sha256": "be334e5815af0ab91cd8e05d7df1b77702cb2bc70c73ac504fd28eb9961efd5b",
+      "cpu_state_restore": "passed",
+      "cuda_rng": "stored_only",
+      "cursor": 400,
+      "generation": "training_state.step00000025.01798272854333874135.pt",
+      "generation_sha256": "cbe60ab450d4445874a887b47ed2305204c010814f411992963d33a06e1a9c60",
+      "last_update": {
+        "grad_norm": 0.06552080065011978,
+        "length_skips": 0,
+        "loss": 9.947006225585938,
+        "step": 25,
+        "target_tokens": 1044
+      },
+      "metrics_sha256": "5e05181fd7766ea4f24f9f10f49b35ae772e6cd370a68ea3e81b7dffd92c9258",
+      "observed_elapsed_seconds": 2250.2926932619994,
+      "seed": 101,
+      "shutdown_authorized": false,
+      "status": "running",
+      "step": 25,
+      "tag": "swpl_static_101-after-025",
+      "tokens": 1044
+    },
+    {
+      "adamw_parameter_states": 8,
+      "archive_sha256": "faf9852592a2a53bcf828541839805b3cb5fe7af19dd835e50d5658b322218fb",
+      "arm": "swpl_static",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "change_from_initial": {
+        "changed": 49822,
+        "max_abs": 0.005637824535369873,
+        "numel": 90782,
+        "rms": 0.002151184490864969
+      },
+      "change_from_previous": {
+        "changed": 49821,
+        "max_abs": 0.0031679868698120117,
+        "numel": 90782,
+        "rms": 0.0011366965043427112
+      },
+      "commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+      "controller_sha256": "f5a044038fe52119f007258ee078a69adaf7dab76608fc2549681c8ff22937e1",
+      "cpu_state_restore": "passed",
+      "cuda_rng": "stored_only",
+      "cursor": 800,
+      "generation": "training_state.step00000050.01798275020467055000.pt",
+      "generation_sha256": "b5486ae97bb819bd9cc5f8eb7db7bb7a4d37817e9a425b0caad86b8e8dc57712",
+      "last_update": {
+        "grad_norm": 0.09879018366336823,
+        "length_skips": 0,
+        "loss": 11.245407104492188,
+        "step": 50,
+        "target_tokens": 2127
+      },
+      "metrics_sha256": "5f3878732cdcbaf9f35bab51cf7477ae251bc430e332ad0b9a7366df40b97328",
+      "observed_elapsed_seconds": 4410.485619701998,
+      "seed": 101,
+      "shutdown_authorized": false,
+      "status": "running",
+      "step": 50,
+      "tag": "swpl_static_101-after-050",
+      "tokens": 2127
+    }
+  ],
+  "last_backed_up_step": 50,
+  "last_observed_step": 51,
+  "schema": 1,
+  "seed": 101,
+  "shutdown_authorized": false,
+  "terminal_copy_verified": false,
+  "watcher_incidents": [],
+  "watcher_log_sha256": "cdd18ffa3fc90f34390ab5a97659f4281d7b9e9e135d0bb787873252842621eb"
+}

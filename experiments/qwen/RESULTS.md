@@ -1,5 +1,7 @@
 # IC-SWPL Qwen experiment results
 
+**R15 interrupted.** [External evidence](results/normal_t4_emulated_r15/seed_101/interruption/README.md) confirms 100 updates each for correlated and independent training. For the input-independent control, 51 updates were observed and 50 are recoverable. The dedicated runtime was gone on recheck. Whole-seed verification and the paired trained comparison remain incomplete.
+
 ## Qwen3-4B normal development on T4 and local CPU (2026-12-26 UTC)
 
 The [R15 hardware and optimizer record](results/normal_t4_emulated_r15/README.md) links the full matching model receipt, integration checks and 16-candidate training profile. Four configurations exhausted memory in warmup. Twelve completed both measurements. With recomputation on, the selected 131,072-weight chunk took 86.81 and 86.62 seconds per accumulated update on the profile batch. T4 used emulated BF16.

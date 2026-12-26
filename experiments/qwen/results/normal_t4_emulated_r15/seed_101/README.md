@@ -1,5 +1,7 @@
 # Qwen3-4B normal development, seed 101
 
+**R15 interrupted.** [External evidence](interruption/README.md) confirms 100 updates each for correlated and independent training. For the input-independent control, 51 updates were observed and 50 are recoverable. The dedicated runtime was gone on recheck. Whole-seed verification and the paired trained comparison remain incomplete.
+
 ## Measured training on the dedicated T4
 
 ![Training loss, measured time and peak reserved memory by condition](../figures/training.svg)
