@@ -84,6 +84,39 @@ def _validate_watcher_audit(watcher, checkpoint_audit):
         raise ValueError("handoff checkpoint watcher audit differs from CLI checkpoint audit")
 
 
+def require_normal_training_budget(report, out, seed, arms):
+    """Bind a fresh ledger audit to every expected normal-training run in order."""
+    expected = [(f"normal_f3_train_{arm}_{seed}", "train", "complete",
+                 str((Path(out) / "train" / f"{arm}_{seed}").resolve())) for arm in arms]
+    jobs = report.get("jobs")
+    if (report.get("scope_kind") != f"normal_f3_seed_{seed}"
+            or report.get("job_count") != 5 or len(expected) != 5
+            or report.get("failed_jobs") != []
+            or any(report.get(key) is not False for key in (
+                "command_budget_exceeded", "work_budget_exceeded", "total_scope_exceeded"))
+            or not isinstance(jobs, list)
+            or [(job.get("approval_job"), job.get("command"), job.get("status"),
+                 job.get("run_path")) for job in jobs] != expected):
+        raise ValueError("approval ledger must cover the five completed training runs within budget")
+
+
+def require_normal_training_restore(run_dir, arm, seed, cli, watcher, independent):
+    """Compare the notebook's fresh restore with both independently saved receipts."""
+    run = Path(run_dir).resolve()
+    if _json(run / "status.json").get("state") != "complete" or cli.get("state") != "passed":
+        raise ValueError(f"training or CLI checkpoint audit incomplete for {run}")
+    _validate_watcher_audit(watcher, cli)
+    restored = json.loads(json.dumps(independent, default=os.fspath))
+    expected = {"run_dir": str(run), "status": "complete", "arm": arm, "seed": seed,
+                "step": 100, "configured_steps": 100, "uncheckpointed_log_bytes": 0}
+    if (not set(CHECKPOINT_AUDIT_FIELDS).issubset(restored)
+            or any(restored.get(key) != value for key, value in expected.items())
+            or restored.get("fallback_generation") is not False
+            or restored != cli["result"] or restored != watcher["final_audit"]):
+        raise ValueError(f"fresh restore conflicts with training identity, CLI or watcher for {run}")
+    return restored
+
+
 def pack_handoff(run_dir, data_dir, out_dir, tag):
     """Pack evaluation and timing-audit artifacts; verify upstream hashes before writing."""
     run = Path(run_dir).resolve()

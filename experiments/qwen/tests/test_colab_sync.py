@@ -300,7 +300,7 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "RUNS=ROOT/'artifacts'/'runs'" in joined
     assert "DRIVE_MOUNT" not in joined and "/content/drive" not in joined
     assert "require_minimum_setup_headroom(scope)" in joined
-    assert "qwen3-4b-stage17-normal-profile-2026-12-12/profile_results.json" in joined
+    assert "python_executable=str(Q/'.venv-cuda/bin/python')" in joined
     assert "expected_gpu='Tesla T4' if TAG.endswith('_emulated') else 'NVIDIA L4'" in joined
     assert "RUNTIME=json.loads(subprocess.check_output([str(Q/'.venv-cuda/bin/python')" in joined
     assert "decoder.raw_decode(preflight_run.stdout,offset)" in joined
@@ -322,6 +322,69 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     handoff = code[-1]
     assert "pack_handoff" in handoff and "verify_handoff" in handoff
     assert "official test data" in "\n".join("".join(cell.get("source", [])) for cell in cells if cell["cell_type"] == "markdown")
+
+
+def test_normal_f3_shutdown_runs_real_notebook_cells_and_rejects_conflicts(tmp_path, monkeypatch):
+    from src import run, approval_budget
+    from src.data import read_json, write_json
+    import shlex
+
+    repo = Path(__file__).resolve().parents[3]
+    cells = json.loads((repo / "notebooks/06_normal_development.ipynb").read_text(encoding="utf-8"))["cells"]
+    source = {cell["id"]: "".join(cell["source"]) for cell in cells}
+    jobs, restores = [], {}
+    for arm in approval_budget.NORMAL_F3_ARMS:
+        folder = (tmp_path / "train" / f"{arm}_101").resolve()
+        folder.mkdir(parents=True)
+        jobs.append(dict(command="train", status="complete", run_path=str(folder),
+                         approval_job=f"normal_f3_train_{arm}_101"))
+        audit = dict(run_dir=str(folder), arm=arm, seed=101, step=100, configured_steps=100,
+                     status="complete", path=str(folder / "training_state.pt.100"), timestamp=45,
+                     sha256="a" * 64, base_sha="b" * 64, metrics_offset=75, metrics_sha256="c" * 64,
+                     inference_artifact_sha256="d" * 64, uncheckpointed_log_bytes=0, fallback_generation=False)
+        write_json(folder / "status.json", {"state": "complete"})
+        write_json(folder / "checkpoint_audit.json", dict(state="passed", result=audit))
+        write_json(folder / "checkpoint_watch.json", dict(schema=1, state="passed", command_exit_code=0, final_audit=audit))
+        restores[folder] = dict(audit, path=Path(audit["path"]))
+    report = dict(job_count=5, jobs=jobs, scope_kind="normal_f3_seed_101", failed_jobs=[],
+                  command_budget_exceeded=False, work_budget_exceeded=False, total_scope_exceeded=False)
+    monkeypatch.setattr(run, "audit_training_checkpoint", lambda folder: restores[folder])
+    ns = dict(STAGE="train", RUN_NORMAL_TRAINING=True, TRAIN_COMMANDS=["test"] * 5,
+              subprocess=SimpleNamespace(run=lambda *a, **kw: SimpleNamespace(returncode=0)),
+              shlex=shlex, Q=tmp_path, ledger=tmp_path / "ledger", SEED=101, OUT=tmp_path, COMMIT="f"*40,
+              GPU_APPROVAL=dict(reference="fixture", total_seconds=45000, job_budget_seconds=36000),
+              audit_approval_budget=lambda *a, **kw: report, json=json, read_json=read_json, write_json=write_json)
+    with pytest.raises(RuntimeError, match="independent Notebook"):
+        exec(source["normalf3_12"], ns)
+    exec(source["normalf3_08"], ns)
+    exec(source["normalf3_10"], ns)
+    saved = read_json(tmp_path / "notebook_shutdown_audit.json")
+    assert saved == ns["shutdown_audit"] and len(saved["audits"]) == 5
+    for key, value in [("command_budget_exceeded", True), ("work_budget_exceeded", True),
+                       ("total_scope_exceeded", True), ("scope_kind", "normal_f3_seed_102")]:
+        original, report[key] = report[key], value
+        with pytest.raises(ValueError, match="approval ledger"):
+            exec(source["normalf3_10"], ns)
+        report[key] = original
+        assert ns["shutdown_audit"] is None
+    for key, value in [("status", "failed"), ("run_path", jobs[1]["run_path"]), ("approval_job", "wrong")]:
+        original, jobs[0][key] = jobs[0][key], value
+        with pytest.raises(ValueError, match="approval ledger"):
+            exec(source["normalf3_08"], ns)
+        jobs[0][key] = original
+    first = next(iter(restores))
+    restores[first]["sha256"] = "e" * 64
+    with pytest.raises(ValueError, match="fresh restore"):
+        exec(source["normalf3_10"], ns)
+    with pytest.raises(RuntimeError, match="independent Notebook"):
+        exec(source["normalf3_12"], ns)
+    restores[first]["sha256"] = "a" * 64
+    watcher = first / "checkpoint_watch.json"
+    result = read_json(watcher)
+    result["final_audit"]["step"] = 99
+    write_json(watcher, result)
+    with pytest.raises(ValueError, match="watcher audit differs"):
+        exec(source["normalf3_10"], ns)
 
 def test_colab_cli_notebook_runbook_disables_idle_timeout_without_claiming_hard_cap():
     repo = Path(__file__).resolve().parents[3]
