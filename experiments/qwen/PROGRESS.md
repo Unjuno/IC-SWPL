@@ -1,3 +1,11 @@
+# 2026-12-26 Local verification and normal-development preparation
+
+- Rechecked both local copies of the three 4B weight shards, 398 tensor names and target shape. All ten Windows snapshot files matched the prior receipt. Regenerated the pinned normal train and dev data from a clean checkout. Both digests matched Stage17. See [local evidence](results/qwen3-4b-local-verification-2026-12-26.json). No official test data were read.
+- Normal train and dev have zero common row IDs and zero flagged near pairs. Three minimum-dev items occur in normal training and the remaining 61 in normal dev. Do not pool the two development stages or treat the minimum split as a new holdout.
+- The [R7 scoring audit](results/qwen3-4b-r7-minimum-local-eval-2026-12-12/README.md#scoring-audit-on-2026-12-26) found a consequential answer-format discrepancy. The historical observations are preserved. H-F1 through H-F3 remain UNCERTAIN. The [CPU projections](LOCAL_EVAL_RUNBOOK.md) use the actual 128-token cap and one shared baseline.
+- Windows offline suite launched on `3d6757c` with 363 passed and 4 skipped. A subsequent Ubuntu run covered the four Windows skips plus the updated allocation and workload tests (21 passed). The source under test included the five-job ledger and independent restore comparison, the full snapshot gate, and explicit attention masks for F1. These local checks do not certify the Colab runtime.
+- The two older allocation timeouts left no private session and the following account usage checks showed zero assignments. The new host timeout option in `c8c608a` leaves the 30-minute window, minimum four-minute launch interval, and post-allocation budget checks intact. A timeout still suspends allocation until ownership is reconciled. GPU profiling and training require real allocation and new evidence.
+
 # 2026-12-12 Stage18 R7 minimum training and local evaluation completed
 
 - Dedicated Colab CLI T4 run used pinned Qwen3-4B revision `1cfa9a7208912126459214e8b04321603b3df60c`; actual model weights were fetched and used. F1 passed; a 16-candidate profile retained chunk 65,536/recompute/default AdamW/SDPA because all four recompute-off candidates OOMed and no alternate beat reference noise.

@@ -1,3 +1,7 @@
+# 2026-12-26 Qwen3-4B verification
+
+The [current Qwen log](experiments/qwen/PROGRESS.md) records the rechecked local weights, training and development split hashes, checkpoint and ledger fixes, and unresolved GPU work. The [scoring audit](experiments/qwen/RESULTS.md) reproduces all 384 minimum-run results and documents the divergence from the strict protocol. H-F1 through H-F3 remain UNCERTAIN. No independent confirmation has been run.
+
 # 2026-12-12 Stage18 Qwen3-4B minimum run and local evaluation
 
 - Actually fetched and verified Qwen3-4B pinned weights in the dedicated Colab CLI T4 run; F1 and 16-candidate profile completed, followed by the approved 10-update minimum controller training. T4 BF16 was emulated. CLI, watcher and independent restore audits passed and the artifact bundle checksum verified.

@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-26",
+  "host_checks": {
+    "WSL_Ubuntu": {
+      "index_and_shards_passed": true,
+      "time_utc": "2026-12-26T00:46:47.448070+00:00"
+    },
+    "Windows": {
+      "all_files_match": "qwen3-4b-r7-minimum-local-eval-2026-12-12/model_receipt.json",
+      "file_count": 10,
+      "index_and_shards_passed": true,
+      "snapshot_bytes": 8060896856,
+      "time_utc": "2026-12-26T00:30:37.087585+00:00"
+    }
+  },
+  "normal_data": {
+    "development_examples": 256,
+    "manifest": {
+      "files": {
+        "dev": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+        "train": "888cd35fa1166ddd2094c577333cf8ce5a83b20e356228187ff14999b6baac16"
+      },
+      "source": {
+        "data_seed": 20261204,
+        "datasets": {
+          "arc": {
+            "id": "allenai/ai2_arc",
+            "revision": "210d026faf9955653af8916fad021475a3f00453",
+            "subset": "ARC-Challenge"
+          },
+          "gsm8k": {
+            "id": "openai/gsm8k",
+            "revision": "740312add88f781978c0658806c59bc2815b9866",
+            "subset": "main"
+          }
+        },
+        "dev_per_task": 128,
+        "train_per_task": 768
+      }
+    },
+    "minimum_dev_in_normal_dev": 61,
+    "minimum_dev_in_normal_training": 3,
+    "minimum_train_in_normal_dev": 0,
+    "note": "The development stages overlap. The earlier minimum dev set must not be used as an independent holdout for normal training.",
+    "preparation_commit": "5698a8a2b84779860df05db95916a379f81a4b48",
+    "train_dev_near_pairs": 0,
+    "train_dev_same_ids": 0,
+    "training_examples": 1536
+  },
+  "notes": [
+    "Both copies verified the exact indexed tensor names and SHA-256 of all three weight shards.",
+    "These are local checks. Each assigned runtime must also fetch and verify its own files."
+  ],
+  "schema": 1,
+  "type": "local_snapshot_and_split_integrity_only",
+  "weights": {
+    "bytes": 8044982000,
+    "repo_id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "shards": [
+      {
+        "bytes": 3957900840,
+        "file": "model-00001-of-00003.safetensors",
+        "sha256": "328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223",
+        "tensor_count": 174
+      },
+      {
+        "bytes": 3987450520,
+        "file": "model-00002-of-00003.safetensors",
+        "sha256": "6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5",
+        "tensor_count": 219
+      },
+      {
+        "bytes": 99630640,
+        "file": "model-00003-of-00003.safetensors",
+        "sha256": "e4bf436957184f4eeb86a80e9db394503f1f56446b2e6b7edeac5b81470f4ca1",
+        "tensor_count": 5
+      }
+    ],
+    "status": "passed",
+    "target": {
+      "data_offsets": [
+        1989087232,
+        2038894592
+      ],
+      "dtype": "BF16",
+      "shape": [
+        2560,
+        9728
+      ]
+    },
+    "target_name": "model.layers.14.mlp.down_proj.weight",
+    "tensor_count": 398,
+    "weight_index_sha256": "6dc0981b8829fead746441f68f38f24c5ca4a3a66351f652c26c6df0efc43ab2"
+  }
+}
