@@ -7,6 +7,7 @@ import torch
 
 from src import checkpoint_watch as watch, run
 from src.data import digest, write_json
+from tools.report_checkpoints import audit as audit_copies, changes
 from tools.verify_training_copy import validate_order, verify
 
 
@@ -74,3 +75,35 @@ def test_intermediate_cpu_copy_requires_external_digest_rng_and_optimizer(tmp_pa
             assert checked["cuda_rng"] == "stored_only" and checked["shutdown_authorized"] is False
             with pytest.raises(ValueError, match="identity mismatch"):
                 verify(*paths, receipt["archive_sha256"], "5"*40)
+            event = {"event": "checkpoint_published", "elapsed_seconds": 30.0,
+                     **watch.observe_latest_checkpoint(folder)}
+            published = {"event": "interim_copy_available", **receipt}
+            events = tmp_path / "events.jsonl"
+            def emit(*records):
+                events.write_text("".join(json.dumps(item) + "\n" for item in records), encoding="utf-8")
+            emit(event, published)
+            report = audit_copies(events, tmp_path / label, commit)
+            assert report["last_observed_step"] == report["last_backed_up_step"] == step
+            assert not report["terminal_copy_verified"] and not report["shutdown_authorized"]
+            copy = report["copies"][0]
+            if step:
+                assert copy["change_from_initial"] is None and copy["last_update"]["target_tokens"] == 6
+            else:
+                assert copy["change_from_initial"]["changed"] == 0 and copy["last_update"] is None
+            emit(event, {**published, "archive_sha256": "b"*64})
+            with pytest.raises(ValueError, match="matching downloaded archive"):
+                audit_copies(events, tmp_path / label, commit)
+            emit({**event, "sha256": "b"*64}, published)
+            with pytest.raises(ValueError, match="observed generation"):
+                audit_copies(events, tmp_path / label, commit)
+            emit(event, event, published)
+            with pytest.raises(ValueError, match="publication order"):
+                audit_copies(events, tmp_path / label, commit)
+
+
+def test_copy_report_changes_are_over_parameter_values():
+    left = {"a": torch.tensor([0., 2.]), "b": torch.tensor([1., 1.])}
+    right = {"a": torch.tensor([0., 5.]), "b": torch.tensor([-3., 1.])}
+    assert changes(left, right) == {"numel": 4, "changed": 2, "rms": 2.5, "max_abs": 4.}
+    with pytest.raises(ValueError, match="state keys"):
+        changes(left, {"b": right["b"]})

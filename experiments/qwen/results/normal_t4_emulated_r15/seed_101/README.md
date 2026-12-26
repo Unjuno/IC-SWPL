@@ -1,0 +1,22 @@
+# Qwen3-4B normal development, seed 101
+
+## Launch and first update
+
+The dedicated T4 ran [commit 4266a0b](https://github.com/Unjuno/IC-SWPL/tree/4266a0b0c67091b934c396e0e082e80ecac269d1) after the [profile review](../README.md). The Colab Python environment passed 400 offline checks with one pandas warning about optional bottleneck 1.4.2. The local and remote source tree digests matched. The five reviewed commands have canonical SHA-256 `2cc854207bcfda509a425ef9306b9716398bcbcb9cc061c55431986e8ae95ae0`.
+
+The scope opened 2026-12-26 at 02:47 UTC with 70.43 account CU observed immediately beforehand. It reserves 9,900 seconds per job and 58,500 seconds in total, including setup and shutdown. The ceiling is 21.45 CU if the rate stays at 1.32 CU/hour. Report actual account observations separately.
+
+The [first watcher events](first_update_events.jsonl) and [CPU restore report](first_update_restore.json) cover correlated IC-SWPL only. The initial controller matched the profile's initial parameters. After one accumulated update, 90,782 of 90,782 **controller parameters** changed, with RMS change 0.00009653. The frozen model digest matched the F1 record. The 24,903,680 entries of the controlled projection are a different quantity. These checks give no evidence about answer accuracy.
+
+Step zero and step one were downloaded independently. Their CPU restores checked the controller, AdamW, data cursor, metrics prefix and host RNG states. The source CUDA RNG bytes are present. A CPU check cannot test CUDA restore or authorize shutdown.
+
+With the original ZIP files and manifests outside Git in `COPIES/<tag>*/<tag>.zip` and `COPIES/<tag>*/<tag>.manifest.json`, repeat from `experiments/qwen` on a checkout containing the reporting tool.
+
+```sh
+python -m tools.report_checkpoints \
+  --events results/normal_t4_emulated_r15/seed_101/first_update_events.jsonl \
+  --copies "$COPIES" --commit 4266a0b0c67091b934c396e0e082e80ecac269d1 \
+  --out "$NEW_REPORT"
+```
+
+Use the training commit for evaluation. The analysis tool can run on a later checkout. Never use these intermediate copies as completed inference artifacts.

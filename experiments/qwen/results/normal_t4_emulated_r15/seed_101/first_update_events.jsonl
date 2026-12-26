@@ -1,0 +1,4 @@
+{"bytes": 388613, "elapsed_seconds": 90.00799314100004, "event": "checkpoint_published", "generation": "training_state.step00000000.01798253431557401580.pt", "sha256": "27f0c4e5b8e818ac0d4d9af4e57071e64f56f67c483951b27c882234c36560ab", "step": 0}
+{"archive_sha256": "954a7a67ed4b41f2e2734679518d50c42cea034ea8a7b5499208de225d811995", "event": "interim_copy_available", "step": 0, "tag": "swpl_corr_101-after-000"}
+{"bytes": 1121213, "elapsed_seconds": 180.05930312800047, "event": "checkpoint_published", "generation": "training_state.step00000001.01798253518811958370.pt", "sha256": "d487e9af4648c6909571c40af5e60892838fe1942a703609be49c0b25c1c3689", "step": 1}
+{"archive_sha256": "f03e525e673b5d67d819bdba3d2c91a4814ebffc6226934461c70c9eb979c719", "event": "interim_copy_available", "step": 1, "tag": "swpl_corr_101-after-001"}

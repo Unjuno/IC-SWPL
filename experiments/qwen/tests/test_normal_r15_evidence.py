@@ -102,3 +102,30 @@ def test_current_t4_review_matches_same_vm_and_training_code():
     selection = "".join(notebook["cells"][3]["source"])
     for name in ("normal_t4_emulated_r15/profile_results.json", "f3.optimized.t4-r15.json", decision_path.name):
         assert selection.count(name) == 1
+
+
+def test_first_two_copies_are_still_intermediate_and_start_from_profiled_weights():
+    from src.data import digest, read_jsonl
+    from src.run import file_sha
+
+    directory = R15 / "seed_101"
+    receipt = read_json(directory / "first_update_restore.json")
+    events = directory / "first_update_events.jsonl"
+    assert file_sha(events) == receipt["watcher_log_sha256"]
+    assert receipt["config_sha"] == digest(read_json(ROOT / "configs" / "f3.optimized.t4-r15.json"))
+    assert (receipt["arm"], receipt["seed"]) == ("swpl_corr", 101)
+    assert not receipt["shutdown_authorized"] and not receipt["terminal_copy_verified"]
+    profile = read_json(R15 / "profile_results.json")
+    initial, first = receipt["copies"]
+    assert initial["step"] == 0 and first["step"] == 1
+    assert initial["controller_sha256"] == profile["controller_initial_sha"]
+    assert first["change_from_initial"]["numel"] == 90782
+    assert first["cursor"] == 16 and first["last_update"]["target_tokens"] == first["tokens"]
+    assert first["adamw_parameter_states"] == 8
+    rows = read_jsonl(events)
+    for saved, observed, copied in zip(receipt["copies"], rows[::2], rows[1::2], strict=True):
+        assert observed["event"] == "checkpoint_published" and copied["event"] == "interim_copy_available"
+        assert saved["base_sha"] == profile["model_base_sha"]
+        assert saved["generation_sha256"] == observed["sha256"]
+        assert saved["archive_sha256"] == copied["archive_sha256"]
+        assert saved["cpu_state_restore"] == "passed" and saved["cuda_rng"] == "stored_only"
