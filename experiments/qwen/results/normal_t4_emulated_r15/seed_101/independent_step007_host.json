@@ -1,0 +1,21 @@
+{
+  "arm": "swpl_ind",
+  "commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+  "cuda_rng": "stored_only",
+  "cursor": 112,
+  "events_sha256": "6aff85a5a7540b4f9ae7c697c355ba40246944ebe3ced4a0cc6f463c017d33b3",
+  "generation": "training_state.step00000007.01798262803023734921.pt",
+  "generation_sha256": "dea9ed67256f668c15527e7acf487d20e341a2b55a78b33e35e495ac7e8a5384",
+  "host_restore": "passed",
+  "initial_archive_sha256": "49d03308eae828f3b9a788cb0ce8cb7b456a8854770f93893d53ef44f96bfe47",
+  "metrics_download_sha256": "c066f522eb32f51721a16edd336a89a222c786249b99138e5be314334ec64a7a",
+  "metrics_offset": 797,
+  "metrics_sha256": "31583dcb82003c56cff8ea54f1cdc5a3cb17e922a7766af75459e01844b6c718",
+  "resume_authorized": false,
+  "scope": "HOST_COPY_OF_LIVE_GENERATION",
+  "seed": 101,
+  "shutdown_authorized": false,
+  "step": 7,
+  "terminal_audit": false,
+  "tokens": 290
+}

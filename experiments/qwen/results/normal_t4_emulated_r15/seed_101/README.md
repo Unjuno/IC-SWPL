@@ -41,6 +41,8 @@ python -m tools.report_checkpoints \
 
 Use the training commit for evaluation. The analysis tool can run on a later checkout. Never use these intermediate copies as completed inference artifacts.
 
+[Extra host copies](../../../plans/HOST_CHECKPOINTS.md) can preserve a more recent generation between watcher transfers. The independent-training step-seven check is recorded separately from the six correlated watcher archives.
+
 ## Verifying the completed seed
 
 Run this only after all five terminal jobs, the independent notebook restore audit, and handoff verification on Colab. Use the exported `runs` archive, its sidecar, the independently recorded remote ZIP digest, an unchanged extraction directory and the separate directory of watcher copies. The lightweight Git records alone do not contain the optimizer tensors.
