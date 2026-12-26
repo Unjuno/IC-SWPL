@@ -57,21 +57,36 @@ def panel(data, cfg):
     return plan, rows
 
 
-def approved_sources(root, cfg, data, seed, commit):
-    """Bind all five transferred artifacts to one terminal notebook audit."""
+def approved_sources(root, cfg, data, seed, commit, *, primary_only=False):
+    """Bind all required transferred artifacts to the matching terminal notebook audit."""
     record = read_json(root / "notebook_shutdown_audit.json")
     report = record["budget"]
     arms = budget.NORMAL_F3_ARMS
     t4 = cfg["max_job_seconds"] == budget.T4_F3_JOB_SECONDS
     jobs = report["jobs"]
+    expected_scope = budget.normal_training_scope(seed, t4)
+    if primary_only:
+        from tools import primary_seeds as primary
+        primary.check_settings(cfg)
+        primary.check_completed_budget(report, seed, root.name)
+        if (record.get("primary_plan_sha256") != primary.PLAN_SHA
+                or read_json(root / "train" / f"swpl_corr_{seed}" / "optimization_profile.json")
+                != read_json(primary.PROFILE / "profile_results.json")
+                or read_json(root / "train" / f"swpl_corr_{seed}" / "optimization_decision.json")
+                != read_json(primary.DECISION)):
+            raise ValueError("unmatched supplemental provenance")
+        arms = ("swpl_corr",)
+        expected_scope = budget.PRIMARY_TRAIN_SCOPES[seed]
     if (record["commit"] != commit or record["seed"] != seed
-            or report["scope_kind"] != budget.normal_training_scope(seed, t4)
+            or report["scope_kind"] != expected_scope
             or report["job_count"] != len(arms) or report["failed_jobs"] != []
             or any(report[k] is not False for k in (
                 "work_budget_exceeded", "total_scope_exceeded", "command_budget_exceeded"))
             or [j["approval_job"] for j in jobs] != [budget.normal_training_job(a, seed, t4) for a in arms]
             or any(j["command"] != "train" or j["status"] != "complete" for j in jobs)
             or [a["arm"] for a in record["audits"]] != list(arms)):
+        if primary_only:
+            raise ValueError("incomplete or conflicting supplemental training record")
         raise ValueError("incomplete or conflicting five-arm training record")
     paths = {}
     for arm, entry, job in zip(arms, record["audits"], jobs, strict=True):
@@ -153,6 +168,11 @@ def requested_panel(a, cfg):
     plan, rows = panel(a.data, cfg)
     if plan != read_json(PLAN):
         raise ValueError("development panel differs from fixed selection")
+    if getattr(a, "primary", False):
+        from tools.primary_seeds import panel_subset
+        if (a.training is None or a.seed not in budget.PRIMARY_SEEDS or getattr(a, "format_probe", False)):
+            raise ValueError("supplemental panel requires the trained controller for 102 or 103, original prompts only")
+        return panel_subset(plan, rows, cfg)
     if getattr(a, "format_probe", False):
         from tools.format_probe import locked
         if a.training is not None or a.seed != 101:
@@ -170,13 +190,25 @@ def execute(a):
         raise ValueError("only one seed-101 frozen baseline can be paired across development seeds")
     commit = run.require_clean_checkout()
     cfg = run.read_config(a.config)
-    if cfg != run.read_config(Q / "configs" / "f3.optimized.t4-r15.json"):
-        raise ValueError("local execution requires the exact R15 reviewed compute settings")
-    arms = ("frozen",) if baseline else METHODS
-    kind = "local_normal_dev_eval_bf16_" + ("baseline" if baseline else f"seed_{a.seed}")
-    seconds = 2700 if baseline else 4800
-    command = seconds * len(arms)
-    total = command + 900 + budget.SHUTDOWN_RESERVE_SECONDS
+    primary_only = getattr(a, "primary", False)
+    if primary_only:
+        import torch
+        from tools import primary_seeds as primary
+        if (baseline or a.seed not in budget.PRIMARY_SEEDS or getattr(a, "format_probe", False)
+                or cfg != run.read_config(primary.CONFIG) or torch.get_num_threads() != 4):
+            raise ValueError("supplemental CPU execution requires the reviewed seed, settings and four threads")
+        arms = budget.PRIMARY_EVAL_ARMS
+        kind = budget.PRIMARY_EVAL_SCOPES[a.seed]
+        seconds = budget.PRIMARY_EVAL_JOB_SECONDS
+        total, command = budget.PRIMARY_EVAL_LIMITS
+    else:
+        if cfg != run.read_config(Q / "configs" / "f3.optimized.t4-r15.json"):
+            raise ValueError("local execution requires the exact R15 reviewed compute settings")
+        arms = ("frozen",) if baseline else METHODS
+        kind = "local_normal_dev_eval_bf16_" + ("baseline" if baseline else f"seed_{a.seed}")
+        seconds = 2700 if baseline else 4800
+        command = seconds * len(arms)
+        total = command + 900 + budget.SHUTDOWN_RESERVE_SECONDS
     limits = dict(approval_reference=a.approval_reference, total_seconds=total, command_budget_seconds=command)
     a.out.mkdir(parents=True, exist_ok=False)
     ledger = a.out / "ledger.json"
@@ -184,7 +216,10 @@ def execute(a):
     plan, rows = requested_panel(a, cfg)
     if digest(plan) != a.plan_sha256:
         raise ValueError("development panel differs from fixed selection")
-    sources = {} if baseline else approved_sources(a.training, cfg, a.data, a.seed, commit)
+    if primary_only:
+        sources = approved_sources(a.training, cfg, a.data, a.seed, commit, primary_only=True)
+    else:
+        sources = {} if baseline else approved_sources(a.training, cfg, a.data, a.seed, commit)
     write_json(a.out / "panel.json", plan)
     previous = run.install_training_sigterm_handler("SIGTERM received during local panel evaluation")
     try:
@@ -217,7 +252,9 @@ def main():
     parser.add_argument("--approval-reference", default="")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--plan-sha256")
-    parser.add_argument("--format-probe", action="store_true", help="separate frozen-only diagnostic with its own locked prompt digest")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--format-probe", action="store_true", help="separate frozen-only diagnostic with its own locked prompt digest")
+    mode.add_argument("--primary", action="store_true", help="supplemental seed 102 or 103, three arms on 16 locked inputs")
     parser.add_argument("--execute", action="store_true")
     a = parser.parse_args()
     if a.execute:

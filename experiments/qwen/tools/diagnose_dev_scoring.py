@@ -43,7 +43,7 @@ def verified_log(path, expected):
     raise ValueError("development log digest mismatch")
 
 
-def audit_arm(path, data, *, scored=None, panel_only=False, format_only=False):
+def audit_arm(path, data, *, scored=None, panel_only=False, format_only=False, primary_only=False):
     run = read_json(path / "run.json")
     config = read_json(path / "config.json")
     summary = read_json(path / "summary.json")
@@ -53,14 +53,20 @@ def audit_arm(path, data, *, scored=None, panel_only=False, format_only=False):
             or read_json(path / "status.json")["state"] != "complete"
             or manifest != read_json(data / "manifest.json") or "test" in manifest["files"]):
         raise ValueError("requires completed unsharded development results and matching development data")
-    if panel_only and format_only:
-        raise ValueError("format probe must stay separate from the original panel")
-    if panel_only or format_only:
+    if sum((panel_only, format_only, primary_only)) > 1:
+        raise ValueError("frozen probe, supplemental and original panel must stay separate")
+    if panel_only or format_only or primary_only:
         from tools.normal_panel import PLAN, SCOPE, panel, verify_items
         plan, subset = panel(data, config)
         if plan != read_json(PLAN):
             raise ValueError("unexpected parent development panel")
         expected_scope = SCOPE
+        if primary_only:
+            from tools.primary_seeds import panel_subset, budget
+            if run["arm"] not in budget.PRIMARY_EVAL_ARMS or run["seed"] not in budget.PRIMARY_SEEDS:
+                raise ValueError("unexpected supplemental method or seed")
+            plan, subset = panel_subset(plan, subset, config)
+            expected_scope = plan["scope"]
         if format_only:
             from tools.format_probe import SCOPE as expected_scope, locked
             if run["arm"] != "frozen" or run["seed"] != 101:

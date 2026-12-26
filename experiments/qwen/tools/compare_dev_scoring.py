@@ -15,14 +15,14 @@ REPEATS = 10000
 BOOTSTRAP_SEED = 741
 
 
-def audited_draws(folder, data, *, panel_only=False):
+def audited_draws(folder, data, *, panel_only=False, primary_only=False):
     scores = {rule: [] for rule in RULES}
-    arm = audit_arm(folder, data, scored=scores, panel_only=panel_only)
+    arm = audit_arm(folder, data, scored=scores, panel_only=panel_only, primary_only=primary_only)
     summary, run = (read_json(folder / (key + ".json")) for key in ("summary", "run"))
     if (run["device"] != "cpu" or run["evaluation_dtype"] != summary["evaluation_dtype"]
             or summary.get("evaluation_dtype") not in ("bfloat16", "float32")):
         raise ValueError("expected local, precision-matched evaluation")
-    return {**arm, **({"panel_sha256": run["panel_sha256"]} if panel_only else {}),
+    return {**arm, **({"panel_sha256": run["panel_sha256"]} if panel_only or primary_only else {}),
             "config_sha": run["config_sha"], "code_tree_sha": run["code_tree_sha"],
             "dtype": run["evaluation_dtype"], "base_sha": summary["base_sha"],
             "evaluation_base_sha": summary["evaluation_base_sha"],

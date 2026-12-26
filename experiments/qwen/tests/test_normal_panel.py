@@ -46,7 +46,7 @@ def setup(tmp_path, monkeypatch, methods, missing=False):
     fixtures = [{"id": key, "task": key.split(":")[0], "labels": ["A", "B"],
                  "reference": "A" if key.startswith("arc:") else "23"} for key in plan["ordered_ids"]]
     monkeypatch.setattr(panel, "panel", lambda *_: (plan, fixtures))
-    monkeypatch.setattr(panel, "approved_sources", lambda *_: {a: a for a in panel.budget.NORMAL_F3_ARMS})
+    monkeypatch.setattr(panel, "approved_sources", lambda *_, **kw: {a: a for a in panel.budget.NORMAL_F3_ARMS})
     base = read_json(panel.EVIDENCE / "smoke" / "summary.json")["base_sha"]
 
     def generate(args, config, out):
@@ -63,7 +63,7 @@ def setup(tmp_path, monkeypatch, methods, missing=False):
         log.write_text("".join(json.dumps(row) + "\n" for row in pairs), encoding="utf-8")
         write_json(out / "environment.json", {"device": "cpu"})
         write_json(out / "parameter_counts.json", {"additional_parameters": 0})
-        write_json(out / "summary.json", dict(examples=32, draws=len(pairs), base_sha=base,
+        write_json(out / "summary.json", dict(examples=len(args._shared_rows), draws=len(pairs), base_sha=base,
             task_accuracy={"arc": 1, "gsm8k": 1}, evaluation_total_seconds=1.5,
             evaluation_loop_mean_seconds_per_request=.01,
             checkpoint_artifact_sha=None if args.arm == "frozen" else "b"*64,
@@ -73,6 +73,57 @@ def setup(tmp_path, monkeypatch, methods, missing=False):
     return argparse.Namespace(execute=True, approval_reference="unit-test", out=tmp_path / "run",
          data=data, config=Path("cfg"), plan_sha256=digest(plan), seed=101,
          training=tmp_path / "training" if methods else None)
+
+
+@pytest.mark.parametrize("seed", (102, 103))
+def test_supplemental_panel_uses_only_the_same_generator_on_16_registered_inputs(tmp_path, monkeypatch, seed):
+    import torch
+    from tools import primary_seeds as primary, report_panel
+    from tools.diagnose_dev_scoring import audit_arm
+
+    a = setup(tmp_path, monkeypatch, True)
+    a.seed = seed
+    a.primary = True
+    a.plan_sha256 = primary.PLAN_SHA
+    monkeypatch.setattr(torch, "get_num_threads", lambda: 4)
+    plan, rows = panel.requested_panel(a, panel.run.read_config(a.config))
+    assert [r["id"] for r in rows] == plan["ordered_ids"] == read_json(panel.PLAN)["ordered_ids"][:16]
+    assert len(rows) == len(set(plan["ordered_ids"])) == 16
+    panel.execute(a)
+    report = read_json(a.out / "budget_audit.json")
+    assert report["job_count"] == 3 and report["charged_seconds"] == 8100
+    assert report["scope_kind"] == panel.budget.PRIMARY_EVAL_SCOPES[seed]
+    records = report_panel.read_scope(a.out, a.data, False, primary_only=True)
+    assert {r["arm"]: r["request_count"] for r in records} == {
+        "swpl_corr": 64, "swpl_corr_ind_eval": 64, "swpl_corr_mean_eval": 16}
+    assert {r["controller_sha"] for r in records} == {"b"*64}
+    with pytest.raises(ValueError, match="unexpected development panel"):
+        report_panel.read_scope(a.out, a.data, False)
+    folder = a.out / "panel" / f"swpl_corr_mean_eval_{seed}"
+    with pytest.raises(ValueError, match="cannot stand in"):
+        audit_arm(folder, a.data)
+    with pytest.raises(ValueError, match="stay separate"):
+        audit_arm(folder, a.data, panel_only=True, primary_only=True)
+    summary = read_json(folder / "summary.json")
+    write_json(folder / "summary.json", {**summary, "checkpoint_artifact_sha": "c"*64})
+    with pytest.raises(ValueError, match="one generator"):
+        report_panel.read_scope(a.out, a.data, False, primary_only=True)
+
+
+def test_supplemental_panel_rejects_format_change_seed_101_and_missing_training(tmp_path, monkeypatch):
+    a = setup(tmp_path, monkeypatch, True)
+    a.primary = True
+    cfg = panel.run.read_config(a.config)
+    with pytest.raises(ValueError, match="102 or 103"):
+        panel.requested_panel(a, cfg)
+    a.seed = 102
+    a.format_probe = True
+    with pytest.raises(ValueError, match="original prompts"):
+        panel.requested_panel(a, cfg)
+    a.format_probe, a.training = False, None
+    with pytest.raises(ValueError, match="trained controller"):
+        panel.requested_panel(a, cfg)
+    assert not a.out.exists()
 
 
 @pytest.mark.parametrize("methods,n", [(False, 1), (True, 7)])

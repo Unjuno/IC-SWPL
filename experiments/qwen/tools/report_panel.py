@@ -9,19 +9,25 @@ from tools.compare_dev_scoring import audited_draws, paired_report, CONTRASTS
 from tools.normal_panel import METHODS, PLAN, SCOPE, budget
 
 
-def read_scope(root, data, baseline):
+def read_scope(root, data, baseline, *, primary_only=False):
     plan = read_json(root / "panel.json")
-    if plan != read_json(PLAN):
-        raise ValueError("unexpected development panel plan")
+    if primary_only:
+        from tools.primary_seeds import locked_plan
+        if plan != locked_plan() or baseline:
+            raise ValueError("expected a supplemental methods panel")
+        arms = budget.PRIMARY_EVAL_ARMS
+    else:
+        if plan != read_json(PLAN):
+            raise ValueError("unexpected development panel plan")
+        arms = ("frozen",) if baseline else METHODS
     report = read_json(root / "budget_audit.json")
-    arms = ("frozen",) if baseline else METHODS
     if (report["job_count"] != len(arms) or len(report["jobs"]) != len(arms) or report["failed_jobs"]
             or report["remaining_command_seconds"] != 0
             or any(report[k] is not False for k in (
                 "work_budget_exceeded", "total_scope_exceeded", "command_budget_exceeded"))):
         raise ValueError("expected a complete, audited local scope")
     folders = sorted(p for p in (root / "panel").iterdir() if p.is_dir())
-    records = [audited_draws(p, data, panel_only=True) for p in folders]
+    records = [audited_draws(p, data, panel_only=not primary_only, primary_only=primary_only) for p in folders]
     seeds = {r["seed"] for r in records}
     if len(seeds) != 1 or sorted(r["arm"] for r in records) != sorted(arms):
         raise ValueError("missing or duplicated panel arms or seeds")
@@ -29,6 +35,13 @@ def read_scope(root, data, baseline):
     if seed not in plan["development_seeds"] or (baseline and seed != plan["frozen_seed"]):
         raise ValueError("unexpected panel seed")
     kind = "local_normal_dev_eval_bf16_" + ("baseline" if baseline else f"seed_{seed}")
+    if primary_only:
+        kind = budget.PRIMARY_EVAL_SCOPES[seed]
+        if (report["local_eval_job_seconds"] != budget.PRIMARY_EVAL_JOB_SECONDS
+                or report["charged_seconds"] != budget.PRIMARY_EVAL_LIMITS[1]
+                or any(j["reserved_seconds"] != budget.PRIMARY_EVAL_JOB_SECONDS for j in report["jobs"])
+                or len({r["controller_sha"] for r in records}) != 1):
+            raise ValueError("supplemental methods require one generator and the fixed CPU budget")
     if (report["scope_kind"] != kind or tuple(j["approval_job"] for j in report["jobs"])
             != budget.JOB_SEQUENCES[kind]):
         raise ValueError("unexpected panel approval sequence")

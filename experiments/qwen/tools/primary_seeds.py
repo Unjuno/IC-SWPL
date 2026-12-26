@@ -17,8 +17,45 @@ PRIMARY_REPORT = "SUPPLEMENTAL_PRIMARY_TRAINING_RESOURCES"
 LIMIT_FLAGS = ("work_budget_exceeded", "total_scope_exceeded", "command_budget_exceeded")
 
 
+METHOD_SHA = "41ad196df96f4c86d6aef337a9457e589eea692f5d2ad53edc218fe8a13c92a2"
+
+
+def method_digest():
+    """Cross-release check for the model code, data, optimization and dependencies.
+
+    The full release fingerprint remains mandatory for each profile and each
+    checkpoint. This additional digest compares only files intended to be identical.
+    """
+    from src.run import code_tree_file_sha
+
+    paths = [p for p in (Q / "src").rglob("*.py") if p.name not in {"approval_budget.py", "matrix.py"}]
+    paths.extend(Q.glob("requirements*.lock"))
+    paths.extend(Q.glob("requirements*.in"))
+    paths.extend([Q / "setup_env.sh", Q / "configs/f3.4b.json"])
+    return digest({p.relative_to(Q).as_posix(): code_tree_file_sha(p) for p in sorted(paths)})
+
+
+def panel_subset(parent, rows, cfg):
+    """Select the preregistered first eight IDs per task irrespective of model outputs."""
+    plan = check_settings(cfg)
+    count = 2 * plan["examples_per_task"]
+    subset = rows[:count]
+    if (digest(parent) != plan["source_panel_sha256"] or parent["dev_sha256"] != plan["dev_sha256"]
+            or [r["id"] for r in rows] != parent["ordered_ids"]
+            or [r["id"] for r in subset] != plan["ordered_ids"]
+            or [r["task"] for r in subset] != ["arc", "gsm8k"] * plan["examples_per_task"]
+            or any(plan["draws_per_example"][arm] != parent["draws_per_example"][arm]
+                   for arm in ("frozen", *budget.PRIMARY_EVAL_ARMS))
+            or count * sum(plan["draws_per_example"][a] for a in budget.PRIMARY_EVAL_ARMS)
+               != plan["new_evaluations_per_seed"]):
+        raise ValueError("source or ordering differs from the registered supplemental panel")
+    return plan, subset
+
+
 def locked_plan():
     plan = read_json(PLAN)
+    if method_digest() != METHOD_SHA:
+        raise ValueError("shared model code or dependency lock differs from reference release")
     if digest(plan) != PLAN_SHA:
         raise ValueError("supplemental development plan differs from the registered version")
     return plan
