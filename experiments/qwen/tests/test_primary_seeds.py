@@ -298,6 +298,26 @@ def test_supplemental_effects_keep_chunk_variants_separate_and_count_every_draw(
     json.dumps(result, allow_nan=False)
 
 
+def test_supplemental_draw_limits_require_the_complete_matched_design(monkeypatch):
+    from tools import compare_dev_scoring as scores, report_primary as analysis, fixed_draws
+    monkeypatch.setattr(scores, "REPEATS", 100)
+    for mixed in (True, False):
+        source = analysis.analyze(synthetic_groups(mixed=mixed))
+        result = fixed_draws.supplemental(source)
+        assert result["rng"]["distinct_states"] == result["rng"]["distinct_low_32"] == 384
+        assert result["arms"]["frozen"]["requests"] == 16
+        assert result["arms"]["swpl_corr_mean_eval"]["requests"] == 48
+        assert result["arms"]["swpl_corr"]["requests"] == 192
+        for val in result["differences"].values():
+            lo, hi = val["interval"]
+            assert lo <= val["effect"] <= hi and lo < hi
+        source["observations"]["103"]["arms"]["swpl_corr"]["requests"] -= 1
+        with pytest.raises(ValueError, match="counts"):
+            fixed_draws.supplemental(source)
+    with pytest.raises(ValueError, match="all three"):
+        fixed_draws.supplemental(analysis.analyze(synthetic_groups(changed_chunk=True)))
+
+
 def test_supplemental_analysis_rejects_mixed_originals_releases_or_seeds():
     from tools import report_primary as analysis
     groups = synthetic_groups()

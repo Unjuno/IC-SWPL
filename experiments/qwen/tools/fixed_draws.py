@@ -107,13 +107,59 @@ def original(scores):
     return summarize(counts, plan["ordered_ids"], [101], digest(scores))
 
 
+def supplemental(source):
+    """Only summarize a complete chain of three same-configuration development controllers."""
+    from tools import primary_seeds as primary
+    plan = primary.locked_plan()
+    seeds = [101, 102, 103]
+    ids = plan["ordered_ids"]
+    merged = source["by_identical_configuration"]
+    if (source["seeds"] != seeds or source["scope"] != plan["scope"] or source["primary_rule"] != "protocol"
+            or source["primary_plan_sha256"] != digest(plan) or source["shared_method_sha256"] != primary.METHOD_SHA
+            or len(merged) != 1 or merged[0]["seeds"] != seeds or source["matched_examples"] != 16
+            or source["reference_requests_reused"] != 160 or source["additional_requests"] != 288
+            or set(source["observations"]) != {str(seed) for seed in seeds}):
+        raise ValueError("require all three seeds under one verified configuration")
+    counts = {arm: (0, 0) for arm in (F, C, I, M)}
+    for seed in seeds:
+        obs = source["observations"][str(seed)]
+        if (set(obs["arms"]) != ({F, C, I, M} if seed == 101 else {C, I, M})
+                or obs["config_sha256"] != merged[0]["config_sha256"]):
+            raise ValueError("mismatched controls or configurations")
+        for arm, record in obs["arms"].items():
+            each = 8*plan["draws_per_example"][arm]
+            tasks = record["rules"]["protocol"]["tasks"]
+            if (set(tasks) != {"arc", "gsm8k"} or record["requests"] != 2*each
+                    or any(t["requests"] != each or type(t["correct"]) is not int
+                           or not 0 <= t["correct"] <= each for t in tasks.values())):
+                raise ValueError("invalid supplemental task counts")
+            k = sum(t["correct"] for t in tasks.values())
+            if k != 2*each*record["rules"]["protocol"]["accuracy"]:
+                raise ValueError("incorrect supplemental macro accuracy")
+            before, n = counts[arm]
+            counts[arm] = before+k, n+2*each
+    result = summarize(counts, ids, seeds, digest(source))
+    for h in CONTROLS:
+        delta = merged[0]["contrasts"][h]["rules"]["protocol"]["effect"]
+        if not abs(result["differences"][h]["effect"] - delta) <= 1e-12:
+            raise ValueError("inconsistent effect")
+    return result
+
+
 def main():
     p = ArgumentParser(description=__doc__)
     for name in ("baseline", "methods", "data", "out"):
         p.add_argument("--"+name, required=True, type=Path)
+    p.add_argument("--training-report", type=Path)
+    p.add_argument("--supplement", nargs=2, action="append", type=Path, metavar=("PANEL", "REPORT"), default=[])
     args = p.parse_args()
-    source = report(args.baseline, [args.methods], args.data)
-    result = original(source)
+    if args.supplement or args.training_report:
+        from tools.report_primary import report as primary_report
+        if len(args.supplement) != 2 or not args.training_report:
+            p.error("require the training report and both supplemental pairs")
+        result = supplemental(primary_report(args.data, args.baseline, args.methods, args.training_report, args.supplement))
+    else:
+        result = original(report(args.baseline, [args.methods], args.data))
     with args.out.open("x", encoding="utf-8", newline="\n") as f:
         json.dump(result, f, sort_keys=True, indent=2, allow_nan=False)
         f.write("\n")

@@ -34,3 +34,15 @@ python -m pytest -q tests/test_fixed_draws.py
 ```
 
 The output records the source digest and hashes of the initial random states in order. It also checks the low 32 bits of the integer seeds for duplicates. These are reconstructed from the keys, without generating scores. Divide each integer limit by the reported scale for the probability or contrast. The tests independently evaluate both neighboring grid points at every interior endpoint for every possible count at n = 128 and n = 192. They also sum the exact count probabilities by convolution for four pairs of heterogeneous Bernoulli rates.
+
+## Reproduce the three-seed check
+
+The [supplemental audits](PRIMARY_REPRODUCTION.md) must verify each control and the full training chain. The three optimized configurations must agree before pooling scores. The script fails if either seed or its report is missing.
+
+```sh
+python -m tools.fixed_draws --data "$DATA" --baseline "$BASELINE" --methods "$METHODS" \
+  --training-report "$TRAIN_101" --supplement "$PANEL_102" "$TRAIN_102" \
+  --supplement "$PANEL_103" "$TRAIN_103" --out "$FIXED_16"
+```
+
+The conditional limits apply only to the 16 matching IDs and the three listed controllers. The seed-101 rows also appear in the 32-input study. Each analysis keeps its own denominator.
