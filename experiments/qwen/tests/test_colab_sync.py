@@ -19,6 +19,30 @@ LOCK_PATHS = (
 )
 
 
+def test_snapshot_matches_pinned_receipt_including_tokenizer_and_shards(tmp_path):
+    files = {}
+    for name in ("part.safetensors", "model.safetensors.index.json", "tokenizer.json"):
+        content = name.encode("ascii")
+        (tmp_path / name).write_bytes(content)
+        files[name] = {"bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+    expected = dict(repo_id="test/model", revision="a"*40, file_count=len(files), files=files,
+                    total_bytes=sum(x["bytes"] for x in files.values()))
+    observed = dict(repo_id="test/model", revision="a"*40,
+                    weight_index_sha256=files["model.safetensors.index.json"]["sha256"],
+                    shards=[dict(file="part.safetensors", tensor_count=3, **files["part.safetensors"])])
+    verify = colab_utils.verify_snapshot_receipt
+    assert verify(tmp_path, observed, expected) == files
+    with pytest.raises(ValueError, match="revision"):
+        verify(tmp_path, dict(observed, revision="b"*40), expected)
+    with pytest.raises(ValueError, match="set of shards"):
+        verify(tmp_path, dict(observed, shards=[]), expected)
+    with pytest.raises(ValueError, match="SHA-256"):
+        verify(tmp_path, dict(observed, shards=[dict(observed["shards"][0], sha256="b"*64)]), expected)
+    (tmp_path / "tokenizer.json").write_bytes(b"tokenizer.jsom")
+    with pytest.raises(ValueError, match="SHA-256"):
+        verify(tmp_path, observed, expected)
+
+
 def test_setup_notebook_uses_runtime_local_artifacts_and_actual_runtime():
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "notebooks/01_setup.ipynb").read_text(encoding="utf-8"))
@@ -307,8 +331,12 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "preflight_report.get('cuda_kernel_smoke') not in {'pass','pass_compatible_cubin'}" in joined
     assert "--cuda-kernel-smoke" in joined
     profile = next(source for source in code if "normal-cuda-kernel-" in source)
+    snapshot = next(source for source in code if "from huggingface_hub import snapshot_download" in source)
+    assert snapshot.index("verify_snapshot_receipt(snapshot,manifest,pinned_receipt)") < snapshot.index("write_json(model_receipt,manifest)")
+    assert profile.index("require_verified_snapshot()") < profile.index("--cuda-kernel-smoke")
     assert profile.index("--cuda-kernel-smoke") < profile.index("src.run','data'")
     train = next(source for source in code if "from src.matrix import commands" in source)
+    assert train.index("require_verified_snapshot()") < train.index("save_training_state")
     assert "save_training_state" in train and "load_training_state" in train
     assert train.index("require_stage_approval()") < train.index("save_training_state") < train.index("src.run','data'")
     assert "Runtime-local checkpoint generation failed SHA/size readback" in train

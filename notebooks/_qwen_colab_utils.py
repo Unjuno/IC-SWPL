@@ -17,6 +17,31 @@ ROOT = Path(os.environ.get("IC_SWPL_ROOT", "/content/IC-SWPL"))
 QWEN3_4B_PARAMETER_COUNT_ESTIMATE = 4_030_000_000
 
 
+def verify_snapshot_receipt(snapshot, observed, expected):
+    """Match the freshly hashed weight shards and smaller files to a pinned receipt."""
+    if any(not expected.get(key) or observed.get(key) != expected[key]
+           for key in ("repo_id", "revision")):
+        raise ValueError("snapshot model or revision differs from the pinned receipt")
+    files = expected["files"]
+    shards = observed["shards"]
+    indexed = {name for name in files if name.endswith(".safetensors")}
+    if (not indexed or len(files) != expected["file_count"]
+            or len(shards) != len(indexed) or {item["file"] for item in shards} != indexed
+            or observed["weight_index_sha256"] != files["model.safetensors.index.json"]["sha256"]):
+        raise ValueError("snapshot index or set of shards differs from the pinned receipt")
+    actual = {item["file"]: {"bytes": item["bytes"], "sha256": item["sha256"]} for item in shards}
+    for name in files.keys() - indexed:
+        if Path(name).name != name or name in (".", "..") or "\\" in name:
+            raise ValueError("invalid snapshot receipt filename")
+        path = Path(snapshot) / name
+        with path.open("rb") as source:
+            actual[name] = {"bytes": path.stat().st_size,
+                            "sha256": hashlib.file_digest(source, "sha256").hexdigest()}
+    if actual != files or sum(item["bytes"] for item in actual.values()) != expected["total_bytes"]:
+        raise ValueError("snapshot file size or SHA-256 differs from the pinned receipt")
+    return actual
+
+
 def require_gpu_weight_memory_floor(environment, parameter_count, dtypes):
     """Reject a run when estimated raw model weights exceed currently free GPU VRAM.
 
