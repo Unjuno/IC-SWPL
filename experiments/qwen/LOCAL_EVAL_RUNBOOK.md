@@ -15,6 +15,32 @@ Run frozen Qwen once at seed 101. Each trained seed (101, 102, 103) has seven me
 
 [Projection inputs and counts](results/qwen3-4b-development-cost-2026-12-26.json) use the four observed R7 CPU request rates and setup times. For unmeasured methods the two scenarios apply the fastest and slowest of those observations. These scenarios carry no coverage guarantee. Actual elapsed time depends on answer lengths, host load and memory. Reproduce with `python -m tools.development_cost --out /tmp/ic-swpl-cost.json` from this directory. Report protocol and historical scores separately using the [scoring diagnostic](PROTOCOL.md#2026-12-26-開発採点の手順差).
 
+## Separate R15 development subset
+
+The [local panel plan](results/normal_t4_emulated_r15/local_panel_plan.json) fixes a small first comparison before generating any R15 answers. It ranks the normal development IDs without labels and takes 16 ARC and 16 GSM8K items. Selection ignores the scores obtained in earlier development work. The 32 items are a subset of the 256 development items and may overlap earlier development. No result from this subset counts as independent confirmation or as full coverage.
+
+Each example has one baseline observation and 19 method observations per training seed. With seed 101 the total is 640 separately scored requests. The baseline is run once. The four stochastic methods each have four independent requests per item. The other methods have one. The per-request seed derivation, controller, 128-token limit and generation code come from `src.run.evaluate`. Report the bare-answer protocol first, then the recorded parser and the exploratory formatting sensitivity. Intervals are descriptive. Conditions on a single trained seed cannot estimate variation across training seeds.
+
+The panel runner checks the full train and development files before selecting IDs, preserves the checkpoint configuration and uses the normal CPU guards and budget ledger. It stamps the subset digest on every run and writes to a separate `panel/` directory. The full-data scorer rejects these runs. Use a clean worktree of the training commit, the same pinned 4B cache as the full evaluation, an offline CPU environment and a fresh external output directory for each scope. No training artifact enters the panel until the entire five-arm notebook shutdown audit, the CLI and watcher records and the downloaded archive have been checked. A baseline uses no checkpoint.
+
+Run the following from `experiments/qwen` in the CPU environment. Set `DATA` to the verified development directory, `TRAIN` to the verified seed directory containing `notebook_shutdown_audit.json`, `BASE` and `METHODS` to two new directories, and `REPORT` to a new JSON path. Use distinct researcher authorization references for the two local scopes. Execution requires the reviewed R15 config, even when another baseline config gives the same panel IDs in preview.
+
+```sh
+set -eu
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 CUDA_VISIBLE_DEVICES=''
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false
+CFG=configs/f3.optimized.t4-r15.json
+PLAN=3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c
+python -m tools.normal_panel --config "$CFG" --data "$DATA"
+python -m tools.normal_panel --config "$CFG" --data "$DATA" --plan-sha256 "$PLAN" \
+  --out "$BASE" --approval-reference "$BASE_REF" --execute
+python -m tools.normal_panel --config "$CFG" --data "$DATA" --plan-sha256 "$PLAN" \
+  --training "$TRAIN" --seed 101 --out "$METHODS" --approval-reference "$METHODS_REF" --execute
+python -m tools.report_panel --data "$DATA" --baseline "$BASE" --methods "$METHODS" --out "$REPORT"
+```
+
+The CPU deadlines are 2,700 seconds for the baseline and 4,800 seconds per method, with 900 seconds for setup and 900 seconds for audit in each scope. These are limits, not measured times. An interrupted job cannot be reported as a complete panel. Retain the full log and the failed ledger for diagnosis.
+
 ## Before evaluating
 
 1. Confirm the Colab training run is complete and stop-safe according to its CLI checkpoint audit, independent watcher restore audit, Notebook shutdown audit, and approval ledger. Do not treat an intermediate optimizer-state file as a completed inference artifact.

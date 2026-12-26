@@ -15,14 +15,15 @@ REPEATS = 10000
 BOOTSTRAP_SEED = 741
 
 
-def audited_draws(folder, data):
+def audited_draws(folder, data, *, panel_only=False):
     scores = {rule: [] for rule in RULES}
-    arm = audit_arm(folder, data, scored=scores)
+    arm = audit_arm(folder, data, scored=scores, panel_only=panel_only)
     summary, run = (read_json(folder / (key + ".json")) for key in ("summary", "run"))
     if (run["device"] != "cpu" or run["evaluation_dtype"] != summary["evaluation_dtype"]
             or summary.get("evaluation_dtype") not in ("bfloat16", "float32")):
         raise ValueError("expected local, precision-matched evaluation")
-    return {**arm, "config_sha": run["config_sha"], "code_tree_sha": run["code_tree_sha"],
+    return {**arm, **({"panel_sha256": run["panel_sha256"]} if panel_only else {}),
+            "config_sha": run["config_sha"], "code_tree_sha": run["code_tree_sha"],
             "dtype": run["evaluation_dtype"], "base_sha": summary["base_sha"],
             "evaluation_base_sha": summary["evaluation_base_sha"],
             "controller_sha": summary["checkpoint_artifact_sha"], "scores": scores}
@@ -34,6 +35,12 @@ def paired_report(records):
     common = ("commit", "code_tree_sha", "config_sha", "dev_sha256", "dtype",
               "base_sha", "evaluation_base_sha")
     provenance = {key: records[0][key] for key in common}
+    panels = {row.get("panel_sha256") for row in records}
+    if len(panels) != 1:
+        raise ValueError("cannot mix different development panels or full evaluations")
+    if records[0].get("panel_sha256") is not None:
+        provenance["panel_sha256"] = records[0]["panel_sha256"]
+        common += ("panel_sha256",)
     if any(not re.fullmatch("[0-9a-f]{40}" if k == "commit" else "[0-9a-f]{64}", str(v))
            for k, v in provenance.items() if k != "dtype"):
         raise ValueError("incomplete comparison provenance")
@@ -71,7 +78,8 @@ def paired_report(records):
                 result["interval_warning"] = "No spread in the estimated interval. Equivalence is not established."
             rules[rule] = result
         comparisons[hypothesis] = {"control": control, "status": "UNCERTAIN", "rules": rules}
-    return {"schema": 1, "scope": "development_only", "primary_rule": "protocol",
+    return {"schema": 1, "scope": ("development_subset_only" if "panel_sha256" in provenance
+                                  else "development_only"), "primary_rule": "protocol",
             "estimand": "correlated minus control in macro accuracy after independent scoring",
             "seeds": seeds, "provenance": provenance, "comparisons": comparisons,
             "bootstrap_seed": BOOTSTRAP_SEED,

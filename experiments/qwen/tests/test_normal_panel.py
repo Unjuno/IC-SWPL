@@ -1,0 +1,140 @@
+"""No model, benchmark download or device required for the panel integration tests."""
+import argparse
+import json
+from pathlib import Path
+
+import pytest
+
+from src.data import digest, read_json, write_json
+from tools import normal_panel as panel
+
+
+def test_selection_is_order_and_reference_blind():
+    rows = [dict(id=f"{t}:{i}", task=t) for t in panel.TASKS for i in range(128)]
+    other = [{**row, "prompt": "changed", "reference": str(i)} for i, row in enumerate(rows[::-1])]
+    assert [r["id"] for r in panel.choose(rows)] == [r["id"] for r in panel.choose(other)]
+    assert [r["task"] for r in panel.choose(rows)] == list(panel.TASKS) * 16
+    with pytest.raises(ValueError):
+        panel.choose(rows[:-1])
+    with pytest.raises(ValueError):
+        panel.choose(rows[:-1] + [rows[-2]])
+
+
+def test_plan_is_fixed_before_generation():
+    plan = read_json(panel.PLAN)
+    assert digest(plan) == "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c"
+    assert len(set(plan["ordered_ids"])) == 32
+    assert plan["requests_with_one_seed"] == 640
+    assert plan["dev_sha256"] == read_json(panel.EVIDENCE / "manifest.json")["files"]["dev"]
+    assert {arm for arm, draws in plan["draws_per_example"].items() if draws == 4} == panel.STOCHASTIC
+
+
+def setup(tmp_path, monkeypatch, methods, missing=False):
+    # Use the actual job guard, persistent budget ledger, metadata and row validator.
+    # Only model work, fixture inputs, source checkout and artifact paths are stand-ins.
+    plan = read_json(panel.PLAN)
+    cfg = panel.run.read_config(panel.Q / "configs" / "f3.4b.json")
+    cfg["max_job_seconds"] = 9900
+    data = tmp_path / "data"
+    write_json(data / "manifest.json", read_json(panel.EVIDENCE / "manifest.json"))
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    monkeypatch.setattr(panel.run, "require_clean_checkout", lambda: "a" * 40)
+    monkeypatch.setattr(panel.run, "git_head", lambda: "a" * 40)
+    monkeypatch.setattr(panel.run, "code_tree_sha", lambda: "f" * 64)
+    monkeypatch.setattr(panel.run, "read_config", lambda _: cfg)
+    fixtures = [{"id": key, "task": key.split(":")[0], "labels": ["A", "B"],
+                 "reference": "A" if key.startswith("arc:") else "23"} for key in plan["ordered_ids"]]
+    monkeypatch.setattr(panel, "panel", lambda *_: (plan, fixtures))
+    monkeypatch.setattr(panel, "approved_sources", lambda *_: {a: a for a in panel.budget.NORMAL_F3_ARMS})
+    base = read_json(panel.EVIDENCE / "smoke" / "summary.json")["base_sha"]
+
+    def generate(args, config, out):
+        assert args.device == "cpu" and args.split == "dev" and args.evaluation_dtype == "bfloat16"
+        if args.arm in ("swpl_corr_mean_eval", "swpl_corr_ind_eval"):
+            assert args.checkpoint == "swpl_corr"
+        pairs = [{"id": r["id"], "draw": i, "task": r["task"], "answer": r["reference"],
+                  "success": True, "request_fits": True, "length_failure": False,
+                  "generation_forward_calls": 1} for r in args._shared_rows
+                 for i in range(config["draws"] if args.arm in panel.STOCHASTIC else 1)]
+        if missing:
+            pairs[0] = pairs[1]
+        log = out / "eval_items.jsonl"
+        log.write_text("".join(json.dumps(row) + "\n" for row in pairs), encoding="utf-8")
+        write_json(out / "environment.json", {"device": "cpu"})
+        write_json(out / "parameter_counts.json", {"additional_parameters": 0})
+        write_json(out / "summary.json", dict(examples=32, draws=len(pairs), base_sha=base,
+            task_accuracy={"arc": 1, "gsm8k": 1}, evaluation_total_seconds=1.5,
+            evaluation_loop_mean_seconds_per_request=.01,
+            checkpoint_artifact_sha=None if args.arm == "frozen" else "b"*64,
+            evaluation_base_sha=base, eval_items_sha256=panel.run.file_sha(log), evaluation_dtype="bfloat16"))
+
+    monkeypatch.setattr(panel.run, "evaluate", generate)
+    return argparse.Namespace(execute=True, approval_reference="unit-test", out=tmp_path / "run",
+         data=data, config=Path("cfg"), plan_sha256=digest(plan), seed=101,
+         training=tmp_path / "training" if methods else None)
+
+
+@pytest.mark.parametrize("methods,n", [(False, 1), (True, 7)])
+def test_panel_uses_normal_cpu_scopes_without_mixing_full_runs(tmp_path, monkeypatch, methods, n):
+    a = setup(tmp_path, monkeypatch, methods)
+    panel.execute(a)
+    report = read_json(a.out / "budget_audit.json")
+    assert report["job_count"] == n and not report["failed_jobs"]
+    assert not (a.out / "eval").exists()
+    runs = list((a.out / "panel").glob("*/run.json"))
+    assert len(runs) == n
+    assert all(read_json(f)["panel_sha256"] == a.plan_sha256 for f in runs)
+    with pytest.raises(FileExistsError):
+        panel.execute(a)
+
+
+def test_panel_preserves_failed_attempt_and_stops_before_next_arm(tmp_path, monkeypatch):
+    a = setup(tmp_path, monkeypatch, True, missing=True)
+    with pytest.raises(ValueError, match="panel draws"):
+        panel.execute(a)
+    assert read_json(a.out / "panel" / "swpl_corr_101" / "status.json")["state"] == "failed"
+    entries = read_json(a.out / "ledger.json")["entries"]
+    assert len(entries) == 1 and entries[0]["status"] == "failed"
+
+
+def test_modified_panel_or_visible_device_rejected_before_inference(tmp_path, monkeypatch):
+    a = setup(tmp_path, monkeypatch, False)
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    with pytest.raises(ValueError, match="no visible GPU"):
+        panel.execute(a)
+    assert not a.out.exists()
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    a.plan_sha256 = "f" * 64
+    with pytest.raises(ValueError, match="fixed selection"):
+        panel.execute(a)
+    assert read_json(a.out / "ledger.json")["entries"] == []
+
+
+def test_report_replays_all_640_pilot_draws_and_rejects_full_run_labels(tmp_path, monkeypatch):
+    from tools import compare_dev_scoring, report_panel
+    monkeypatch.setattr(compare_dev_scoring, "REPEATS", 100)
+    a = setup(tmp_path, monkeypatch, False)
+    panel.execute(a)
+    b = setup(tmp_path / "other", monkeypatch, True)
+    panel.execute(b)
+    result = report_panel.report(a.out, [b.out], a.data)
+    assert result["scope"] == panel.SCOPE
+    assert result["requests"] == 640 and len(result["arms"]) == 8
+    assert all(r["macro_accuracy"]["protocol"] == 1 for r in result["arms"])
+    assert result["paired"]["scope"] == "development_subset_only"
+    assert result["paired"]["comparisons"]["H-F2"]["rules"]["protocol"]["ci"] is None
+    folder = a.out / "panel" / "frozen_101"
+    with pytest.raises(ValueError, match="full evaluation"):
+        compare_dev_scoring.audited_draws(folder, a.data)
+    write_json(folder / "panel.json", {"malformed": True})
+    with pytest.raises(ValueError, match="fixed development panel"):
+        report_panel.report(a.out, [b.out], a.data)
+
+
+def test_incomplete_training_audit_rejected(tmp_path):
+    cfg = panel.run.read_config(panel.Q / "configs" / "f3.4b.json")
+    report = {"scope_kind": "normal_f3_seed_101", "job_count": 4, "jobs": []}
+    write_json(tmp_path / "notebook_shutdown_audit.json", {"commit": "a"*40, "seed": 101, "budget": report})
+    with pytest.raises(ValueError, match="five-arm"):
+        panel.approved_sources(tmp_path, cfg, tmp_path, 101, "a"*40)

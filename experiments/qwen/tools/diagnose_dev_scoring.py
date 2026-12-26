@@ -43,7 +43,7 @@ def verified_log(path, expected):
     raise ValueError("development log digest mismatch")
 
 
-def audit_arm(path, data, *, scored=None):
+def audit_arm(path, data, *, scored=None, panel_only=False):
     run = read_json(path / "run.json")
     config = read_json(path / "config.json")
     summary = read_json(path / "summary.json")
@@ -53,7 +53,20 @@ def audit_arm(path, data, *, scored=None):
             or read_json(path / "status.json")["state"] != "complete"
             or manifest != read_json(data / "manifest.json") or "test" in manifest["files"]):
         raise ValueError("requires completed unsharded development results and matching development data")
-    rows = {row["id"]: row for row in checked_rows(data, "dev", config)}
+    if panel_only:
+        from tools.normal_panel import PLAN, SCOPE, panel, verify_items
+        plan, subset = panel(data, config)
+        if (plan != read_json(PLAN) or plan != read_json(path / "panel.json")
+                or any(receipt.get("scope") != SCOPE or receipt.get("panel_sha256") != digest(plan)
+                       or receipt.get("matched_inputs") != len(subset)
+                       for receipt in (run, summary, read_json(path / "status.json")))):
+            raise ValueError("run does not match the fixed development panel")
+        verify_items(path, plan, run["arm"])
+        rows = {row["id"]: row for row in subset}
+    else:
+        if "panel_sha256" in run or (path / "panel.json").exists():
+            raise ValueError("a development panel cannot stand in for full evaluation")
+        rows = {row["id"]: row for row in checked_rows(data, "dev", config)}
     items = verified_log(path / "eval_items.jsonl", summary["eval_items_sha256"])
     draws = config["draws"] if run["arm"] in STOCHASTIC else 1
     required = {(key, draw) for key in rows for draw in range(draws)}
