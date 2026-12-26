@@ -1,0 +1,187 @@
+{
+  "conditions": [
+    {
+      "arm": "frozen",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "e1d797185b2b671293bf384fadd4481c0516a8d0b9cd40d63f2391c1eed101a0",
+      "commit": "15a9f2778a08a155894ed20c7ca1c42ad6328353",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "log_sha256": "c1e863210754357cd9b73ed51312e0fc2dd8dfae8eb562ed7bd093d49947a1c3",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.6023109243697479,
+        "protocol": 0.0,
+        "recorded": 0.43564425770308124
+      },
+      "max_new_tokens": 128,
+      "seconds": 4922.798933099999,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 1,
+          "draws": 85,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 69,
+            "parsed": 84
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 69,
+            "parsed": 84
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 33,
+          "draws": 84,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 33,
+            "parsed": 34
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 5,
+            "parsed": 5
+          }
+        }
+      },
+      "variant": "original"
+    },
+    {
+      "arm": "frozen",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "e1d797185b2b671293bf384fadd4481c0516a8d0b9cd40d63f2391c1eed101a0",
+      "commit": "15a9f2778a08a155894ed20c7ca1c42ad6328353",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "log_sha256": "a1675b3fa55abd98d5eee7d3904641d2e803443a8f971116d56fbb3822de4db8",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.5069327731092437,
+        "protocol": 0.46526610644257704,
+        "recorded": 0.5069327731092437
+      },
+      "max_new_tokens": 128,
+      "seconds": 3553.1976840999996,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 85,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 71,
+            "parsed": 85
+          },
+          "protocol": {
+            "correct": 71,
+            "parsed": 85
+          },
+          "recorded": {
+            "correct": 71,
+            "parsed": 85
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 10,
+          "draws": 84,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 15,
+            "parsed": 52
+          },
+          "protocol": {
+            "correct": 8,
+            "parsed": 45
+          },
+          "recorded": {
+            "correct": 15,
+            "parsed": 52
+          }
+        }
+      },
+      "variant": "reminder"
+    }
+  ],
+  "limits": "Frozen model. Post hoc development diagnostic. No inference about IC-SWPL or equivalence.",
+  "plan_sha256": "0d7dd823fcbc21c632b3f07429c9b7fe89cb1f7f7f45306f26de3f7da20a7001",
+  "scope": "DEVELOPMENT_FROZEN_FORMAT_REMAINDER",
+  "transitions": {
+    "format": {
+      "arc": {
+        "both": 0,
+        "n": 85,
+        "neither": 0,
+        "original_only": 0,
+        "reminder_minus_original": 1.0,
+        "reminder_only": 85
+      },
+      "gsm8k": {
+        "both": 0,
+        "n": 84,
+        "neither": 39,
+        "original_only": 0,
+        "reminder_minus_original": 0.5357142857142857,
+        "reminder_only": 45
+      }
+    },
+    "markdown_sensitivity": {
+      "arc": {
+        "both": 69,
+        "n": 85,
+        "neither": 14,
+        "original_only": 0,
+        "reminder_minus_original": 0.023529411764705882,
+        "reminder_only": 2
+      },
+      "gsm8k": {
+        "both": 7,
+        "n": 84,
+        "neither": 43,
+        "original_only": 26,
+        "reminder_minus_original": -0.21428571428571427,
+        "reminder_only": 8
+      }
+    },
+    "protocol": {
+      "arc": {
+        "both": 0,
+        "n": 85,
+        "neither": 14,
+        "original_only": 0,
+        "reminder_minus_original": 0.8352941176470589,
+        "reminder_only": 71
+      },
+      "gsm8k": {
+        "both": 0,
+        "n": 84,
+        "neither": 76,
+        "original_only": 0,
+        "reminder_minus_original": 0.09523809523809523,
+        "reminder_only": 8
+      }
+    },
+    "recorded": {
+      "arc": {
+        "both": 69,
+        "n": 85,
+        "neither": 14,
+        "original_only": 0,
+        "reminder_minus_original": 0.023529411764705882,
+        "reminder_only": 2
+      },
+      "gsm8k": {
+        "both": 2,
+        "n": 84,
+        "neither": 66,
+        "original_only": 3,
+        "reminder_minus_original": 0.11904761904761904,
+        "reminder_only": 13
+      }
+    }
+  }
+}

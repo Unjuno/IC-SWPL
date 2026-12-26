@@ -6,6 +6,8 @@ The 16-candidate training profile and export passed their audits with four recor
 
 The [correlated seed-101 controller](experiments/qwen/results/normal_t4_emulated_r15/seed_101/README.md) completed 100 updates. The six external restores cover initialization through the terminal checkpoint. The checkpoint watcher and CLI passed. A separate whole-seed audit is required before the CPU comparison.
 
+An [additional 169-input comparison](experiments/qwen/results/normal_t4_emulated_r15/remaining_format/README.md) reproduced the format problem in frozen Qwen on IDs outside the earlier panels. Strict scoring and Markdown sensitivity diverged on GSM8K. Windows and Ubuntu reproduced the same report.
+
 The [current Qwen log](experiments/qwen/PROGRESS.md) records the rechecked local weights, training and development split hashes, checkpoint and ledger fixes, and unresolved GPU work. The [scoring audit](experiments/qwen/RESULTS.md) reproduces all 384 minimum-run results and documents the divergence from the strict protocol. H-F1 through H-F3 remain UNCERTAIN. No independent confirmation has been run.
 
 # 2026-12-12 Stage18 Qwen3-4B minimum run and local evaluation

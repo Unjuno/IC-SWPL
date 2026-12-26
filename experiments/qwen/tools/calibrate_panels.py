@@ -15,6 +15,35 @@ from src.run import code_tree_file_sha, require_clean_checkout
 
 Q = Path(__file__).resolve().parents[1]
 PLAN = Q / "plans/r15-panel-calibration.json"
+GRID = Q / "plans/r15-budget-calibration.json"
+
+
+def regime_settings(cfg, label):
+    """Only change the prespecified spread of the shared and target-only seed offsets."""
+    offsets = cfg.get("offset_overrides", {})
+    if set(offsets) - set(cfg["task_probabilities"]):
+        raise ValueError("unknown sensitivity regime")
+    changes = offsets.get(label, {})
+    if set(changes) - {"shared_seed_offset", "target_seed_offset"}:
+        raise ValueError("only seed spread may vary across regimes")
+    settings = {**cfg, **changes}
+    p = cfg["task_probabilities"][label]
+    shared, extra = settings["shared_seed_offset"], settings["target_seed_offset"]
+    bounds = [0, *cfg["target_effects"]]
+    if (min(shared, extra) < 0 or min(p) + min(bounds) - shared - extra <= 0
+            or max(p) + max(bounds) + shared + extra >= 1):
+        raise ValueError("invalid conditional success probabilities")
+    return settings
+
+
+def validate_grid(designs):
+    for row in designs:
+        s, n, d = (row[k] for k in ("training_seeds", "inputs_per_task", "draws"))
+        if (any(type(x) is not int or x < 2 for x in (s, n, d))
+                or row["requests"] != 2*n*s*(2 + 2*d) or row["id"] != f"s{s}_n{n}_d{d}"):
+            raise ValueError("grid row has incompatible counts or id")
+    if not designs or len(set(v["id"] for v in designs)) != len(designs):
+        raise ValueError("require distinct designs")
 
 
 def simulated_cells(rng, cfg, design, probabilities, effect):
@@ -67,6 +96,8 @@ def simulate(cfg, design, probabilities, effect, rng):
             control = controls[h]
             result = paired_bootstrap_arrays(target, control, repeats=cfg["bootstrap_reps"],
                                              seed=cfg["bootstrap_seed"], confidence=confidence)
+            if ("requests" in design and result["interval_method"] != "crossed variance-components Satterthwaite-t"):
+                raise ValueError("resource grid requires seed, input and draw variance components")
             estimate = result["effect"]
             if abs(estimate - float(target.mean()-control.mean())) > 1e-12:
                 raise ArithmeticError("paired estimate differs from direct score check")
@@ -100,9 +131,12 @@ def simulate(cfg, design, probabilities, effect, rng):
         rate(any_exclusion, n) if effect == 0 else None)}
 
 
-def execute(out):
+def execute(out, *, budget_grid=False):
     commit = require_clean_checkout()
-    cfg = read_json(PLAN)
+    cfg = read_json(GRID if budget_grid else PLAN)
+    if budget_grid:
+        validate_grid(cfg["scenarios"])
+    regimes = {name: regime_settings(cfg, name) for name in cfg["task_probabilities"]}
     if out.exists():
         raise FileExistsError("preserve earlier calibration results")
     out.mkdir(parents=True)
@@ -117,7 +151,7 @@ def execute(out):
     start = time.perf_counter()
     for i, ((design, label, probabilities, effect), seed) in enumerate(zip(parameters, root_seed.spawn(len(parameters)), strict=True)):
         t0 = time.perf_counter()
-        cells = simulate(cfg, design, probabilities, effect, np.random.default_rng(seed))
+        cells = simulate(regimes[label], design, probabilities, effect, np.random.default_rng(seed))
         row = {"design": design, "regime": label, "task_probabilities": probabilities,
                "population_gap": effect, "rng_spawn_key": list(seed.spawn_key), **cells,
                "elapsed_seconds": time.perf_counter()-t0}
@@ -134,4 +168,6 @@ def execute(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    execute(parser.parse_args().out)
+    parser.add_argument("--budget-grid", action="store_true", help="Use the separate synthetic resource grid")
+    args = parser.parse_args()
+    execute(args.out, budget_grid=args.budget_grid)

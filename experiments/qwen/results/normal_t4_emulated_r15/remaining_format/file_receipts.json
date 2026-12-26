@@ -1,0 +1,156 @@
+{
+  "original/budget_audit.json": {
+    "original_sha256": "b89f223842cfbc45992082ca57b2faa77b63d9ec4ae893f3541c85af69e5f338",
+    "path_fields_replaced": [
+      "path",
+      "run_path"
+    ],
+    "published_sha256": "45fb290e67e18218ece0fa14dd4df6909afe1a3c5b333654a4bffe7836c17754"
+  },
+  "original/ledger.json": {
+    "original_sha256": "24e2a828949db32ee9cb19733996c4f7b23e90808a4dbbef7a48b8c820339086",
+    "path_fields_replaced": [
+      "run_path"
+    ],
+    "published_sha256": "87cd8e7d05a1868194c824b577a5a531de20af8df206a332a1907d18d2fbc202"
+  },
+  "original/panel.json": {
+    "original_sha256": "77480c0ba58adae12427b18da9b2d0ca0cf58bc6d586df15e3071876261a00fd",
+    "path_fields_replaced": [],
+    "published_sha256": "77480c0ba58adae12427b18da9b2d0ca0cf58bc6d586df15e3071876261a00fd"
+  },
+  "original/panel/frozen_101/config.json": {
+    "original_sha256": "f0702088fd3592f4bd0e615f8a90687dddf81ea44c43e1006db42687d9e24ee1",
+    "path_fields_replaced": [],
+    "published_sha256": "f0702088fd3592f4bd0e615f8a90687dddf81ea44c43e1006db42687d9e24ee1"
+  },
+  "original/panel/frozen_101/data_manifest.json": {
+    "original_sha256": "962cc8e4f74823c0a3699ecb281246958f6176492d1478019f9c7fa623a9e670",
+    "path_fields_replaced": [],
+    "published_sha256": "962cc8e4f74823c0a3699ecb281246958f6176492d1478019f9c7fa623a9e670"
+  },
+  "original/panel/frozen_101/environment.json": {
+    "original_sha256": "7545d3fb1baf21540334e1fc6fde74bebedff801944757a9a515400c2af1b2c7",
+    "path_fields_replaced": [],
+    "published_sha256": "7545d3fb1baf21540334e1fc6fde74bebedff801944757a9a515400c2af1b2c7"
+  },
+  "original/panel/frozen_101/eval_items.jsonl": {
+    "original_sha256": "c1e863210754357cd9b73ed51312e0fc2dd8dfae8eb562ed7bd093d49947a1c3",
+    "path_fields_replaced": [],
+    "published_sha256": "c1e863210754357cd9b73ed51312e0fc2dd8dfae8eb562ed7bd093d49947a1c3"
+  },
+  "original/panel/frozen_101/host_memory_preload.json": {
+    "original_sha256": "6e572a0ed8308f03a5cfa34952405457cb2e15dd3c91f3619010ed2ffcbf3896",
+    "path_fields_replaced": [],
+    "published_sha256": "6e572a0ed8308f03a5cfa34952405457cb2e15dd3c91f3619010ed2ffcbf3896"
+  },
+  "original/panel/frozen_101/panel.json": {
+    "original_sha256": "77480c0ba58adae12427b18da9b2d0ca0cf58bc6d586df15e3071876261a00fd",
+    "path_fields_replaced": [],
+    "published_sha256": "77480c0ba58adae12427b18da9b2d0ca0cf58bc6d586df15e3071876261a00fd"
+  },
+  "original/panel/frozen_101/parameter_counts.json": {
+    "original_sha256": "fc537b8c956d32d78286add0a594ac5fb383a86b8046cf5c98a55999971b585c",
+    "path_fields_replaced": [],
+    "published_sha256": "fc537b8c956d32d78286add0a594ac5fb383a86b8046cf5c98a55999971b585c"
+  },
+  "original/panel/frozen_101/resource_metrics.json": {
+    "original_sha256": "9bce6613ac3fe45c2a5a03c66f9e20bf50b12406cb9f4c5a277876096e92b5ca",
+    "path_fields_replaced": [],
+    "published_sha256": "9bce6613ac3fe45c2a5a03c66f9e20bf50b12406cb9f4c5a277876096e92b5ca"
+  },
+  "original/panel/frozen_101/run.json": {
+    "original_sha256": "db04b6b5941b461ff4a3c5eceb18c4402888dfbe259aed546fd3d4aef58757bd",
+    "path_fields_replaced": [
+      "ledger_path"
+    ],
+    "published_sha256": "2343ad56d76ad2e50411769aa33479f534d123b3f8a9f2a840f435ea11d35b03"
+  },
+  "original/panel/frozen_101/status.json": {
+    "original_sha256": "4d33b5b69fb3c4c6c636199d4ec5295f0ef59db5e72e7865fd4226730d3e8cc2",
+    "path_fields_replaced": [],
+    "published_sha256": "4d33b5b69fb3c4c6c636199d4ec5295f0ef59db5e72e7865fd4226730d3e8cc2"
+  },
+  "original/panel/frozen_101/summary.json": {
+    "original_sha256": "2e96bf65dd0a069ccd5774fbd7898938817e96454759f45065e83dad5a01f1de",
+    "path_fields_replaced": [],
+    "published_sha256": "2e96bf65dd0a069ccd5774fbd7898938817e96454759f45065e83dad5a01f1de"
+  },
+  "reminder/budget_audit.json": {
+    "original_sha256": "8fc23e7d3ec30e4635e0dafbff41f710283e4f99e8978c479b9180c00912a456",
+    "path_fields_replaced": [
+      "path",
+      "run_path"
+    ],
+    "published_sha256": "3a7b143409e2ae1036d7b0f92f81df2b7957870397690c5f36f5ca8e58d5ebe9"
+  },
+  "reminder/ledger.json": {
+    "original_sha256": "7945450f2de0b2a6bb0e88c15b8ab3ea0bf16747eca40634791692cfed0a1f51",
+    "path_fields_replaced": [
+      "run_path"
+    ],
+    "published_sha256": "97d39d3958c6c5f0b423d63904f0513b41f80ff6dffd1029507a384263720b70"
+  },
+  "reminder/panel.json": {
+    "original_sha256": "95d370ae59639d5e3549297003d41cf72e3221244395c21619e7878a929f2705",
+    "path_fields_replaced": [],
+    "published_sha256": "95d370ae59639d5e3549297003d41cf72e3221244395c21619e7878a929f2705"
+  },
+  "reminder/panel/frozen_101/config.json": {
+    "original_sha256": "f0702088fd3592f4bd0e615f8a90687dddf81ea44c43e1006db42687d9e24ee1",
+    "path_fields_replaced": [],
+    "published_sha256": "f0702088fd3592f4bd0e615f8a90687dddf81ea44c43e1006db42687d9e24ee1"
+  },
+  "reminder/panel/frozen_101/data_manifest.json": {
+    "original_sha256": "962cc8e4f74823c0a3699ecb281246958f6176492d1478019f9c7fa623a9e670",
+    "path_fields_replaced": [],
+    "published_sha256": "962cc8e4f74823c0a3699ecb281246958f6176492d1478019f9c7fa623a9e670"
+  },
+  "reminder/panel/frozen_101/environment.json": {
+    "original_sha256": "7545d3fb1baf21540334e1fc6fde74bebedff801944757a9a515400c2af1b2c7",
+    "path_fields_replaced": [],
+    "published_sha256": "7545d3fb1baf21540334e1fc6fde74bebedff801944757a9a515400c2af1b2c7"
+  },
+  "reminder/panel/frozen_101/eval_items.jsonl": {
+    "original_sha256": "a1675b3fa55abd98d5eee7d3904641d2e803443a8f971116d56fbb3822de4db8",
+    "path_fields_replaced": [],
+    "published_sha256": "a1675b3fa55abd98d5eee7d3904641d2e803443a8f971116d56fbb3822de4db8"
+  },
+  "reminder/panel/frozen_101/host_memory_preload.json": {
+    "original_sha256": "1b96157fe689725fb176e6bdaa247cb743a0bc1646453e49de056eca2a27f8d4",
+    "path_fields_replaced": [],
+    "published_sha256": "1b96157fe689725fb176e6bdaa247cb743a0bc1646453e49de056eca2a27f8d4"
+  },
+  "reminder/panel/frozen_101/panel.json": {
+    "original_sha256": "95d370ae59639d5e3549297003d41cf72e3221244395c21619e7878a929f2705",
+    "path_fields_replaced": [],
+    "published_sha256": "95d370ae59639d5e3549297003d41cf72e3221244395c21619e7878a929f2705"
+  },
+  "reminder/panel/frozen_101/parameter_counts.json": {
+    "original_sha256": "fc537b8c956d32d78286add0a594ac5fb383a86b8046cf5c98a55999971b585c",
+    "path_fields_replaced": [],
+    "published_sha256": "fc537b8c956d32d78286add0a594ac5fb383a86b8046cf5c98a55999971b585c"
+  },
+  "reminder/panel/frozen_101/resource_metrics.json": {
+    "original_sha256": "7a8dfb81a3294c31af28e564690bb677afa0c898b310b10110f633b7201adbb0",
+    "path_fields_replaced": [],
+    "published_sha256": "7a8dfb81a3294c31af28e564690bb677afa0c898b310b10110f633b7201adbb0"
+  },
+  "reminder/panel/frozen_101/run.json": {
+    "original_sha256": "865fd35c888814f86bbdac1f0c7f48e35c12a696d0d974d56a099d0497ea12f7",
+    "path_fields_replaced": [
+      "ledger_path"
+    ],
+    "published_sha256": "102039b46cc8279df9c9ad8729db3c6b22f7b89776b94693ba00d7f5c998a6b5"
+  },
+  "reminder/panel/frozen_101/status.json": {
+    "original_sha256": "56818fe6da6568c8cff0244450997ac98f4106d151037448dc576547ba6e2c9a",
+    "path_fields_replaced": [],
+    "published_sha256": "56818fe6da6568c8cff0244450997ac98f4106d151037448dc576547ba6e2c9a"
+  },
+  "reminder/panel/frozen_101/summary.json": {
+    "original_sha256": "6e469258c5b69b13d541456e5dd2770ea8feb450d019c4dc1a0266707e036bec",
+    "path_fields_replaced": [],
+    "published_sha256": "6e469258c5b69b13d541456e5dd2770ea8feb450d019c4dc1a0266707e036bec"
+  }
+}
