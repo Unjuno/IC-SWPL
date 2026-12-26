@@ -1,6 +1,27 @@
 # Phase F 実行・停止手順（Stage15 minimum実機検査済み／本確認試験未実施）
 
-## 2026-12-12 現行実験状態
+## 2026-12-26 通常開発の実行条件と途中保存
+
+専用ランタイムを割り当てたら、Notebook 01 と 06 を同じ固定コミットで実行する。06 の重み取得セルは、3 個の重みファイル、索引、トークナイザ等を含む 10 ファイルを既存の Qwen3-4B 受領記録と照合する。ローカルのキャッシュ確認だけでは Colab の照合を満たさない。現行ソースで F1 と通常形状のプロファイルを完了し、測定と選択理由を保存してから学習用コミットを作る。学習開始時はプロファイルと同じディレクトリの `environment.json` を照合する。GPU、VRAM、計算能力、ドライバ、実行環境、精度、訓練コードが変わった場合は再測定する。過去の L4 や T4 の決定だけでは現行の学習を開始できない。
+
+Notebook 06 の通常学習は更新ごとの世代保存に加え、監視時に初めて 1、25、50、75 更新に到達または通過した時点で、対象世代と一致する範囲のログ、設定、来歴、チェックサムを別の ZIP に保存する。実際の step は `milestone.json` に記録する。複数の境界を一度に通過した場合は直近の境界を使う。実行中の世代交代でコピーが失敗した場合はイベントを記録し、次に観測した世代で再試行する。残り 30 秒未満では新たな転送準備を始めない。
+
+監視ログの `interim_copy_available` を確認して、専用セッションから下記のように取得する。変数には割当時の専用設定・名前、06 に表示されたキー、イベントのタグを使う。転送先は世代ごとに新規作成する。検証結果の `archive_sha256` と監視イベントの値も照合する。
+
+```sh
+set -eu
+remote="/content/IC-SWPL/artifacts/milestones/$TRAIN_KEY/$TAG"
+mkdir "$LOCAL/$TAG"
+for suffix in zip manifest.json; do
+  colab --auth=adc --config "$PRIVATE_CONFIG" download -s "$SESSION" "$remote/$TAG.$suffix" "$LOCAL/$TAG/$TAG.$suffix"
+done
+python -m src.artifact_transfer extract --archive "$LOCAL/$TAG/$TAG.zip" \
+  --manifest "$LOCAL/$TAG/$TAG.manifest.json" --destination "$LOCAL/$TAG/restored"
+```
+
+途中コピーは生成器・optimizer・乱数・データ位置を含むが、取得した時点の `running` 状態を保持する。これだけで停止や再開は認めない。計画停止前には全ジョブの終端状態、CLI、監視プロセス、Notebook の独立した復元監査と、最終成果物のローカル検証を完了する。突然の喪失時は元ランタイムの停止を研究者が確認するまで元の記録や台帳を変更しない。継続時は別途承認された範囲で新規出力先を使用する。
+
+## 2026-12-12 時点の記録
 
 Stage17 R1はsetupのみ完了し、その後の正確なsession名statusが`not found`となった。R2は割当要求の成功終了と専用status/URL `not found`が食い違い、割当成立を確認できなかった。R3の専用名は `ic-swpl-qwen3-4b-normal-train-seed101-l4-20261211T160157Z-r3`。7回目の割当要求はCLI成功と監視helperの検証を記録したが、後続の専用status/URLは`not found`で、監視ログには応答本文も永続session stateも残っていない。usageの観測値83.41 CU、2.73 CU/時、active assignment 1では所有者を特定できない。R3でNotebook01、モデル/データ取得、CUDA kernel smoke、学習、評価は未実施。Colab CLI 0.8.1の`status -s NAME`も内部で全assignmentを同期することをソース確認したため、以後`status`/`sessions`を呼ばず、ユーザーの別sessionを一覧・参照・操作しない。R3所有が研究者UIで確認されるまで新規割当・接続・停止をしない。詳細は[`PROGRESS.md`](PROGRESS.md)。
 

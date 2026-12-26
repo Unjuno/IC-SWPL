@@ -376,6 +376,8 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "'backend':'colab_runtime_local'" in train
     assert "arms=['swpl_corr','swpl_ind','swpl_static','det','lora']" in train
     assert "if len(generated)!=5" in train and "src.checkpoint_watch" in train
+    assert "milestone_root=ROOT/'artifacts'/'milestones'/TRAIN_KEY" in train
+    assert train.index("command[separator:separator]=['--milestone-root',str(milestone_root)]") < train.index("TRAIN_COMMANDS=")
     execute = next(source for source in code if "if RUN_NORMAL_TRAINING:" in source)
     assert "subprocess.run(shlex.split(command),cwd=Q,check=False)" in execute
     audit = next(source for source in code if "audit_training_checkpoint" in source)

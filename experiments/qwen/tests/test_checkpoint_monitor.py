@@ -2,6 +2,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import random
 import sys
 
 import pytest
@@ -37,13 +38,73 @@ def test_observe_latest_checkpoint_ignores_temporary_or_malformed_generations(tm
     assert watch.observe_latest_checkpoint(tmp_path) is None
 
 
+def test_running_milestone_roundtrip_uses_only_the_published_metrics(tmp_path):
+    import torch
+    from src.run import load_training_state, save_training_state, metrics_chain_digest
+    from src.artifact_transfer import extract_runtime_artifacts
+
+    folder = tmp_path / "swpl_corr_101"
+    folder.mkdir()
+    for name in ("config", "environment", "data_manifest", "optimization_profile", "optimization_decision"):
+        watch.write_json(folder / (name + ".json"), {})
+    watch.write_json(folder / "status.json", {"state": "running"})
+    watch.write_json(folder / "run.json", {"command": "train", "arm": "swpl_corr", "seed": 101})
+    model = torch.nn.Linear(4, 3)
+    opt = torch.optim.AdamW(model.parameters())
+    model(torch.ones(1, 4)).square().mean().backward()
+    opt.step()
+    metrics = b'{"step":1}\n'
+    log = folder / "train_metrics.jsonl"
+    log.write_bytes(metrics)
+    provenance = dict(base_sha="a"*64, config_sha="b"*64, data_sha="c"*64, code_sha="d"*64)
+    checkpoint = folder / "training_state.pt"
+    save_training_state(checkpoint, controller=model, optimizer=opt, step=1, **provenance,
+                        order=[0, 1], cursor=1, skipped=0, tokens=2, order_rng=random.Random(3),
+                        metrics_offset=len(metrics), metrics_sha=metrics_chain_digest(metrics))
+    snapshot = watch.observe_latest_checkpoint(folder)
+    newer = metrics + b'{"step":2}\n'
+    log.write_bytes(newer)
+    save_training_state(checkpoint, controller=model, optimizer=opt, step=2, **provenance,
+                        order=[0, 1], cursor=0, skipped=0, tokens=4, order_rng=random.Random(3),
+                        metrics_offset=len(newer), metrics_sha=metrics_chain_digest(newer))
+    target = tmp_path / "exports"
+    report = watch.export_milestone(folder, target, snapshot, 1)
+    tag = report["tag"]
+    assert tag == "swpl_corr_101-after-001"
+    restored = tmp_path / "restored"
+    result = extract_runtime_artifacts(target / tag / (tag + ".zip"),
+                                       target / tag / (tag + ".manifest.json"), restored)
+    assert result["archive_sha256"] == report["archive_sha256"]
+    assert watch.observe_latest_checkpoint(restored) == snapshot
+    assert watch.observe_latest_checkpoint(folder)["step"] == 2 and log.read_bytes() == newer
+    assert (restored / "train_metrics.jsonl").read_bytes() == metrics
+    assert watch.read_json(restored / "milestone.json")["terminal_audit"] is False
+    assert watch.read_json(restored / "status.json")["state"] == "running"
+    copy = torch.nn.Linear(4, 3)
+    new_opt = torch.optim.AdamW(copy.parameters())
+    state = load_training_state(restored / "training_state.pt", controller=copy, optimizer=new_opt,
+                                device=torch.device("cpu"), **provenance)
+    assert state["step"] == 1 and len(new_opt.state) == len(opt.state)
+    assert all(torch.equal(a, b) for a, b in zip(model.parameters(), copy.parameters()))
+    with pytest.raises(FileExistsError):
+        watch.export_milestone(folder, target, snapshot, 1)
+    with pytest.raises(ValueError, match="outside"):
+        watch.export_milestone(folder, folder / "nested", snapshot, 1)
+    log.write_bytes(b'{"step":2}\n')
+    with pytest.raises(ValueError, match="log prefix"):
+        watch.export_milestone(folder, tmp_path / "bad-log", snapshot, 1)
+    (folder / snapshot["generation"]).write_bytes(b"corrupted")
+    with pytest.raises(ValueError, match="differs"):
+        watch.export_milestone(folder, tmp_path / "bad-state", snapshot, 1)
+
+
 def test_cli_forwards_generated_training_command_after_separator(tmp_path, monkeypatch):
     captured = {}
     monkeypatch.setattr(watch, "run_monitored",
                         lambda command, run_dir, **kwargs: captured.update(
                             command=command, run_dir=run_dir, **kwargs) or 0)
     monkeypatch.setattr(sys, "argv", ["checkpoint_watch", "--run-dir", str(tmp_path / "run"),
-        "--deadline-seconds", "2700", "--poll-seconds", "5", "--",
+        "--deadline-seconds", "2700", "--poll-seconds", "5", "--milestone-root", str(tmp_path / "milestones"), "--",
         sys.executable, "-m", "src.run", "train", "--config", "f3.minimum.json", "--execute"])
 
     with pytest.raises(SystemExit) as exited:
@@ -54,6 +115,7 @@ def test_cli_forwards_generated_training_command_after_separator(tmp_path, monke
                                     "--config", "f3.minimum.json", "--execute"]
     assert captured["run_dir"] == str(tmp_path / "run")
     assert captured["deadline_seconds"] == 2700 and captured["poll_seconds"] == 5
+    assert captured["milestone_root"] == tmp_path / "milestones"
 
 
 def test_monitor_wait_is_bounded_by_deadline_and_wakes_on_worker_exit(tmp_path, monkeypatch):

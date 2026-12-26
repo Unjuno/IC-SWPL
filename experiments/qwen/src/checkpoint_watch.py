@@ -5,11 +5,14 @@ from decimal import Decimal, InvalidOperation
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
+import tempfile
 import time
 
-from .run import audit_training_checkpoint, read_json, write_json
+from .artifact_transfer import pack_runtime_artifacts, verify_runtime_artifacts
+from .run import audit_training_checkpoint, file_sha, metrics_chain_digest, read_json, write_json
 
 
 GENERATION = re.compile(r"^training_state\.step(\d{8})\.(\d{20})\.pt$")
@@ -51,6 +54,61 @@ def observe_latest_checkpoint(run_dir):
             "sha256": fields[0], "bytes": size}
 
 
+def export_milestone(run_dir, target, snapshot, threshold):
+    """Freeze a published generation for CLI download while training continues.
+
+    The trainer rotates generations. Copy the exact observed sidecar and payload,
+    never a later pointer. A running snapshot grants no shutdown or resume rights.
+    """
+    folder = Path(run_dir).resolve(strict=True)
+    output = Path(target).resolve()
+    if output == folder or output.is_relative_to(folder):
+        raise ValueError("milestone output must be outside the active run")
+    name = snapshot["generation"]
+    match = GENERATION.fullmatch(name)
+    if (not match or int(match.group(1)) != snapshot["step"] or
+            threshold not in (1, 25, 50, 75) or snapshot["step"] < threshold):
+        raise ValueError("invalid milestone or generation")
+    output.mkdir(parents=True, exist_ok=True)
+    tag = f"{folder.name}-after-{threshold:03d}"
+    with tempfile.TemporaryDirectory(dir=output) as stage:
+        frozen = Path(stage) / folder.name
+        frozen.mkdir()
+        for fn in (name, name + ".sha256", "run.json", "config.json", "status.json",
+                   "data_manifest.json", "environment.json", "optimization_profile.json",
+                   "optimization_decision.json"):
+            if (folder / fn).is_symlink():
+                raise ValueError("unexpected symlink in training run")
+            shutil.copyfile(folder / fn, frozen / fn)
+        (frozen / "training_state.pt.latest").write_bytes((name + "\n").encode("ascii"))
+        if observe_latest_checkpoint(frozen) != snapshot or file_sha(frozen / name) != snapshot["sha256"]:
+            raise ValueError("copied checkpoint or sidecar differs from observed generation")
+        run = read_json(frozen / "run.json")
+        if (run["command"] != "train" or folder.name != f"{run['arm']}_{run['seed']}"
+                or read_json(frozen / "status.json")["state"] != "running"):
+            raise ValueError("source is not the expected running training arm")
+        # An update can finish between observing the pointer and reading the log.
+        # Retain only the complete lines covered by this generation.
+        log = folder / "train_metrics.jsonl"
+        if log.is_symlink():
+            raise ValueError("unexpected symlink in training log")
+        with log.open("rb") as stream:
+            lines = [stream.readline() for _ in range(snapshot["step"])]
+        for i, line in enumerate(lines, 1):
+            if not line.endswith(b"\n") or json.loads(line).get("step") != i:
+                raise ValueError("incomplete or misordered training log prefix")
+        metrics = b"".join(lines)
+        (frozen / "train_metrics.jsonl").write_bytes(metrics)
+        write_json(frozen / "milestone.json", {
+            "schema": 1, "status": "interim_copy", "terminal_audit": False,
+            "threshold": threshold, **snapshot, "metrics_offset": len(metrics),
+            "metrics_sha": metrics_chain_digest(metrics),
+        })
+        bundle = pack_runtime_artifacts(frozen, output, tag)
+    verify_runtime_artifacts(bundle["archive"], bundle["manifest"])
+    return {"tag": tag, "archive_sha256": bundle["archive_sha256"], "step": snapshot["step"]}
+
+
 def verify_shutdown_audit(run_dir):
     """Require the CLI audit and this independent full restore audit to agree."""
     folder = Path(run_dir)
@@ -90,7 +148,7 @@ def _tail(path, count=30):
 
 
 def run_monitored(command, run_dir, *, deadline_seconds, poll_seconds=30,
-                  graceful_seconds=120):
+                  graceful_seconds=120, milestone_root=None):
     """Launch training, track published snapshots, signal at deadline, and audit before return."""
     folder = Path(run_dir).resolve()
     if not command:
@@ -106,6 +164,8 @@ def run_monitored(command, run_dir, *, deadline_seconds, poll_seconds=30,
     last_generation = None
     last_checkpoint_elapsed = None
     events = []
+    milestones = []
+    last_threshold = 0
     termination_sent = False
     with log_path.open("a", encoding="utf-8") as output:
         process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT,
@@ -124,6 +184,22 @@ def run_monitored(command, run_dir, *, deadline_seconds, poll_seconds=30,
                     last_checkpoint_elapsed = now - start
                     print(f"Checkpoint monitor: step {snapshot['step']} published "
                           f"({snapshot['bytes']} bytes; final restore audit pending).", flush=True)
+                    threshold = max((k for k in (1, 25, 50, 75) if k <= snapshot["step"]), default=0)
+                    if (milestone_root and threshold > last_threshold and not termination_sent
+                            and now - start + 30 < deadline_seconds):
+                        try:
+                            receipt = export_milestone(folder, milestone_root, snapshot, threshold)
+                        except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError) as exc:
+                            # Rotation/copy errors must not orphan the supervised worker.
+                            item = {"event": "interim_copy_failed", "step": snapshot["step"],
+                                    "error": str(exc), "threshold": threshold}
+                        else:
+                            last_threshold = threshold
+                            item = {"event": "interim_copy_available", **receipt}
+                        _append_event(watch_path, item)
+                        milestones.append(item)
+                        print("Checkpoint transfer:", json.dumps(item), flush=True)
+                        now = time.monotonic()
                 elif not folder.exists():
                     print("Checkpoint monitor: waiting for the training run to initialize.", flush=True)
                 else:
@@ -183,7 +259,8 @@ def run_monitored(command, run_dir, *, deadline_seconds, poll_seconds=30,
     independent = json.loads(json.dumps(independent, default=os.fspath))
     report = {"schema": 1, "state": "passed", "command_exit_code": return_code,
               "watch_log": str(watch_path), "training_log": str(log_path),
-              "checkpoint_observations": events, "final_audit": independent}
+              "checkpoint_observations": events, "milestone_exports": milestones,
+              "final_audit": independent}
     write_json(folder / "checkpoint_watch.json", report)
     print(f"Checkpoint monitor: independent shutdown audit PASS at step {independent['step']}.", flush=True)
     if return_code:
@@ -197,6 +274,8 @@ def main():
     parser.add_argument("--run-dir", required=True)
     parser.add_argument("--deadline-seconds", required=True, type=_deadline_seconds)
     parser.add_argument("--poll-seconds", type=int, default=30)
+    parser.add_argument("--milestone-root", type=Path,
+                        help="Optional external directory for interim Colab CLI copies")
     parser.add_argument("command", nargs=argparse.REMAINDER,
                         help="training command after --")
     args = parser.parse_args()
@@ -205,7 +284,7 @@ def main():
         command = command[1:]
     raise SystemExit(run_monitored(command, args.run_dir,
                                   deadline_seconds=args.deadline_seconds,
-                                  poll_seconds=args.poll_seconds))
+                                  poll_seconds=args.poll_seconds, milestone_root=args.milestone_root))
 
 
 if __name__ == "__main__":
