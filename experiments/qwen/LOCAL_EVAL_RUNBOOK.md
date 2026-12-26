@@ -41,6 +41,18 @@ python -m tools.report_panel --data "$DATA" --baseline "$BASE" --methods "$METHO
 
 The CPU deadlines are 2,700 seconds for the baseline and 4,800 seconds per method, with 900 seconds for setup and 900 seconds for audit in each scope. These are limits, not measured times. An interrupted job cannot be reported as a complete panel. Retain the full log and the failed ledger for diagnosis.
 
+## Input dependence on the fixed development IDs
+
+After the five-arm audit, pair adjacent IDs within each task in the panel's locked order. Use the observed step-zero correlated checkpoint and the final controller from the same run. Keep the watcher archive digest independent of the ZIP and its manifest. Skip this comparison if step zero was missed. Do not substitute a freshly initialized model.
+
+```sh
+python -m tools.measure_conditioning --data "$DATA" --training "$TRAIN" --seed 101 \
+  --initial "$INITIAL_ZIP" --watcher-sha256 "$WATCHER_ARCHIVE_SHA" \
+  --out "$NEW_DIAGNOSTIC_DIR" --approval-reference "$DIAGNOSTIC_REF" --execute
+```
+
+Use the offline CPU environment above. The cooperative time allowance is 1,800 seconds. The diagnostic uses only prompt embeddings. It generates and scores no answers. For each controller it compares 128 fixed coordinates using 8,192 shared quantile midpoints, checks the post-cast cap, measures the rounded expectation gap against a half-grid refinement, and evaluates off-diagonal latent correlations before the Gaussian CDF. The fraction of unequal grid values describes a particular coupling on those coordinates. It cannot measure downstream accuracy, total variation distance, or dependence across the entire matrix.
+
 ## Before evaluating
 
 1. Confirm the Colab training run is complete and stop-safe according to its CLI checkpoint audit, independent watcher restore audit, Notebook shutdown audit, and approval ledger. Do not treat an intermediate optimizer-state file as a completed inference artifact.
