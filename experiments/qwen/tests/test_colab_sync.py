@@ -346,10 +346,11 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     joined = "\n".join(code)
     assert "'approved':False" in joined
     assert "RUN_PROFILE=False" in joined and "RUN_NORMAL_TRAINING=False" in joined
-    assert "normal_f3_profile" in joined and "normal_f3_seed_{SEED}" in joined
+    assert "normal_f3_profile" in joined and "normal_training_scope(SEED,T4_TRAINING)" in joined
+    assert "T4_TRAINING=STAGE=='train' and TAG.endswith('_emulated')" in joined
     assert "qwen3-4b-stage17-normal-profile-2026-12-12/profile_results.json" in joined
-    assert "job_budget_seconds':6300 if STAGE=='profile' else 36000" in joined
-    assert "total_seconds':14400 if STAGE=='profile' else 45000" in joined
+    assert "job_budget_seconds':6300 if STAGE=='profile' else (T4_F3_COMMAND_SECONDS if T4_TRAINING else 36000)" in joined
+    assert "total_seconds':14400 if STAGE=='profile' else (T4_F3_TOTAL_SECONDS if T4_TRAINING else 45000)" in joined
     assert "'--max-seconds','3600'" in joined
     assert "RUNS=ROOT/'artifacts'/'runs'" in joined
     assert "DRIVE_MOUNT" not in joined and "/content/drive" not in joined
@@ -387,7 +388,8 @@ def test_normal_f3_notebook_is_disabled_scoped_and_watcher_audited():
     assert "official test data" in "\n".join("".join(cell.get("source", [])) for cell in cells if cell["cell_type"] == "markdown")
 
 
-def test_normal_f3_shutdown_runs_real_notebook_cells_and_rejects_conflicts(tmp_path, monkeypatch):
+@pytest.mark.parametrize("t4", [False, True])
+def test_normal_f3_shutdown_runs_real_notebook_cells_and_rejects_conflicts(tmp_path, monkeypatch, t4):
     from src import run, approval_budget
     from src.data import read_json, write_json
     import shlex
@@ -400,7 +402,7 @@ def test_normal_f3_shutdown_runs_real_notebook_cells_and_rejects_conflicts(tmp_p
         folder = (tmp_path / "train" / f"{arm}_101").resolve()
         folder.mkdir(parents=True)
         jobs.append(dict(command="train", status="complete", run_path=str(folder),
-                         approval_job=f"normal_f3_train_{arm}_101"))
+                         approval_job=approval_budget.normal_training_job(arm,101,t4)))
         audit = dict(run_dir=str(folder), arm=arm, seed=101, step=100, configured_steps=100,
                      status="complete", path=str(folder / "training_state.pt.100"), timestamp=45,
                      sha256="a" * 64, base_sha="b" * 64, metrics_offset=75, metrics_sha256="c" * 64,
@@ -409,13 +411,14 @@ def test_normal_f3_shutdown_runs_real_notebook_cells_and_rejects_conflicts(tmp_p
         write_json(folder / "checkpoint_audit.json", dict(state="passed", result=audit))
         write_json(folder / "checkpoint_watch.json", dict(schema=1, state="passed", command_exit_code=0, final_audit=audit))
         restores[folder] = dict(audit, path=Path(audit["path"]))
-    report = dict(job_count=5, jobs=jobs, scope_kind="normal_f3_seed_101", failed_jobs=[],
+    report = dict(job_count=5, jobs=jobs, scope_kind=approval_budget.normal_training_scope(101,t4), failed_jobs=[],
                   command_budget_exceeded=False, work_budget_exceeded=False, total_scope_exceeded=False)
     monkeypatch.setattr(run, "audit_training_checkpoint", lambda folder: restores[folder])
-    ns = dict(STAGE="train", RUN_NORMAL_TRAINING=True, TRAIN_COMMANDS=["test"] * 5,
+    ns = dict(STAGE="train", T4_TRAINING=t4, RUN_NORMAL_TRAINING=True, TRAIN_COMMANDS=["test"] * 5,
               subprocess=SimpleNamespace(run=lambda *a, **kw: SimpleNamespace(returncode=0)),
               shlex=shlex, Q=tmp_path, ledger=tmp_path / "ledger", SEED=101, OUT=tmp_path, COMMIT="f"*40,
-              GPU_APPROVAL=dict(reference="fixture", total_seconds=45000, job_budget_seconds=36000),
+              GPU_APPROVAL=dict(reference="fixture", total_seconds=58500 if t4 else 45000,
+                                job_budget_seconds=49500 if t4 else 36000),
               audit_approval_budget=lambda *a, **kw: report, json=json, read_json=read_json, write_json=write_json)
     with pytest.raises(RuntimeError, match="independent Notebook"):
         exec(source["normalf3_12"], ns)

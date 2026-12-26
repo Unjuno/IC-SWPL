@@ -92,6 +92,36 @@ def test_normal_f3_profile_and_seed_scopes_have_bounded_reservations():
         assert sum(JOB_RESERVATIONS[job] for job in jobs)==36_000
 
 
+def test_t4_scope_has_a_separate_ledger_and_fixed_arm_deadlines(tmp_path):
+    from src.approval_budget import (NORMAL_F3_ARMS, NORMAL_F3_SEEDS, JOB_SEQUENCES, JOB_RESERVATIONS,
+                                     normal_training_scope, check_normal_training_limits)
+    for seed in NORMAL_F3_SEEDS:
+        kind = normal_training_scope(seed, True)
+        jobs = JOB_SEQUENCES[kind]
+        assert jobs == tuple(f"normal_f3_t4_train_{arm}_{seed}" for arm in NORMAL_F3_ARMS)
+        assert [JOB_RESERVATIONS[job] for job in jobs] == [9900]*5
+        cfg = dict(dtype="bfloat16", max_job_seconds=9900)
+        assert check_normal_training_limits(kind, seed, cfg, 58_500, 49_500)
+        for scope, config, total, commands in [
+                (normal_training_scope(seed), cfg, 58_500, 49_500),
+                (kind, {**cfg, "max_job_seconds":7200}, 58_500, 49_500),
+                (kind, {**cfg, "dtype":"float32"}, 58_500, 49_500),
+                (kind, cfg, 58_501, 49_500), (kind, cfg, 58_500, 36_000)]:
+            with pytest.raises(ValueError):
+                check_normal_training_limits(scope, seed, config, total, commands)
+        ledger = tmp_path / (kind+".json")
+        record = initialize_scope(ledger, approval_reference=kind, total_seconds=58_500,
+                                  command_budget_seconds=49_500, scope_kind=kind)
+        assert record["remaining_job_reservations_seconds"] == 49_500
+        require_minimum_setup_headroom(record)
+        for name, seconds in [(jobs[0],7200), (jobs[1],9900), (f"normal_f3_train_swpl_corr_{seed}",9900)]:
+            with pytest.raises(ValueError):
+                reserve(ledger, approval_reference=kind, total_seconds=58_500,
+                        command_budget_seconds=49_500, scope_kind=kind, command="train",
+                        scope_started_unix_seconds=record["scope_started_unix_seconds"],
+                        approval_job=name, run_path=tmp_path/name, reservation_seconds=seconds)
+
+
 def test_normal_f3_seed_scope_retains_setup_and_shutdown_headroom(tmp_path,monkeypatch):
     import src.approval_budget as budget
     now=1_800_000_000

@@ -513,6 +513,45 @@ def test_normal_f3_matrix_emits_bounded_per_seed_jobs(tmp_path):
             approval_scope_kind="normal_f3_seed_101"))
 
 
+def test_t4_normal_matrix_time_limits_do_not_change_trial_design(tmp_path):
+    from src.approval_budget import NORMAL_F3_ARMS
+    from src.run import normal_f3_config_match
+    original=read_config(CONFIG/"f3.4b.json")
+    c={**original, "chunk":32768, "max_job_seconds":9900}
+    assert normal_f3_config_match(c, allow_profiled_settings=True)
+    assert not normal_f3_config_match(c)
+    for key,value in (("steps",99),("grad_accum",8),("max_job_seconds",9901),("alpha",.1)):
+        assert not normal_f3_config_match({**c,key:value}, allow_profiled_settings=True)
+    data_dir=tmp_path/"normal-data"
+    data_dir.mkdir()
+    manifest={"source":{"fixture":"T4 matrix"},"files":{"train":"e"*64}}
+    write_json(data_dir/"manifest.json",manifest)
+    profile,decision=write_matrix_profile_evidence(tmp_path,c,manifest)
+    env=dict(gpu="Tesla T4",gpu_compute_capability=[7,5],device="cuda",bf16_supported=True)
+    write_json(profile.parent/"environment.json",env)
+    def generate(**kwargs):
+        options=dict(seeds=[101],phase="train",profile_results=str(profile),
+            optimization_decision=str(decision),approval_reference="fixture-t4-101",
+            approved_total_runtime_seconds=58_500,approved_command_budget_seconds=49_500,
+            approval_ledger="runs/normal-t4-101.json",approval_job="normal_f3_train",
+            approval_scope_started_unix_seconds=1_800_000_000,approval_scope_kind="normal_f3_seed_t4_101")
+        return list(commands(c,"cfg",str(data_dir),"runs/f3","cuda",**{**options,**kwargs}))
+    generated=generate()
+    assert [cmd[cmd.index("--approval-job")+1] for cmd in generated]==[
+        f"normal_f3_t4_train_{arm}_101" for arm in NORMAL_F3_ARMS]
+    assert all(float(cmd[cmd.index("--deadline-seconds")+1])==9900 for cmd in generated)
+    for overrides in (dict(approval_scope_kind="normal_f3_seed_101"),
+                      dict(approved_total_runtime_seconds=45_000),
+                      dict(approved_command_budget_seconds=36_000)):
+        with pytest.raises(ValueError):
+            generate(**overrides)
+    for key,value in (("gpu","NVIDIA L4"),("gpu_compute_capability",[8,9]),
+                      ("device","cpu"),("bf16_supported",False)):
+        write_json(profile.parent/"environment.json",{**env,key:value})
+        with pytest.raises(ValueError,match="T4 hardware"):
+            generate()
+
+
 def test_normal_local_eval_matrix_binds_each_arm_to_its_checkpoint_and_deadline(tmp_path):
     from src.approval_budget import NORMAL_F3_ARMS, NORMAL_LOCAL_EVAL_METHOD_ARMS
     c=read_config(CONFIG/"f3.4b.json")

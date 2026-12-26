@@ -52,6 +52,45 @@ def require_minimum_setup_headroom(scope, minimum_seconds=MINIMUM_POST_ALLOCATIO
     return scope
 NORMAL_F3_ARMS = ("swpl_corr", "swpl_ind", "swpl_static", "det", "lora")
 NORMAL_F3_SEEDS = (101, 102, 103)
+# The R6 emulated-BF16 T4 profile measured 78.603 and 78.691 s per
+# accumulated update. Keep its 100-update time budget out of native runs.
+T4_F3_JOB_SECONDS = 9_900
+T4_F3_COMMAND_SECONDS = T4_F3_JOB_SECONDS * len(NORMAL_F3_ARMS)
+T4_F3_TOTAL_SECONDS = T4_F3_COMMAND_SECONDS + 9_000
+
+
+def normal_training_scope(seed, t4=False):
+    if seed not in NORMAL_F3_SEEDS:
+        raise ValueError("unsupported normal training seed")
+    return f"normal_f3_seed_t4_{seed}" if t4 else f"normal_f3_seed_{seed}"
+
+
+def normal_training_job(arm, seed, t4=False):
+    if arm not in NORMAL_F3_ARMS or seed not in NORMAL_F3_SEEDS:
+        raise ValueError("unsupported normal training arm or seed")
+    return f"normal_f3_t4_train_{arm}_{seed}" if t4 else f"normal_f3_train_{arm}_{seed}"
+
+
+def check_normal_training_limits(scope, seed, config, total_seconds, command_seconds):
+    t4 = scope == normal_training_scope(seed, True)
+    if (scope != normal_training_scope(seed, t4) or (t4 and config.get("dtype") != "bfloat16")
+            or config.get("max_job_seconds") != (T4_F3_JOB_SECONDS if t4 else 7_200)
+            or total_seconds != (T4_F3_TOTAL_SECONDS if t4 else 45_000)
+            or command_seconds != (T4_F3_COMMAND_SECONDS if t4 else 36_000)):
+        raise ValueError("normal-F3 seed scope requires matching device and fixed time limits")
+    return t4
+
+
+def require_training_profile_device(scope, measured):
+    """Bind the longer training scope to recorded T4 emulation on the actual device."""
+    expected = scope.startswith("normal_f3_seed_t4_")
+    observed = measured.get("gpu") == "Tesla T4"
+    if (expected != observed or expected and
+            (measured.get("device") != "cuda" or measured.get("gpu_compute_capability") != [7, 5]
+             or measured.get("bf16_supported") is not True)):
+        raise ValueError("training budget and measured T4 hardware do not match")
+
+
 JOB_SEQUENCES["local_normal_dev_eval_baseline"] = ("normal_dev_eval_frozen_101",)
 JOB_COMMANDS["normal_dev_eval_frozen_101"] = "eval"
 JOB_RESERVATIONS["normal_dev_eval_frozen_101"] = 2700
@@ -82,8 +121,8 @@ JOB_COMMANDS[CPU_RUNTIME_PROBE_JOB] = "runtime-probe"
 JOB_RESERVATIONS[CPU_RUNTIME_PROBE_JOB] = 1800
 
 for _seed in NORMAL_F3_SEEDS:
-    _scope = f"normal_f3_seed_{_seed}"
-    _jobs = tuple(f"normal_f3_train_{_arm}_{_seed}" for _arm in NORMAL_F3_ARMS)
+    _scope = normal_training_scope(_seed)
+    _jobs = tuple(normal_training_job(_arm, _seed) for _arm in NORMAL_F3_ARMS)
     JOB_SEQUENCES[_scope] = _jobs
     for _job in _jobs:
         JOB_COMMANDS[_job] = "train"
@@ -92,6 +131,11 @@ for _seed in NORMAL_F3_SEEDS:
         # candidate; reserve 7,200 s/arm before the normal profile provides a
         # direct per-update estimate. This remains a cooperative deadline.
         JOB_RESERVATIONS[_job] = 7200
+    _t4_jobs = tuple(normal_training_job(_arm, _seed, True) for _arm in NORMAL_F3_ARMS)
+    JOB_SEQUENCES[normal_training_scope(_seed, True)] = _t4_jobs
+    for _job in _t4_jobs:
+        JOB_COMMANDS[_job] = "train"
+        JOB_RESERVATIONS[_job] = T4_F3_JOB_SECONDS
 
 
 def _reference_sha(reference):

@@ -165,7 +165,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                     or list(seeds)!=[101] or [arm for arm in arms if arm in TRAIN_ARMS]!=["swpl_corr"]):
                 raise ValueError("minimum-development approval permits only seed-101 10-update swpl_corr training")
         elif approval_scope_kind.startswith("normal_f3_seed_"):
-            from .approval_budget import NORMAL_F3_ARMS
+            from .approval_budget import (NORMAL_F3_ARMS, check_normal_training_limits,
+                                          normal_training_job, require_training_profile_device)
             try:
                 scope_seed=int(approval_scope_kind.rsplit("_",1)[1])
             except ValueError as exc:
@@ -176,8 +177,8 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                     or [arm for arm in arms if arm in TRAIN_ARMS]!=list(NORMAL_F3_ARMS)
                     or not normal_f3_config_match(c,allow_profiled_settings=True)):
                 raise ValueError("normal-F3 seed scope requires the five predeclared train arms for exactly one seed")
-            if approved_total_runtime_seconds!=45_000 or approved_command_budget_seconds!=36_000:
-                raise ValueError("normal-F3 seed scope is fixed at 45,000 total and 36,000 cooperative job seconds")
+            t4 = check_normal_training_limits(approval_scope_kind, scope_seed, c,
+                                             approved_total_runtime_seconds, approved_command_budget_seconds)
         else:
             raise ValueError("training approval scope kind is not a supported training sequence")
         if not isinstance(approval_reference,str) or not approval_reference.strip():
@@ -190,6 +191,9 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                 or approval_scope_started_unix_seconds<=0):
             raise ValueError("training commands require a cumulative command budget, persistent approval ledger, stage and scope start")
         validate_training_evidence(c,data,profile_results,optimization_decision)
+        if approval_scope_kind.startswith("normal_f3_seed_") and t4:
+            require_training_profile_device(approval_scope_kind,
+                                            read_json(Path(profile_results).expanduser().parent / "environment.json"))
         planned_seconds=training_jobs*positive(c.get("max_job_seconds"),"max_job_seconds")
         if approved_total_runtime_seconds<planned_seconds:
             raise ValueError("approved runtime ceiling is below the selected training jobs' cooperative limits")
@@ -222,7 +226,7 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                     if profile_results and optimization_decision:
                         train_args=["--profile-results",profile_results,
                                     "--optimization-decision",optimization_decision]
-                    stage_job=(f"normal_f3_train_{arm}_{seed}"
+                    stage_job=(normal_training_job(arm, seed, t4)
                                if approval_scope_kind.startswith("normal_f3_seed_") else approval_job)
                     train_args += ["--approval-reference",approval_reference,
                                    "--approved-total-runtime-seconds",str(approved_total_runtime_seconds),

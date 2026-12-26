@@ -84,12 +84,13 @@ def _validate_watcher_audit(watcher, checkpoint_audit):
         raise ValueError("handoff checkpoint watcher audit differs from CLI checkpoint audit")
 
 
-def require_normal_training_budget(report, out, seed, arms):
+def require_normal_training_budget(report, out, seed, arms, *, t4=False):
     """Bind a fresh ledger audit to every expected normal-training run in order."""
-    expected = [(f"normal_f3_train_{arm}_{seed}", "train", "complete",
+    from src.approval_budget import normal_training_job, normal_training_scope
+    expected = [(normal_training_job(arm, seed, t4), "train", "complete",
                  str((Path(out) / "train" / f"{arm}_{seed}").resolve())) for arm in arms]
     jobs = report.get("jobs")
-    if (report.get("scope_kind") != f"normal_f3_seed_{seed}"
+    if (report.get("scope_kind") != normal_training_scope(seed, t4)
             or report.get("job_count") != 5 or len(expected) != 5
             or report.get("failed_jobs") != []
             or any(report.get(key) is not False for key in (

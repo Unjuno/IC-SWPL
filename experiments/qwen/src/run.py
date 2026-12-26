@@ -144,11 +144,15 @@ def read_config(path):
 
 
 def normal_f3_config_match(config, *, allow_profiled_settings=False):
-    """Require the pinned full-development config, allowing only measured profile knobs to vary."""
+    """Keep the measured settings and the dedicated T4 timeout separate from trial design."""
+    from .approval_budget import T4_F3_JOB_SECONDS
     root=Path(__file__).resolve().parents[1]/"configs"
     mutable={"chunk","recompute","optimizer_backend","attention_backend"}
     for name in ("f3.4b.json","f3.fp32.4b.json"):
         baseline=read_config(root/name)
+        if (allow_profiled_settings and baseline["dtype"] == "bfloat16"
+                and config.get("max_job_seconds") == T4_F3_JOB_SECONDS):
+            baseline["max_job_seconds"] = T4_F3_JOB_SECONDS
         if set(config)!=set(baseline):
             continue
         if all(key in mutable and allow_profiled_settings
@@ -231,7 +235,9 @@ def guard(c,args):
         if args.command=="train" and c.get("stage")=="dev" and c.get("steps")==100 and c.get("grad_accum")==16:
             arm=getattr(args,"arm",None)
             seed=getattr(args,"seed",None)
-            normal_stage=f"normal_f3_train_{arm}_{seed}"
+            from .approval_budget import check_normal_training_limits, normal_training_job
+            t4 = check_normal_training_limits(scope_kind, seed, c, approved_seconds, command_budget)
+            normal_stage=normal_training_job(arm, seed, t4)
             stage_matches[normal_stage]=(arm in {"swpl_corr","swpl_ind","swpl_static","det","lora"}
                 and seed in {101,102,103} and normal_f3_config_match(c,allow_profiled_settings=True))
         if protected_dev_eval:
@@ -353,6 +359,9 @@ def guard(c,args):
         import torch
         current_environment=environment(torch.device(getattr(args,"device","cuda")))
         same_profile_hardware(profile_environment,current_environment)
+        if c.get("stage")=="dev" and c.get("steps")==100:
+            from .approval_budget import require_training_profile_device
+            require_training_profile_device(scope_kind, current_environment)
         if profile.get("profile_inputs",{}).get("total_vram_bytes")!=profile_environment.get("vram_bytes"):
             raise ValueError("profile total VRAM evidence differs from its environment record")
         for key in ("model","tokenizer","layer","shape","dtype","alpha","copula_dim",
