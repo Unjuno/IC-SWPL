@@ -109,19 +109,19 @@ def arc_choice(answer, labels=()):
     return None
 
 
-def prepare_scorer(task, reference, labels=()):
-    """Pre-parse invariant reference fields once for repeated evaluation draws."""
+def prepare_scorer(task, reference, labels=(), *, bare=False):
+    """Prepare the original development parser or the exact bare confirmation endpoint."""
     if task == "gsm8k":
         expected=numeric(reference)
         def score_gsm_answer(answer):
-            actual=gsm8k_answer_value(answer)
+            actual=numeric(answer) if bare else gsm8k_answer_value(answer)
             return actual is not None and expected is not None and actual==expected
         return score_gsm_answer
     if task == "arc":
         expected=reference
         allowed=frozenset(labels)
         def score_arc_answer(answer):
-            actual=arc_choice(answer,allowed)
+            actual=answer.strip() if bare else arc_choice(answer,allowed)
             return actual in allowed and actual==expected
         return score_arc_answer
     raise ValueError(task)

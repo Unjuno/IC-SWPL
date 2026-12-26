@@ -161,6 +161,9 @@ def normal_f3_config_match(config, *, allow_profiled_settings=False):
     return False
 
 
+CONFIRMATION_ENDPOINT = "bare_arc_label_or_normalized_gsm8k_number_v1"
+
+
 def plan_payload(c,data):
     budget=confirmation_budget(c)
     m=read_json(Path(data)/"manifest.json")
@@ -168,7 +171,11 @@ def plan_payload(c,data):
         checked_rows(data,split,c)
     return {"config_sha":digest(c),"git_commit":git_head(),"code_tree_sha":code_tree_sha(),
             "data_source":m["source"],"train_dev_sha":{s:m["files"][s] for s in ("train","dev")},
-            "seeds":c["seeds"],"arms":c["arms"],"stage":c["stage"],"budget_estimate":budget}
+            "seeds":c["seeds"],"arms":c["arms"],"stage":c["stage"],"budget_estimate":budget,
+            "endpoint":CONFIRMATION_ENDPOINT,"invalid_or_overlength_score":0,
+            "contrasts":{"swpl_corr_minus_frozen":.95,"swpl_corr_minus_same_controller_ind":.975,
+                         "swpl_corr_minus_same_controller_mean":.975},
+            "decision_threshold":c["threshold"],"minimum_decision_seeds":c["minimum_decision_seeds"]}
 
 
 def guard(c,args):
@@ -2729,7 +2736,8 @@ def evaluate(args,c,out):
         for row in rows:
             row_started=time.perf_counter()
             prompt,full,labels=ids_for(tok,row,device,True)
-            score_answer=prepare_scorer(row["task"],row["reference"],row["labels"])
+            score_answer=prepare_scorer(row["task"],row["reference"],row["labels"],
+                                        bare=args.split=="test")
             example_successes=0
             target_token_count=full.shape[1]-prompt.shape[1]
             request_fits=prompt.shape[1]+c["max_new_tokens"]<=c["max_tokens"]
@@ -2804,6 +2812,8 @@ def evaluate(args,c,out):
     summary["shard_index"]=args.shard_index
     summary["eval_shards"]=c.get("eval_shards",1)
     summary["length_failures"]=length_failures
+    if args.split=="test":
+        summary["endpoint"]=CONFIRMATION_ENDPOINT
     summary["weight_diagnostic_first_example_per_task"]=diagnostics
     summary["token_weighted_nll"]=nll_weighted_sum/nll_token_count if nll_token_count else None
     summary["nll_missing_draws"]=nll_missing_draws
@@ -2936,6 +2946,21 @@ def smoke(args,c,out):
     resource_end(device,start,out,model_load_memory=model_load_memory)
 
 
+def check_confirmation_scores(c, expected_rows, observed):
+    """Reject stale scores even when both the raw log and its checksum were copied."""
+    scorers = {(r["task"], r["id"]): prepare_scorer(r["task"], r["reference"], r["labels"], bare=True)
+               for r in expected_rows}
+    for row in observed:
+        tokens, text = row.get("prompt_tokens"), row.get("answer")
+        if type(tokens) is not int or tokens <= 0 or not isinstance(text, str):
+            raise ValueError("invalid confirmation score inputs")
+        fits = tokens + c["max_new_tokens"] <= c["max_tokens"]
+        scorer = scorers.get((row["task"], row["id"]))
+        if (scorer is None or row.get("request_fits") is not fits or row.get("length_failure") is not (not fits)
+                or (not fits and text) or row.get("success") is not (fits and scorer(text))):
+            raise ValueError("confirmation score or length does not replay")
+
+
 def analyze(args,c,out):
     from .analysis import paired_bootstrap,decision,summarize,repeat_deterministic_rows
     from .planning import STOCHASTIC, PRIMARY
@@ -2948,6 +2973,7 @@ def analyze(args,c,out):
     reference_evaluation_dtype=None
     reference_eval_commit=None
     reference_eval_code_sha=None
+    analysis_commit, analysis_code_sha = git_head(), code_tree_sha()
     all_evaluation_base=None
     all_evaluation_dtype=None
     reference_backend=None
@@ -3033,7 +3059,13 @@ def analyze(args,c,out):
         if index in group:
             raise ValueError("duplicate arm/seed/shard")
         draws=c["draws"] if arm in STOCHASTIC else 1
-        group[index]=validate_shard(expected_rows,read_jsonl(folder/"eval_items.jsonl"),count,index,draws)
+        raw_items=read_jsonl(folder/"eval_items.jsonl")
+        group[index]=validate_shard(expected_rows,raw_items,count,index,draws)
+        if args.split=="test":
+            if (summary.get("endpoint")!=CONFIRMATION_ENDPOINT or eval_commit!=analysis_commit
+                    or eval_code_sha!=analysis_code_sha or info.get("confirmation_approval")!=args._confirmation_approval):
+                raise ValueError("confirmation endpoint, approval or release mismatch")
+            check_confirmation_scores(c,select_shard(expected_rows,count,index),raw_items)
     for arm in c["arms"]:
         for seed in c["seeds"]:
             key=(arm,seed)
@@ -3097,9 +3129,10 @@ def analyze(args,c,out):
                 exploratory[arm]["decision"]="EXPLORATORY_ONLY"
     write_json(out/"summary.json",{"provenance":{"evaluation_git_commit":reference_eval_commit,
               "evaluation_code_tree_sha":reference_eval_code_sha,
-              "analysis_git_commit":git_head(),"analysis_code_tree_sha":code_tree_sha(),
+              "analysis_git_commit":analysis_commit,"analysis_code_tree_sha":analysis_code_sha,
               "config_sha":digest(c),"data_manifest_sha":digest(data_manifest),
-              "split":args.split},
+              "split":args.split,
+              "endpoint":CONFIRMATION_ENDPOINT if args.split=="test" else "historical_development"},
               "prespecified":comparisons,"exploratory":exploratory,
               "missing_shards":missing_shards,
               "arms":{arm:{str(s):summarize(rows) for s,rows in seeds.items()} for arm,seeds in groups.items()}})

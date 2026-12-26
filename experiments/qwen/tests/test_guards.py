@@ -903,6 +903,11 @@ def test_confirm_guard(tmp_path,monkeypatch):
     m={"source":manifest_key(c),"files":{s:digest_bytes((tmp_path/f"{s}.jsonl").read_bytes()) for s in ("train","dev")}}
     write_json(tmp_path/"manifest.json",m)
     plan=plan_payload(c,tmp_path)
+    assert plan["endpoint"] == "bare_arc_label_or_normalized_gsm8k_number_v1"
+    assert plan["invalid_or_overlength_score"] == 0
+    assert plan["contrasts"] == {"swpl_corr_minus_frozen": .95, "swpl_corr_minus_same_controller_ind": .975,
+                                  "swpl_corr_minus_same_controller_mean": .975}
+    assert plan["minimum_decision_seeds"] == c["minimum_decision_seeds"]
     f=tmp_path/"plan.json"
     write_json(f,plan)
     approval=tmp_path/"approval.json"
