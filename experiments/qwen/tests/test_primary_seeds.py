@@ -200,3 +200,93 @@ def test_independent_notebook_restore_binds_terminal_job_and_handoff(tmp_path, m
     monkeypatch.setattr(handoff, "verify_handoff", lambda *args: {"verified":True})
     exec(cell("primary_export"), ns)
     assert packed == [(folder, f"normal_qwen3_4b_bf16_emulated_s{seed}_swpl_corr_{KEY}")]
+
+
+def synthetic_scores(seed, training, cfg, *, mixed=False):
+    from tools import compare_dev_scoring as scores
+
+    plan = primary.locked_plan()
+    source = read_json(R15 / "local_panel_plan.json") if seed == 101 else plan
+    result = []
+    for arm in ("frozen", *budget.PRIMARY_EVAL_ARMS):
+        if arm == "frozen" and seed != 101:
+            continue
+        rows = [{"id": k, "task": k.split(":")[0], "draw": d,
+                 "success": bool(mixed and arm == "swpl_corr" and d == seed-101 and j % 3 == 0)}
+                for j,k in enumerate(source["ordered_ids"]) for d in range(plan["draws_per_example"][arm])]
+        result.append({"arm": arm, "seed": seed, "commit": training["commit"], "config_sha": digest(cfg),
+                       "code_tree_sha": training["code_tree_sha"], "base_sha": plan["base_sha256"],
+                       "evaluation_base_sha": plan["base_sha256"], "dev_sha256": plan["dev_sha256"],
+                       "dtype": plan["dtype"], "max_new_tokens": plan["max_new_tokens"],
+                       "panel_sha256": digest(source), "request_count": len(rows), "log_sha256": "c"*64,
+                       "controller_sha": None if arm == "frozen" else training["arms"][0]["controller_sha256"],
+                       "scores": {r: rows for r in scores.RULES}})
+    return result
+
+
+def synthetic_groups(*, changed_chunk=False, mixed=False):
+    groups = []
+    previous = None
+    for seed in (101, 102, 103):
+        report = previous_for(seed+1)
+        cfg = {**CFG, "chunk": 65536} if seed > 101 and changed_chunk else CFG
+        report["config_sha"] = digest(cfg)
+        arm = report["arms"][0]
+        arm["checkpoint_report"]["config_sha"] = digest(cfg)
+        arm["controller_sha256"] = str(seed-100)*64
+        if previous:
+            report["prior_report_sha256"] = digest(previous)
+        groups.append((seed, synthetic_scores(seed, report, cfg, mixed=mixed), report, cfg))
+        previous = report
+    return groups
+
+
+def test_zero_variance_is_reported_without_infinite_json_or_false_equivalence(monkeypatch):
+    from tools import compare_dev_scoring as scores, report_primary as analysis
+    monkeypatch.setattr(scores, "REPEATS", 100)
+    result = analysis.analyze(synthetic_groups())
+    assert result["reference_requests_reused"] == 160 and result["additional_requests"] == 288
+    same, = result["by_identical_configuration"]
+    assert same["seeds"] == [101,102,103]
+    for h, row in same["contrasts"].items():
+        assert row["status"] == "UNCERTAIN"
+        strict = row["rules"]["protocol"]
+        assert strict["confidence"] == (.95 if h == "H-F1" else .975)
+        assert strict["ci"] is None and strict["seed_effect_sample_sd"] == 0
+        assert strict["combined_variance_components"]["degrees_freedom"] is None
+        assert "Equivalence" in strict["interval_warning"]
+    json.dumps(result, allow_nan=False)
+
+
+def test_supplemental_effects_keep_chunk_variants_separate_and_count_every_draw(monkeypatch):
+    from tools import compare_dev_scoring as scores, report_primary as analysis
+    monkeypatch.setattr(scores, "REPEATS", 100)
+    result = analysis.analyze(synthetic_groups(changed_chunk=True, mixed=True))
+    combined, = result["by_identical_configuration"]
+    assert combined["seeds"] == [102, 103]
+    for s in ("101", "102", "103"):
+        observed = result["observations"][s]["arms"]
+        assert observed["swpl_corr"]["source_requests"] == (128 if s == "101" else 64)
+        assert observed["swpl_corr"]["requests"] == 64
+        assert result["per_seed"][s]["H-F2"]["rules"]["protocol"]["effect"] == 6/64
+        task = observed["swpl_corr"]["rules"]["protocol"]["tasks"]["arc"]
+        assert task["correct"] == task["examples_with_mixed_scores"] == 3
+        assert task["mean_within_input_sample_variance"] == pytest.approx(3/32)
+    json.dumps(result, allow_nan=False)
+
+
+def test_supplemental_analysis_rejects_mixed_originals_releases_or_seeds():
+    from tools import report_primary as analysis
+    groups = synthetic_groups()
+    with pytest.raises(ValueError, match="reordered"):
+        analysis.analyze(groups[1:])
+    with pytest.raises(ValueError, match="reordered"):
+        analysis.analyze(groups[:1] * 2)
+    for key in ("commit", "panel_sha256", "config_sha", "controller_sha", "base_sha", "code_tree_sha"):
+        altered = copy.deepcopy(groups)
+        altered[1][1][0][key] = "0"*64
+        with pytest.raises(ValueError, match="unmatched"):
+            analysis.analyze(altered)
+    groups[0][1][0]["scores"]["protocol"][0]["id"] = "arc:validation:other"
+    with pytest.raises(ValueError, match="wrong full source"):
+        analysis.analyze(groups)

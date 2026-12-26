@@ -55,6 +55,10 @@ def read_scope(root, data, baseline, *, primary_only=False):
                 or (not baseline and not re.fullmatch("[0-9a-f]{64}", str(record["controller_sha"])))):
             raise ValueError("unmatched local evaluation run")
         summary = read_json(folder / "summary.json")
+        if primary_only:
+            environment = read_json(folder / "environment.json")
+            if environment["device"] != "cpu" or environment.get("torch_num_threads") != plan["torch_threads"]:
+                raise ValueError("unmatched CPU setup for supplemental panel")
         record["total_seconds"] = summary["evaluation_total_seconds"]
         record["seconds_per_request"] = summary["evaluation_loop_mean_seconds_per_request"]
         record["request_count"] = summary["draws"]

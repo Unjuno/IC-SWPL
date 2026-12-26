@@ -63,21 +63,7 @@ def paired_report(records):
                 indexed[a, s]["controller_sha"] != sha
                 for a in ("swpl_corr_ind_eval", "swpl_corr_mean_eval")):
             raise ValueError("mismatched generator in a paired ablation")
-    comparisons = {}
-    for hypothesis, (control, confidence) in CONTRASTS.items():
-        rules = {}
-        for rule in RULES:
-            a = {s: indexed[TARGET, s]["scores"][rule] for s in seeds}
-            b = {s: indexed[control, 101 if control == "frozen" else s]["scores"][rule]
-                 for s in seeds}
-            if control in ("frozen", "swpl_corr_mean_eval"):
-                b = {s: repeat_deterministic_rows(b[s], a[s]) for s in seeds}
-            result = paired_bootstrap(a, b, repeats=REPEATS, seed=BOOTSTRAP_SEED, confidence=confidence)
-            if result["ci"][0] == result["ci"][1]:
-                result["ci"] = None
-                result["interval_warning"] = "No spread in the estimated interval. Equivalence is not established."
-            rules[rule] = result
-        comparisons[hypothesis] = {"control": control, "status": "UNCERTAIN", "rules": rules}
+    comparisons = paired_effects(indexed, seeds)
     return {"schema": 1, "scope": ("development_subset_only" if "panel_sha256" in provenance
                                   else "development_only"), "primary_rule": "protocol",
             "estimand": "correlated minus control in macro accuracy after independent scoring",
@@ -91,6 +77,34 @@ def paired_report(records):
                 "H-F3 includes the finite-precision difference between the expectation and the rounded controller mean."],
             "input_log_sha256": {f"{a}_{s}": indexed[a, s]["log_sha256"] for a,s in sorted(indexed)},
             "generator_sha256": {str(s): indexed[TARGET, s]["controller_sha"] for s in seeds}}
+
+
+def paired_effects(indexed, seeds):
+    """After panel and release checks, compare only matched scores and draw IDs."""
+    comparisons = {}
+    for hypothesis, (control, confidence) in CONTRASTS.items():
+        rules = {}
+        for rule in RULES:
+            a = {s: indexed[TARGET, s]["scores"][rule] for s in seeds}
+            b = {s: indexed[control, 101 if control == "frozen" else s]["scores"][rule]
+                 for s in seeds}
+            if control in ("frozen", "swpl_corr_mean_eval"):
+                b = {s: repeat_deterministic_rows(b[s], a[s]) for s in seeds}
+            result = paired_bootstrap(a, b, repeats=REPEATS, seed=BOOTSTRAP_SEED, confidence=confidence)
+            if result["ci"][0] == result["ci"][1]:
+                result["ci"] = None
+                result["interval_warning"] = "No spread in the estimated interval. Equivalence is not established."
+            components = result.get("combined_variance_components")
+            if components and components["degrees_freedom"] == float("inf"):
+                if components["grand_mean_standard_uncertainty"] != 0 or result["ci"] is not None:
+                    raise ValueError("unexpected nonfinite degrees of freedom")
+                # The variance estimate is zero. No finite df or threshold can
+                # turn the degenerate interval into evidence for equivalence.
+                components["degrees_freedom"] = None
+                components["critical_value"] = None
+            rules[rule] = result
+        comparisons[hypothesis] = {"control": control, "status": "UNCERTAIN", "rules": rules}
+    return comparisons
 
 
 def main():

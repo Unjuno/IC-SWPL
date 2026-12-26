@@ -61,7 +61,7 @@ def setup(tmp_path, monkeypatch, methods, missing=False):
             pairs[0] = pairs[1]
         log = out / "eval_items.jsonl"
         log.write_text("".join(json.dumps(row) + "\n" for row in pairs), encoding="utf-8")
-        write_json(out / "environment.json", {"device": "cpu"})
+        write_json(out / "environment.json", {"device": "cpu", "torch_num_threads": 4})
         write_json(out / "parameter_counts.json", {"additional_parameters": 0})
         write_json(out / "summary.json", dict(examples=len(args._shared_rows), draws=len(pairs), base_sha=base,
             task_accuracy={"arc": 1, "gsm8k": 1}, evaluation_total_seconds=1.5,
