@@ -33,3 +33,16 @@ python -m tools.report_training \
 ```
 
 This rechecks every exported file and handoff against its manifest, binds the archived ledger to the notebook audit and compares the restored controller and optimizer checkpoints against the observed generation hashes. It requires the cumulative target-token and skipped-example counters to agree at every step between arms. The training loss and gradient series are diagnostics. Only paired evaluations on held-out prompts address answer quality.
+
+## Individual terminal records
+
+For a finished arm, use its final watcher JSONL with the terminal transfer event, the external copies and the original commit. From `experiments/qwen` in the reporting checkout, run the following offline command.
+
+```sh
+python -m tools.record_training_arm --events "$EVENTS" --copies "$COPIES" \
+  --commit 4266a0b0c67091b934c396e0e082e80ecac269d1 --out "$NEW_ARM_RECORD"
+```
+
+This verifies each transfer and the chain of training logs, re-extracts the terminal archive, and checks the CLI and watcher restore audits against the inference artifact. The record preserves the event stream and all individual training losses, unclipped gradient norms, token counts, skipped inputs and update times. Each time includes the checkpoint save for that update. Large binary states remain in the external archive.
+
+A single-arm record cannot authorize a runtime stop or CPU method evaluation. Those require the independent Notebook audit of the whole approved sequence and a checked external export. The training loss averages micro-forwards within each update. Changes across steps also reflect different minibatches and cannot measure accuracy.
