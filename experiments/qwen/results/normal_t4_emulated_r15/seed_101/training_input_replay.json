@@ -1,0 +1,157 @@
+{
+  "checked_trace": {
+    "arm": "swpl_corr",
+    "seed": 101,
+    "sha256": "2e2d03fcddb376988e13a20dac405d597c670236da283ae889dee84feeff9360"
+  },
+  "commit": "833dae22d8d2a9f0abe375906aed944d51b2d246",
+  "config_sha256": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+  "expected_schedules": [
+    {
+      "accepted_id_sequence_sha256": "2e93d6b87aa26f5bde1d93e62f81aeae75c405a688edc78022ac12c32fd26a6e",
+      "eos_fraction_of_loss_coefficients": 0.4126361607142864,
+      "eos_fraction_of_tokens": 0.37453183520599254,
+      "eos_tokens": 1600,
+      "epochs_started": 2,
+      "length_skips": 0,
+      "presentations": 1600,
+      "seed": 101,
+      "target_tokens": 4272,
+      "tasks": {
+        "arc": {
+          "presentations": 798,
+          "target_length_counts": {
+            "2": 798
+          },
+          "target_tokens": 1596
+        },
+        "gsm8k": {
+          "presentations": 802,
+          "target_length_counts": {
+            "2": 133,
+            "3": 400,
+            "4": 176,
+            "5": 66,
+            "6": 16,
+            "7": 8,
+            "8": 3
+          },
+          "target_tokens": 2676
+        }
+      },
+      "token_skip_counter_sha256": "1a3ee0f7cd02e75e62469efb507ea606e38bed44d480aa00d6b3c63ab14fc8c2",
+      "unique_ids": 1536,
+      "visited_rows": 1600
+    },
+    {
+      "accepted_id_sequence_sha256": "38bc419aab3cf77556ab5974364231475e52aa36f1af3a067e17eaf5de81e135",
+      "eos_fraction_of_loss_coefficients": 0.412965029761906,
+      "eos_fraction_of_tokens": 0.3749707054136396,
+      "eos_tokens": 1600,
+      "epochs_started": 2,
+      "length_skips": 0,
+      "presentations": 1600,
+      "seed": 102,
+      "target_tokens": 4267,
+      "tasks": {
+        "arc": {
+          "presentations": 800,
+          "target_length_counts": {
+            "2": 800
+          },
+          "target_tokens": 1600
+        },
+        "gsm8k": {
+          "presentations": 800,
+          "target_length_counts": {
+            "2": 132,
+            "3": 403,
+            "4": 173,
+            "5": 65,
+            "6": 15,
+            "7": 9,
+            "8": 3
+          },
+          "target_tokens": 2667
+        }
+      },
+      "token_skip_counter_sha256": "8083fb1c954a90dd8838bde9841ab4893c120715d24be785a6f506ab4a694f19",
+      "unique_ids": 1536,
+      "visited_rows": 1600
+    },
+    {
+      "accepted_id_sequence_sha256": "c7845112d5205673ca4d4a7f6d18d9a7274053978b79cc1ddd31de9d2f40a1c4",
+      "eos_fraction_of_loss_coefficients": 0.4138757440476201,
+      "eos_fraction_of_tokens": 0.3762050317422996,
+      "eos_tokens": 1600,
+      "epochs_started": 2,
+      "length_skips": 0,
+      "presentations": 1600,
+      "seed": 103,
+      "target_tokens": 4253,
+      "tasks": {
+        "arc": {
+          "presentations": 805,
+          "target_length_counts": {
+            "2": 805
+          },
+          "target_tokens": 1610
+        },
+        "gsm8k": {
+          "presentations": 795,
+          "target_length_counts": {
+            "2": 132,
+            "3": 404,
+            "4": 169,
+            "5": 63,
+            "6": 16,
+            "7": 8,
+            "8": 3
+          },
+          "target_tokens": 2643
+        }
+      },
+      "token_skip_counter_sha256": "767ba20d742def703c10836dd25f0d569538edbbb744e160ece90893d01da46a",
+      "unique_ids": 1536,
+      "visited_rows": 1600
+    }
+  ],
+  "files": {
+    "config.json": {
+      "bytes": 726,
+      "sha256": "8ba006f74fecfaaeb392872a60f4a480e7ec9860153d2e1b769ec81f9a147f8a"
+    },
+    "merges.txt": {
+      "bytes": 1671853,
+      "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+    },
+    "tokenizer.json": {
+      "bytes": 11422654,
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    },
+    "tokenizer_config.json": {
+      "bytes": 9732,
+      "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+    },
+    "vocab.json": {
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    }
+  },
+  "limits": "Reconstruction from code and inputs. Only the named trace is checked here. Counter agreement cannot identify every sample or establish absence of all leakage.",
+  "max_full_tokens": 206,
+  "max_prompt_tokens": 204,
+  "prompt_invariant_to_target_and_mask_verified": true,
+  "python": "3.11.9",
+  "rows_and_prompt_hashes_sha256": "d605dc1b3dd0d237ef8324c83712acf3f01c8a181fba6c85419720b8724c8fb5",
+  "rows_checked": 1536,
+  "scope": "OFFLINE_TRAIN_INPUT_RECONSTRUCTION",
+  "tokenizer": {
+    "id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "tokenizers": "0.21.4",
+  "training_code_sha": "5167b0d2c0d9c8ce2ab35ed2b5b562819f5e93b4c93c4a13fe8545288245cb47",
+  "training_file_sha256": "888cd35fa1166ddd2094c577333cf8ce5a83b20e356228187ff14999b6baac16",
+  "transformers": "4.52.4"
+}

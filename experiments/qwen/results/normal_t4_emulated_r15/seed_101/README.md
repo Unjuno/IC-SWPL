@@ -20,6 +20,16 @@ The changed-entry count concerns the learned controller or LoRA tensors. The eff
 
 To regenerate the figure from the committed measurements, run `python -m tools.plot_training --out "$NEW_SVG"` from `experiments/qwen`. The renderer verifies log digests, counters, update slices and common training provenance. No task response enters the figure.
 
+## Reconstructing the training inputs
+
+The [offline replay](training_input_replay.json) used five tokenizer files from the pinned snapshot and all 1,536 training rows. Replacing each reference with an unrelated string left its prompt tokens unchanged. The training labels masked the whole prompt. The suffix contained the answer and one EOS token. The longest complete example occupied 206 of 512 tokens.
+
+For seed 101, the replay gave 798 ARC and 802 GSM8K presentations. All 1,536 unique IDs occur once, with 64 presentations from the next shuffle. Every cumulative target-token and length-skip count agreed with the completed correlated log. The logs record counts, so this agreement cannot identify every row actually visited. The seed 102 and 103 schedules in the file are predictions from the sampler.
+
+EOS accounts for 1,600 of 4,272 supervised tokens (37.45%). Each training micro-forward averages over the target tokens of a single example. Consequently EOS has 41.26% of the scalar loss coefficients before gradient propagation, obtained by averaging the reciprocal of target length including EOS. This coefficient does not measure the realized share of the loss or gradient. In particular the training loss alone cannot distinguish stopping, answer formatting and correctness.
+
+Reproduce on an offline CPU checkout of [833dae2](https://github.com/Unjuno/IC-SWPL/commit/833dae22d8d2a9f0abe375906aed944d51b2d246) with the verified cache. From `experiments/qwen` run `python -m tools.replay_training_inputs --data "$DATA" --out "$NEW_JSON"` with CUDA hidden and `HF_HUB_OFFLINE=1`. The command requires no model inference.
+
 ## Launch and first update
 
 The dedicated T4 ran [commit 4266a0b](https://github.com/Unjuno/IC-SWPL/tree/4266a0b0c67091b934c396e0e082e80ecac269d1) after the [profile review](../README.md). The Colab Python environment passed 400 offline checks with one pandas warning about optional bottleneck 1.4.2. The local and remote source tree digests matched. The five reviewed commands have canonical SHA-256 `2cc854207bcfda509a425ef9306b9716398bcbcb9cc061c55431986e8ae95ae0`.
