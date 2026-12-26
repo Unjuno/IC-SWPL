@@ -32,3 +32,5 @@ PY
 ```
 
 This baseline alone gives no comparison of trained methods. H-F1 through H-F3 remain UNCERTAIN. H-F4 requires a separate capacity experiment.
+
+The [design simulation](../calibration/README.md) tests the interval estimator on hypothetical data. With a real five-point gap the probability of obtaining a positive interval ranged from 18.3% to 33.1% in the two single-seed scenarios. This sensitivity analysis does not estimate Qwen's effect.
