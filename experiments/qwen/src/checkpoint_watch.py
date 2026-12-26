@@ -10,6 +10,7 @@ import signal
 import subprocess
 import tempfile
 import time
+from zipfile import BadZipFile
 
 from .artifact_transfer import pack_runtime_artifacts, verify_runtime_artifacts
 from .run import audit_training_checkpoint, file_sha, metrics_chain_digest, read_json, write_json
@@ -189,7 +190,7 @@ def run_monitored(command, run_dir, *, deadline_seconds, poll_seconds=30,
                             and now - start + 30 < deadline_seconds):
                         try:
                             receipt = export_milestone(folder, milestone_root, snapshot, threshold)
-                        except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError) as exc:
+                        except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError, BadZipFile) as exc:
                             # Rotation/copy errors must not orphan the supervised worker.
                             item = {"event": "interim_copy_failed", "step": snapshot["step"],
                                     "error": str(exc), "threshold": threshold}
@@ -262,6 +263,17 @@ def run_monitored(command, run_dir, *, deadline_seconds, poll_seconds=30,
               "checkpoint_observations": events, "milestone_exports": milestones,
               "final_audit": independent}
     write_json(folder / "checkpoint_watch.json", report)
+    if milestone_root:
+        # Preserve completed and failed arms before starting the next one.
+        # The notebook still requires its separate five-arm audit and export.
+        tag = folder.name + "-terminal"
+        bundle = pack_runtime_artifacts(folder, milestone_root, tag)
+        verified = verify_runtime_artifacts(bundle["archive"], bundle["manifest"])
+        item = {"event": "terminal_copy_available", "tag": tag,
+                "status": independent["status"], "step": independent["step"],
+                "archive_sha256": verified["archive_sha256"]}
+        _append_event(watch_path, item)
+        print("Checkpoint transfer:", json.dumps(item), flush=True)
     print(f"Checkpoint monitor: independent shutdown audit PASS at step {independent['step']}.", flush=True)
     if return_code:
         print(f"Training exited with code {return_code}; last checkpoint is audited and preserved.", flush=True)

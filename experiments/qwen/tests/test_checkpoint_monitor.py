@@ -152,10 +152,16 @@ def test_monitor_wait_is_bounded_by_deadline_and_wakes_on_worker_exit(tmp_path, 
     monkeypatch.setattr(watch, "verify_shutdown_audit", lambda _: independent)
 
     assert watch.run_monitored(["fixture-train"], run_dir, deadline_seconds=5,
-                               poll_seconds=60) == 0
+                               poll_seconds=60, milestone_root=tmp_path/"bundles") == 0
 
     assert 0 < process.waits[0] <= 5
     assert process.waits[1] is None
+    tag = "swpl_corr_101-terminal"
+    target = tmp_path / "bundles" / tag
+    verified = watch.verify_runtime_artifacts(target/(tag+".zip"), target/(tag+".manifest.json"))
+    log = (run_dir.parent / "swpl_corr_101.checkpoint-watch.jsonl").read_text().splitlines()
+    assert json.loads(log[-1]) == {"event":"terminal_copy_available", "tag":tag, "status":"complete",
+                                  "step":1,"archive_sha256":verified["archive_sha256"]}
 
 
 def test_shutdown_gate_requires_cli_and_independent_audits_to_match(tmp_path, monkeypatch):

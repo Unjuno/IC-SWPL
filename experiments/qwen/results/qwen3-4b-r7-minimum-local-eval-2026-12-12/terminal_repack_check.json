@@ -1,0 +1,12 @@
+{
+  "verified": true,
+  "file_count": 20,
+  "total_bytes": 2680262,
+  "archive_sha256": "faf22f1fe3b60062194a4c4f34d259e80264fada13e490f85132392ba2f244ee",
+  "step": 10,
+  "generation_sha256": "cb86bdc1bc1087f826a6aa6fbca485a393080761787994e1b6bb3bf7dcc30924",
+  "rechecked_existing_receipts": true,
+  "fresh_colab_training": false,
+  "source_git_commit": "bd6c08c7bff892c3c7e36cca557409cc1e48a65d",
+  "scope": "Local repack and extraction of the historical R7 T4 10-update arm using src.artifact_transfer. All 20 files were compared byte-for-byte by SHA-256. Checked the restored generation against the existing CLI and watcher receipts. No new GPU run or CUDA RNG restore."
+}
