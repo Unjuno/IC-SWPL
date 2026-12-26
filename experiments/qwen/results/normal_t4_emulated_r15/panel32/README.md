@@ -34,3 +34,14 @@ PY
 This baseline alone gives no comparison of trained methods. H-F1 through H-F3 remain UNCERTAIN. H-F4 requires a separate capacity experiment.
 
 The [design simulation](../calibration/README.md) tests the interval estimator on hypothetical data. With a real five-point gap the probability of obtaining a positive interval ranged from 18.3% to 33.1% in the two single-seed scenarios. This sensitivity analysis does not estimate Qwen's effect.
+
+## Response diagnostics after all arms finish
+
+Check the complete seed-101 ledger, frozen model, prompts, controller digests and per-request scores before comparing exact decoded strings. The score report and response diagnostics each require a new output path.
+
+```sh
+python -m tools.report_panel --baseline "$BASELINE" --methods "$METHODS" --data "$DATA" --out "$SCORES"
+python -m tools.response_changes --baseline "$BASELINE" --methods "$METHODS" --data "$DATA" --out "$CHANGES"
+```
+
+For each prompt, the response analysis compares each arm with frozen Qwen and with the correlated arm. It reports exact decoded text differences including whitespace, correctness transitions under each scoring rule, and request timing. Within a stochastic arm there are six unordered pairs of four requests. Between two stochastic arms there are sixteen cross-pairs. These pairs reuse requests and cannot increase the effective sample size. The signed difference in correct-only counts divided by the number of pairs must reproduce the original per-request accuracy gap. Every prediction retains its own score. A change in text alone implies no correctness gain.
