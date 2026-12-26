@@ -12,10 +12,10 @@
 
 ### ホスト側での定期回収
 
-[R15 の中断](results/normal_t4_emulated_r15/seed_101/interruption/README.md)では、モデルの更新を51回観測したが、復元できる最新の学習状態は50回目だった。通常開発の5条件を学習する際は、専用セッションに対して、学習コマンドとは別のWSL端末で次の回収処理を起動する。実行場所は `experiments/qwen`。ホストがスリープしたりプロセスが終了したりすると、その間の回収は行えない。
+[R15 の中断](results/normal_t4_emulated_r15/seed_101/interruption/README.md)では、モデルの更新を51回観測したが、復元できる最新の学習状態は50回目だった。通常開発の5条件を学習する際は、専用セッションに対して、学習コマンドとは別のWSL端末で次の回収処理を起動する。実行場所は `experiments/qwen`。ホストがスリープしたりプロセスが終了したりすると、その間の回収は行えない。下記の例はCPU版PyTorch入りの環境で実行する。`--recent` は初期状態を取得できた場合のみ、定期ZIPより新しい世代の本体・チェックサム・ログの回収とCPU復元を試みる。これは追加の保全用で、定期ZIPや終了監査の代用には使わない。
 
 ```sh
-python3 -m tools.collect_milestones --scope "$TRAINING_SCOPE" --out "$HOST_RECEIPTS" \
+python3 -m tools.collect_milestones --recent --scope "$TRAINING_SCOPE" --out "$HOST_RECEIPTS" \
   --config "$PRIVATE_SESSION_DIR/sessions.json" --cli "$HOME/.local/bin/colab"
 ```
 

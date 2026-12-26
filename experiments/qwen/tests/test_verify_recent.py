@@ -67,3 +67,28 @@ def test_watcher_bound_host_copy_preserves_later_log_without_treating_it_as_save
         with pytest.raises(ValueError):
             check(*inputs)
         p.write_bytes(old)
+
+    # Exercise the optional host collector against the same live state.
+    import shutil
+    from tools.collect_milestones import collect_recent
+    from src.approval_budget import NORMAL_F3_ARMS
+    host = tmp_path / "downloads"
+    config = dict(approved=True, seed=101, gpu="Tesla T4", approval_reference="fixture",
+                  arms=list(NORMAL_F3_ARMS), scope_kind="normal_f3_seed_t4_101",
+                  approved_total_runtime_seconds=58500, scope_started_unix_seconds=1,
+                  source_commit=meta["git_commit"], session_name="ic-swpl-test")
+    (host / "events").mkdir(parents=True)
+    shutil.copyfile(events, host / "events" / events.name)
+    shutil.copytree(initial.parent, host / "transfers" / tag)
+    row = dict(arm="lora", step=1, events=events.name, copies=[0], terminal=False)
+
+    def fetch(src, dst):
+        assert "/train/lora_101/" in src
+        shutil.copyfile(folder / Path(src).name, dst)
+
+    assert collect_recent(config, host, row, fetch) == 1
+    stored = host / "recent" / "lora_101" / payload.name
+    assert json.loads((stored / "report.json").read_text()) == ok
+    assert collect_recent(config, host, row, fetch) is None
+    assert collect_recent(config, host, dict(row, copies=[1]), fetch) is None
+    assert collect_recent(config, host, dict(row, terminal=True), fetch) is None

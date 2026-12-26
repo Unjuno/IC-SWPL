@@ -107,10 +107,51 @@ def collect_arm(scope, arm, dest, download):
     return dict(arm=arm, step=step, copies=saves, terminal=terminal, status=status, events=path.name)
 
 
+def collect_recent(scope, dest, row, download):
+    """Keep a newer live state if available. Published archives always take priority."""
+    if row["terminal"] or not row["copies"] or row["copies"][0] != 0:
+        return None
+    if row["step"] is None or not row["copies"][-1] < row["step"] < 100:
+        return None
+    from src.checkpoint_watch import GENERATION
+    from tools.verify_recent import check
+
+    train, _ = scope_paths(scope)
+    label = f"{row['arm']}_{scope['seed']}"
+    events = dest / "events" / row["events"]
+    records = [json.loads(line) for line in events.read_bytes().splitlines()]
+    if any(r["event"] not in ("checkpoint_published", "interim_copy_available") for r in records):
+        return None
+    stamp = [r for r in records if r["event"] == "checkpoint_published"][-1]
+    name = stamp["generation"]
+    match = GENERATION.fullmatch(name)
+    if not match or int(match.group(1)) != row["step"]:
+        raise ValueError("unexpected generation")
+    tag = label + "-after-000"
+    initial = dest / "transfers" / tag / (tag + ".zip")
+    anchor, = [r for r in records if r.get("tag") == tag]
+    current = dest / "recent" / label / name
+    if current.exists():
+        return None
+    current.parent.mkdir(parents=True, exist_ok=True)
+    pending = dest / f"pending-{label}-{time.time_ns()}"
+    pending.mkdir()
+    for filename in (name, name + ".sha256", "train_metrics.jsonl"):
+        download(f"{train}/{label}/{filename}", pending / filename)
+    receipt = check(initial, anchor["archive_sha256"], scope["source_commit"], events,
+                    pending / name, pending / "train_metrics.jsonl")
+    (pending / "events.jsonl").write_bytes(events.read_bytes())
+    (pending / "report.json").write_text(json.dumps(receipt, sort_keys=True) + "\n", encoding="utf-8")
+    pending.rename(current)
+    return receipt["step"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("scope", "out", "config", "cli"):
         parser.add_argument("--" + arg, type=Path, required=True)
+    parser.add_argument("--recent", action="store_true",
+                        help="also download and CPU-verify a newer checkpoint between archives")
     a = parser.parse_args()
     scope = json.loads(a.scope.read_text(encoding="utf-8"))
     scope_paths(scope)
@@ -148,6 +189,12 @@ def main():
                 row = collect_arm(scope, remaining[0], a.out, download)
             except Unavailable as exc:
                 row = dict(arm=remaining[0], observation=str(exc))
+            if a.recent and "copies" in row:
+                try:
+                    row["recent_restored"] = collect_recent(scope, a.out, row, download)
+                except (Unavailable, ValueError, OSError, RuntimeError) as exc:
+                    # Never promote an unverified copy or block scheduled ZIP retrieval.
+                    row["recent_error"] = type(exc).__name__
             row.update(unix_seconds=time.time(), shutdown_authorized=False)
             with (a.out / "collection.jsonl").open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row, sort_keys=True) + "\n")
