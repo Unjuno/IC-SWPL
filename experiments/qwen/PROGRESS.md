@@ -8,6 +8,8 @@ On the dedicated T4 the first [correlated controller](results/normal_t4_emulated
 
 Offline on Ubuntu, 444 tests passed at `8746772`. On Windows, 438 passed and four were skipped at `3383109`. Before trained responses were available the [reference-likelihood diagnostic](plans/R15_ANSWER_LIKELIHOOD.md) was fixed at `6a2e2b9`. Its first tiny Qwen test exposed an inference-only tensor version counter issue during model construction. The diagnostic now loads outside inference mode and measures inside it. The test passed for all eight arms with unchanged effective weights under a changed reference.
 
+The [training prompt reconstruction](results/normal_t4_emulated_r15/seed_101/training_input_replay.json) checked all 1,536 reference swaps and reproduced the correlated counters at every update. A [separate format study](results/normal_t4_emulated_r15/remaining_format/README.md) retained 338 single-response frozen generations. The scoring report replayed byte for byte on Windows and a clean Ubuntu checkout. Both platforms passed 26 related tests. The [budget grid](plans/R15_RESOURCE_LIMITS.md#a-fixed-cost-sensitivity-study-before-choosing-a-trial) was specified at `6011fb1` using synthetic scores only.
+
 # 2026-12-26 Local verification and normal-development preparation
 
 - Rechecked both local copies of the three 4B weight shards, 398 tensor names and target shape. All ten Windows snapshot files matched the prior receipt. Regenerated the pinned normal train and dev data from a clean checkout. Both digests matched Stage17. See [local evidence](results/qwen3-4b-local-verification-2026-12-26.json). No official test data were read.
