@@ -25,6 +25,45 @@ def _reserve(path, output, approval_job, *, reference="approved-scope"):
         scope_kind="normal_f3_profile")
 
 
+@pytest.mark.parametrize("seed", (102, 103))
+@pytest.mark.parametrize("cpu", (False, True))
+def test_supplemental_scope_separates_seeds_and_never_accepts_an_extra_job(tmp_path, seed, cpu):
+    from src.approval_budget import (JOB_SEQUENCES, PRIMARY_EVAL_SCOPES, PRIMARY_TRAIN_SCOPES,
+                                     normal_training_job)
+    assert set(PRIMARY_EVAL_SCOPES) == set(PRIMARY_TRAIN_SCOPES) == {102,103}
+    scope=(PRIMARY_EVAL_SCOPES if cpu else PRIMARY_TRAIN_SCOPES)[seed]
+    plan=read_json(Path(__file__).resolve().parents[1]/"plans"/"primary-seeds-4b-20261226.json")
+    spec=plan["cpu_evaluation_per_seed" if cpu else "gpu_training_per_seed"]
+    controls=("swpl_corr","swpl_corr_ind_eval","swpl_corr_mean_eval")
+    expected=(tuple(f"normal_bf16_dev_eval_{arm}_{seed}" for arm in controls) if cpu
+              else (normal_training_job("swpl_corr",seed,True),))
+    assert JOB_SEQUENCES[scope]==expected
+    common=dict(approval_reference="fixture",total_seconds=spec["total_seconds"],
+                command_budget_seconds=spec["commands_seconds"],scope_kind=scope)
+    extra=dict(local_eval_job_seconds=2700 if cpu else None)
+    ledger=tmp_path/"ledger.json"
+    for invalid in (dict(total_seconds=spec["total_seconds"]+1),
+                    dict(command_budget_seconds=spec["commands_seconds"]+1),
+                    dict(local_eval_job_seconds=2701)):
+        with pytest.raises(ValueError):
+            initialize_scope(ledger,**{**common,**extra,**invalid})
+        assert not ledger.exists()
+    clock=initialize_scope(ledger,**common,**extra)
+    if not cpu:
+        require_minimum_setup_headroom(clock)
+    args=dict(scope_started_unix_seconds=clock["scope_started_unix_seconds"],
+              command="eval" if cpu else "train",run_path=tmp_path/"job",
+              reservation_seconds=2700 if cpu else 9900)
+    wrong=(expected[1] if cpu else normal_training_job("lora",seed,True))
+    for unauthorized in (wrong,expected[0][:-3]+"101"):
+        with pytest.raises(ValueError,match="order"):
+            reserve(ledger,**common,**args,approval_job=unauthorized)
+    assert read_json(ledger)["entries"]==[]
+    reserve(ledger,**common,**args,approval_job=expected[0])
+    with pytest.raises(ValueError,match="unresolved"):
+        reserve(ledger,**common,**args,approval_job=expected[0])
+
+
 def test_persisted_scope_clock_cannot_be_reset_and_reserves_shutdown_time(tmp_path):
     ledger=tmp_path/"approval.json"
     first=initialize_scope(ledger,approval_reference="approved-scope",total_seconds=14400,

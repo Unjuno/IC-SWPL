@@ -165,17 +165,24 @@ def commands(c,config,data,out,device,plan=None,plan_sha=None,arms=None,seeds=No
                     or list(seeds)!=[101] or [arm for arm in arms if arm in TRAIN_ARMS]!=["swpl_corr"]):
                 raise ValueError("minimum-development approval permits only seed-101 10-update swpl_corr training")
         elif approval_scope_kind.startswith("normal_f3_seed_"):
-            from .approval_budget import (NORMAL_F3_ARMS, check_normal_training_limits,
-                                          normal_training_job, require_training_profile_device)
+            from .approval_budget import (NORMAL_F3_ARMS, PRIMARY_TRAIN_SCOPES,
+                                          check_normal_training_limits, normal_training_job,
+                                          require_training_profile_device)
             try:
                 scope_seed=int(approval_scope_kind.rsplit("_",1)[1])
             except ValueError as exc:
                 raise ValueError("normal-F3 training scope must identify one configured seed") from exc
+            primary = approval_scope_kind in PRIMARY_TRAIN_SCOPES.values()
+            selected = [arm for arm in arms if arm in TRAIN_ARMS]
+            if primary and (list(arms) != ["swpl_corr"] or device != "cuda" or phase != "train"):
+                raise ValueError("supplemental primary scope only permits swpl_corr training on CUDA")
             if (approval_job!="normal_f3_train" or c.get("stage")!="dev"
                     or c.get("steps")!=100 or c.get("grad_accum")!=16
                     or list(seeds)!=[scope_seed] or scope_seed not in c.get("seeds",[])
-                    or [arm for arm in arms if arm in TRAIN_ARMS]!=list(NORMAL_F3_ARMS)
+                    or selected != (["swpl_corr"] if primary else list(NORMAL_F3_ARMS))
                     or not normal_f3_config_match(c,allow_profiled_settings=True)):
+                if primary:
+                    raise ValueError("supplemental primary scope requires the fixed design for exactly one seed")
                 raise ValueError("normal-F3 seed scope requires the five predeclared train arms for exactly one seed")
             t4 = check_normal_training_limits(approval_scope_kind, scope_seed, c,
                                              approved_total_runtime_seconds, approved_command_budget_seconds)

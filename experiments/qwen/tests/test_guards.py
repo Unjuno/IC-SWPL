@@ -513,6 +513,53 @@ def test_normal_f3_matrix_emits_bounded_per_seed_jobs(tmp_path):
             approval_scope_kind="normal_f3_seed_101"))
 
 
+@pytest.mark.parametrize("seed", (102, 103))
+def test_supplemental_training_is_one_reviewed_t4_job_in_a_new_scope(tmp_path, seed):
+    from src.approval_budget import (JOB_SEQUENCES, PRIMARY_TRAIN_SCOPES, normal_training_scope,
+                                     normal_training_job, NORMAL_F3_ARMS)
+    plan=read_json(CONFIG.parent/"plans"/"primary-seeds-4b-20261226.json")
+    assert digest(plan)=="a61929385adafc293cfcd6c4c20632eadcbea689e7fb23a4d92e1ba1d5da363d"
+    c={**read_config(CONFIG/"f3.4b.json"),"chunk":32768,"max_job_seconds":9900}
+    data=tmp_path/"dev"
+    data.mkdir()
+    manifest={"source":{"fixture":"primary"},"files":{"train":"f"*64}}
+    write_json(data/"manifest.json",manifest)
+    profile,decision=write_matrix_profile_evidence(tmp_path,c,manifest)
+    env=dict(gpu="Tesla T4",gpu_compute_capability=[7,5],device="cuda",bf16_supported=True)
+    write_json(profile.parent/"environment.json",env)
+    limits=plan["gpu_training_per_seed"]
+    args=dict(seeds=[seed],arms=["swpl_corr"],phase="train",profile_results=str(profile),
+        optimization_decision=str(decision),approval_reference="fixture-primary",
+        approved_total_runtime_seconds=limits["total_seconds"],
+        approved_command_budget_seconds=limits["commands_seconds"],
+        approval_ledger=str(tmp_path/"primary.json"),approval_job="normal_f3_train",
+        approval_scope_started_unix_seconds=int(time.time()),approval_scope_kind=PRIMARY_TRAIN_SCOPES[seed])
+
+    def generate(*, cfg=c, device="cuda", **kw):
+        return list(commands(cfg,"cfg",str(data),"runs/primary",device,**{**args,**kw}))
+
+    generated,=generate()
+    assert generated[1:3]==["-m","src.checkpoint_watch"] and generated.count("src.run")==1
+    assert float(generated[generated.index("--deadline-seconds")+1])==limits["commands_seconds"]==9900
+    job=normal_training_job("swpl_corr",seed,True)
+    assert generated[generated.index("--approval-job")+1]==job
+    assert JOB_SEQUENCES[PRIMARY_TRAIN_SCOPES[seed]]==(job,)
+    assert JOB_SEQUENCES[normal_training_scope(seed,True)]==tuple(
+        normal_training_job(arm,seed,True) for arm in NORMAL_F3_ARMS)
+    for change in (dict(device="cpu"),dict(arms=["swpl_static"]),dict(arms=["swpl_corr","frozen"]),
+                   dict(arms=list(NORMAL_F3_ARMS)),dict(seeds=[101]),dict(seeds=[seed,seed]),
+                   dict(approval_scope_kind=normal_training_scope(seed,True)),
+                   dict(approved_total_runtime_seconds=16201),dict(approved_command_budget_seconds=9901),
+                   dict(approval_scope_kind="normal_f3_seed_t4_primary_101"),
+                   dict(cfg={**c,"recompute":False}),dict(cfg={**c,"alpha":.1}),
+                   dict(cfg={**c,"max_job_seconds":9901})):
+        with pytest.raises(ValueError):
+            generate(**change)
+    write_json(profile.parent/"environment.json",{**env,"gpu":"NVIDIA L4"})
+    with pytest.raises(ValueError,match="T4"):
+        generate()
+
+
 def test_t4_normal_matrix_time_limits_do_not_change_trial_design(tmp_path):
     from src.approval_budget import NORMAL_F3_ARMS
     from src.run import normal_f3_config_match

@@ -58,6 +58,27 @@ T4_F3_JOB_SECONDS = 9_900
 T4_F3_COMMAND_SECONDS = T4_F3_JOB_SECONDS * len(NORMAL_F3_ARMS)
 T4_F3_TOTAL_SECONDS = T4_F3_COMMAND_SECONDS + 9_000
 
+# See plans/primary-seeds-4b-20261226.json. A one-arm replication cannot
+# complete the five-arm scope. Even the two CPU and GPU ledgers are distinct.
+PRIMARY_SEEDS = (102, 103)
+PRIMARY_EVAL_ARMS = ("swpl_corr", "swpl_corr_ind_eval", "swpl_corr_mean_eval")
+PRIMARY_TRAIN_SCOPES = {seed: f"normal_f3_seed_t4_primary_{seed}" for seed in PRIMARY_SEEDS}
+PRIMARY_EVAL_SCOPES = {seed: f"local_normal_dev_eval_bf16_primary_seed_{seed}" for seed in PRIMARY_SEEDS}
+PRIMARY_TRAIN_LIMITS = (16_200, 9_900)
+PRIMARY_EVAL_LIMITS = (9_900, 8_100)
+PRIMARY_EVAL_JOB_SECONDS = 2_700
+
+
+def _check_primary_limits(scope, total, commands):
+    if scope in PRIMARY_TRAIN_SCOPES.values():
+        expected = PRIMARY_TRAIN_LIMITS
+    elif scope in PRIMARY_EVAL_SCOPES.values():
+        expected = PRIMARY_EVAL_LIMITS
+    else:
+        return
+    if (type(total) is not int or type(commands) is not int or (total, commands) != expected):
+        raise ValueError("supplemental primary scope requires its exact time limits")
+
 
 def normal_training_scope(seed, t4=False):
     if seed not in NORMAL_F3_SEEDS:
@@ -72,6 +93,16 @@ def normal_training_job(arm, seed, t4=False):
 
 
 def check_normal_training_limits(scope, seed, config, total_seconds, command_seconds):
+    if scope in PRIMARY_TRAIN_SCOPES.values():
+        _check_primary_limits(scope, total_seconds, command_seconds)
+        if (type(seed) is not int or scope != PRIMARY_TRAIN_SCOPES.get(seed)
+                or config.get("dtype") != "bfloat16"
+                or config.get("max_job_seconds") != T4_F3_JOB_SECONDS
+                or config.get("recompute") is not True
+                or config.get("attention_backend") != "sdpa"
+                or config.get("optimizer_backend") != "default"):
+            raise ValueError("supplemental primary seed or T4 profile setting mismatch")
+        return True
     t4 = scope == normal_training_scope(seed, True)
     if (scope != normal_training_scope(seed, t4) or (t4 and config.get("dtype") != "bfloat16")
             or config.get("max_job_seconds") != (T4_F3_JOB_SECONDS if t4 else 7_200)
@@ -138,6 +169,12 @@ for _seed in NORMAL_F3_SEEDS:
         JOB_RESERVATIONS[_job] = T4_F3_JOB_SECONDS
 
 
+for _seed in PRIMARY_SEEDS:
+    JOB_SEQUENCES[PRIMARY_TRAIN_SCOPES[_seed]] = (normal_training_job("swpl_corr", _seed, True),)
+    JOB_SEQUENCES[PRIMARY_EVAL_SCOPES[_seed]] = tuple(
+        f"normal_bf16_dev_eval_{arm}_{_seed}" for arm in PRIMARY_EVAL_ARMS)
+
+
 def _reference_sha(reference):
     if not isinstance(reference, str) or not reference.strip():
         raise ValueError("approval reference is required for budget accounting")
@@ -160,6 +197,8 @@ def _is_local_eval_scope(scope_kind):
 
 
 def _scope_job_seconds(scope_kind, local_eval_job_seconds=None):
+    if scope_kind in PRIMARY_EVAL_SCOPES.values() and local_eval_job_seconds != PRIMARY_EVAL_JOB_SECONDS:
+        raise ValueError("supplemental primary evaluation requires 2700 seconds per job")
     if scope_kind in {"local_minimum_dev_eval", "local_minimum_dev_eval_bf16"}:
         seconds = 2700 if local_eval_job_seconds is None else local_eval_job_seconds
         if type(seconds) is not int or seconds < 2700:
@@ -195,6 +234,7 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
                      local_eval_job_seconds=None):
     """Persist one non-resettable wall-clock scope before data/model/GPU operations."""
     _validate_limits(approval_reference, total_seconds, command_budget_seconds)
+    _check_primary_limits(scope_kind, total_seconds, command_budget_seconds)
     if scope_kind not in JOB_SEQUENCES:
         raise ValueError("unknown approved job sequence")
     local_eval_job_seconds = _scope_job_seconds(scope_kind, local_eval_job_seconds)
@@ -256,6 +296,7 @@ def initialize_scope(path, *, approval_reference, total_seconds, command_budget_
 
 
 def _read(path, reference, total_seconds, command_budget_seconds, scope_kind):
+    _check_primary_limits(scope_kind, total_seconds, command_budget_seconds)
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -397,6 +438,7 @@ def audit(path, *, approval_reference, total_seconds, command_budget_seconds):
     scope_kind=record.get("scope_kind")
     if scope_kind not in JOB_SEQUENCES:
         raise ValueError("approval budget ledger has an unknown job sequence")
+    _check_primary_limits(scope_kind, total_seconds, command_budget_seconds)
     default_local_seconds=(2700 if scope_kind in {"local_minimum_dev_eval",
         "local_minimum_dev_eval_bf16"} else None)
     local_seconds=record.get("local_eval_job_seconds",default_local_seconds)
