@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520" width="1280" height="520" role="img" aria-labelledby="title desc">
+  <title id="title">Training loss and measured T4 cost</title>
+  <desc id="desc">Seed 101    /    1 of 5 training records    /    100 updates per condition    /    16 micro-forwards per update    /    BF16 emulation</desc>
+  <rect x="0" y="0" width="1280.000" height="520" rx="0" fill="#ffffff" />
+  <text x="42" y="40" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">IC-SWPL    /    QWEN3-4B    /    R15 DEVELOPMENT</text>
+  <text x="1238" y="40" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="end">26 DEC 2026     UTC</text>
+  <text x="42" y="85" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start">Training loss and measured T4 cost</text>
+  <text x="42" y="119" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Seed 101    /    1 of 5 training records    /    100 updates per condition    /    16 micro-forwards per update    /    BF16 emulation</text>
+  <rect x="42" y="142" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <text x="42" y="180" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Condition</text>
+  <text x="318" y="180" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Training loss</text>
+  <text x="42" y="205" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">Extra parameters</text>
+  <text x="318" y="205" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">Shared scale 7–14   ·   updates 1 to 100</text>
+  <text x="863" y="180" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">Update</text>
+  <text x="863" y="205" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="end">median s</text>
+  <text x="1053" y="180" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">Peak VRAM</text>
+  <text x="1053" y="205" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="end">reserved GiB</text>
+  <text x="1238" y="180" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end">Process</text>
+  <text x="1238" y="205" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="end">minutes</text>
+  <rect x="42" y="224" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <text x="42" y="269" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Correlated IC-SWPL</text>
+  <text x="42" y="297" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">90,782</text>
+  <rect x="318" y="242" width="390.000" height="76" rx="0" fill="#f2f6f8" />
+  <circle cx="320.00" cy="255.62" r="1.7" fill="#8199a7" />
+  <circle cx="323.90" cy="273.08" r="1.7" fill="#8199a7" />
+  <circle cx="327.80" cy="305.52" r="1.7" fill="#8199a7" />
+  <circle cx="331.70" cy="273.60" r="1.7" fill="#8199a7" />
+  <circle cx="335.60" cy="289.98" r="1.7" fill="#8199a7" />
+  <circle cx="339.50" cy="290.23" r="1.7" fill="#8199a7" />
+  <circle cx="343.40" cy="292.45" r="1.7" fill="#8199a7" />
+  <circle cx="347.30" cy="289.21" r="1.7" fill="#8199a7" />
+  <circle cx="351.20" cy="273.63" r="1.7" fill="#8199a7" />
+  <circle cx="355.10" cy="297.64" r="1.7" fill="#8199a7" />
+  <circle cx="359.00" cy="271.40" r="1.7" fill="#8199a7" />
+  <circle cx="362.90" cy="285.19" r="1.7" fill="#8199a7" />
+  <circle cx="366.80" cy="264.55" r="1.7" fill="#8199a7" />
+  <circle cx="370.70" cy="268.19" r="1.7" fill="#8199a7" />
+  <circle cx="374.60" cy="242.61" r="1.7" fill="#8199a7" />
+  <circle cx="378.50" cy="254.46" r="1.7" fill="#8199a7" />
+  <circle cx="382.40" cy="278.34" r="1.7" fill="#8199a7" />
+  <circle cx="386.30" cy="263.33" r="1.7" fill="#8199a7" />
+  <circle cx="390.20" cy="250.39" r="1.7" fill="#8199a7" />
+  <circle cx="394.10" cy="281.89" r="1.7" fill="#8199a7" />
+  <circle cx="398.00" cy="288.71" r="1.7" fill="#8199a7" />
+  <circle cx="401.90" cy="266.14" r="1.7" fill="#8199a7" />
+  <circle cx="405.80" cy="275.71" r="1.7" fill="#8199a7" />
+  <circle cx="409.70" cy="274.70" r="1.7" fill="#8199a7" />
+  <circle cx="413.60" cy="286.13" r="1.7" fill="#8199a7" />
+  <circle cx="417.50" cy="279.83" r="1.7" fill="#8199a7" />
+  <circle cx="421.40" cy="292.24" r="1.7" fill="#8199a7" />
+  <circle cx="425.30" cy="287.78" r="1.7" fill="#8199a7" />
+  <circle cx="429.20" cy="269.58" r="1.7" fill="#8199a7" />
+  <circle cx="433.10" cy="290.38" r="1.7" fill="#8199a7" />
+  <circle cx="437.00" cy="283.44" r="1.7" fill="#8199a7" />
+  <circle cx="440.90" cy="273.31" r="1.7" fill="#8199a7" />
+  <circle cx="444.80" cy="299.44" r="1.7" fill="#8199a7" />
+  <circle cx="448.70" cy="259.41" r="1.7" fill="#8199a7" />
+  <circle cx="452.60" cy="288.16" r="1.7" fill="#8199a7" />
+  <circle cx="456.50" cy="289.02" r="1.7" fill="#8199a7" />
+  <circle cx="460.40" cy="313.10" r="1.7" fill="#8199a7" />
+  <circle cx="464.30" cy="273.82" r="1.7" fill="#8199a7" />
+  <circle cx="468.20" cy="291.29" r="1.7" fill="#8199a7" />
+  <circle cx="472.10" cy="276.78" r="1.7" fill="#8199a7" />
+  <circle cx="476.00" cy="286.02" r="1.7" fill="#8199a7" />
+  <circle cx="479.90" cy="281.91" r="1.7" fill="#8199a7" />
+  <circle cx="483.80" cy="299.15" r="1.7" fill="#8199a7" />
+  <circle cx="487.70" cy="251.31" r="1.7" fill="#8199a7" />
+  <circle cx="491.60" cy="250.83" r="1.7" fill="#8199a7" />
+  <circle cx="495.50" cy="287.12" r="1.7" fill="#8199a7" />
+  <circle cx="499.40" cy="283.10" r="1.7" fill="#8199a7" />
+  <circle cx="503.30" cy="290.14" r="1.7" fill="#8199a7" />
+  <circle cx="507.20" cy="279.10" r="1.7" fill="#8199a7" />
+  <circle cx="511.10" cy="272.87" r="1.7" fill="#8199a7" />
+  <circle cx="515.00" cy="305.14" r="1.7" fill="#8199a7" />
+  <circle cx="518.90" cy="291.82" r="1.7" fill="#8199a7" />
+  <circle cx="522.80" cy="280.81" r="1.7" fill="#8199a7" />
+  <circle cx="526.70" cy="307.28" r="1.7" fill="#8199a7" />
+  <circle cx="530.60" cy="273.91" r="1.7" fill="#8199a7" />
+  <circle cx="534.50" cy="292.60" r="1.7" fill="#8199a7" />
+  <circle cx="538.40" cy="317.62" r="1.7" fill="#8199a7" />
+  <circle cx="542.30" cy="283.00" r="1.7" fill="#8199a7" />
+  <circle cx="546.20" cy="270.17" r="1.7" fill="#8199a7" />
+  <circle cx="550.10" cy="277.97" r="1.7" fill="#8199a7" />
+  <circle cx="554.00" cy="258.54" r="1.7" fill="#8199a7" />
+  <circle cx="557.90" cy="293.99" r="1.7" fill="#8199a7" />
+  <circle cx="561.80" cy="285.50" r="1.7" fill="#8199a7" />
+  <circle cx="565.70" cy="267.49" r="1.7" fill="#8199a7" />
+  <circle cx="569.60" cy="288.12" r="1.7" fill="#8199a7" />
+  <circle cx="573.50" cy="280.46" r="1.7" fill="#8199a7" />
+  <circle cx="577.40" cy="294.86" r="1.7" fill="#8199a7" />
+  <circle cx="581.30" cy="284.93" r="1.7" fill="#8199a7" />
+  <circle cx="585.20" cy="309.41" r="1.7" fill="#8199a7" />
+  <circle cx="589.10" cy="280.26" r="1.7" fill="#8199a7" />
+  <circle cx="593.00" cy="282.34" r="1.7" fill="#8199a7" />
+  <circle cx="596.90" cy="270.99" r="1.7" fill="#8199a7" />
+  <circle cx="600.80" cy="282.14" r="1.7" fill="#8199a7" />
+  <circle cx="604.70" cy="290.62" r="1.7" fill="#8199a7" />
+  <circle cx="608.60" cy="288.60" r="1.7" fill="#8199a7" />
+  <circle cx="612.50" cy="280.34" r="1.7" fill="#8199a7" />
+  <circle cx="616.40" cy="291.23" r="1.7" fill="#8199a7" />
+  <circle cx="620.30" cy="287.28" r="1.7" fill="#8199a7" />
+  <circle cx="624.20" cy="281.44" r="1.7" fill="#8199a7" />
+  <circle cx="628.10" cy="270.06" r="1.7" fill="#8199a7" />
+  <circle cx="632.00" cy="279.45" r="1.7" fill="#8199a7" />
+  <circle cx="635.90" cy="295.34" r="1.7" fill="#8199a7" />
+  <circle cx="639.80" cy="291.21" r="1.7" fill="#8199a7" />
+  <circle cx="643.70" cy="272.58" r="1.7" fill="#8199a7" />
+  <circle cx="647.60" cy="305.31" r="1.7" fill="#8199a7" />
+  <circle cx="651.50" cy="266.58" r="1.7" fill="#8199a7" />
+  <circle cx="655.40" cy="288.98" r="1.7" fill="#8199a7" />
+  <circle cx="659.30" cy="281.03" r="1.7" fill="#8199a7" />
+  <circle cx="663.20" cy="294.27" r="1.7" fill="#8199a7" />
+  <circle cx="667.10" cy="269.10" r="1.7" fill="#8199a7" />
+  <circle cx="671.00" cy="284.69" r="1.7" fill="#8199a7" />
+  <circle cx="674.90" cy="303.07" r="1.7" fill="#8199a7" />
+  <circle cx="678.80" cy="296.37" r="1.7" fill="#8199a7" />
+  <circle cx="682.70" cy="293.94" r="1.7" fill="#8199a7" />
+  <circle cx="686.60" cy="289.26" r="1.7" fill="#8199a7" />
+  <circle cx="690.50" cy="292.27" r="1.7" fill="#8199a7" />
+  <circle cx="694.40" cy="298.65" r="1.7" fill="#8199a7" />
+  <circle cx="698.30" cy="285.24" r="1.7" fill="#8199a7" />
+  <circle cx="702.20" cy="286.55" r="1.7" fill="#8199a7" />
+  <circle cx="706.10" cy="290.14" r="1.7" fill="#8199a7" />
+  <rect x="319" y="282.39665549142023" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <rect x="358" y="264.33625368390767" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <rect x="397" y="279.41935501098635" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <rect x="436" y="283.07807431902205" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <rect x="475" y="276.4541202545166" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <rect x="514" y="288.3329787390573" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <rect x="553" y="282.65662457602366" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <rect x="592" y="280.80337213788715" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <rect x="631" y="282.6834382738386" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <rect x="670" y="290.3171804700579" width="37.000" height="3.4" rx="1" fill="#00695d" />
+  <text x="863" y="286" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="end">86.61</text>
+  <text x="1053" y="286" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="end">10.40</text>
+  <text x="1238" y="286" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="end">146.21</text>
+  <rect x="42" y="335" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <text x="42" y="372" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Grey dots show each update loss. Short bars show consecutive ten-update means. Each process includes setup and saving.</text>
+  <text x="42" y="403" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">Per condition     1,600 micro-forwards    /    4,272 target tokens    /    0 length skips</text>
+  <text x="42" y="434" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">The minibatch changes at every update. These training traces cannot establish an accuracy difference on new prompts.</text>
+  <text x="42" y="480" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">Source    R15 seed_101    /    terminal watcher and CLI records, train_metrics.jsonl and measurement.json</text>
+</svg>

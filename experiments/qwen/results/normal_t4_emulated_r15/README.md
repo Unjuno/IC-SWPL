@@ -20,6 +20,10 @@ The initial checkout `d5b095d793ce1aabdc6a1e55e667ea33171cafbd` failed an offlin
 
 All ten snapshot files (8,060,896,856 bytes) matched the pinned SHA-256 records. Three shards account for 8,044,982,000 bytes and 398 indexed tensors. The frozen base digest after load matched the [independent local CPU run](../qwen3-4b-local-batch-probe-2026-12-26/probe.json). The controlled matrix `model.layers.14.mlp.down_proj.weight` has 2,560 × 9,728 = 24,903,680 entries.
 
+## Normal development
+
+The [seed-101 measurements](seed_101/README.md) give the process time, memory, losses, controller size and checksums of each completed training condition. The first correlated run took 8,772.83 seconds. It produced a 363,128-byte array of learned parameters (90,782 FP32 numbers, excluding file metadata) for the 24,903,680-weight projection. The [local evaluation panel](panel32/README.md) and [secondary likelihood plan](../../plans/R15_ANSWER_LIKELIHOOD.md) specify how to assess responses and reference probabilities separately.
+
 ## Integration evidence
 
 [Smoke seed 101](smoke/run.json) passed. The [watcher](f1_watch.json) recorded 134.02 s including process overhead. The [CLI process](smoke/status.json) recorded 131.51 s. The [resource tracker](smoke/resource_metrics.json) recorded peaks of 8,952,122,368 allocated and 9,181,331,456 reserved bytes. These clocks overlap and must not be summed.

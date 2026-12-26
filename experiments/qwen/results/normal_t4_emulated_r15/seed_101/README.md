@@ -1,5 +1,25 @@
 # Qwen3-4B normal development, seed 101
 
+## Measured training on the dedicated T4
+
+![Training loss, measured time and peak reserved memory by condition](../figures/training.svg)
+
+Each linked record covers 100 optimizer updates, 1,600 micro-forwards and 4,272 target tokens. Length skips per condition were 0. All records below passed the individual CLI and watcher restore checks. The independent Notebook and full export are separate checks.
+
+| Training arm | Trainable parameters | Process (min) | Update median (s) | Update p95 (s) | Peak allocated / reserved (GiB) | Update saves (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| [IC-SWPL, correlated](swpl_corr/measurement.json) | 90,782 | 146.21 | 86.61 | 87.88 | 9.09 / 10.40 | 2.58 |
+
+Process times include setup. Update timings include writing and syncing the checkpoint. The final column is part of the elapsed time. The loss columns below are averages over the first and last ten training minibatches. Different minibatches can have different difficulty.
+
+| Training log | First ten | Last ten | Zero gradient steps | Steps above clip | Controller entries changed since initialization | Restored steps |
+|---|---:|---:|---:|---:|---:|---|
+| [IC-SWPL, correlated](swpl_corr/train_metrics.jsonl) | 10.1227 | 9.3932 | 0 | 0 | 90,782 | [0, 1, 25, 50, 75, 100](swpl_corr/events.jsonl) |
+
+The changed-entry count concerns the learned controller or LoRA tensors. The effective projection has 24,903,680 weights in every case. The restore column covers external CPU checks. Each CUDA RNG byte string is retained for the on-device audit. Intermediate states and binary artifacts remain outside Git.
+
+To regenerate the figure from the committed measurements, run `python -m tools.plot_training --out "$NEW_SVG"` from `experiments/qwen`. The renderer verifies log digests, counters, update slices and common training provenance. No task response enters the figure.
+
 ## Launch and first update
 
 The dedicated T4 ran [commit 4266a0b](https://github.com/Unjuno/IC-SWPL/tree/4266a0b0c67091b934c396e0e082e80ecac269d1) after the [profile review](../README.md). The Colab Python environment passed 400 offline checks with one pandas warning about optional bottleneck 1.4.2. The local and remote source tree digests matched. The five reviewed commands have canonical SHA-256 `2cc854207bcfda509a425ef9306b9716398bcbcb9cc061c55431986e8ae95ae0`.
