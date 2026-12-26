@@ -1,5 +1,7 @@
 # 2026-12-26 Qwen3-4B verification
 
+The dedicated Colab CLI T4 was allocated at 01:38:08 UTC. [R15 GPU evidence](experiments/qwen/results/normal_t4_emulated_r15/README.md) covers the complete 4B snapshot, GPU integration check and local model/data cross-check. BF16 used explicit emulation.
+
 The [current Qwen log](experiments/qwen/PROGRESS.md) records the rechecked local weights, training and development split hashes, checkpoint and ledger fixes, and unresolved GPU work. The [scoring audit](experiments/qwen/RESULTS.md) reproduces all 384 minimum-run results and documents the divergence from the strict protocol. H-F1 through H-F3 remain UNCERTAIN. No independent confirmation has been run.
 
 # 2026-12-12 Stage18 Qwen3-4B minimum run and local evaluation

@@ -1,3 +1,7 @@
+# 2026-12-26 R15 dedicated T4 integration
+
+The [allocation trace and F1 receipts](results/normal_t4_emulated_r15/README.md) document a successful WSL Colab CLI T4 allocation, the initial setup failure, the clean rerun and the GPU smoke check. All ten model files matched the pinned 4B receipt. The loaded frozen model matched the local CPU hash. The train and dev hashes also matched. The new profile uses a Tesla T4 with emulated BF16. Keep the timing series separate from native BF16. The smoke test alone cannot establish any of H-F1 through H-F4.
+
 # 2026-12-26 Local verification and normal-development preparation
 
 - Rechecked both local copies of the three 4B weight shards, 398 tensor names and target shape. All ten Windows snapshot files matched the prior receipt. Regenerated the pinned normal train and dev data from a clean checkout. Both digests matched Stage17. See [local evidence](results/qwen3-4b-local-verification-2026-12-26.json). No official test data were read.

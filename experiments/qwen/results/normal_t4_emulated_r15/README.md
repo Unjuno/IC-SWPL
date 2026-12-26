@@ -1,0 +1,32 @@
+# Qwen3-4B on a dedicated Colab T4, R15
+
+The allocation, model receipt and integration test concern a frozen model. The F1 smoke check is a software gate. H-F1 is the task performance hypothesis and remains UNCERTAIN.
+
+## Allocation and setup on 2026-12-26 UTC
+
+[Allocation records](allocation.json) cover 23 CLI processes across six separate windows. L4 returned three precondition refusals and four HTTP 503 responses. G4 returned seven HTTP 503 responses and two uncertain host timeouts. Account usage subsequently showed no active assignment after each timeout. A100 returned six HTTP 503 responses. The first R15 T4 request returned a usable assignment at 01:38:08 UTC. Process outcomes alone do not identify the origin of a service failure or prove that a particular accelerator was unavailable. The timestamps mark observed outcomes. CPU, storage and network delays are included where timing was recorded.
+
+The initial checkout `d5b095d793ce1aabdc6a1e55e667ea33171cafbd` failed an offline Notebook 04 test. The planning cell used a subprocess forbidden in its offline test. After fixing Git metadata discovery, the full suite on the same VM passed 381 tests with one warning about pandas' optional bottleneck dependency (1.4.2 installed, 1.5.0 or newer requested). The original scope start was retained. No official test data were used.
+
+| Observed property | Evidence |
+|---|---|
+| Profile checkout | `b677ccaba3db8d824f18c2a9af611ec05c41dcf7` |
+| Training source fingerprint | `5167b0d2c0d9c8ce2ab35ed2b5b562819f5e93b4c93c4a13fe8545288245cb47` |
+| GPU | [Tesla T4](colab_environment.json), CC 7.5, 15,637,086,208 bytes usable, driver 580.82.07 |
+| Software | [CUDA kernel check](preflight.json) passed with Python 3.13.18, CUDA 13.0, PyTorch 2.14.1+cu130 and Transformers 4.52.4 |
+| Precision | BF16 with emulation explicitly enabled, no native BF16 support |
+| Model | [Qwen/Qwen3-4B](model_receipt.json), revision `1cfa9a7208912126459214e8b04321603b3df60c` |
+| Data | [GSM8K and ARC-Challenge](manifest.json), 768 train and 128 development examples per task, [zero pairs flagged by the trigram heuristic](dedup_audit.json) |
+
+All ten snapshot files (8,060,896,856 bytes) matched the pinned SHA-256 records. Three shards account for 8,044,982,000 bytes and 398 indexed tensors. The frozen base digest after load matched the [independent local CPU run](../qwen3-4b-local-batch-probe-2026-12-26/probe.json). The controlled matrix `model.layers.14.mlp.down_proj.weight` has 2,560 × 9,728 = 24,903,680 entries.
+
+## Integration evidence
+
+[Smoke seed 101](smoke/run.json) passed. The [watcher](f1_watch.json) recorded 134.02 s including process overhead. The [CLI process](smoke/status.json) recorded 131.51 s. The [resource tracker](smoke/resource_metrics.json) recorded peaks of 8,952,122,368 allocated and 9,181,331,456 reserved bytes. These clocks overlap and must not be summed.
+
+- [Checks](smoke/summary.json) show exact zero-perturbation agreement, input-dependent marginals and a frozen base. The smoke code requires finite controller gradients with at least one nonzero entry.
+- Cached and uncached generation each bound a single effective matrix for three forward calls. All three greedy choices agreed. The maximum absolute logit difference was 0.5, RMS 0.05888. This prompt does not establish numerical equivalence on other inputs.
+- For the sampled effective matrix, 82.28% of entries changed. Maximum absolute change was 0.00048828125 under a cap of 0.00114859156. The 128-coordinate quadrature gave a 0.000007005 RMS gap between the expected rounded weight and the deterministic mean path. This estimate is local to those coordinates. A task contrast against the mean path could include effects of rounding.
+- Train and development file digests matched the [local reconstruction](../qwen3-4b-local-verification-2026-12-26.json). The training and profile code use the prompt for conditioning. Answer tokens enter the supervised loss.
+
+From `experiments/qwen`, run `python -m pytest -q tests/test_normal_r15_evidence.py` to check the archived evidence offline. This checks file relationships and the F1 gate. A new GPU execution requires its own ledger and runtime checks.

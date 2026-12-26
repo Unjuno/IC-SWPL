@@ -1,0 +1,263 @@
+{
+  "authentication": "ADC",
+  "client": "google-colab-cli 0.8.1",
+  "counts": {
+    "allocated_cli_ready": 1,
+    "allocation_request_uncertain": 2,
+    "http_503": 17,
+    "precondition_failed": 3
+  },
+  "interpretation": "No model, accuracy or training measurements are inferred from allocation outcomes. HTTP 503 does not identify the cause.",
+  "method": "Dedicated colab new requests via tools/colab_cli_watch.py with a 240 s launch interval within each window. Attempt times refer to the recorded outcome, not the start of the CLI process.",
+  "platform": "WSL Ubuntu",
+  "schema": 1,
+  "scope": "Host-side CLI attempts. The time includes CLI startup and storage waits. An unrecorded duration is null. A timed-out process may not have reached the server.",
+  "windows": [
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "precondition_failed",
+          "seconds": null,
+          "utc": "2026-12-26T00:03:49.656075+00:00"
+        },
+        {
+          "attempt": 2,
+          "outcome": "precondition_failed",
+          "seconds": null,
+          "utc": "2026-12-26T00:08:02.402381+00:00"
+        },
+        {
+          "attempt": 3,
+          "outcome": "precondition_failed",
+          "seconds": null,
+          "utc": "2026-12-26T00:12:31.317671+00:00"
+        },
+        {
+          "attempt": 4,
+          "outcome": "http_503",
+          "seconds": null,
+          "utc": "2026-12-26T00:16:04.326838+00:00"
+        },
+        {
+          "attempt": 5,
+          "outcome": "http_503",
+          "seconds": null,
+          "utc": "2026-12-26T00:20:04.182331+00:00"
+        },
+        {
+          "attempt": 6,
+          "outcome": "http_503",
+          "seconds": null,
+          "utc": "2026-12-26T00:25:45.074681+00:00"
+        },
+        {
+          "attempt": 7,
+          "outcome": "http_503",
+          "seconds": null,
+          "utc": "2026-12-26T00:28:35.530737+00:00"
+        }
+      ],
+      "last_event": "stopped_no_request_window",
+      "last_event_utc": "2026-12-26T00:31:32.863818+00:00",
+      "monitor_log_sha256": "be2b8166bee6bc662f00a06e9ae7818a0f97b7022cb540db81425670e6aa2f0b",
+      "requested_gpu": "L4",
+      "scope_file_sha256": "7108c911e060b0bb7a059e9f88db1bfe59b792e9433fcef11281fa406e60b5f7",
+      "source_commit": "405875c524e806add08fd90ba6daa4212316535f",
+      "start_utc": "2026-12-26T00:03:31.651887+00:00",
+      "wall_timeout_seconds": 180,
+      "window": "R10"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http_503",
+          "seconds": null,
+          "utc": "2026-12-26T00:32:52.391438+00:00"
+        },
+        {
+          "attempt": 2,
+          "outcome": "allocation_request_uncertain",
+          "seconds": null,
+          "utc": "2026-12-26T00:38:52.402380+00:00"
+        }
+      ],
+      "last_event": "allocation_request_uncertain",
+      "last_event_utc": "2026-12-26T00:38:52.402380+00:00",
+      "monitor_log_sha256": "6a3181b35e8d7b9dd812bf4297e528e183efd0ced990e1ca6a0b515a6f78d116",
+      "reconciliation": {
+        "account_rate_cu_per_hour": 0,
+        "active_assignments": 0,
+        "evidence_sha256": "379f2cd1fb695fc3624a03f73a823a1bbe9fad43badf051702c4e802ec8852c0",
+        "own_session_persisted": false,
+        "utc": "2026-12-26 00:41:31 UTC"
+      },
+      "requested_gpu": "G4",
+      "scope_file_sha256": "0c8e7d27ef121f0c025bde127a6b8417b0e1ed7edb4619b36b243b9aa2c2248a",
+      "source_commit": "3d6757c71a9b74a2526222ab956e27eedc3edad3",
+      "start_utc": "2026-12-26T00:31:50.583795+00:00",
+      "wall_timeout_seconds": 180,
+      "window": "R11"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "allocation_request_uncertain",
+          "seconds": null,
+          "utc": "2026-12-26T00:45:03.340178+00:00"
+        }
+      ],
+      "last_event": "allocation_request_uncertain",
+      "last_event_utc": "2026-12-26T00:45:03.340178+00:00",
+      "monitor_log_sha256": "17da24721586499fc386731214764bb9f6522d98340ea838c0dc8cb33e1f3289",
+      "reconciliation": {
+        "account_rate_cu_per_hour": 0,
+        "active_assignments": 0,
+        "evidence_sha256": "e798abe1f2f5c15788646a9f613b444d73ea3222342847853131f7bc50edc080",
+        "own_session_persisted": false,
+        "utc": "2026-12-26 00:45:48 UTC"
+      },
+      "requested_gpu": "G4",
+      "scope_file_sha256": "9002e00ae41ef718f8fd76c5fd96c6046b935929803ca430e6009b3d947332d1",
+      "source_commit": "3d6757c71a9b74a2526222ab956e27eedc3edad3",
+      "start_utc": "2026-12-26T00:42:01.877840+00:00",
+      "wall_timeout_seconds": 180,
+      "window": "R12"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http_503",
+          "seconds": 61.91484785079956,
+          "utc": "2026-12-26T00:47:40.026682+00:00"
+        },
+        {
+          "attempt": 2,
+          "outcome": "http_503",
+          "seconds": 43.760064125061035,
+          "utc": "2026-12-26T00:51:22.569914+00:00"
+        },
+        {
+          "attempt": 3,
+          "outcome": "http_503",
+          "seconds": 93.76796436309814,
+          "utc": "2026-12-26T00:56:14.522339+00:00"
+        },
+        {
+          "attempt": 4,
+          "outcome": "http_503",
+          "seconds": 162.7669494152069,
+          "utc": "2026-12-26T01:01:24.812694+00:00"
+        },
+        {
+          "attempt": 5,
+          "outcome": "http_503",
+          "seconds": 289.5506739616394,
+          "utc": "2026-12-26T01:07:34.191821+00:00"
+        },
+        {
+          "attempt": 6,
+          "outcome": "http_503",
+          "seconds": 192.26455545425415,
+          "utc": "2026-12-26T01:10:47.908673+00:00"
+        }
+      ],
+      "last_event": "stopped_no_request_window",
+      "last_event_utc": "2026-12-26T01:11:37.843003+00:00",
+      "monitor_log_sha256": "b987333b4ae192a282a4c2d2a6a71ed7b93a075dddd8b665bd638972ba7e15ac",
+      "requested_gpu": "G4",
+      "scope_file_sha256": "1909047e88dad3e49779de05f48baa2bc4c9b8a5a278d061a76a45287c3c5563",
+      "source_commit": "c8c608a83ec6820a9d0df301d4029ab044ed6a65",
+      "start_utc": "2026-12-26T00:46:37.565857+00:00",
+      "wall_timeout_seconds": 360,
+      "window": "R13"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "http_503",
+          "seconds": 72.66061449050903,
+          "utc": "2026-12-26T01:13:12.340781+00:00"
+        },
+        {
+          "attempt": 2,
+          "outcome": "http_503",
+          "seconds": 302.57431149482727,
+          "utc": "2026-12-26T01:21:04.288238+00:00"
+        },
+        {
+          "attempt": 3,
+          "outcome": "http_503",
+          "seconds": 96.16652274131775,
+          "utc": "2026-12-26T01:22:44.036235+00:00"
+        },
+        {
+          "attempt": 4,
+          "outcome": "http_503",
+          "seconds": 55.0601601600647,
+          "utc": "2026-12-26T01:26:03.598189+00:00"
+        },
+        {
+          "attempt": 5,
+          "outcome": "http_503",
+          "seconds": 69.47666049003601,
+          "utc": "2026-12-26T01:30:18.872919+00:00"
+        },
+        {
+          "attempt": 6,
+          "outcome": "http_503",
+          "seconds": 62.64641356468201,
+          "utc": "2026-12-26T01:34:12.711860+00:00"
+        }
+      ],
+      "last_event": "stopped_no_request_window",
+      "last_event_utc": "2026-12-26T01:37:11.245475+00:00",
+      "monitor_log_sha256": "ecb33c92344427e53bf201f0c7525e6612a205a81de924d2eb6c54b592b4adbd",
+      "requested_gpu": "A100",
+      "scope_file_sha256": "0975d508eace527261fd8f486908ed74f2f85ffd3b5e8539d63c2010a73b1d14",
+      "source_commit": "bd6c08c7bff892c3c7e36cca557409cc1e48a65d",
+      "start_utc": "2026-12-26T01:11:59.435180+00:00",
+      "wall_timeout_seconds": 360,
+      "window": "R14"
+    },
+    {
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "allocated_cli_ready",
+          "seconds": 17.773127555847168,
+          "utc": "2026-12-26T01:38:08.820801+00:00"
+        }
+      ],
+      "last_event": "allocated_cli_ready",
+      "last_event_utc": "2026-12-26T01:38:08.820801+00:00",
+      "monitor_log_sha256": "aaaf5dc0c93a5bb93920727179106e8c9e8400ce130199ff40f848120ce67d6c",
+      "requested_gpu": "T4",
+      "scope_file_sha256": "4bf5c521b39a942493b52b06417f0e4a674ae8f0b4bab00e9ef11a8de611fc65",
+      "source_commit": "d5b095d793ce1aabdc6a1e55e667ea33171cafbd",
+      "start_utc": "2026-12-26T01:37:50.640994+00:00",
+      "wall_timeout_seconds": 360,
+      "window": "R15"
+    }
+  ],
+  "counts_by_gpu": {
+    "L4": {
+      "precondition_failed": 3,
+      "http_503": 4
+    },
+    "G4": {
+      "http_503": 7,
+      "allocation_request_uncertain": 2
+    },
+    "A100": {
+      "http_503": 6
+    },
+    "T4": {
+      "allocated_cli_ready": 1
+    }
+  }
+}
