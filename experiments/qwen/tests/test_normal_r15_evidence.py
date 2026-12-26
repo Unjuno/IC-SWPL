@@ -157,3 +157,44 @@ def test_baseline_raw_panel_and_parser_counts_are_preserved():
     assert sum(item["success"] for item in items) == 12
     assert sum(item["generation_forward_calls"] == plan["max_new_tokens"] for item in items) == 5
     assert record["macro_accuracy"] == {"protocol": 0., "recorded": .375, "markdown_sensitivity": .5625}
+
+
+def test_frozen_format_diagnostic_has_disjoint_ids_and_paired_raw_logs():
+    from src.data import digest, read_jsonl
+    from src.run import file_sha
+    from tools.plot_format_pairs import figure
+
+    study = R15 / "remaining_format"
+    plan = read_json(R15 / "remaining_format_plan.json")
+    result = read_json(study / "transitions.json")
+    assert result["plan_sha256"] == digest(plan)
+    ids = plan["ordered_ids"]
+    old = RESULTS / "qwen3-4b-r7-minimum-local-eval-2026-12-12/arms/frozen_101/eval_items.jsonl"
+    assert len(set(ids)) == len(ids) == 169
+    assert set(ids).isdisjoint(read_json(R15 / "local_panel_plan.json")["ordered_ids"])
+    assert set(ids).isdisjoint(row["id"] for row in read_jsonl(old))
+    receipt = read_json(study / "file_receipts.json")
+    for key, entry in receipt.items():
+        assert file_sha(study / key) == entry["published_sha256"]
+        if not entry["path_fields_replaced"]:
+            assert entry["published_sha256"] == entry["original_sha256"]
+
+    for variant, record in zip(("original", "reminder"), result["conditions"], strict=True):
+        scope = study / variant
+        folder = scope / "panel/frozen_101"
+        raw = folder / "eval_items.jsonl"
+        rows = read_jsonl(raw)
+        assert record["variant"] == variant
+        assert read_json(scope / "panel.json") == read_json(folder / "panel.json") == dict(plan, variant=variant)
+        assert record["commit"] == read_json(folder / "run.json")["git_commit"]
+        assert file_sha(raw) == record["log_sha256"] == read_json(folder / "summary.json")["eval_items_sha256"]
+        assert [(r["id"], r["draw"]) for r in rows] == [(i, 0) for i in ids]
+        assert Counter(r["task"] for r in rows) == plan["counts"]
+        for task, stats in record["tasks"].items():
+            group = [r for r in rows if r["task"] == task]
+            assert stats["draws"] == len(group)
+            assert stats["recorded"]["correct"] == sum(r["success"] for r in group)
+            assert stats["at_token_limit"] == sum(r["generation_forward_calls"] == plan["max_new_tokens"] for r in group)
+            assert stats["input_length_failures"] == sum(r["length_failure"] for r in group)
+    saved = R15 / "figures/remaining_format.svg"
+    assert saved.read_text(encoding="utf-8") == figure(result)

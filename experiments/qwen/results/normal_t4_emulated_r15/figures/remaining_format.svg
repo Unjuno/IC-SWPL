@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 805" width="1280" height="805" role="img" aria-labelledby="title desc">
+  <title id="title">What changed with one answer-format reminder?</title>
+  <desc id="desc">Frozen Qwen3-4B    /    169 separate development inputs outside both earlier panels    /    338 single-response requests</desc>
+  <rect x="0" y="0" width="1280.000" height="805" rx="0" fill="#ffffff" />
+  <text x="42" y="40" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">IC-SWPL    /    QWEN3-4B    /    R15 DEVELOPMENT</text>
+  <text x="1238" y="40" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="end">26 DEC 2026     UTC</text>
+  <text x="42" y="85" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start">What changed with one answer-format reminder?</text>
+  <text x="42" y="119" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Frozen Qwen3-4B    /    169 separate development inputs outside both earlier panels    /    338 single-response requests</text>
+  <rect x="42" y="142" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <text x="42" y="183" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Outcome</text>
+  <text x="298" y="183" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Paired responses</text>
+  <text x="746" y="183" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end">Both</text>
+  <text x="841" y="183" fill="#963f16" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end">Lost</text>
+  <text x="945" y="183" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end">Gained</text>
+  <text x="1046" y="183" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end">Neither</text>
+  <text x="1237" y="183" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end">Original → reminder</text>
+  <rect x="42" y="204" width="1196.000" height="32" rx="0" fill="#f2f6f8" />
+  <text x="52" y="226" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">ARC-Challenge    /    85 questions</text>
+  <text x="42" y="271" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Bare answer</text>
+  <text x="746" y="271" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <text x="841" y="271" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <rect x="298.0" y="256" width="359.000" height="18" rx="0" fill="#00695d" />
+  <text x="945" y="271" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">85</text>
+  <text x="1046" y="271" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <text x="1237" y="271" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="end">0 → 85</text>
+  <text x="42" y="315" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Strict correct</text>
+  <text x="746" y="315" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <text x="841" y="315" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <rect x="298.0" y="300" width="299.871" height="18" rx="0" fill="#00695d" />
+  <text x="945" y="315" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">71</text>
+  <rect x="597.8705882352941" y="300" width="59.129" height="18" rx="0" fill="#e0e8ee" />
+  <text x="1046" y="315" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">14</text>
+  <text x="1237" y="315" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="end">0 → 71</text>
+  <text x="42" y="359" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Historical correct</text>
+  <rect x="298" y="344" width="291.424" height="18" rx="0" fill="#33578a" />
+  <text x="746" y="359" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">69</text>
+  <text x="841" y="359" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <rect x="589.4235294117648" y="344" width="8.447" height="18" rx="0" fill="#00695d" />
+  <text x="945" y="359" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">2</text>
+  <rect x="597.8705882352942" y="344" width="59.129" height="18" rx="0" fill="#e0e8ee" />
+  <text x="1046" y="359" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">14</text>
+  <text x="1237" y="359" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="end">69 → 71</text>
+  <text x="42" y="403" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Markdown correct</text>
+  <rect x="298" y="388" width="291.424" height="18" rx="0" fill="#33578a" />
+  <text x="746" y="403" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">69</text>
+  <text x="841" y="403" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <rect x="589.4235294117648" y="388" width="8.447" height="18" rx="0" fill="#00695d" />
+  <text x="945" y="403" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">2</text>
+  <rect x="597.8705882352942" y="388" width="59.129" height="18" rx="0" fill="#e0e8ee" />
+  <text x="1046" y="403" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">14</text>
+  <text x="1237" y="403" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="end">69 → 71</text>
+  <rect x="42" y="433" width="1196.000" height="32" rx="0" fill="#f2f6f8" />
+  <text x="52" y="455" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">GSM8K    /    84 questions</text>
+  <text x="42" y="500" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Bare answer</text>
+  <text x="746" y="500" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <text x="841" y="500" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <rect x="298.0" y="485" width="192.321" height="18" rx="0" fill="#00695d" />
+  <text x="945" y="500" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">45</text>
+  <rect x="490.32142857142856" y="485" width="166.679" height="18" rx="0" fill="#e0e8ee" />
+  <text x="1046" y="500" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">39</text>
+  <text x="1237" y="500" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="end">0 → 45</text>
+  <text x="42" y="544" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Strict correct</text>
+  <text x="746" y="544" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <text x="841" y="544" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">0</text>
+  <rect x="298.0" y="529" width="34.190" height="18" rx="0" fill="#00695d" />
+  <text x="945" y="544" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">8</text>
+  <rect x="332.1904761904762" y="529" width="324.810" height="18" rx="0" fill="#e0e8ee" />
+  <text x="1046" y="544" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">76</text>
+  <text x="1237" y="544" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="end">0 → 8</text>
+  <text x="42" y="588" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Historical correct</text>
+  <rect x="298" y="573" width="8.548" height="18" rx="0" fill="#33578a" />
+  <text x="746" y="588" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">2</text>
+  <rect x="306.54761904761904" y="573" width="12.821" height="18" rx="0" fill="#963f16" />
+  <text x="841" y="588" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">3</text>
+  <rect x="319.3690476190476" y="573" width="55.560" height="18" rx="0" fill="#00695d" />
+  <text x="945" y="588" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">13</text>
+  <rect x="374.9285714285714" y="573" width="282.071" height="18" rx="0" fill="#e0e8ee" />
+  <text x="1046" y="588" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">66</text>
+  <text x="1237" y="588" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="end">5 → 15</text>
+  <text x="42" y="632" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Markdown correct</text>
+  <rect x="298" y="617" width="29.917" height="18" rx="0" fill="#33578a" />
+  <text x="746" y="632" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">7</text>
+  <rect x="327.9166666666667" y="617" width="111.119" height="18" rx="0" fill="#963f16" />
+  <text x="841" y="632" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">26</text>
+  <rect x="439.03571428571433" y="617" width="34.190" height="18" rx="0" fill="#00695d" />
+  <text x="945" y="632" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">8</text>
+  <rect x="473.22619047619054" y="617" width="183.774" height="18" rx="0" fill="#e0e8ee" />
+  <text x="1046" y="632" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="end">43</text>
+  <text x="1237" y="632" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="end">33 → 15</text>
+  <rect x="42" y="660" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <text x="42" y="696" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Lost means only the original prompt met the stated outcome. Gained means only the reminder met it.</text>
+  <text x="42" y="728" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Bare answer counts valid formats regardless of correctness. The three correct rows rescore the same answers. Every question counts.</text>
+  <text x="42" y="764" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start">Source    remaining_format/transitions.json    /    Frozen model diagnostic only    /    No learned weight intervention</text>
+</svg>

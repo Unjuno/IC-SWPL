@@ -1,0 +1,25 @@
+{
+  "approval_reference_sha256": "ac9bfe54d776d5884c9538a830c012423df6f355eda950d11ac70ca59168399b",
+  "approved_command_budget_seconds": 9000,
+  "approved_total_runtime_seconds": 10800,
+  "entries": [
+    {
+      "actual_seconds": 4926,
+      "approval_job": "normal_bf16_dev_eval_frozen_101",
+      "charged_seconds": 9000,
+      "command": "eval",
+      "finished_unix_seconds": 1798264130,
+      "id": "595e8255b5bf91698bfd0a6cef7bbc96a8162ea16b80334e9ebc163427896aed",
+      "local_eval_job_seconds": 9000,
+      "reserved_seconds": 9000,
+      "run_path": "original/panel/frozen_101",
+      "scope_kind": "local_normal_dev_eval_bf16_baseline",
+      "started_unix_seconds": 1798259205,
+      "status": "complete"
+    }
+  ],
+  "local_eval_job_seconds": 9000,
+  "schema": 3,
+  "scope_kind": "local_normal_dev_eval_bf16_baseline",
+  "scope_started_unix_seconds": 1798259205
+}
