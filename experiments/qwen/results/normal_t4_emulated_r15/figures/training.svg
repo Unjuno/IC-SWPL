@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 520" width="1280" height="520" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 631" width="1280" height="631" role="img" aria-labelledby="title desc">
   <title id="title">Training loss and measured T4 cost</title>
-  <desc id="desc">Seed 101    /    1 of 5 training records    /    100 updates per condition    /    16 micro-forwards per update    /    BF16 emulation</desc>
-  <rect x="0" y="0" width="1280.000" height="520" rx="0" fill="#ffffff" />
+  <desc id="desc">Seed 101    /    2 of 5 training records    /    100 updates per condition    /    16 micro-forwards per update    /    BF16 emulation</desc>
+  <rect x="0" y="0" width="1280.000" height="631" rx="0" fill="#ffffff" />
   <text x="42" y="40" fill="#00695d" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start">IC-SWPL    /    QWEN3-4B    /    R15 DEVELOPMENT</text>
   <text x="1238" y="40" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="end">26 DEC 2026     UTC</text>
   <text x="42" y="85" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start">Training loss and measured T4 cost</text>
-  <text x="42" y="119" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Seed 101    /    1 of 5 training records    /    100 updates per condition    /    16 micro-forwards per update    /    BF16 emulation</text>
+  <text x="42" y="119" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start">Seed 101    /    2 of 5 training records    /    100 updates per condition    /    16 micro-forwards per update    /    BF16 emulation</text>
   <rect x="42" y="142" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
   <text x="42" y="180" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Condition</text>
   <text x="318" y="180" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start">Training loss</text>
@@ -135,8 +135,125 @@
   <text x="1053" y="286" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="end">10.40</text>
   <text x="1238" y="286" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="end">146.21</text>
   <rect x="42" y="335" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
-  <text x="42" y="372" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Grey dots show each update loss. Short bars show consecutive ten-update means. Each process includes setup and saving.</text>
-  <text x="42" y="403" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">Per condition     1,600 micro-forwards    /    4,272 target tokens    /    0 length skips</text>
-  <text x="42" y="434" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">The minibatch changes at every update. These training traces cannot establish an accuracy difference on new prompts.</text>
-  <text x="42" y="480" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">Source    R15 seed_101    /    terminal watcher and CLI records, train_metrics.jsonl and measurement.json</text>
+  <text x="42" y="380" fill="#33578a" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start">Independent training</text>
+  <text x="42" y="408" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">90,714</text>
+  <rect x="318" y="353" width="390.000" height="76" rx="0" fill="#f2f6f8" />
+  <circle cx="320.00" cy="366.83" r="1.7" fill="#8199a7" />
+  <circle cx="323.90" cy="383.93" r="1.7" fill="#8199a7" />
+  <circle cx="327.80" cy="416.58" r="1.7" fill="#8199a7" />
+  <circle cx="331.70" cy="385.26" r="1.7" fill="#8199a7" />
+  <circle cx="335.60" cy="399.57" r="1.7" fill="#8199a7" />
+  <circle cx="339.50" cy="401.32" r="1.7" fill="#8199a7" />
+  <circle cx="343.40" cy="403.88" r="1.7" fill="#8199a7" />
+  <circle cx="347.30" cy="400.53" r="1.7" fill="#8199a7" />
+  <circle cx="351.20" cy="384.68" r="1.7" fill="#8199a7" />
+  <circle cx="355.10" cy="408.83" r="1.7" fill="#8199a7" />
+  <circle cx="359.00" cy="381.06" r="1.7" fill="#8199a7" />
+  <circle cx="362.90" cy="396.68" r="1.7" fill="#8199a7" />
+  <circle cx="366.80" cy="375.35" r="1.7" fill="#8199a7" />
+  <circle cx="370.70" cy="379.43" r="1.7" fill="#8199a7" />
+  <circle cx="374.60" cy="353.63" r="1.7" fill="#8199a7" />
+  <circle cx="378.50" cy="364.79" r="1.7" fill="#8199a7" />
+  <circle cx="382.40" cy="389.19" r="1.7" fill="#8199a7" />
+  <circle cx="386.30" cy="374.04" r="1.7" fill="#8199a7" />
+  <circle cx="390.20" cy="360.70" r="1.7" fill="#8199a7" />
+  <circle cx="394.10" cy="393.52" r="1.7" fill="#8199a7" />
+  <circle cx="398.00" cy="399.25" r="1.7" fill="#8199a7" />
+  <circle cx="401.90" cy="377.47" r="1.7" fill="#8199a7" />
+  <circle cx="405.80" cy="388.10" r="1.7" fill="#8199a7" />
+  <circle cx="409.70" cy="384.79" r="1.7" fill="#8199a7" />
+  <circle cx="413.60" cy="398.02" r="1.7" fill="#8199a7" />
+  <circle cx="417.50" cy="390.48" r="1.7" fill="#8199a7" />
+  <circle cx="421.40" cy="403.48" r="1.7" fill="#8199a7" />
+  <circle cx="425.30" cy="399.25" r="1.7" fill="#8199a7" />
+  <circle cx="429.20" cy="380.35" r="1.7" fill="#8199a7" />
+  <circle cx="433.10" cy="401.17" r="1.7" fill="#8199a7" />
+  <circle cx="437.00" cy="394.98" r="1.7" fill="#8199a7" />
+  <circle cx="440.90" cy="384.62" r="1.7" fill="#8199a7" />
+  <circle cx="444.80" cy="410.69" r="1.7" fill="#8199a7" />
+  <circle cx="448.70" cy="370.68" r="1.7" fill="#8199a7" />
+  <circle cx="452.60" cy="399.25" r="1.7" fill="#8199a7" />
+  <circle cx="456.50" cy="400.18" r="1.7" fill="#8199a7" />
+  <circle cx="460.40" cy="424.28" r="1.7" fill="#8199a7" />
+  <circle cx="464.30" cy="385.14" r="1.7" fill="#8199a7" />
+  <circle cx="468.20" cy="402.77" r="1.7" fill="#8199a7" />
+  <circle cx="472.10" cy="387.30" r="1.7" fill="#8199a7" />
+  <circle cx="476.00" cy="397.01" r="1.7" fill="#8199a7" />
+  <circle cx="479.90" cy="393.17" r="1.7" fill="#8199a7" />
+  <circle cx="483.80" cy="410.20" r="1.7" fill="#8199a7" />
+  <circle cx="487.70" cy="362.61" r="1.7" fill="#8199a7" />
+  <circle cx="491.60" cy="362.58" r="1.7" fill="#8199a7" />
+  <circle cx="495.50" cy="398.62" r="1.7" fill="#8199a7" />
+  <circle cx="499.40" cy="394.74" r="1.7" fill="#8199a7" />
+  <circle cx="503.30" cy="401.13" r="1.7" fill="#8199a7" />
+  <circle cx="507.20" cy="390.04" r="1.7" fill="#8199a7" />
+  <circle cx="511.10" cy="383.89" r="1.7" fill="#8199a7" />
+  <circle cx="515.00" cy="416.49" r="1.7" fill="#8199a7" />
+  <circle cx="518.90" cy="403.24" r="1.7" fill="#8199a7" />
+  <circle cx="522.80" cy="392.22" r="1.7" fill="#8199a7" />
+  <circle cx="526.70" cy="418.44" r="1.7" fill="#8199a7" />
+  <circle cx="530.60" cy="383.99" r="1.7" fill="#8199a7" />
+  <circle cx="534.50" cy="403.77" r="1.7" fill="#8199a7" />
+  <circle cx="538.40" cy="428.73" r="1.7" fill="#8199a7" />
+  <circle cx="542.30" cy="394.55" r="1.7" fill="#8199a7" />
+  <circle cx="546.20" cy="381.50" r="1.7" fill="#8199a7" />
+  <circle cx="550.10" cy="389.52" r="1.7" fill="#8199a7" />
+  <circle cx="554.00" cy="369.84" r="1.7" fill="#8199a7" />
+  <circle cx="557.90" cy="404.69" r="1.7" fill="#8199a7" />
+  <circle cx="561.80" cy="396.43" r="1.7" fill="#8199a7" />
+  <circle cx="565.70" cy="378.13" r="1.7" fill="#8199a7" />
+  <circle cx="569.60" cy="400.19" r="1.7" fill="#8199a7" />
+  <circle cx="573.50" cy="391.23" r="1.7" fill="#8199a7" />
+  <circle cx="577.40" cy="405.63" r="1.7" fill="#8199a7" />
+  <circle cx="581.30" cy="395.80" r="1.7" fill="#8199a7" />
+  <circle cx="585.20" cy="420.42" r="1.7" fill="#8199a7" />
+  <circle cx="589.10" cy="391.69" r="1.7" fill="#8199a7" />
+  <circle cx="593.00" cy="393.25" r="1.7" fill="#8199a7" />
+  <circle cx="596.90" cy="382.77" r="1.7" fill="#8199a7" />
+  <circle cx="600.80" cy="392.74" r="1.7" fill="#8199a7" />
+  <circle cx="604.70" cy="401.66" r="1.7" fill="#8199a7" />
+  <circle cx="608.60" cy="399.65" r="1.7" fill="#8199a7" />
+  <circle cx="612.50" cy="391.13" r="1.7" fill="#8199a7" />
+  <circle cx="616.40" cy="402.45" r="1.7" fill="#8199a7" />
+  <circle cx="620.30" cy="398.56" r="1.7" fill="#8199a7" />
+  <circle cx="624.20" cy="392.71" r="1.7" fill="#8199a7" />
+  <circle cx="628.10" cy="380.80" r="1.7" fill="#8199a7" />
+  <circle cx="632.00" cy="390.42" r="1.7" fill="#8199a7" />
+  <circle cx="635.90" cy="407.17" r="1.7" fill="#8199a7" />
+  <circle cx="639.80" cy="401.42" r="1.7" fill="#8199a7" />
+  <circle cx="643.70" cy="384.42" r="1.7" fill="#8199a7" />
+  <circle cx="647.60" cy="415.89" r="1.7" fill="#8199a7" />
+  <circle cx="651.50" cy="377.08" r="1.7" fill="#8199a7" />
+  <circle cx="655.40" cy="400.18" r="1.7" fill="#8199a7" />
+  <circle cx="659.30" cy="392.17" r="1.7" fill="#8199a7" />
+  <circle cx="663.20" cy="405.55" r="1.7" fill="#8199a7" />
+  <circle cx="667.10" cy="380.19" r="1.7" fill="#8199a7" />
+  <circle cx="671.00" cy="395.34" r="1.7" fill="#8199a7" />
+  <circle cx="674.90" cy="413.87" r="1.7" fill="#8199a7" />
+  <circle cx="678.80" cy="407.67" r="1.7" fill="#8199a7" />
+  <circle cx="682.70" cy="405.25" r="1.7" fill="#8199a7" />
+  <circle cx="686.60" cy="400.63" r="1.7" fill="#8199a7" />
+  <circle cx="690.50" cy="403.31" r="1.7" fill="#8199a7" />
+  <circle cx="694.40" cy="409.11" r="1.7" fill="#8199a7" />
+  <circle cx="698.30" cy="396.78" r="1.7" fill="#8199a7" />
+  <circle cx="702.20" cy="397.74" r="1.7" fill="#8199a7" />
+  <circle cx="706.10" cy="401.51" r="1.7" fill="#8199a7" />
+  <rect x="319" y="393.4416019439698" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <rect x="358" y="375.13950876508443" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <rect x="397" y="390.53422944205147" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <rect x="436" y="394.28767602103096" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <rect x="475" y="387.6991415296282" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <rect x="514" y="399.54645497458324" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <rect x="553" y="393.70719231196813" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <rect x="592" y="391.871437399728" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <rect x="631" y="393.7489646911621" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <rect x="670" y="401.4216282435826" width="37.000" height="3.4" rx="1" fill="#33578a" />
+  <text x="863" y="397" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="end">83.52</text>
+  <text x="1053" y="397" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="end">10.40</text>
+  <text x="1238" y="397" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="end">141.16</text>
+  <rect x="42" y="446" width="1196.000" height="1" rx="0" fill="#d5e0e6" />
+  <text x="42" y="483" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">Grey dots show each update loss. Short bars show consecutive ten-update means. Each process includes setup and saving.</text>
+  <text x="42" y="514" fill="#152d40" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start">Per condition     1,600 micro-forwards    /    4,272 target tokens    /    0 length skips</text>
+  <text x="42" y="545" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start">The minibatch changes at every update. These training traces cannot establish an accuracy difference on new prompts.</text>
+  <text x="42" y="591" fill="#495f70" font-family="Arial, Liberation Sans, DejaVu Sans, sans-serif" font-size="14" font-weight="400" text-anchor="start">Source    R15 seed_101    /    terminal watcher and CLI records, train_metrics.jsonl and measurement.json</text>
 </svg>

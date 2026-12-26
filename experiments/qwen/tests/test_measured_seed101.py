@@ -1,4 +1,5 @@
 """Recheck the published measurements without model weights, a GPU or a network."""
+from hashlib import sha256
 import json
 from statistics import fmean
 
@@ -65,3 +66,29 @@ def test_measured_seed_101_matches_release_figure_and_restored_checkpoints():
             assert saved["generation_sha256"] == published[step]["sha256"]
             assert saved["metrics_sha256"] == metrics_chain_digest(b"".join(lines[:step]))
             assert saved["last_update"] == (json.loads(lines[step-1]) if step else None)
+
+
+def test_step_seven_host_restore_belongs_to_complete_independent_trace():
+    root = STUDY / "swpl_ind"
+    receipt = read_json(STUDY / "independent_step007_host.json")
+    report = read_json(root / "measurement.json")["checkpoint_report"]
+    raw = (root / "events.jsonl").read_bytes().splitlines(keepends=True)
+    records = [json.loads(line) for line in raw]
+    step = receipt["step"]
+    assert step == 7
+    assert receipt["seed"] == 101 and receipt["arm"] == "swpl_ind"
+    assert receipt["commit"] == report["commit"]
+    assert receipt["initial_archive_sha256"] == report["copies"][0]["archive_sha256"]
+    slot, = [i for i, row in enumerate(records)
+             if row["event"] == "checkpoint_published" and row["step"] == step]
+    assert receipt["generation_sha256"] == records[slot]["sha256"]
+    assert receipt["generation"] == records[slot]["generation"]
+    assert receipt["events_sha256"] == sha256(b"".join(raw[:slot + 1])).hexdigest()
+    metrics = (root / "train_metrics.jsonl").read_bytes().splitlines(keepends=True)
+    prefix = b"".join(metrics[:step])
+    assert receipt["metrics_download_sha256"] == sha256(prefix).hexdigest()
+    assert receipt["metrics_sha256"] == metrics_chain_digest(prefix)
+    assert receipt["metrics_offset"] == len(prefix)
+    assert receipt["tokens"] == json.loads(metrics[step-1])["target_tokens"]
+    assert receipt["host_restore"] == "passed" and receipt["cuda_rng"] == "stored_only"
+    assert receipt["resume_authorized"] is receipt["shutdown_authorized"] is receipt["terminal_audit"] is False

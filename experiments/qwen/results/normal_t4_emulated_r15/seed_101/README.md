@@ -9,12 +9,14 @@ Each linked record covers 100 optimizer updates, 1,600 micro-forwards and 4,272 
 | Training arm | Trainable parameters | Process (min) | Update median (s) | Update p95 (s) | Peak allocated / reserved (GiB) | Update saves (s) |
 |---|---:|---:|---:|---:|---:|---:|
 | [IC-SWPL, correlated](swpl_corr/measurement.json) | 90,782 | 146.21 | 86.61 | 87.88 | 9.09 / 10.40 | 2.58 |
+| [Independent training](swpl_ind/measurement.json) | 90,714 | 141.16 | 83.52 | 84.72 | 9.09 / 10.40 | 2.69 |
 
 Process times include setup. Update timings include writing and syncing the checkpoint. The final column is part of the elapsed time. The loss columns below are averages over the first and last ten training minibatches. Different minibatches can have different difficulty.
 
 | Training log | First ten | Last ten | Zero gradient steps | Steps above clip | Controller entries changed since initialization | Restored steps |
 |---|---:|---:|---:|---:|---:|---|
 | [IC-SWPL, correlated](swpl_corr/train_metrics.jsonl) | 10.1227 | 9.3932 | 0 | 0 | 90,782 | [0, 1, 25, 50, 75, 100](swpl_corr/events.jsonl) |
+| [Independent training](swpl_ind/train_metrics.jsonl) | 10.1185 | 9.3835 | 0 | 0 | 90,714 | [0, 1, 25, 50, 75, 100](swpl_ind/events.jsonl) |
 
 The changed-entry count concerns the learned controller or LoRA tensors. The effective projection has 24,903,680 weights in every case. The restore column covers external CPU checks. Each CUDA RNG byte string is retained for the on-device audit. Intermediate states and binary artifacts remain outside Git.
 
