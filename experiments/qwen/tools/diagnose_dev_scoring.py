@@ -43,7 +43,7 @@ def verified_log(path, expected):
     raise ValueError("development log digest mismatch")
 
 
-def audit_arm(path, data, *, scored=None, panel_only=False, format_only=False):
+def audit_arm(path, data, *, scored=None, panel_only=False, format_only=False, remaining_format=None):
     run = read_json(path / "run.json")
     config = read_json(path / "config.json")
     summary = read_json(path / "summary.json")
@@ -53,9 +53,9 @@ def audit_arm(path, data, *, scored=None, panel_only=False, format_only=False):
             or read_json(path / "status.json")["state"] != "complete"
             or manifest != read_json(data / "manifest.json") or "test" in manifest["files"]):
         raise ValueError("requires completed unsharded development results and matching development data")
-    if panel_only and format_only:
+    if sum(map(bool, (panel_only, format_only, remaining_format is not None))) > 1:
         raise ValueError("format probe must stay separate from the original panel")
-    if panel_only or format_only:
+    if panel_only or format_only or remaining_format is not None:
         from tools.normal_panel import PLAN, SCOPE, panel, verify_items
         plan, subset = panel(data, config)
         if plan != read_json(PLAN):
@@ -66,6 +66,11 @@ def audit_arm(path, data, *, scored=None, panel_only=False, format_only=False):
             if run["arm"] != "frozen" or run["seed"] != 101:
                 raise ValueError("expected frozen format probe")
             plan, subset = locked(plan, subset)
+        elif remaining_format is not None:
+            from tools.format_remainder import SCOPE as expected_scope, locked_inputs
+            if run["arm"] != "frozen" or run["seed"] != 101:
+                raise ValueError("expected the frozen remainder diagnostic")
+            plan, subset = locked_inputs(data, config, remaining_format)
         if (plan != read_json(path / "panel.json")
                 or any(receipt.get("scope") != expected_scope or receipt.get("panel_sha256") != digest(plan)
                        or receipt.get("matched_inputs") != len(subset)
