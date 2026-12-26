@@ -22,11 +22,19 @@ The changed-entry count concerns the learned controller or LoRA tensors. The eff
 
 To regenerate the figure from the committed measurements, run `python -m tools.plot_training --out "$NEW_SVG"` from `experiments/qwen`. The renderer verifies log digests, counters, update slices and common training provenance. No task response enters the figure.
 
+## Which parameters changed?
+
+The [component audit](components.json) compares the original and terminal tensors for each condition above. Windows and Ubuntu use separate verified copies. Reproduce from `experiments/qwen` with `python -m tools.controller_components --copies "$COPIES" --out "$NEW_JSON"`. It reads the original ZIP files and manifests in the layout below. Both endpoints must match the corresponding published watcher receipts.
+
+The independent and correlated training arms began with identical bytes for every shared parameter. Their 90,714 common entries include 40,960 prompt matrix entries and a 16-entry bias. The loading head adds four outputs, each with 16 weights and one bias. All 68 entries changed in the correlated run. Only the same-controller inference ablation isolates removal of the copula dependence while keeping the trained marginal maps fixed. Separate training can change both.
+
+The input-independent control passes a zero prompt vector through the projection. With weight decay zero, the prompt matrix should stay fixed and its bias can still learn. For LoRA the two factors have no corresponding controller entries. A missing common-parameter comparison is recorded as `null`. The change counts compare stored endpoints only.
+
 ## Reconstructing the training inputs
 
 The [offline replay](training_input_replay.json) used five tokenizer files from the pinned snapshot and all 1,536 training rows. Replacing each reference with an unrelated string left its prompt tokens unchanged. The training labels masked the whole prompt. The suffix contained the answer and one EOS token. The longest complete example occupied 206 of 512 tokens.
 
-For seed 101, the replay gave 798 ARC and 802 GSM8K presentations. All 1,536 unique IDs occur once, with 64 presentations from the next shuffle. Every cumulative target-token and length-skip count agreed with the completed correlated log. The logs record counts, so this agreement cannot identify every row actually visited. The seed 102 and 103 schedules in the file are predictions from the sampler.
+For seed 101, the replay gave 798 ARC and 802 GSM8K presentations. All 1,536 unique IDs occur once, with 64 presentations from the next shuffle. Every cumulative target-token and length-skip count agreed with every completed log above. The logs record counts, so this agreement cannot identify every row actually visited. The seed 102 and 103 schedules in the file are predictions from the sampler.
 
 EOS accounts for 1,600 of 4,272 supervised tokens (37.45%). Each training micro-forward averages over the target tokens of a single example. Consequently EOS has 41.26% of the scalar loss coefficients before gradient propagation, obtained by averaging the reciprocal of target length including EOS. This coefficient does not measure the realized share of the loss or gradient. In particular the training loss alone cannot distinguish stopping, answer formatting and correctness.
 
