@@ -1,5 +1,11 @@
 # IC-SWPL Qwen experiment results
 
+## Qwen3-4B normal development on T4 and local CPU (2026-12-26 UTC)
+
+The [R15 hardware and optimizer record](results/normal_t4_emulated_r15/README.md) links the full matching model receipt, integration checks and 16-candidate training profile. Four configurations exhausted memory in warmup. Twelve completed both measurements. With recomputation on, the selected 131,072-weight chunk took 86.81 and 86.62 seconds per accumulated update on the profile batch. T4 used emulated BF16.
+
+The [original frozen panel](results/normal_t4_emulated_r15/panel32/README.md) has 0/32 strictly correct responses and 12/32 correct under the historical parser. The [separate post hoc reminder](results/normal_t4_emulated_r15/FORMAT_PROBE.md) produced 23/32 formatted and 13/32 strictly correct responses. The more permissive Markdown score moved from 18/32 to 13/32. All original input IDs and response hashes were checked. Neither prompt condition selects a model. No independent test or controller efficacy conclusion follows from these diagnostics.
+
 ## Minimum scoring discrepancy (2026-12-26)
 
 The [paired replay and uncertainty estimates](results/qwen3-4b-r7-minimum-local-eval-2026-12-12/README.md#paired-effects-conditional-on-the-single-development-seed) show zero observed differences for both the protocol and historical rules. All three exploratory intervals include zero. The example bootstrap with one training seed cannot quantify variation across trained controllers.

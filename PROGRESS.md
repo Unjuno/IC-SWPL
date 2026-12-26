@@ -2,6 +2,8 @@
 
 The dedicated Colab CLI T4 was allocated at 01:38:08 UTC. [R15 GPU evidence](experiments/qwen/results/normal_t4_emulated_r15/README.md) covers the complete 4B snapshot, GPU integration check and local model/data cross-check. BF16 used explicit emulation.
 
+The 16-candidate training profile and export passed their audits with four recorded out-of-memory configurations. The five-arm seed-101 training stage started on [the reviewed release](https://github.com/Unjuno/IC-SWPL/commit/4266a0b0c67091b934c396e0e082e80ecac269d1). Its [first external restores](experiments/qwen/results/normal_t4_emulated_r15/seed_101/first_update_restore.json) are intermediate. The [frozen CPU baseline](experiments/qwen/results/normal_t4_emulated_r15/panel32/README.md) and [separate format diagnostic](experiments/qwen/results/normal_t4_emulated_r15/FORMAT_PROBE.md) each cover the same 32 development questions.
+
 The [current Qwen log](experiments/qwen/PROGRESS.md) records the rechecked local weights, training and development split hashes, checkpoint and ledger fixes, and unresolved GPU work. The [scoring audit](experiments/qwen/RESULTS.md) reproduces all 384 minimum-run results and documents the divergence from the strict protocol. H-F1 through H-F3 remain UNCERTAIN. No independent confirmation has been run.
 
 # 2026-12-12 Stage18 Qwen3-4B minimum run and local evaluation

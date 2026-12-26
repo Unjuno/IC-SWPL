@@ -1,5 +1,11 @@
 # IC-SWPL Qwen移植研究の限界
 
+## 2026年12月26日の通常開発
+
+固定モデルでは、回答の指示を補足しただけで厳格な正答数が0件から13件に増え、太字の数値回答を許容した正答数は18件から13件に減った。[同じ32問での診断](experiments/qwen/results/normal_t4_emulated_r15/FORMAT_PROBE.md)には、指示による推論内容の変化も含まれ得る。採点規則ごとの感度と書式への適合を分けて示す。重み制御の寄与は同じ指示文を用いた対照比較で調べる。実測値は[専用T4のBF16エミュレーション](experiments/qwen/results/normal_t4_emulated_r15/README.md)とローカルCPUのそれぞれに限定する。
+
+## 以前の実験の制約
+
 状態: 2026-12-11時点。前回のQwen3-4B L4 F1 smoke、短時間minimum profile、10-update学習、ローカルCPU synthetic runtime probeに加え、stage09でColab実機setupと339 offline testsを実行した。今回のstage09ではF1/kernel smoke・profile・学習・task scoreは未実施。dependency/runtime lock SHAはcommit `5ed91ff`のGit blobと一致した。一方、Colab CLI state fileが一時領域掃除で失われ、専用runtimeの現在状態を確認できていない。後続の古い日付付き項目は当時のsnapshotとして保持し、現在状態はこの冒頭を参照する。
 
 - 2026-12-11 stage09: Notebook 01でColab L4/23.66GB/BF16対応を確認。39 packages compatible、339 tests passed。dependency/runtime lockはGit blobと一致。state file消失後の専用runtime状態はUNCERTAIN。評価・結論なし。

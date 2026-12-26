@@ -1,5 +1,11 @@
 # Current limitations
 
+## R15 development (2026-12-26)
+
+- The original frozen model returned no bare answers on the 32-input panel. An intervention can change the probability of complying with an instruction, the probability of solving the task, or both. Report format acceptance and each predeclared score separately. The [extra-instruction results](results/normal_t4_emulated_r15/FORMAT_PROBE.md) reuse these inputs after observing that floor. They provide no independent evidence for IC-SWPL.
+- Four-draw scores on one question share the input and controller. Repeated deterministic responses in paired tables are bookkeeping, with no extra sample size. The [planned supplemental panel](plans/PRIMARY_SEEDS.md) would reuse 16 of the same questions. Its results cannot be added to the 32-question panel as if they were disjoint.
+- The emulated BF16 T4 timings include costly recomputation. Local CPU generation has its own throughput and memory characteristics. The [two successful measurements of the chosen profile](results/normal_t4_emulated_r15/README.md) do not bound cost on longer or different inputs. Colab account changes can include billing lag or other assignments.
+
 ## Stage18 R7 Qwen3-4B minimum result
 
 - The dedicated T4 run fetched the actual pinned Qwen3-4B weight shards, passed F1, completed the profiled 10-update minimum controller training, and passed checkpoint export/restore audits. The four-arm evaluation was performed locally on CPU. These checks do not establish that the method improves task performance.
