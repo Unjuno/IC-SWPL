@@ -123,7 +123,7 @@ def one_job(args, cfg, plan, rows, scope, limits):
     try:
         out = run.initialize_run(args, cfg)
         record = read_json(out / "run.json")
-        stamp = {"scope": SCOPE, "panel_sha256": digest(plan), "matched_inputs": len(rows)}
+        stamp = {"scope": plan["scope"], "panel_sha256": digest(plan), "matched_inputs": len(rows)}
         write_json(out / "run.json", {**record, **stamp})
         write_json(out / "panel.json", plan)
         # The evaluation library also accepts prevalidated rows. The original
@@ -141,12 +141,24 @@ def one_job(args, cfg, plan, rows, scope, limits):
         print(args.arm, count, "individual requests verified", flush=True)
     except BaseException as exc:
         if out is not None:
-            write_json(out / "status.json", {"state": "failed", "scope": SCOPE,
+            write_json(out / "status.json", {"state": "failed", "scope": plan["scope"],
                        "error": type(exc).__name__, "message": str(exc)})
         raise
     finally:
         budget.finish(ledger, entry_id=entry, elapsed_seconds=time.perf_counter() - started,
                       succeeded=success)
+
+
+def requested_panel(a, cfg):
+    plan, rows = panel(a.data, cfg)
+    if plan != read_json(PLAN):
+        raise ValueError("development panel differs from fixed selection")
+    if getattr(a, "format_probe", False):
+        from tools.format_probe import locked
+        if a.training is not None or a.seed != 101:
+            raise ValueError("format probe requires only the frozen seed-101 model")
+        return locked(plan, rows)
+    return plan, rows
 
 
 def execute(a):
@@ -169,8 +181,8 @@ def execute(a):
     a.out.mkdir(parents=True, exist_ok=False)
     ledger = a.out / "ledger.json"
     scope = budget.initialize_scope(ledger, **limits, scope_kind=kind, local_eval_job_seconds=seconds)
-    plan, rows = panel(a.data, cfg)
-    if plan != read_json(PLAN) or digest(plan) != a.plan_sha256:
+    plan, rows = requested_panel(a, cfg)
+    if digest(plan) != a.plan_sha256:
         raise ValueError("development panel differs from fixed selection")
     sources = {} if baseline else approved_sources(a.training, cfg, a.data, a.seed, commit)
     write_json(a.out / "panel.json", plan)
@@ -205,6 +217,7 @@ def main():
     parser.add_argument("--approval-reference", default="")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--plan-sha256")
+    parser.add_argument("--format-probe", action="store_true", help="separate frozen-only diagnostic with its own locked prompt digest")
     parser.add_argument("--execute", action="store_true")
     a = parser.parse_args()
     if a.execute:
@@ -212,7 +225,7 @@ def main():
             parser.error("execution needs a new output directory and reviewed plan digest")
         execute(a)
     else:
-        plan, _ = panel(a.data, run.read_config(a.config))
+        plan, _ = requested_panel(a, run.read_config(a.config))
         print(json.dumps({"plan": plan, "sha256": digest(plan)}, indent=2, sort_keys=True))
 
 

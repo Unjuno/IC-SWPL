@@ -138,3 +138,50 @@ def test_incomplete_training_audit_rejected(tmp_path):
     write_json(tmp_path / "notebook_shutdown_audit.json", {"commit": "a"*40, "seed": 101, "budget": report})
     with pytest.raises(ValueError, match="five-arm"):
         panel.approved_sources(tmp_path, cfg, tmp_path, 101, "a"*40)
+
+
+
+def test_derived_instructions_ignore_gold_and_do_not_mutate_source():
+    from tools import format_probe as probe
+    parent = read_json(panel.PLAN)
+    rows = [{"id": key, "task": key.split(":")[0], "prompt": "question " + key, "reference": "x"}
+            for key in parent["ordered_ids"]]
+    plan, after = probe.derive(parent, rows)
+    other, _ = probe.derive(parent, [{**r, "reference": "changed"} for r in rows])
+    assert plan == other and plan["scope"] == probe.SCOPE and plan["requests"] == 32
+    assert all(new["prompt"] == src["prompt"] + probe.SUFFIX[src["task"]] for src, new in zip(rows, after))
+    assert digest(read_json(probe.LOCK)) == "bc924da5c885802813da0a39815071e9384536d4b18a5925798a42606bd41f15"
+    with pytest.raises(ValueError, match="source questions"):
+        probe.derive(parent, rows[::-1])
+    with pytest.raises(ValueError, match="registered prompts"):
+        probe.locked(parent, rows)
+
+
+def test_probe_cannot_replace_baseline_or_methods(tmp_path, monkeypatch):
+    from tools import format_probe as probe
+    from tools.diagnose_dev_scoring import audit_arm
+    a = setup(tmp_path, monkeypatch, False)
+    parent, rows = panel.panel(None, None)
+    rows = [{**r, "prompt": "Question"} for r in rows]
+    monkeypatch.setattr(panel, "panel", lambda *args: (parent, rows))
+    plan, _ = probe.derive(parent, rows)
+    fixture = tmp_path / "fixture.json"
+    write_json(fixture, plan)
+    monkeypatch.setattr(probe, "LOCK", fixture)
+    a.format_probe = True
+    a.training = tmp_path
+    with pytest.raises(ValueError, match="only the frozen"):
+        panel.requested_panel(a, {})
+    a.training = None
+    with pytest.raises(ValueError, match="fixed selection"):
+        panel.execute(a)
+    a.out = tmp_path / "separate"
+    a.plan_sha256 = digest(plan)
+    panel.execute(a)
+    folder = a.out / "panel" / "frozen_101"
+    assert read_json(folder / "run.json")["scope"] == probe.SCOPE
+    assert audit_arm(folder, a.data, format_only=True)["macro_accuracy"]["protocol"] == 1
+    with pytest.raises(ValueError, match="fixed development panel"):
+        audit_arm(folder, a.data, panel_only=True)
+    with pytest.raises(ValueError, match="stay separate"):
+        audit_arm(folder, a.data, panel_only=True, format_only=True)
