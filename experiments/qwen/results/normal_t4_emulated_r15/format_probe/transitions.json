@@ -1,0 +1,120 @@
+{
+  "appended_instruction": {
+    "arm": "frozen",
+    "commit": "2ace178b8bd32ce55241c624417877c290356a94",
+    "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+    "log_sha256": "0dfe2afadc4c3363f82e10a476146e6ccec5db2dbd50b68f4d93cb907a532e9b",
+    "macro_accuracy": {
+      "markdown_sensitivity": 0.40625,
+      "protocol": 0.40625,
+      "recorded": 0.40625
+    },
+    "max_new_tokens": 128,
+    "seed": 101,
+    "tasks": {
+      "arc": {
+        "at_token_limit": 0,
+        "draws": 16,
+        "input_length_failures": 0,
+        "markdown_sensitivity": {
+          "correct": 12,
+          "parsed": 16
+        },
+        "protocol": {
+          "correct": 12,
+          "parsed": 16
+        },
+        "recorded": {
+          "correct": 12,
+          "parsed": 16
+        }
+      },
+      "gsm8k": {
+        "at_token_limit": 4,
+        "draws": 16,
+        "input_length_failures": 0,
+        "markdown_sensitivity": {
+          "correct": 1,
+          "parsed": 7
+        },
+        "protocol": {
+          "correct": 1,
+          "parsed": 7
+        },
+        "recorded": {
+          "correct": 1,
+          "parsed": 7
+        }
+      }
+    }
+  },
+  "elapsed_seconds": 952.5680472000022,
+  "format_transitions": {
+    "arc": {
+      "both_formatted": 0,
+      "lost_format": 0,
+      "neither_formatted": 0,
+      "newly_formatted": 16,
+      "requests": 16
+    },
+    "gsm8k": {
+      "both_formatted": 0,
+      "lost_format": 0,
+      "neither_formatted": 9,
+      "newly_formatted": 7,
+      "requests": 16
+    }
+  },
+  "limits": "Designed after observing the frozen panel. One suffix per task. No prompt search or substitution in the primary comparison.",
+  "original": {
+    "arm": "frozen",
+    "commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+    "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+    "log_sha256": "b2a364cf4afeba4beff30b1c6934187b5ec5bb6715d7d8dd4a11e8e77d577d5a",
+    "macro_accuracy": {
+      "markdown_sensitivity": 0.5625,
+      "protocol": 0.0,
+      "recorded": 0.375
+    },
+    "max_new_tokens": 128,
+    "seed": 101,
+    "tasks": {
+      "arc": {
+        "at_token_limit": 0,
+        "draws": 16,
+        "input_length_failures": 0,
+        "markdown_sensitivity": {
+          "correct": 12,
+          "parsed": 16
+        },
+        "protocol": {
+          "correct": 0,
+          "parsed": 0
+        },
+        "recorded": {
+          "correct": 12,
+          "parsed": 16
+        }
+      },
+      "gsm8k": {
+        "at_token_limit": 5,
+        "draws": 16,
+        "input_length_failures": 0,
+        "markdown_sensitivity": {
+          "correct": 6,
+          "parsed": 6
+        },
+        "protocol": {
+          "correct": 0,
+          "parsed": 0
+        },
+        "recorded": {
+          "correct": 0,
+          "parsed": 0
+        }
+      }
+    }
+  },
+  "plan_sha256": "bc924da5c885802813da0a39815071e9384536d4b18a5925798a42606bd41f15",
+  "scope": "DEVELOPMENT_FROZEN_FORMAT_DIAGNOSTIC"
+}

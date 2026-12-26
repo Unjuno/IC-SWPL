@@ -18,3 +18,18 @@ python -m tools.format_probe --root "$PROBE" --data "$DATA" --out "$REPORT"
 ```
 
 Use a fresh output directory and local scope reference. The public archive preserves original per-response bytes. Any change to a prompt or source ID invalidates the plan check.
+
+## Observed on the locked development prompts
+
+The [run](format_probe/panel/frozen_101/run.json) used commit `2ace178b8bd32ce55241c624417877c290356a94`. Its 32 CPU requests took 952.57 s including model setup in the evaluation routine. The recorded process time was 955.64 s. The independent [budget audit](format_probe/budget_audit.json) passed. The [raw log](format_probe/panel/frozen_101/eval_items.jsonl), [transition counts](format_probe/transitions.json) and [file hashes](format_probe/file_receipts.json) preserve every response, including four generations at the 128-token limit.
+
+| Task and prompt | Format accepted | Strict correct | Original parser correct | Markdown sensitivity correct | At token limit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ARC-Challenge, original | 0/16 | 0/16 | 12/16 | 12/16 | 0/16 |
+| ARC-Challenge, reminder | 16/16 | 12/16 | 12/16 | 12/16 | 0/16 |
+| GSM8K, original | 0/16 | 0/16 | 0/16 | 6/16 | 5/16 |
+| GSM8K, reminder | 7/16 | 1/16 | 1/16 | 1/16 | 4/16 |
+
+All 23 changes in strict format acceptance were gains. The other nine inputs remained invalid. The strict score rose from 0 to 13 correct, while the Markdown sensitivity score fell from 18 to 13. The reminder changes the computation as well as the presentation. In particular, asking for the number alone may affect how the model solves a word problem. These paired counts cannot isolate that mechanism. They show that a strict score of zero can hide answers recoverable by another parser. They do not estimate any effect of changing weights.
+
+To replay the published audit with the original development data, run `python -m tools.format_probe --root results/normal_t4_emulated_r15/format_probe --data "$DATA" --out "$FRESH_REPORT"` from `experiments/qwen`. File receipts identify the local paths removed from the three metadata files. The response file retains its original line endings.
