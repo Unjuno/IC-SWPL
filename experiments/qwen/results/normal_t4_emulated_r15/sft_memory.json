@@ -1,0 +1,15 @@
+{
+  "assumptions": "One device. Dense FP32 trainable weights, gradients and AdamW moments. Activations, buffers, temporaries and allocator overhead excluded.",
+  "available_device_bytes": 15637086208,
+  "fp32_weights_bytes": 16089872384,
+  "fp32_weights_fit": false,
+  "fp32_weights_gradients_and_two_adam_moments_bytes": 64359489536,
+  "gpu": "Tesla T4",
+  "model": {
+    "id": "Qwen/Qwen3-4B",
+    "local_checkpoint": null,
+    "local_manifest_sha": null,
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "parameter_count": 4022468096
+}
