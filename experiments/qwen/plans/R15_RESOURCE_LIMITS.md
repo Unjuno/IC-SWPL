@@ -51,3 +51,38 @@ Equal request counts can have different training costs and wall times. The same 
 The original [development calibration](r15-panel-calibration.json) supplies the interior and near-floor risks and latent variance assumptions. A third scenario keeps the interior risks and increases the common and target-only seed shifts to ±3 and ±5 percentage points. Each of 54 cells uses 1,000 independent simulations with a population gap of 0, 5 or 10 points. The analysis uses the same crossed variance components and Satterthwaite t intervals as the existing multi-seed analysis. The accompanying 200 bootstrap replicates do not determine these intervals. Report the frequency of intervals entirely above zero separately from the frequency also reaching a 5-point observed difference. The primary interval is 95%. Each of the two mechanism comparisons uses 97.5% with Bonferroni correction within that pair. Under the shared null, record how often either mechanism interval excludes zero. Keep the frequency of collapsed intervals and Wilson Monte Carlo intervals.
 
 Run `python -m tools.calibrate_panels --budget-grid --out "$NEW_DIR"` on a clean CPU checkout from `experiments/qwen`. The default command continues to exercise the original two small development panels. Results describe these simulated assumptions only. Any proposed official subsample needs its own sampling rule, release, review and explicit researcher approval.
+
+## Observed simulation results and limits
+
+![Simulated probability of an H-F1 interval entirely above zero, with and without requiring a five-point estimate](../results/normal_t4_emulated_r15/figures/budget-grid.svg)
+
+[All 54,000 simulated trials](../results/normal_t4_emulated_r15/calibration/budget-grid.json) ran on CPU in 349.02 seconds using the preregistered [simulation code](https://github.com/Unjuno/IC-SWPL/commit/6011fb16ab7c330a2deb01d35c2e1fc86f0566dd). The columns below separate two questions. When the population H-F1 gain is five points, how often is the 95% interval above zero? When all population contrasts are zero, how often does at least one of the H-F2 and H-F3 intervals exclude zero in either direction? The latter is the simulated familywise error rate (FWER) within the two mechanism comparisons. These percentages are not Qwen accuracies.
+
+| S, N, D | H-F1 interior | H-F1 near floor | H-F1 larger shifts | FWER interior | FWER near floor | FWER larger shifts |
+|---|---:|---:|---:|---:|---:|---:|
+| 3, 16, 2 | 14.4% | 21.5% | 13.2% | 1.0% | 0.0% | 8.2% |
+| 3, 64, 4 | 58.5% | 93.1% | 22.3% | 5.4% | 9.9% | 24.7% |
+| 5, 64, 2 | 71.4% | 99.4% | 25.7% | 3.1% | 5.0% | 7.8% |
+| 10, 32, 2 | 44.3% | 89.4% | 32.6% | 3.0% | 1.0% | 5.3% |
+| 20, 16, 2 | 22.7% | 45.7% | 21.0% | 2.8% | 0.4% | 3.2% |
+| 5, 128, 2 | 91.3% | 100.0% | 26.8% | 6.4% | 9.4% | 7.4% |
+
+At 3,840 requests and the interior probabilities (65% and 30%), five seeds with 64 inputs per task and two draws gave 714/1,000 intervals entirely above zero (Wilson 95% Monte Carlo interval 68.5–74.1%). Only 539/1,000 also reached a five-point estimate. With larger seed shifts, these counts fell to 257 and 248. More seeds at a fixed request count reduce the number of distinct questions. Spending more on training alone did not consistently improve sensitivity.
+
+For the near-floor probabilities (3% and 2%), 3 seeds, 16 inputs per task and two draws, 157/1,000 null H-F1 intervals collapsed to a point. Raw coverage was 99.6%, while 83.9% of trials produced a usable interval covering zero. Across all designs and gaps, the lowest raw coverage for H-F1 was 86.4%. H-F2 and H-F3 each target 97.5% and reached minima of 76.1% and 77.4%. The Monte Carlo intervals in the JSON quantify repetition error for individual rates. They do not account for selection of extreme cells or uncertainty about the simulation assumptions.
+
+### Why the largest error count occurred
+
+A [post hoc replay](../tests/test_panel_calibration_evidence.py) stratified the worst observed null cell. In the larger-shift regime each training seed independently gives the target a +5 or −5 point offset with equal probability relative to the two mechanism controls. The population effect is zero. With three seeds the chance that all three signs coincide is 1/4. In that event the realized conditional effect is five points in one direction. Within those three seeds the sampled offset has no variation.
+
+| Realized signs | Trials | At least one spurious exclusion of the population null |
+|---|---:|---:|
+| All positive | 119 | 118 |
+| All negative | 129 | 129 |
+| Mixed | 752 | 0 |
+
+The resulting 247/1,000 familywise exclusions (pointwise Wilson interval 22.1–27.5%) include adverse effects. H-F2 had 115 intervals above zero and 124 below. H-F3 had 110 above and 116 below. The counts above zero that also reached the five-point estimate criterion were 66 and 62. Bonferroni adjustment relies on each marginal interval having its stated error control. It cannot repair undercoverage caused by a badly estimated seed distribution.
+
+**No design in this grid has been adopted for confirmation.** Do not infer a training-seed population effect from a few controllers on the strength of these intervals alone. A conditional comparison for fixed controllers would answer a narrower question and would need its own prospective sampling and error analysis. Any new population-level method must be tested on additional held-out simulation scenarios before review. No change was made to the registered development scores.
+
+To redraw the figure from the archived results run `python -m tools.plot_budget --out "$NEW_SVG"`. The horizontal scales show simulated frequencies. GPU hours scale the measured seed-101 correlated process time only. Run `python -m pytest -q tests/test_panel_calibration_evidence.py tests/test_plot_budget.py` to check counts, intervals, denominators, figure and the signed replay.

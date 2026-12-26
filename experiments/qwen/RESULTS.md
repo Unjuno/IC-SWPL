@@ -10,6 +10,8 @@ The [original frozen panel](results/normal_t4_emulated_r15/panel32/README.md) ha
 
 The [169-input follow-up](results/normal_t4_emulated_r15/remaining_format/README.md) excluded both previous panels by ID. The original instruction yielded 0 bare answers. The reminder yielded 130, including 71 correct ARC answers and 8 correct GSM8K answers. On GSM8K the historical parser gained 13 and lost 3 correct responses. Allowing Markdown gave 8 gains and 26 losses. This sign reversal comes from scoring the same generated strings. The two prompts changed the frozen model's output. These results are separate from the trained controls.
 
+A [synthetic check of 54,000 trials](plans/R15_RESOURCE_LIMITS.md#observed-simulation-results-and-limits) found a failure of the small-seed population inference in a stress case. With three training seeds, 64 questions per task, four draws and larger seed offsets, 247 of 1,000 null trials excluded zero for H-F2 or H-F3. This adverse result concerns uncertainty calibration. It supplies no evidence about the accuracy of IC-SWPL.
+
 ## Minimum scoring discrepancy (2026-12-26)
 
 The [paired replay and uncertainty estimates](results/qwen3-4b-r7-minimum-local-eval-2026-12-12/README.md#paired-effects-conditional-on-the-single-development-seed) show zero observed differences for both the protocol and historical rules. All three exploratory intervals include zero. The example bootstrap with one training seed cannot quantify variation across trained controllers.
