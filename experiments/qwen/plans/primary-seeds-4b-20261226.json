@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "scope": "SUPPLEMENTAL_PRIMARY_DEVELOPMENT_ONLY",
+  "source_commit": "2ace178b8bd32ce55241c624417877c290356a94",
+  "registered_after": "Seed 101 frozen panel and GPU update 21. No trained normal-panel responses available. Separate frozen format diagnostic running.",
+  "model": {
+    "id": "Qwen/Qwen3-4B",
+    "local_checkpoint": null,
+    "local_manifest_sha": null,
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "tokenizer_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "base_sha256": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+  "source_panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+  "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+  "trained_reference_commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+  "development_seeds": [
+    101,
+    102,
+    103
+  ],
+  "new_training_seeds": [
+    102,
+    103
+  ],
+  "train_arm": "swpl_corr",
+  "layer": 14,
+  "shape": [
+    2560,
+    9728
+  ],
+  "alpha": 0.05,
+  "steps": 100,
+  "grad_accum": 16,
+  "dtype": "bfloat16",
+  "gpu": "Tesla T4",
+  "native_bf16": false,
+  "training_config_template": "configs/f3.4b.json",
+  "allowed_compute_fields": [
+    "chunk",
+    "recompute",
+    "optimizer_backend",
+    "attention_backend",
+    "max_job_seconds"
+  ],
+  "required_attention": "sdpa",
+  "required_optimizer": "default",
+  "required_recompute": true,
+  "evaluation_device": "cpu",
+  "torch_threads": 4,
+  "examples_per_task": 8,
+  "ordered_ids": [
+    "arc:validation:25",
+    "gsm8k:train:4567",
+    "arc:validation:120",
+    "gsm8k:train:6695",
+    "arc:validation:218",
+    "gsm8k:train:7195",
+    "arc:validation:9",
+    "gsm8k:train:1998",
+    "arc:validation:171",
+    "gsm8k:train:7198",
+    "arc:validation:233",
+    "gsm8k:train:667",
+    "arc:validation:186",
+    "gsm8k:train:515",
+    "arc:validation:109",
+    "gsm8k:train:3330"
+  ],
+  "prompt": "Original unmodified normal development prompts only",
+  "max_new_tokens": 128,
+  "draws_per_example": {
+    "frozen": 1,
+    "swpl_corr": 4,
+    "swpl_corr_ind_eval": 4,
+    "swpl_corr_mean_eval": 1
+  },
+  "new_evaluations_per_seed": 144,
+  "scoring_primary": "protocol",
+  "sensitivity": [
+    "recorded",
+    "markdown_sensitivity"
+  ],
+  "interval_confidence": {
+    "H-F1": 0.95,
+    "H-F2": 0.975,
+    "H-F3": 0.975
+  },
+  "gpu_profile": {
+    "total_seconds": 14400,
+    "commands_seconds": 6300
+  },
+  "gpu_training_per_seed": {
+    "total_seconds": 16200,
+    "commands_seconds": 9900
+  },
+  "cpu_evaluation_per_seed": {
+    "total_seconds": 9900,
+    "commands_seconds": 8100
+  },
+  "shutdown_reserve_per_scope": 900,
+  "selection": "First 8 of each task in the parent ranking. Reuse all corresponding 101 records, including every original draw. Keep 32-item results separate.",
+  "analysis": "Report paired effects, raw score totals and variation over seeds. Keep release and numerical differences visible. No confirmation decision, selection among checkpoints or test access."
+}
