@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "R15_DEV_TEACHER_FORCED_REPLAY",
+  "seed": 101,
+  "training_commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+  "training_code_sha256": "5167b0d2c0d9c8ce2ab35ed2b5b562819f5e93b4c93c4a13fe8545288245cb47",
+  "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+  "device": "cpu",
+  "threads": 4,
+  "dtype": "bfloat16",
+  "torch": "2.10.0+cpu",
+  "transformers": "4.52.4",
+  "draws_per_example": {
+    "det": 1,
+    "frozen": 1,
+    "lora": 1,
+    "swpl_corr": 4,
+    "swpl_corr_ind_eval": 4,
+    "swpl_corr_mean_eval": 1,
+    "swpl_ind": 4,
+    "swpl_static": 4
+  },
+  "request_count": 640,
+  "deadline_seconds": 5400,
+  "input_scope": "All saved draw keys for the original 32 development inputs after the eight-arm CPU score audit. No reminder suffix or test inputs.",
+  "rng": "Use the original eval RNG key [101,arm,id,draw,eval] once per saved request. No decoding or draw selection.",
+  "targets": "Only the canonical answer and EOS enter the masked token loss, after the prompt-only effective matrix is bound. Separate the first token, content without EOS and EOS.",
+  "summary": "Report the token-weighted NLL in nats, within-item means over draws, equal-task average of item means, and paired deltas from frozen Qwen and each same-controller ablation. Lower is better.",
+  "limits": "Descriptive development analysis. No change to task scoring, hypothesis decisions, prompts, checkpoints or responses. Reconstructed matrices cannot be identified bitwise with unlogged generation weights."
+}

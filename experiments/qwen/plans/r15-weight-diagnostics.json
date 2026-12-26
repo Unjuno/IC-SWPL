@@ -1,0 +1,21 @@
+{
+  "name": "R15_DEV_NUMERICAL_DIAGNOSTIC_ONLY",
+  "schema": 1,
+  "seed": 101,
+  "training_commit": "4266a0b0c67091b934c396e0e082e80ecac269d1",
+  "training_code_sha256": "5167b0d2c0d9c8ce2ab35ed2b5b562819f5e93b4c93c4a13fe8545288245cb47",
+  "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+  "coordinates": 128,
+  "pairing": "Adjacent entries in the existing fixed row-stratified coordinate order, 64 disjoint pairs.",
+  "grid": 8192,
+  "noise_draws": 8192,
+  "rng": 2026122605,
+  "stages": [
+    "initial",
+    "terminal"
+  ],
+  "input_scope": "Every prompt on the original 32-item panel. Prompts only. No generated answers, scoring or model selection.",
+  "mapping": "Apply each quantile to the same stored base in float32 and bfloat16 with the same absolute cap. Report equality to base, lost changes conditional on an FP32 change, fallback counts, and rounded-mean discrepancies.",
+  "dependence": "Use identical underlying independent noise for a coupled numerical comparison. Estimate marginal quantile-bin deviations and paired-coordinate dependence before and after output rounding. No task-level inference or draws for generation.",
+  "limits": "The FP32 condition concerns weight arithmetic starting from stored BF16 parameters. Only the selected coordinates are evaluated. The empirical correlations and marginal-bin gaps have Monte Carlo error."
+}

@@ -4,6 +4,8 @@
 
 The [R15 hardware and optimizer record](results/normal_t4_emulated_r15/README.md) links the full matching model receipt, integration checks and 16-candidate training profile. Four configurations exhausted memory in warmup. Twelve completed both measurements. With recomputation on, the selected 131,072-weight chunk took 86.81 and 86.62 seconds per accumulated update on the profile batch. T4 used emulated BF16.
 
+The [100-update correlated training record](results/normal_t4_emulated_r15/seed_101/README.md) gives a median of 86.61 seconds per optimizer update including saving. The complete process took 146.21 minutes and reserved up to 10.40 GiB of VRAM. At the observed 1.32 CU/hour, that interval corresponds to approximately 3.22 CU, excluding the preceding setup and profile. The rate conversion is an estimate. The account balance covers the entire account. Six external checkpoint generations passed the CPU restore checks. Each of 100 updates had a finite, positive pre-clip gradient norm. Training losses vary with the minibatches. These observations concern feasibility and resource use.
+
 The [original frozen panel](results/normal_t4_emulated_r15/panel32/README.md) has 0/32 strictly correct responses and 12/32 correct under the historical parser. The [separate post hoc reminder](results/normal_t4_emulated_r15/FORMAT_PROBE.md) produced 23/32 formatted and 13/32 strictly correct responses. The more permissive Markdown score moved from 18/32 to 13/32. All original input IDs and response hashes were checked. Neither prompt condition selects a model. No independent test or controller efficacy conclusion follows from these diagnostics.
 
 ## Minimum scoring discrepancy (2026-12-26)

@@ -1,5 +1,25 @@
 # Qwen3-4B normal development, seed 101
 
+## Measured training on the dedicated T4
+
+![Training loss, measured time and peak reserved memory by condition](../figures/training.svg)
+
+Each linked record covers 100 optimizer updates, 1,600 micro-forwards and 4,272 target tokens. Length skips per condition were 0. All records below passed the individual CLI and watcher restore checks. The independent Notebook and full export are separate checks.
+
+| Training arm | Trainable parameters | Process (min) | Update median (s) | Update p95 (s) | Peak allocated / reserved (GiB) | Update saves (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| [IC-SWPL, correlated](swpl_corr/measurement.json) | 90,782 | 146.21 | 86.61 | 87.88 | 9.09 / 10.40 | 2.58 |
+
+Process times include setup. Update timings include writing and syncing the checkpoint. The final column is part of the elapsed time. The loss columns below are averages over the first and last ten training minibatches. Different minibatches can have different difficulty.
+
+| Training log | First ten | Last ten | Zero gradient steps | Steps above clip | Controller entries changed since initialization | Restored steps |
+|---|---:|---:|---:|---:|---:|---|
+| [IC-SWPL, correlated](swpl_corr/train_metrics.jsonl) | 10.1227 | 9.3932 | 0 | 0 | 90,782 | [0, 1, 25, 50, 75, 100](swpl_corr/events.jsonl) |
+
+The changed-entry count concerns the learned controller or LoRA tensors. The effective projection has 24,903,680 weights in every case. The restore column covers external CPU checks. Each CUDA RNG byte string is retained for the on-device audit. Intermediate states and binary artifacts remain outside Git.
+
+To regenerate the figure from the committed measurements, run `python -m tools.plot_training --out "$NEW_SVG"` from `experiments/qwen`. The renderer verifies log digests, counters, update slices and common training provenance. No task response enters the figure.
+
 ## Launch and first update
 
 The dedicated T4 ran [commit 4266a0b](https://github.com/Unjuno/IC-SWPL/tree/4266a0b0c67091b934c396e0e082e80ecac269d1) after the [profile review](../README.md). The Colab Python environment passed 400 offline checks with one pandas warning about optional bottleneck 1.4.2. The local and remote source tree digests matched. The five reviewed commands have canonical SHA-256 `2cc854207bcfda509a425ef9306b9716398bcbcb9cc061c55431986e8ae95ae0`.
@@ -21,6 +41,8 @@ python -m tools.report_checkpoints \
 
 Use the training commit for evaluation. The analysis tool can run on a later checkout. Never use these intermediate copies as completed inference artifacts.
 
+[Extra host copies](../../../plans/HOST_CHECKPOINTS.md) can preserve a more recent generation between watcher transfers. The independent-training step-seven check is recorded separately from the six correlated watcher archives.
+
 ## Verifying the completed seed
 
 Run this only after all five terminal jobs, the independent notebook restore audit, and handoff verification on Colab. Use the exported `runs` archive, its sidecar, the independently recorded remote ZIP digest, an unchanged extraction directory and the separate directory of watcher copies. The lightweight Git records alone do not contain the optimizer tensors.
@@ -33,3 +55,16 @@ python -m tools.report_training \
 ```
 
 This rechecks every exported file and handoff against its manifest, binds the archived ledger to the notebook audit and compares the restored controller and optimizer checkpoints against the observed generation hashes. It requires the cumulative target-token and skipped-example counters to agree at every step between arms. The training loss and gradient series are diagnostics. Only paired evaluations on held-out prompts address answer quality.
+
+## Individual terminal records
+
+For a finished arm, use its final watcher JSONL with the terminal transfer event, the external copies and the original commit. From `experiments/qwen` in the reporting checkout, run the following offline command.
+
+```sh
+python -m tools.record_training_arm --events "$EVENTS" --copies "$COPIES" \
+  --commit 4266a0b0c67091b934c396e0e082e80ecac269d1 --out "$NEW_ARM_RECORD"
+```
+
+This verifies each transfer and the chain of training logs, re-extracts the terminal archive, and checks the CLI and watcher restore audits against the inference artifact. The record preserves the event stream and all individual training losses, unclipped gradient norms, token counts, skipped inputs and update times. Each time includes the checkpoint save for that update. Large binary states remain in the external archive.
+
+A single-arm record cannot authorize a runtime stop or CPU method evaluation. Those require the independent Notebook audit of the whole approved sequence and a checked external export. The training loss averages micro-forwards within each update. Changes across steps also reflect different minibatches and cannot measure accuracy.

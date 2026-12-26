@@ -20,3 +20,9 @@ python -m tools.format_remainder --data "$DATA" --replay "$OUT" --out "$REPLAY"
 ```
 
 Each run has its own ledger. A failed scope is retained. Both must pass before reporting paired transitions. An incomplete ledger or a partial response log cannot stand in for a completed pair.
+
+To check the saved transitions against the complete raw logs and draw the paired counts, save the verified replay as `$OUT/transitions.json`. Use a fresh SVG path. Each row counts each prompt once. The rows for the three parsers reuse identical model responses.
+
+```sh
+python -m tools.plot_format_pairs --data "$DATA" --study "$OUT" --out "$NEW_SVG"
+```
