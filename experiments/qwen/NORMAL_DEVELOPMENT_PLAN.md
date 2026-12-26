@@ -1,6 +1,14 @@
 # Qwen3-4B normal-development execution plan
 
-Stage16 lost part of its runtime evidence. Stage17 completed a fresh L4 profile. The first normal launch failed before any optimizer update when the generated command used the wrong interpreter. The matrix fix and F1 mask change altered the code fingerprint, so a new measured profile is required. Historical runs and ledgers stay untouched. All runtime limits below are cooperative.
+Stage16 lost part of its runtime evidence. Stage17 completed a fresh L4 profile. The first normal launch failed before any optimizer update when the generated command used the wrong interpreter. The matrix fix and F1 mask change altered the code fingerprint. R15 completed a fresh [integration check on a dedicated T4](results/normal_t4_emulated_r15/README.md). Historical runs and ledgers stay untouched. All runtime limits below are cooperative.
+
+## R15 operating conditions
+
+The T4 runs BF16 through explicit emulation. The profile clock includes acquisition and starts with the original 14,400 s ceiling. A T4 training scope for one seed has its own ledger, 9,900 s per arm, 49,500 s of command reservations and 58,500 s total. At the observed account rate of 1.32 CU/hour, the profile and seed ceilings correspond to 5.28 and 21.45 CU respectively if the rate is constant throughout. These products are planning limits. Record actual elapsed times and observed account balances separately. The shorter L4 budgets below apply to native BF16.
+
+The review compares both timed updates against the matching reference updates. Both ratios for a replacement must exceed one plus the reference range divided by its median. A candidate must have two successful measurements and peak reserved memory at most 90% of available device VRAM. Check gradient norm, diagnostic loss, repeat reproducibility and actual parameter update differences. Prefer keeping the reference attention and optimizer backends when a chunk change alone produces the measured improvement at comparable timing. Preserve all failures. No development score enters this decision.
+
+The [first local comparison](LOCAL_EVAL_RUNBOOK.md#separate-r15-development-subset) uses a fixed development subset because the one-seed full matrix projects to over 37 CPU hours. Run the eight conditions on identical inputs. Keep the remaining development data and all official test splits out of this small comparison. The separate full evaluation and independent confirmation require their own evidence.
 
 ## Research boundary
 
@@ -21,7 +29,7 @@ Candidate scope arithmetic:
 
 After profile review, commit the selected four settings and the hash-bound decision. Training requires a clean checkout after that commit.
 
-## Stage B — primary training, one seed per scope
+## Stage B — native BF16 training, one seed per scope
 
 The `normal_f3_seed_101`, `_102`, and `_103` ledgers each allow the five trainable primary arms in fixed order: `swpl_corr`, `swpl_ind`, `swpl_static`, `det`, `lora`. Each is one 100-update run with a 7,200 s cooperative deadline, executed through `src.checkpoint_watch`. The earlier 5,400 s/arm estimate extrapolated Stage15's 10-update minimum and is superseded by the direct Stage16 normal-shape profile: the selected candidate measured 21.595 s/update, or about 2,160 s/100 updates. The five arm types were not individually trained/profiled end-to-end, so retain 7,200 s as the per-arm stop ceiling until their full-run timings are observed. One scope reserves 36,000 s of job deadlines and requires exactly one seed. The matrix generator refuses mixed seeds, missing arms, noncanonical normal configs, or a config whose four profile choices do not match the reviewed decision.
 

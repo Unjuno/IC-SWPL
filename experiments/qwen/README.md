@@ -1,5 +1,7 @@
 # IC-SWPL — Qwen移植実験
 
+2026-12-26 の [4B実機検査](results/normal_t4_emulated_r15/README.md) では Colab CLI の専用T4で全重みと基準モデルの一致を確認した。方法、先行研究、負の結果を含む観測と判定の限界を [日本語の研究原稿](MANUSCRIPT.ja.md) にまとめた。通常開発の [固定32問](results/normal_t4_emulated_r15/local_panel_plan.json) は開発用の部分集合である。
+
 本ディレクトリはQwenへのIC-SWPL移植に関する実装、設定、検査、運用記録を含む。Qwen3-0.6Bの既存系列を保持し、より大きなモデルで予算・性能・限界を測るため、Qwen3-4B（revision `1cfa9a7208912126459214e8b04321603b3df60c`、layer 14 `down_proj` shape `[2560, 9728]`）を開発系列に追加した。2026-12-11に専用L4上のF1、minimum profile、10-update学習、checkpoint監査・回収が完了し、同一64件のdev評価4条件をローカルCPU BF16で実施した。通常100-update開発比較と独立確認は未完了。結果は[`RESULTS.md`](RESULTS.md)、制約は[`LIMITATIONS.md`](LIMITATIONS.md)。
 
 ## 現在の構成
