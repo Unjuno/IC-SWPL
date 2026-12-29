@@ -1,0 +1,407 @@
+{
+  "scope": "Post-interruption host CLI logs only. R33 contains a monitor start without an observed response. No training or GPU availability inferred.",
+  "counts": {
+    "precondition_failed": 58,
+    "http_503": 2
+  },
+  "windows": [
+    {
+      "window": 24,
+      "gpu": "L4",
+      "start_utc": "2026-12-28T07:34:07.059352+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "5ce1bd6d977ff95d824c56e12de28abbbc3eb3a1359409f45cbd862f62ad4b63",
+      "responses": [
+        {
+          "utc": "2026-12-28T07:34:12.573695+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.394323110580444
+        },
+        {
+          "utc": "2026-12-28T07:38:12.798294+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.0075671672821045
+        },
+        {
+          "utc": "2026-12-28T07:42:15.114408+00:00",
+          "category": "precondition_failed",
+          "seconds": 6.560357332229614
+        },
+        {
+          "utc": "2026-12-28T07:46:14.698818+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.329986572265625
+        },
+        {
+          "utc": "2026-12-28T07:50:15.690036+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.472944498062134
+        },
+        {
+          "utc": "2026-12-28T07:54:15.756067+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.652964115142822
+        }
+      ]
+    },
+    {
+      "window": 25,
+      "gpu": "T4",
+      "start_utc": "2026-12-28T07:58:27.077924+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "f24fa1ea630b96162f2b7e40e4892c46fb45c0e407d4dbf49161d11831c46eb9",
+      "responses": [
+        {
+          "utc": "2026-12-28T07:58:28.842570+00:00",
+          "category": "precondition_failed",
+          "seconds": 1.7148118019104004
+        },
+        {
+          "utc": "2026-12-28T08:02:34.312428+00:00",
+          "category": "precondition_failed",
+          "seconds": 6.434797525405884
+        },
+        {
+          "utc": "2026-12-28T08:06:34.126635+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.431855201721191
+        },
+        {
+          "utc": "2026-12-28T08:10:34.369344+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.911153078079224
+        },
+        {
+          "utc": "2026-12-28T08:14:38.140865+00:00",
+          "category": "precondition_failed",
+          "seconds": 7.745650291442871
+        },
+        {
+          "utc": "2026-12-28T08:18:37.261584+00:00",
+          "category": "precondition_failed",
+          "seconds": 6.061046123504639
+        }
+      ]
+    },
+    {
+      "window": 26,
+      "gpu": "L4",
+      "start_utc": "2026-12-28T08:22:50.976585+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "611c36d01ffd4e326de7687e26c1da10bbb5d5dbdbde3b9c0d5acda7aebd269f",
+      "responses": [
+        {
+          "utc": "2026-12-28T08:22:52.949279+00:00",
+          "category": "precondition_failed",
+          "seconds": 1.9051339626312256
+        },
+        {
+          "utc": "2026-12-28T08:26:57.597808+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.627954959869385
+        },
+        {
+          "utc": "2026-12-28T08:30:57.918593+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.861277103424072
+        },
+        {
+          "utc": "2026-12-28T08:34:59.237642+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.232516765594482
+        },
+        {
+          "utc": "2026-12-28T08:39:00.596851+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.661150693893433
+        },
+        {
+          "utc": "2026-12-28T08:43:01.573588+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.680934906005859
+        }
+      ]
+    },
+    {
+      "window": 27,
+      "gpu": "T4",
+      "start_utc": "2026-12-28T08:47:04.415561+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "549df9608983fabc4e28e380dc9312cfea8ef984e0b6f9f44d64455d0c02d6e7",
+      "responses": [
+        {
+          "utc": "2026-12-28T08:47:06.197014+00:00",
+          "category": "precondition_failed",
+          "seconds": 1.7310359477996826
+        },
+        {
+          "utc": "2026-12-28T08:51:11.399869+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.99916410446167
+        },
+        {
+          "utc": "2026-12-28T08:55:11.236241+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.7805564403533936
+        },
+        {
+          "utc": "2026-12-28T08:59:12.494368+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.111638069152832
+        },
+        {
+          "utc": "2026-12-28T09:03:12.848861+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.529091119766235
+        },
+        {
+          "utc": "2026-12-28T09:07:14.450625+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.129493951797485
+        }
+      ]
+    },
+    {
+      "window": 28,
+      "gpu": "L4",
+      "start_utc": "2026-12-28T09:11:17.752567+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "b31107e343e5853cbada2ac841d89eacee5e3ed0e77a607227d28ea21be56461",
+      "responses": [
+        {
+          "utc": "2026-12-28T09:11:19.486457+00:00",
+          "category": "precondition_failed",
+          "seconds": 1.6473066806793213
+        },
+        {
+          "utc": "2026-12-28T09:15:24.894591+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.980265378952026
+        },
+        {
+          "utc": "2026-12-28T09:19:24.656071+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.878046751022339
+        },
+        {
+          "utc": "2026-12-28T09:23:25.249388+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.506444454193115
+        },
+        {
+          "utc": "2026-12-28T09:27:26.740730+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.977013111114502
+        },
+        {
+          "utc": "2026-12-28T09:31:27.700637+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.854097843170166
+        }
+      ]
+    },
+    {
+      "window": 29,
+      "gpu": "T4",
+      "start_utc": "2026-12-28T09:35:31.929394+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "3d7d122cf60c6fefc9f802a6ea809ad2d0d809ac8984c183359e0585d8e6a858",
+      "responses": [
+        {
+          "utc": "2026-12-28T09:35:33.814208+00:00",
+          "category": "precondition_failed",
+          "seconds": 1.8016648292541504
+        },
+        {
+          "utc": "2026-12-28T09:39:38.037131+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.893393278121948
+        },
+        {
+          "utc": "2026-12-28T09:43:39.740714+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.489202260971069
+        },
+        {
+          "utc": "2026-12-28T09:47:40.993749+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.657411813735962
+        },
+        {
+          "utc": "2026-12-28T09:51:41.444027+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.971115827560425
+        },
+        {
+          "utc": "2026-12-28T09:55:43.648761+00:00",
+          "category": "precondition_failed",
+          "seconds": 6.129819631576538
+        }
+      ]
+    },
+    {
+      "window": 30,
+      "gpu": "L4",
+      "start_utc": "2026-12-28T09:59:46.286801+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "37a060ffb89f235b0800f4aa46a7360be2743829b974c40cc0822541014dbc29",
+      "responses": [
+        {
+          "utc": "2026-12-28T09:59:47.936758+00:00",
+          "category": "precondition_failed",
+          "seconds": 1.5903823375701904
+        },
+        {
+          "utc": "2026-12-28T10:03:52.487457+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.967856407165527
+        },
+        {
+          "utc": "2026-12-28T10:07:54.479012+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.515074014663696
+        },
+        {
+          "utc": "2026-12-28T10:11:55.534844+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.304092168807983
+        },
+        {
+          "utc": "2026-12-28T10:15:57.272452+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.855605363845825
+        },
+        {
+          "utc": "2026-12-28T10:19:57.714958+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.641762971878052
+        }
+      ]
+    },
+    {
+      "window": 31,
+      "gpu": "T4",
+      "start_utc": "2026-12-28T10:24:03.481866+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "b2a049de6fd875b8d97ea68eb0a3efaa58f70aa0773f96f4855119ccf666b490",
+      "responses": [
+        {
+          "utc": "2026-12-28T10:24:05.444817+00:00",
+          "category": "precondition_failed",
+          "seconds": 1.8838512897491455
+        },
+        {
+          "utc": "2026-12-28T10:28:13.651906+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.393906354904175
+        },
+        {
+          "utc": "2026-12-28T10:32:17.984340+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.484877824783325
+        },
+        {
+          "utc": "2026-12-28T10:36:23.563430+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.642939805984497
+        },
+        {
+          "utc": "2026-12-28T10:40:28.273944+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.697103023529053
+        },
+        {
+          "utc": "2026-12-28T10:44:30.834721+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.030333995819092
+        }
+      ]
+    },
+    {
+      "window": 32,
+      "gpu": "L4",
+      "start_utc": "2026-12-28T10:48:34.608721+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "b6d649537d9c3f04cc62a455803eea7bd3c7f3244258eafcb9347e952540949b",
+      "responses": [
+        {
+          "utc": "2026-12-28T10:48:36.604436+00:00",
+          "category": "precondition_failed",
+          "seconds": 1.9148859977722168
+        },
+        {
+          "utc": "2026-12-28T10:52:41.783591+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.825100660324097
+        },
+        {
+          "utc": "2026-12-28T10:56:44.409634+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.3648693561553955
+        },
+        {
+          "utc": "2026-12-28T11:00:46.086378+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.865071535110474
+        },
+        {
+          "utc": "2026-12-28T11:04:47.948274+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.751327276229858
+        },
+        {
+          "utc": "2026-12-28T11:08:49.622730+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.7585601806640625
+        }
+      ]
+    },
+    {
+      "window": 33,
+      "gpu": "L4",
+      "start_utc": "2026-12-29T04:37:43.627361+00:00",
+      "status": "outcome_missing",
+      "log_sha256": "07daf18a4f48a2558930e053bb2ce2c67cffc4c7a9a45620d36dde600f2ea53d",
+      "responses": []
+    },
+    {
+      "window": 34,
+      "gpu": "L4",
+      "start_utc": "2026-12-29T04:41:59.225783+00:00",
+      "status": "stopped_no_request_window",
+      "log_sha256": "203bed1ade96576068997bb1c9ea01bca05c11d40b9273200be5f3d7c4b9cdae",
+      "responses": [
+        {
+          "utc": "2026-12-29T04:42:31.089327+00:00",
+          "category": "http_503",
+          "seconds": 31.789355278015137
+        },
+        {
+          "utc": "2026-12-29T04:46:34.910033+00:00",
+          "category": "http_503",
+          "seconds": 35.00277352333069
+        },
+        {
+          "utc": "2026-12-29T04:50:06.889714+00:00",
+          "category": "precondition_failed",
+          "seconds": 5.521333932876587
+        },
+        {
+          "utc": "2026-12-29T04:54:07.533259+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.41910719871521
+        },
+        {
+          "utc": "2026-12-29T04:58:08.377262+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.580973148345947
+        },
+        {
+          "utc": "2026-12-29T05:02:09.368617+00:00",
+          "category": "precondition_failed",
+          "seconds": 4.715095043182373
+        }
+      ]
+    }
+  ]
+}
