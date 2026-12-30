@@ -1,0 +1,23 @@
+{
+  "checkpoint_load_memory": null,
+  "elapsed_seconds": 50.78727772499997,
+  "model_load_memory": {
+    "allocated_after_load_bytes": 8101709312,
+    "dtype": "torch.bfloat16",
+    "execution_fit_proven": false,
+    "free_vram_bytes": 15525019648,
+    "parameter_count_upper_estimate": 4030000000,
+    "peak_allocated_during_load_bytes": 8101709312,
+    "peak_reserved_during_load_bytes": 8103395328,
+    "required_weight_bytes_floor": 8060000000,
+    "reserved_after_load_bytes": 8103395328,
+    "total_vram_bytes": 15637086208
+  },
+  "peak_cuda_allocated_bytes": 8952122368,
+  "peak_cuda_reserved_bytes": 9181331456,
+  "process_memory": {
+    "peak_rss_bytes": 5788487680,
+    "rss_bytes": 2711818240,
+    "source": "/proc/self/status"
+  }
+}

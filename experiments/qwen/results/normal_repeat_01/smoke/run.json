@@ -1,0 +1,31 @@
+{
+  "arm": null,
+  "checkpoint": null,
+  "code_tree_sha": "717c60c62d9d5037c117ecbd621dce8f60eaab2a7c721d5a749fc59b8132d787",
+  "command": "smoke",
+  "config_sha": "39d9467fa8efdab32925b3a9bf413e073b299e67b2708c3d9e65ceecded8bd01",
+  "confirmation_approval": null,
+  "confirmation_sha": null,
+  "device": "cuda",
+  "eval_batch_id": null,
+  "eval_shards": 1,
+  "evaluation_dtype": null,
+  "execution_approval": {
+    "approval_job": "f1_smoke",
+    "approved_command_budget_seconds": 6300,
+    "approved_total_runtime_seconds": 14400,
+    "ledger_entry_id": "e795f485abca2cd1c90bcd1783507d45ef7ec2f7d28632cb00f1f88c1f124d1c",
+    "ledger_path": "/content/IC-SWPL/artifacts/runs/approval_ledgers/760f9d648ae1cdeac36de7187d0b794b89453207749586d56cb86eaf417d7b8e.json",
+    "reference": "researcher-conversation-ic-swpl-normal-profile-r59-20261230T024936Z",
+    "scope_kind": "normal_f3_profile",
+    "scope_started_unix_seconds": 1798598976
+  },
+  "git_commit": "5ad685633116f2da993150656e81d2f331b1f1c4",
+  "job_deadline_seconds": null,
+  "optimization": null,
+  "resume_from": null,
+  "runtime_probe_config": null,
+  "seed": 101,
+  "shard_index": 0,
+  "split": null
+}

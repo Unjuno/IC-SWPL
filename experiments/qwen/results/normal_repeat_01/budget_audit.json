@@ -1,0 +1,41 @@
+{
+  "charged_seconds": 6300,
+  "command_budget_exceeded": false,
+  "command_budget_overrun_seconds": 0,
+  "failed_jobs": [],
+  "job_count": 2,
+  "jobs": [
+    {
+      "actual_seconds": 130,
+      "approval_job": "f1_smoke",
+      "charged_seconds": 2700,
+      "command": "smoke",
+      "reserved_seconds": 2700,
+      "run_path": "/content/IC-SWPL/artifacts/runs/normal_f1_qwen3_4b_bf16_emulated_760f9d648ae1/smoke",
+      "status": "complete"
+    },
+    {
+      "actual_seconds": 3144,
+      "approval_job": "f3_profile",
+      "charged_seconds": 3600,
+      "command": "profile",
+      "reserved_seconds": 3600,
+      "run_path": "/content/IC-SWPL/artifacts/runs/normal_profile_qwen3_4b_bf16_emulated_760f9d648ae1",
+      "status": "complete"
+    }
+  ],
+  "local_eval_job_seconds": null,
+  "path": "/content/IC-SWPL/artifacts/runs/approval_ledgers/760f9d648ae1cdeac36de7187d0b794b89453207749586d56cb86eaf417d7b8e.json",
+  "remaining_command_seconds": 0,
+  "remaining_job_reservations_seconds": 0,
+  "scope_elapsed_seconds": 3590,
+  "scope_kind": "normal_f3_profile",
+  "scope_overrun_seconds": 0,
+  "scope_remaining_seconds": 10810,
+  "scope_started_unix_seconds": 1798598976,
+  "shutdown_reserve_seconds": 900,
+  "total_scope_exceeded": false,
+  "work_budget_exceeded": false,
+  "work_deadline_unix_seconds": 1798612476,
+  "work_overrun_seconds": 0
+}

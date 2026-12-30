@@ -1,0 +1,27 @@
+{
+  "selected_chunk": 131072,
+  "selected_recompute": true,
+  "selected_optimizer_backend": "default",
+  "selected_attention_backend": "sdpa",
+  "selection_rule": "paired_gain_exceeds_reference_spread_v1",
+  "profile_results_sha256": "700ede14e83568b74756383b2311e8b66b1fb1f78abea0ad6e717af4c9b1baa4",
+  "reviewed_commit": "5ad685633116f2da993150656e81d2f331b1f1c4",
+  "selection_evidence": {
+    "paired_speedups_reference_over_candidate": [
+      1.0115210354202022,
+      1.0147750819395087
+    ],
+    "minimum_paired_speedup": 1.0115210354202022,
+    "reference_range_over_median": 0.004420046610717733,
+    "required_speedup_strictly_greater_than": 1.0044200466107178,
+    "peak_cuda_reserved_bytes_max": 9653190656,
+    "total_vram_bytes": 15637086208,
+    "peak_reserved_fraction": 0.6173266891028193,
+    "maximum_peak_reserved_fraction": 0.9
+  },
+  "rationale": "T4 emulated BF16. Increasing the chunk alone took 82.311 and 82.410 seconds versus 83.259 and 83.628. Both speedups exceed the 1.00442 threshold. Peak reservation was 9653190656 bytes. Retain recomputation and the reference backends to minimize changes. No task scores used.",
+  "numerical_review": {
+    "status": "acceptable",
+    "rationale": "Across 90782 controller values both updates differed from reference by at most 1.192093e-7, RMS 6.016844e-10. Repeat difference was zero. This only checks a single update."
+  }
+}
