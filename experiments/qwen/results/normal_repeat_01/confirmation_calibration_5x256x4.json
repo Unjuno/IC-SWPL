@@ -1,0 +1,620 @@
+{
+  "method": "primary crossed variance-components Satterthwaite-t interval; crossed percentile bootstrap retained as sensitivity comparison",
+  "data_generating_process": "2 fixed tasks; shared Uniform(-0.04,0.04) seed and Uniform(-0.06,0.06) example probability shifts; independent Bernoulli arm draws; symmetric probability-scale treatment effect, with opposite task offsets when configured",
+  "design": {
+    "seeds": 5,
+    "examples_per_task_seed": [
+      128,
+      128
+    ],
+    "draws_per_example": 4,
+    "simulation_replicates": 300,
+    "bootstrap_replicates": 100,
+    "simulation_seed": 20270101,
+    "effect_heterogeneity": true,
+    "task_effect_offset": 0.08,
+    "family_dependence": "shared_target",
+    "tested_effects": [
+      0.0,
+      0.05,
+      0.075
+    ],
+    "confidence_levels": [
+      0.95,
+      0.975
+    ],
+    "mc_normal_modes": [
+      false
+    ]
+  },
+  "scenarios": [
+    {
+      "true_effect": 0.0,
+      "confidence": 0.95,
+      "mc_normal_approx": false,
+      "effect_heterogeneity": true,
+      "coverage": 0.9266666666666666,
+      "coverage_mc_se": 0.015050532167286265,
+      "coverage_mc_wilson95": [
+        0.8914686583942826,
+        0.9510760061607713
+      ],
+      "bootstrap_coverage": 0.9633333333333334,
+      "bootstrap_coverage_mc_wilson95": [
+        0.9355461518281071,
+        0.979404694837147
+      ],
+      "ci_excludes_zero_rate": 0.04,
+      "ci_excludes_zero_mc_wilson95": [
+        0.023027321487942308,
+        0.06860421203864003
+      ],
+      "family_size": 2,
+      "family_dependence": "shared_target",
+      "familywise_null_exclusion_rate": 0.18,
+      "familywise_null_exclusion_mc_wilson95": [
+        0.1406583026966649,
+        0.2274331988870445
+      ],
+      "shared_target_familywise_null_exclusion_rate": 0.13,
+      "shared_target_familywise_null_exclusion_mc_wilson95": [
+        0.09657536941275233,
+        0.17278042929341172
+      ],
+      "all_null_comparisons_exclude_zero_rate": 0.0033333333333333335,
+      "all_null_comparisons_exclude_zero_mc_wilson95": [
+        0.0005886577218511581,
+        0.018636693694531237
+      ],
+      "bootstrap_ci_excludes_zero_rate": 0.016666666666666666,
+      "bootstrap_ci_excludes_zero_mc_wilson95": [
+        0.00713947735063333,
+        0.0384153948330945
+      ],
+      "protocol_pass_rate": 0.0,
+      "protocol_pass_mc_wilson95": [
+        0.0,
+        0.012642971224546034
+      ],
+      "bootstrap_protocol_pass_rate": 0.0,
+      "bootstrap_protocol_pass_mc_wilson95": [
+        0.0,
+        0.012642971224546034
+      ],
+      "mean_estimated_effect": 0.0009173177083333331,
+      "effect_sd": 0.013699922503598529,
+      "mean_ci_width": 0.06106589946234772,
+      "variance_component_calibration": {
+        "population_truth": {
+          "seed_variance": 0.0005333333333333334,
+          "example_variance": 0.0012,
+          "seed_example_variance": 0.0,
+          "mc_cell_mean_variance": 0.12456666666666667
+        },
+        "mean_estimates_by_task": {
+          "0": {
+            "raw": {
+              "seed_variance": 0.0005460073716371391,
+              "example_variance": 0.0011887110912893702,
+              "seed_example_variance": -0.00048101171191491487,
+              "mc_cell_mean_variance": 0.12271625434027778
+            },
+            "nonnegative": {
+              "seed_variance": 0.0006650083046259842,
+              "example_variance": 0.0021197788508858268,
+              "seed_example_variance": 0.0031227170822397204,
+              "mc_cell_mean_variance": 0.12271625434027778
+            }
+          },
+          "1": {
+            "raw": {
+              "seed_variance": 0.0004963090551181102,
+              "example_variance": 0.0014109790231299217,
+              "seed_example_variance": -0.00018912589539588645,
+              "mc_cell_mean_variance": 0.12299978298611108
+            },
+            "nonnegative": {
+              "seed_variance": 0.0006301788570374017,
+              "example_variance": 0.0022756046485400265,
+              "seed_example_variance": 0.003082992006370298,
+              "mc_cell_mean_variance": 0.12299978298611108
+            }
+          }
+        }
+      }
+    },
+    {
+      "true_effect": 0.0,
+      "confidence": 0.975,
+      "mc_normal_approx": false,
+      "effect_heterogeneity": true,
+      "coverage": 0.9333333333333333,
+      "coverage_mc_se": 0.014401645996461909,
+      "coverage_mc_wilson95": [
+        0.899276940483885,
+        0.9564324844548417
+      ],
+      "bootstrap_coverage": 0.9666666666666667,
+      "bootstrap_coverage_mc_wilson95": [
+        0.9397381741959452,
+        0.9817950526611452
+      ],
+      "ci_excludes_zero_rate": 0.023333333333333334,
+      "ci_excludes_zero_mc_wilson95": [
+        0.011347660299125234,
+        0.04737197226827532
+      ],
+      "family_size": 2,
+      "family_dependence": "shared_target",
+      "familywise_null_exclusion_rate": 0.11,
+      "familywise_null_exclusion_mc_wilson95": [
+        0.07940528531126051,
+        0.15045623224388538
+      ],
+      "shared_target_familywise_null_exclusion_rate": 0.06666666666666667,
+      "shared_target_familywise_null_exclusion_mc_wilson95": [
+        0.043567515545158274,
+        0.10072305951611496
+      ],
+      "all_null_comparisons_exclude_zero_rate": 0.0,
+      "all_null_comparisons_exclude_zero_mc_wilson95": [
+        0.0,
+        0.012642971224546034
+      ],
+      "bootstrap_ci_excludes_zero_rate": 0.006666666666666667,
+      "bootstrap_ci_excludes_zero_mc_wilson95": [
+        0.0018301483579117855,
+        0.023977583250306973
+      ],
+      "protocol_pass_rate": 0.0,
+      "protocol_pass_mc_wilson95": [
+        0.0,
+        0.012642971224546034
+      ],
+      "bootstrap_protocol_pass_rate": 0.0,
+      "bootstrap_protocol_pass_mc_wilson95": [
+        0.0,
+        0.012642971224546034
+      ],
+      "mean_estimated_effect": -0.001404296875,
+      "effect_sd": 0.01519877555177924,
+      "mean_ci_width": 0.07482249048532649,
+      "variance_component_calibration": {
+        "population_truth": {
+          "seed_variance": 0.0005333333333333334,
+          "example_variance": 0.0012,
+          "seed_example_variance": 0.0,
+          "mc_cell_mean_variance": 0.12456666666666667
+        },
+        "mean_estimates_by_task": {
+          "0": {
+            "raw": {
+              "seed_variance": 0.0006774075725885828,
+              "example_variance": 0.000998524903625328,
+              "seed_example_variance": 9.581291352252988e-05,
+              "mc_cell_mean_variance": 0.12302625868055554
+            },
+            "nonnegative": {
+              "seed_variance": 0.0007876143167650919,
+              "example_variance": 0.0019458520443733597,
+              "seed_example_variance": 0.0033806961873906393,
+              "mc_cell_mean_variance": 0.12302625868055554
+            }
+          },
+          "1": {
+            "raw": {
+              "seed_variance": 0.000554951505085302,
+              "example_variance": 0.0008096536150754591,
+              "seed_example_variance": 0.00037272861644247856,
+              "mc_cell_mean_variance": 0.12300379774305555
+            },
+            "nonnegative": {
+              "seed_variance": 0.0006823570271489502,
+              "example_variance": 0.001780364429543963,
+              "seed_example_variance": 0.003715084686679792,
+              "mc_cell_mean_variance": 0.12300379774305555
+            }
+          }
+        }
+      }
+    },
+    {
+      "true_effect": 0.05,
+      "confidence": 0.95,
+      "mc_normal_approx": false,
+      "effect_heterogeneity": true,
+      "coverage": 0.94,
+      "coverage_mc_se": 0.013711309200802093,
+      "coverage_mc_wilson95": [
+        0.9071605548470915,
+        0.9617136304753079
+      ],
+      "bootstrap_coverage": 0.9866666666666667,
+      "bootstrap_coverage_mc_wilson95": [
+        0.9662244697474675,
+        0.9948030382606411
+      ],
+      "ci_excludes_zero_rate": 0.8766666666666667,
+      "ci_excludes_zero_mc_wilson95": [
+        0.8346262759711767,
+        0.9091826857063321
+      ],
+      "family_size": 2,
+      "family_dependence": "shared_target",
+      "familywise_null_exclusion_rate": null,
+      "familywise_null_exclusion_mc_wilson95": null,
+      "shared_target_familywise_null_exclusion_rate": null,
+      "shared_target_familywise_null_exclusion_mc_wilson95": null,
+      "all_null_comparisons_exclude_zero_rate": null,
+      "all_null_comparisons_exclude_zero_mc_wilson95": null,
+      "bootstrap_ci_excludes_zero_rate": 0.8566666666666667,
+      "bootstrap_ci_excludes_zero_mc_wilson95": [
+        0.8124994228503402,
+        0.8918152576761502
+      ],
+      "protocol_pass_rate": 0.5133333333333333,
+      "protocol_pass_mc_wilson95": [
+        0.4569640167618392,
+        0.5693655040055061
+      ],
+      "bootstrap_protocol_pass_rate": 0.52,
+      "bootstrap_protocol_pass_mc_wilson95": [
+        0.4635710820137406,
+        0.5759231991372775
+      ],
+      "mean_estimated_effect": 0.05001822916666667,
+      "effect_sd": 0.01373127004274029,
+      "mean_ci_width": 0.0609476302158351,
+      "variance_component_calibration": {
+        "population_truth": {
+          "seed_variance": 0.0005333333333333334,
+          "example_variance": 0.0012,
+          "seed_example_variance": 0.0,
+          "mc_cell_mean_variance": 0.12394166666666667
+        },
+        "mean_estimates_by_task": {
+          "0": {
+            "raw": {
+              "seed_variance": 0.0005238411970964567,
+              "example_variance": 0.0014444538426837265,
+              "seed_example_variance": -0.00043372617973534217,
+              "mc_cell_mean_variance": 0.12030327690972224
+            },
+            "nonnegative": {
+              "seed_variance": 0.000661014907316273,
+              "example_variance": 0.0021931594488188975,
+              "seed_example_variance": 0.0029795968497101934,
+              "mc_cell_mean_variance": 0.12030327690972224
+            }
+          },
+          "1": {
+            "raw": {
+              "seed_variance": 0.00044334912237532813,
+              "example_variance": 0.0015229376845472442,
+              "seed_example_variance": 0.0002739902873468962,
+              "mc_cell_mean_variance": 0.1243640407986111
+            },
+            "nonnegative": {
+              "seed_variance": 0.0006088533977198163,
+              "example_variance": 0.0023565093914042,
+              "seed_example_variance": 0.003471917206638234,
+              "mc_cell_mean_variance": 0.1243640407986111
+            }
+          }
+        }
+      }
+    },
+    {
+      "true_effect": 0.05,
+      "confidence": 0.975,
+      "mc_normal_approx": false,
+      "effect_heterogeneity": true,
+      "coverage": 0.96,
+      "coverage_mc_se": 0.011313708498984765,
+      "coverage_mc_wilson95": [
+        0.9313957879613599,
+        0.9769726785120576
+      ],
+      "bootstrap_coverage": 0.9833333333333333,
+      "bootstrap_coverage_mc_wilson95": [
+        0.9615846051669054,
+        0.9928605226493666
+      ],
+      "ci_excludes_zero_rate": 0.76,
+      "ci_excludes_zero_mc_wilson95": [
+        0.7085788119154636,
+        0.8048468430477725
+      ],
+      "family_size": 2,
+      "family_dependence": "shared_target",
+      "familywise_null_exclusion_rate": null,
+      "familywise_null_exclusion_mc_wilson95": null,
+      "shared_target_familywise_null_exclusion_rate": null,
+      "shared_target_familywise_null_exclusion_mc_wilson95": null,
+      "all_null_comparisons_exclude_zero_rate": null,
+      "all_null_comparisons_exclude_zero_mc_wilson95": null,
+      "bootstrap_ci_excludes_zero_rate": 0.7566666666666667,
+      "bootstrap_ci_excludes_zero_mc_wilson95": [
+        0.7050648160221181,
+        0.8017784587492817
+      ],
+      "protocol_pass_rate": 0.46,
+      "protocol_pass_mc_wilson95": [
+        0.4044631474970939,
+        0.5165482902008698
+      ],
+      "bootstrap_protocol_pass_rate": 0.48,
+      "bootstrap_protocol_pass_mc_wilson95": [
+        0.42407680086272237,
+        0.5364289179862594
+      ],
+      "mean_estimated_effect": 0.050705078125000004,
+      "effect_sd": 0.014343139478010154,
+      "mean_ci_width": 0.07532264758083883,
+      "variance_component_calibration": {
+        "population_truth": {
+          "seed_variance": 0.0005333333333333334,
+          "example_variance": 0.0012,
+          "seed_example_variance": 0.0,
+          "mc_cell_mean_variance": 0.12394166666666667
+        },
+        "mean_estimates_by_task": {
+          "0": {
+            "raw": {
+              "seed_variance": 0.0006432266035104987,
+              "example_variance": 0.00100265671136811,
+              "seed_example_variance": 0.0005154648027395039,
+              "mc_cell_mean_variance": 0.12042903645833335
+            },
+            "nonnegative": {
+              "seed_variance": 0.0007618610051673228,
+              "example_variance": 0.001991542866223753,
+              "seed_example_variance": 0.003708591784913606,
+              "mc_cell_mean_variance": 0.12042903645833335
+            }
+          },
+          "1": {
+            "raw": {
+              "seed_variance": 0.0005777110502788713,
+              "example_variance": 0.0012226370263287397,
+              "seed_example_variance": -3.2789175278865926e-05,
+              "mc_cell_mean_variance": 0.12450618489583334
+            },
+            "nonnegative": {
+              "seed_variance": 0.0007046654568569554,
+              "example_variance": 0.002080677903543307,
+              "seed_example_variance": 0.003503259907452978,
+              "mc_cell_mean_variance": 0.12450618489583334
+            }
+          }
+        }
+      }
+    },
+    {
+      "true_effect": 0.075,
+      "confidence": 0.95,
+      "mc_normal_approx": false,
+      "effect_heterogeneity": true,
+      "coverage": 0.9333333333333333,
+      "coverage_mc_se": 0.014401645996461909,
+      "coverage_mc_wilson95": [
+        0.899276940483885,
+        0.9564324844548417
+      ],
+      "bootstrap_coverage": 0.9566666666666667,
+      "bootstrap_coverage_mc_wilson95": [
+        0.9272825343659885,
+        0.9745035519155927
+      ],
+      "ci_excludes_zero_rate": 0.9966666666666667,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9813633063054688,
+        0.9994113422781488
+      ],
+      "family_size": 2,
+      "family_dependence": "shared_target",
+      "familywise_null_exclusion_rate": null,
+      "familywise_null_exclusion_mc_wilson95": null,
+      "shared_target_familywise_null_exclusion_rate": null,
+      "shared_target_familywise_null_exclusion_mc_wilson95": null,
+      "all_null_comparisons_exclude_zero_rate": null,
+      "all_null_comparisons_exclude_zero_mc_wilson95": null,
+      "bootstrap_ci_excludes_zero_rate": 0.9966666666666667,
+      "bootstrap_ci_excludes_zero_mc_wilson95": [
+        0.9813633063054688,
+        0.9994113422781488
+      ],
+      "protocol_pass_rate": 0.96,
+      "protocol_pass_mc_wilson95": [
+        0.9313957879613599,
+        0.9769726785120576
+      ],
+      "bootstrap_protocol_pass_rate": 0.96,
+      "bootstrap_protocol_pass_mc_wilson95": [
+        0.9313957879613599,
+        0.9769726785120576
+      ],
+      "mean_estimated_effect": 0.07528190104166667,
+      "effect_sd": 0.014458464682673883,
+      "mean_ci_width": 0.0592669653816931,
+      "variance_component_calibration": {
+        "population_truth": {
+          "seed_variance": 0.0005333333333333334,
+          "example_variance": 0.0012,
+          "seed_example_variance": 0.0,
+          "mc_cell_mean_variance": 0.12316041666666667
+        },
+        "mean_estimates_by_task": {
+          "0": {
+            "raw": {
+              "seed_variance": 0.0004608465079560368,
+              "example_variance": 0.001302876630167323,
+              "seed_example_variance": 0.0001755467212106339,
+              "mc_cell_mean_variance": 0.11871451822916666
+            },
+            "nonnegative": {
+              "seed_variance": 0.0006142373072506562,
+              "example_variance": 0.0020909894808070865,
+              "seed_example_variance": 0.0034598498673993894,
+              "mc_cell_mean_variance": 0.11871451822916666
+            }
+          },
+          "1": {
+            "raw": {
+              "seed_variance": 0.0004282739193733596,
+              "example_variance": 0.0014818118438320212,
+              "seed_example_variance": -0.0009123776520122456,
+              "mc_cell_mean_variance": 0.12475086805555556
+            },
+            "nonnegative": {
+              "seed_variance": 0.0005811456795439632,
+              "example_variance": 0.0022683586060531498,
+              "seed_example_variance": 0.002910314738489722,
+              "mc_cell_mean_variance": 0.12475086805555556
+            }
+          }
+        }
+      }
+    },
+    {
+      "true_effect": 0.075,
+      "confidence": 0.975,
+      "mc_normal_approx": false,
+      "effect_heterogeneity": true,
+      "coverage": 0.9566666666666667,
+      "coverage_mc_se": 0.011755219486899646,
+      "coverage_mc_wilson95": [
+        0.9272825343659885,
+        0.9745035519155927
+      ],
+      "bootstrap_coverage": 0.9833333333333333,
+      "bootstrap_coverage_mc_wilson95": [
+        0.9615846051669054,
+        0.9928605226493666
+      ],
+      "ci_excludes_zero_rate": 0.98,
+      "ci_excludes_zero_mc_wilson95": [
+        0.9570603791821394,
+        0.9908023684422963
+      ],
+      "family_size": 2,
+      "family_dependence": "shared_target",
+      "familywise_null_exclusion_rate": null,
+      "familywise_null_exclusion_mc_wilson95": null,
+      "shared_target_familywise_null_exclusion_rate": null,
+      "shared_target_familywise_null_exclusion_mc_wilson95": null,
+      "all_null_comparisons_exclude_zero_rate": null,
+      "all_null_comparisons_exclude_zero_mc_wilson95": null,
+      "bootstrap_ci_excludes_zero_rate": 0.98,
+      "bootstrap_ci_excludes_zero_mc_wilson95": [
+        0.9570603791821394,
+        0.9908023684422963
+      ],
+      "protocol_pass_rate": 0.9466666666666667,
+      "protocol_pass_mc_wilson95": [
+        0.9151308582251686,
+        0.9669080874809034
+      ],
+      "bootstrap_protocol_pass_rate": 0.9566666666666667,
+      "bootstrap_protocol_pass_mc_wilson95": [
+        0.9272825343659885,
+        0.9745035519155927
+      ],
+      "mean_estimated_effect": 0.07469921874999999,
+      "effect_sd": 0.013890460841919776,
+      "mean_ci_width": 0.07036685442492674,
+      "variance_component_calibration": {
+        "population_truth": {
+          "seed_variance": 0.0005333333333333334,
+          "example_variance": 0.0012,
+          "seed_example_variance": 0.0,
+          "mc_cell_mean_variance": 0.12316041666666667
+        },
+        "mean_estimates_by_task": {
+          "0": {
+            "raw": {
+              "seed_variance": 0.000437371842191601,
+              "example_variance": 0.0012050960670931758,
+              "seed_example_variance": 0.00021833562308618045,
+              "mc_cell_mean_variance": 0.11876812065972221
+            },
+            "nonnegative": {
+              "seed_variance": 0.0005827784100229658,
+              "example_variance": 0.0020675558255413384,
+              "seed_example_variance": 0.0035618831337489087,
+              "mc_cell_mean_variance": 0.11876812065972221
+            }
+          },
+          "1": {
+            "raw": {
+              "seed_variance": 0.0005106781085958005,
+              "example_variance": 0.0011205426714238844,
+              "seed_example_variance": -9.433696276246295e-05,
+              "mc_cell_mean_variance": 0.12439876302083334
+            },
+            "nonnegative": {
+              "seed_variance": 0.0006541584645669291,
+              "example_variance": 0.0019846902682086613,
+              "seed_example_variance": 0.0036748875628827673,
+              "mc_cell_mean_variance": 0.12439876302083334
+            }
+          }
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "synthetic Bernoulli outcomes only; task example counts may be unequal",
+    "coverage Monte Carlo error is reported",
+    "does not establish validity under missingness, task-specific effect heterogeneity, other sample-size patterns, non-Bernoulli outcomes, or model misspecification",
+    "power is reported for CI excluding zero and current protocol PASS rule separately"
+  ],
+  "provenance": {
+    "command": [
+      "D:\\IC-SWPL-runtime\\qwen-win-local-eval-venv\\Scripts\\python.exe",
+      "-m",
+      "src.calibrate",
+      "--seeds",
+      "5",
+      "--examples-per-task",
+      "128",
+      "128",
+      "--draws",
+      "4",
+      "--simulation-reps",
+      "300",
+      "--bootstrap-reps",
+      "100",
+      "--seed",
+      "20270101",
+      "--effect-heterogeneity",
+      "--task-effect-offset",
+      "0.08",
+      "--effects",
+      "0",
+      "0.05",
+      "0.075",
+      "--confidence-levels",
+      "0.95",
+      "0.975",
+      "--family-size",
+      "2",
+      "--family-dependence",
+      "shared_target",
+      "--mc-mode",
+      "base",
+      "--out",
+      "D:/IC-SWPL-runtime/runs/ic-swpl-qwen4b-t4-r59-20261230T024936Z/confirmation-calibration-5x256x4.json"
+    ],
+    "git_commit_at_launch": "20d841e5783aa0379e76c20321870ca3bc025726",
+    "git_worktree_dirty_at_launch": false,
+    "source_sha256": {
+      "analysis.py": "2780572d49a98168d65e4ffb353d28db7cf842815c0f7f504ef6aa538f5f23f6",
+      "calibrate.py": "f1fff34580c43468ece5bf26ab17f43460860c22bd0afe609beee245e1889ed8"
+    },
+    "python": "3.12.12",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.3.5",
+    "wall_seconds": 13.046476499992423
+  }
+}

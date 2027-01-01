@@ -26,3 +26,9 @@ For a planning benchmark, the correlated development run took 30.17 seconds per 
 | 512 | 10 | 4 | 46,592 | 390.5 |
 
 These are workload sensitivity cases. They use the same latency for each arm and exclude setup. Latency will vary with task, prompt length, generated length and CPU load. The source benchmark overlaps a concurrent frozen-model evaluation for part of its run. No candidate example IDs were selected and no power claim follows from the timing. Select sample size and draw count jointly after checking coverage and power across plausible task and seed variances.
+
+## Synthetic calibration of the 5-seed, 256-example, 4-draw candidate
+
+With 300 simulated trials, task effect offsets of ±8 percentage points and a shared target arm, null coverage was 92.7% for nominal 95% intervals and 93.3% for nominal 97.5% intervals. For the two 97.5% comparisons, 20 of 300 shared-target null families had at least one interval excluding zero (6.7%, Monte Carlo Wilson 95% interval 4.4–10.1%). This simulation leaves nominal error control unresolved. For a true +5-point effect, the 95% interval rule with a minimum +5-point estimate passed about 51% of trials. The generator uses balanced Bernoulli draws and has no interaction variance in its population truth. It does not reproduce the strict scoring floor or deterministic controls in the Qwen runs.
+
+[Calibration output](confirmation_calibration_5x256x4.json)
