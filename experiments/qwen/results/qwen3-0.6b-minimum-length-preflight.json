@@ -1,0 +1,42 @@
+{
+  "commit": "a0704093029e41e5a32f63d80ea6cdb42ad3519c",
+  "config_sha256": "cedd33ab1887238742a905086eebb3366341aeb3600deac13aee941ca15a5fa0",
+  "data_files": {
+    "dev": "5ed61f713dd8917d7d2e2ff9dd150e32eefd37ba2a40003044c5e7e32ae1c649",
+    "train": "23e94b0f9c66f39c6dc7cb03d307e6601aad17038c218706dad3bf237372966b"
+  },
+  "max_context_tokens": 512,
+  "max_new_tokens": 128,
+  "scope": "Qwen3-0.6B minimum prompt length preflight, tokenization only",
+  "splits": {
+    "dev": {
+      "arc": {
+        "count": 32,
+        "max_prompt_tokens": 127,
+        "max_required_tokens": 255,
+        "over_limit": 0
+      },
+      "gsm8k": {
+        "count": 32,
+        "max_prompt_tokens": 116,
+        "max_required_tokens": 244,
+        "over_limit": 0
+      }
+    },
+    "train": {
+      "arc": {
+        "count": 128,
+        "max_prompt_tokens": 142,
+        "max_required_tokens": 144,
+        "over_limit": 0
+      },
+      "gsm8k": {
+        "count": 128,
+        "max_prompt_tokens": 171,
+        "max_required_tokens": 175,
+        "over_limit": 0
+      }
+    }
+  },
+  "tokenizer_revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+}
