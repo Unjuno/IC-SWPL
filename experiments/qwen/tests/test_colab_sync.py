@@ -165,8 +165,10 @@ def test_t4_emulated_scope_template_stays_disabled_and_uses_pinned_4b_configs():
     assert minimum["steps"] == 10 and minimum["grad_accum"] == 4 and minimum["draws"] == 2
     assert minimum["train_per_task"] == 128 and minimum["dev_per_task"] == 32
     profile_review = "".join(notebook["cells"][10]["source"])
-    assert "optimization_decision.minimum.t4-emulated.json" in profile_review
-    assert "f3.minimum.4b.t4-emulated.optimized.json" in profile_review
+    assert "optimization_decision.minimum.t4-emulated.json" in setup
+    assert "f3.minimum.4b.t4-emulated.optimized.json" in setup
+    assert "configs/f0.json" in setup and "configs/f3.minimum.json" in setup
+    assert "f3.minimum.0.6b.optimized.json" in setup
     assert "reference repeat spread" in profile_review
 
 
@@ -887,6 +889,8 @@ def test_development_notebook_resume_preview_checks_fixture_without_running(tmp_
 
     namespace.update(
         Q=qwen_root, RUNS=run_root, RUN_TAG="fixture", COMMIT="a" * 40,
+        minimum_decision_name="optimization_decision.minimum.json",
+        minimum_config_name="f3.minimum.optimized.json",
         F3_MIN_OUT=run_root / "minimum", F3_OUT=run_root / "f3",
         DATA_MIN=candidates[0][1], DATA_F3=run_root/"unused_data_f3",
         PROFILE_MIN=candidates[0][2], PROFILE_F3=run_root/"unused_profile_f3",
