@@ -1,0 +1,201 @@
+{
+  "scope": "development_subset_only",
+  "contrast": "correlated minus independently trained perturbations",
+  "correlated": {
+    "arm": "swpl_corr",
+    "seed": 101,
+    "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+    "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+    "log_sha256": "d27c98cf6d52ccc639c9e2e474e43ee6c8f7fdbf376b25867c759c530be113c2",
+    "max_new_tokens": 128,
+    "tasks": {
+      "arc": {
+        "draws": 64,
+        "input_length_failures": 0,
+        "at_token_limit": 0,
+        "recorded": {
+          "parsed": 64,
+          "correct": 48
+        },
+        "protocol": {
+          "parsed": 0,
+          "correct": 0
+        },
+        "markdown_sensitivity": {
+          "parsed": 64,
+          "correct": 48
+        }
+      },
+      "gsm8k": {
+        "draws": 64,
+        "input_length_failures": 0,
+        "at_token_limit": 20,
+        "recorded": {
+          "parsed": 0,
+          "correct": 0
+        },
+        "protocol": {
+          "parsed": 0,
+          "correct": 0
+        },
+        "markdown_sensitivity": {
+          "parsed": 24,
+          "correct": 24
+        }
+      }
+    },
+    "macro_accuracy": {
+      "recorded": 0.375,
+      "protocol": 0.0,
+      "markdown_sensitivity": 0.5625
+    },
+    "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+    "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+    "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+    "dtype": "bfloat16",
+    "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+    "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+    "controller_sha": "d1001e1864dd47fb8eab51e51576445b05886156685b3fb1b111e9a889c34b73"
+  },
+  "independently_trained": {
+    "arm": "swpl_ind",
+    "seed": 101,
+    "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+    "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+    "log_sha256": "8c124ee12e2abb77b7310a9c8502bb89de5202d8a10d244681c867d8e460cf26",
+    "max_new_tokens": 128,
+    "tasks": {
+      "arc": {
+        "draws": 64,
+        "input_length_failures": 0,
+        "at_token_limit": 0,
+        "recorded": {
+          "parsed": 64,
+          "correct": 48
+        },
+        "protocol": {
+          "parsed": 0,
+          "correct": 0
+        },
+        "markdown_sensitivity": {
+          "parsed": 64,
+          "correct": 48
+        }
+      },
+      "gsm8k": {
+        "draws": 64,
+        "input_length_failures": 0,
+        "at_token_limit": 20,
+        "recorded": {
+          "parsed": 0,
+          "correct": 0
+        },
+        "protocol": {
+          "parsed": 0,
+          "correct": 0
+        },
+        "markdown_sensitivity": {
+          "parsed": 25,
+          "correct": 25
+        }
+      }
+    },
+    "macro_accuracy": {
+      "recorded": 0.375,
+      "protocol": 0.0,
+      "markdown_sensitivity": 0.5703125
+    },
+    "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+    "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+    "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+    "dtype": "bfloat16",
+    "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+    "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+    "controller_sha": "09b5e652cbc5b9429c2f242e6b9e02f1db2ad04a55e9287d7d0856d2abaed4e4"
+  },
+  "rules": {
+    "recorded": {
+      "effect": 0.0,
+      "ci": null,
+      "bootstrap_ci": [
+        0.0,
+        0.0
+      ],
+      "interval_method": "crossed percentile bootstrap",
+      "combined_variance_components": null,
+      "confidence": 0.95,
+      "seed_effects": {
+        "101": 0.0
+      },
+      "variance_components_by_task": {
+        "arc": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        },
+        "gsm8k": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        }
+      },
+      "seeds": 1,
+      "bootstrap_reps": 10000,
+      "interval_warning": "Degenerate interval; equivalence is not established."
+    },
+    "protocol": {
+      "effect": 0.0,
+      "ci": null,
+      "bootstrap_ci": [
+        0.0,
+        0.0
+      ],
+      "interval_method": "crossed percentile bootstrap",
+      "combined_variance_components": null,
+      "confidence": 0.95,
+      "seed_effects": {
+        "101": 0.0
+      },
+      "variance_components_by_task": {
+        "arc": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        },
+        "gsm8k": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        }
+      },
+      "seeds": 1,
+      "bootstrap_reps": 10000,
+      "interval_warning": "Degenerate interval; equivalence is not established."
+    },
+    "markdown_sensitivity": {
+      "effect": -0.0078125,
+      "ci": [
+        -0.0234375,
+        0.0
+      ],
+      "bootstrap_ci": [
+        -0.0234375,
+        0.0
+      ],
+      "interval_method": "crossed percentile bootstrap",
+      "combined_variance_components": null,
+      "confidence": 0.95,
+      "seed_effects": {
+        "101": -0.0078125
+      },
+      "variance_components_by_task": {
+        "arc": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        },
+        "gsm8k": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        }
+      },
+      "seeds": 1,
+      "bootstrap_reps": 10000
+    }
+  }
+}
