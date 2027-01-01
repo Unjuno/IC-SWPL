@@ -1,3 +1,11 @@
+# 2027-01-01 Qwen transfer status
+
+The larger Qwen3-4B development series completed 100 optimizer updates in each of five arms on the dedicated Colab T4 with emulated BF16. All five terminal checkpoints were independently restored on the local CPU. The Colab host recorded the successful shutdown audit and handoff, but the runtime was unavailable on recheck and the original shutdown audit JSON was not transferred. [Training evidence and measured resources](experiments/qwen/results/normal_repeat_01/TRAINING.md).
+
+The fixed development panel is running locally on CPU for frozen Qwen3-4B and the five trained controllers with their inference controls. H-F1 through H-F3 remain UNCERTAIN pending paired results and an independently approved confirmation trial. [Confirmation cost sensitivity](experiments/qwen/results/normal_repeat_01/CONFIRMATION_COST.md).
+
+The original Qwen3-0.6B configurations remain available. There is no verified completed 0.6B training-and-evaluation run in this project record. The 4B training milestones apply to the separate larger-model series.
+
 # 2026-12-26 Qwen3-4B verification
 
 **R15 interrupted.** [External evidence](experiments/qwen/results/normal_t4_emulated_r15/seed_101/interruption/README.md) confirms 100 updates each for correlated and independent training. For the input-independent control, 51 updates were observed and 50 are recoverable. The dedicated runtime was gone on recheck. Whole-seed verification and the paired trained comparison remain incomplete.
