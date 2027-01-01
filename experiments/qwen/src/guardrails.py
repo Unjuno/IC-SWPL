@@ -4,7 +4,7 @@ import re
 import time
 from pathlib import Path
 from .planning import workload, PRIMARY
-from .data import digest, read_json
+from .data import confirmation_test_subset, digest, read_json
 
 
 QWEN_ROOT = Path(__file__).resolve().parents[1]
@@ -103,6 +103,7 @@ def confirmation_budget(cfg):
             or any(type(value) is not int or value<=0 for value in task_counts.values())
             or sum(task_counts.values())!=b.get("test_examples")):
         raise ValueError("confirmation budget must fix positive official test counts by task")
+    confirmation_test_subset(b)
     if not set(PRIMARY) <= set(cfg["arms"]) or cfg["draws"] < 2:
         raise ValueError("confirmation requires all primary arms and at least two draws")
     step = positive(b.get("train_step_seconds"), "train_step_seconds")

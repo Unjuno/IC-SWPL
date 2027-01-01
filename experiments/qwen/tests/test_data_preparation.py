@@ -91,6 +91,48 @@ def test_data_cli_requires_execute_before_preparation(tmp_path, monkeypatch):
     assert not out.exists()
 
 
+def test_confirmation_subset_is_reproducible_and_bound_to_rule(tmp_path, monkeypatch):
+    from pathlib import Path
+    import pytest
+    from src.data import digest
+
+    cfg = read_json(Path(__file__).resolve().parents[1] / "configs/f3.minimum.json")
+    cfg["confirmation_budget"] = {
+        "test_examples": 5,
+        "test_examples_by_task": {"gsm8k": 2, "arc": 3},
+        "test_subset": {
+            "method": "sha256_rank_v1",
+            "seed": 19,
+            "source_counts": {"gsm8k": 8, "arc": 7},
+        },
+    }
+
+    def load(dataset_id, subset, *, revision, split, streaming):
+        if dataset_id == "openai/gsm8k":
+            rows = _gsm_rows(8 if split == "test" else 256)
+            if split == "test":
+                for row in rows:
+                    row["question"] = "Official mock: " + row["question"]
+            return rows
+        return _arc_rows(7 if split == "test" else 256, split)
+
+    monkeypatch.setitem(sys.modules, "datasets", types.SimpleNamespace(load_dataset=load))
+    first, second = tmp_path / "first", tmp_path / "second"
+    for path in (first, second):
+        prepare(cfg, path, "dev")
+        prepare(cfg, path, "test")
+    assert (first / "test.jsonl").read_bytes() == (second / "test.jsonl").read_bytes()
+    rows = checked_rows(first, "test", cfg)
+    for task, dataset_id, count in (("gsm8k", "openai/gsm8k", 2), ("arc", "allenai/ai2_arc", 3)):
+        source = load(dataset_id, None, revision=None, split="test", streaming=True)
+        ids = [make_row(task, "test", i, row)["id"] for i, row in enumerate(source)]
+        expected = sorted(ids, key=lambda item: (digest([19, item]), item))[:count]
+        assert [row["id"] for row in rows if row["task"] == task] == expected
+    cfg["confirmation_budget"]["test_subset"]["seed"] = 20
+    with pytest.raises(ValueError, match="test subset rule differs"):
+        checked_rows(first, "test", cfg)
+
+
 def test_prepare_preserves_partial_output_and_never_starts_dataset_access(tmp_path, monkeypatch):
     from pathlib import Path
     import pytest

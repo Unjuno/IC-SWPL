@@ -202,6 +202,23 @@ def manifest_key(cfg):
             "train_per_task": cfg["train_per_task"], "dev_per_task": cfg["dev_per_task"]}
 
 
+def confirmation_test_subset(budget):
+    subset = budget.get("test_subset")
+    if subset is None:
+        return None
+    counts = budget["test_examples_by_task"]
+    if (not isinstance(subset, dict) or set(subset) != {"method", "seed", "source_counts"}
+            or subset["method"] != "sha256_rank_v1"
+            or type(subset["seed"]) is not int or subset["seed"] < 0):
+        raise ValueError("invalid confirmation test subset rule")
+    source = subset["source_counts"]
+    if (not isinstance(source, dict) or set(source) != {"gsm8k", "arc"}
+            or any(type(source[task]) is not int or source[task] < counts[task]
+                   for task in source)):
+        raise ValueError("invalid confirmation test subset source counts")
+    return subset
+
+
 def prepare(cfg, out, split):
     from datasets import load_dataset  # lazy; only after authorization in CLI
     from collections import Counter
@@ -242,13 +259,16 @@ def prepare(cfg, out, split):
             raise FileExistsError("test already prepared")
         old = checked_rows(out, "train", cfg) + checked_rows(out, "dev", cfg)
         known = {r["prompt_hash"] for r in old}
-        rows = load("gsm8k", "test") + load("arc", "test")
-        if len(rows) != cfg["confirmation_budget"]["test_examples"]:
-            raise ValueError("official test count differs from approved budget; no test file written")
-        counts=cfg["confirmation_budget"].get("test_examples_by_task")
+        budget = cfg["confirmation_budget"]
+        counts = budget.get("test_examples_by_task")
         if not isinstance(counts,dict) or set(counts)!={"gsm8k","arc"}:
             raise ValueError("confirmation budget must fix official test examples by task")
-        if Counter(row["task"] for row in rows)!=counts:
+        subset = confirmation_test_subset(budget)
+        rows = load("gsm8k", "test") + load("arc", "test")
+        expected_source = subset["source_counts"] if subset else counts
+        if len(rows) != (sum(expected_source.values()) if subset else budget["test_examples"]):
+            raise ValueError("official test count differs from approved budget; no test file written")
+        if Counter(row["task"] for row in rows) != expected_source:
             raise ValueError("official test task counts differ from approved budget; no test file written")
         by_task={task:[row for row in rows if row["task"]==task] for task in ("gsm8k","arc")}
         rows=by_task["gsm8k"]+by_task["arc"]
@@ -260,6 +280,15 @@ def prepare(cfg, out, split):
         # Do not silently drop official test examples; reject the plan for review.
         if overlap:
             raise ValueError(f"train/dev-test exact normalized overlaps: {overlap[:20]}")
+        if subset:
+            rows = [
+                row for task in ("gsm8k", "arc")
+                for row in sorted(
+                    by_task[task],
+                    key=lambda row: (digest([subset["seed"], row["id"]]), row["id"]),
+                )[:counts[task]]
+            ]
+            manifest["test_subset"] = subset
         write_jsonl(out / "test.jsonl", rows)
         manifest["files"]["test"] = digest_bytes((out / "test.jsonl").read_bytes())
         write_json(out / "manifest.json", manifest)
@@ -273,6 +302,8 @@ def checked_rows(out, split, cfg):
     manifest = read_json(out / "manifest.json")
     if manifest["source"] != manifest_key(cfg):
         raise ValueError("data configuration mismatch")
+    if split == "test" and manifest.get("test_subset") != confirmation_test_subset(cfg["confirmation_budget"]):
+        raise ValueError("test subset rule differs from approved budget")
     path = out / f"{split}.jsonl"
     if digest_bytes(path.read_bytes()) != manifest["files"][split]:
         raise ValueError("split hash mismatch")
