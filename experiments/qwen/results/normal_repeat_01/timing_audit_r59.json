@@ -1,0 +1,364 @@
+{
+  "budget_candidates_without_safety_margin": {
+    "eval_draw_seconds": 62.73078465999859,
+    "evaluation_job_overhead_seconds": 86.2643950000056,
+    "job_overhead_seconds": 86.2643950000056,
+    "train_step_seconds": 84.17075403200033,
+    "training_job_overhead_seconds": 74.70549973800007
+  },
+  "code": {
+    "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+    "git_commit": "20d841e5783aa0379e76c20321870ca3bc025726"
+  },
+  "environment_note": "training sources must match one another and evaluation sources must match one another; Colab training and local evaluation may use different environments",
+  "environments": {
+    "evaluation": {
+      "bf16_supported": null,
+      "cpu_capability": "AVX2",
+      "cuda": null,
+      "cuda_arch_list": null,
+      "device": "cpu",
+      "driver_version": null,
+      "gpu": null,
+      "gpu_compute_capability": null,
+      "mkldnn_available": true,
+      "mkldnn_enabled": true,
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.12.12",
+      "torch": "2.6.0+cpu",
+      "torch_num_interop_threads": 16,
+      "torch_num_threads": 4,
+      "transformers": "4.52.4",
+      "vram_bytes": null
+    },
+    "training": {
+      "bf16_supported": true,
+      "cuda": "13.0",
+      "cuda_arch_list": [
+        "sm_100",
+        "sm_120",
+        "sm_75",
+        "sm_80",
+        "sm_86",
+        "sm_90"
+      ],
+      "device": "cuda",
+      "driver_version": "580.82.07",
+      "gpu": "Tesla T4",
+      "gpu_compute_capability": [
+        7,
+        5
+      ],
+      "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+      "python": "3.13.18",
+      "torch": "2.14.1+cu130",
+      "transformers": "4.52.4",
+      "vram_bytes": 15637086208
+    }
+  },
+  "evaluation_timing_note": "request p95/max use only length-eligible requests that actually generated; loop mean divides the complete measured loop (including length failures and JSONL writes) by generated requests, conservatively retaining overhead",
+  "measurements": {
+    "evaluation_batch_elapsed_max_seconds": 0.0,
+    "evaluation_batch_preparation_max_seconds": 0.0,
+    "evaluation_draws": 256,
+    "evaluation_generation_requests": 256,
+    "evaluation_length_failures": 0,
+    "evaluation_loop_mean_max_seconds": 30.169857484374916,
+    "evaluation_process_overhead_max_seconds": 86.2643950000056,
+    "evaluation_process_peak_rss_max_bytes": 9252552704,
+    "evaluation_process_peak_rss_source_count": 2,
+    "evaluation_request_max_seconds": 81.52051249999204,
+    "evaluation_request_p95_max_seconds": 62.73078465999859,
+    "evaluation_setup_max_seconds": 84.43660630000522,
+    "evaluation_system_available_ram_before_model_load_min_bytes": 42280783872,
+    "training_final_artifact_save_max_seconds": 0.06995813899993664,
+    "training_setup_max_seconds": 74.63554159900013,
+    "training_update_sample_max_seconds": 84.17075403200033,
+    "training_update_samples": 100,
+    "training_update_samples_min_per_source": 100
+  },
+  "minimum_evaluation_generation_requests_per_source": 100,
+  "model_config_identity": {
+    "alpha": 0.05,
+    "attention_backend": "sdpa",
+    "chunk": 131072,
+    "copula_dim": 4,
+    "dtype": "bfloat16",
+    "initial_support_fraction": 0.25,
+    "layer": 14,
+    "model_id": "Qwen/Qwen3-4B",
+    "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "recompute": true,
+    "shape": [
+      2560,
+      9728
+    ],
+    "tokenizer_id": "Qwen/Qwen3-4B",
+    "tokenizer_revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "overhead_definition": "evaluation process_elapsed_seconds minus the sum of completed shard resource_metrics.elapsed_seconds; includes startup, preparation, batch/shard orchestration and finalization outside measured shard loops",
+  "report_sha256": "ebc6009eefa75b1c9f52ca49e8ee113cf3fa27624ff7e54afac612a1c91b3c3c",
+  "report_sha256_scope": "canonical report JSON before adding report_sha256",
+  "resource_measurements": {
+    "evaluation_sources": [
+      {
+        "environment": {
+          "bf16_supported": null,
+          "cpu_capability": "AVX2",
+          "cuda": null,
+          "cuda_arch_list": null,
+          "device": "cpu",
+          "driver_version": null,
+          "gpu": null,
+          "gpu_compute_capability": null,
+          "mkldnn_available": true,
+          "mkldnn_enabled": true,
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.12.12",
+          "torch": "2.6.0+cpu",
+          "torch_num_interop_threads": 16,
+          "torch_num_threads": 4,
+          "transformers": "4.52.4",
+          "vram_bytes": null
+        },
+        "process_memory_source": "Windows GetProcessMemoryInfo",
+        "process_peak_rss_bytes": 9144496128,
+        "process_rss_before_model_load_bytes": 221581312,
+        "source": {
+          "artifacts": {
+            "config.json": {
+              "path": "panel/swpl_corr_101/config.json",
+              "sha256": "f0702088fd3592f4bd0e615f8a90687dddf81ea44c43e1006db42687d9e24ee1"
+            },
+            "environment.json": {
+              "path": "panel/swpl_corr_101/environment.json",
+              "sha256": "3199fdef71b4263436666ab4d231878bfa3e12dff1a72d5831b6e5e9258bb0b9"
+            },
+            "eval_items.jsonl": {
+              "path": "panel/swpl_corr_101/eval_items.jsonl",
+              "sha256": "d27c98cf6d52ccc639c9e2e474e43ee6c8f7fdbf376b25867c759c530be113c2"
+            },
+            "resource_metrics.json": {
+              "path": "panel/swpl_corr_101/resource_metrics.json",
+              "sha256": "313b0107f932ed6b4c71442aca177edfa6b47ee82df3e65c894f3dce198088e2"
+            },
+            "run.json": {
+              "path": "panel/swpl_corr_101/run.json",
+              "sha256": "b1d052241c2ddde258c888700e7c3c2d77483109e54066afa3dc6b6fd24b3c2a"
+            },
+            "status.json": {
+              "path": "panel/swpl_corr_101/status.json",
+              "sha256": "bde2ae34c8eae2ad46d63eced7b1e5e5fc07cbe9b63108f88c3663521bc6af23"
+            },
+            "summary.json": {
+              "path": "panel/swpl_corr_101/summary.json",
+              "sha256": "d8c02ab61bbe5e4cbdfb19a9e09204123b50c033bcdc0ebb78c64ef0f32e3bb5"
+            }
+          },
+          "run_dir": "panel/swpl_corr_101"
+        },
+        "system_available_ram_before_model_load_bytes": 42280783872
+      },
+      {
+        "environment": {
+          "bf16_supported": null,
+          "cpu_capability": "AVX2",
+          "cuda": null,
+          "cuda_arch_list": null,
+          "device": "cpu",
+          "driver_version": null,
+          "gpu": null,
+          "gpu_compute_capability": null,
+          "mkldnn_available": true,
+          "mkldnn_enabled": true,
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.12.12",
+          "torch": "2.6.0+cpu",
+          "torch_num_interop_threads": 16,
+          "torch_num_threads": 4,
+          "transformers": "4.52.4",
+          "vram_bytes": null
+        },
+        "process_memory_source": "Windows GetProcessMemoryInfo",
+        "process_peak_rss_bytes": 9252552704,
+        "process_rss_before_model_load_bytes": 1124372480,
+        "source": {
+          "artifacts": {
+            "config.json": {
+              "path": "panel/swpl_corr_ind_eval_101/config.json",
+              "sha256": "f0702088fd3592f4bd0e615f8a90687dddf81ea44c43e1006db42687d9e24ee1"
+            },
+            "environment.json": {
+              "path": "panel/swpl_corr_ind_eval_101/environment.json",
+              "sha256": "3199fdef71b4263436666ab4d231878bfa3e12dff1a72d5831b6e5e9258bb0b9"
+            },
+            "eval_items.jsonl": {
+              "path": "panel/swpl_corr_ind_eval_101/eval_items.jsonl",
+              "sha256": "cd13e1877e0db1a317aeb43aa003527404665a78a336c2324630174ff580c873"
+            },
+            "resource_metrics.json": {
+              "path": "panel/swpl_corr_ind_eval_101/resource_metrics.json",
+              "sha256": "b90559c47871ef7623cb7ef60b6000576b362b587a2b3569b16a2f5ec326cc34"
+            },
+            "run.json": {
+              "path": "panel/swpl_corr_ind_eval_101/run.json",
+              "sha256": "1aae70056b30e7a96336348ffe748799ba8517a7a8ca50e163bd1f3e65493ab7"
+            },
+            "status.json": {
+              "path": "panel/swpl_corr_ind_eval_101/status.json",
+              "sha256": "7e995a16339101bed5392f420d172252bfe0fc915c04a5b06479c159dce28e36"
+            },
+            "summary.json": {
+              "path": "panel/swpl_corr_ind_eval_101/summary.json",
+              "sha256": "77aec85bc2f340db8323a8bcebd6c608709ca53030ebab6b7a155bda7d78247e"
+            }
+          },
+          "run_dir": "panel/swpl_corr_ind_eval_101"
+        },
+        "system_available_ram_before_model_load_bytes": 46210113536
+      }
+    ]
+  },
+  "review": {
+    "add_runtime_and_storage_margin": true,
+    "confirmation_timing_source_example": {
+      "path": "<report_path>",
+      "report_sha256": "<report_sha256>"
+    },
+    "not_an_approval_or_provider_quote": true,
+    "required": true
+  },
+  "schema": 3,
+  "scope": "development timing only; reads run artifacts, not model/data/test files",
+  "sources": {
+    "evaluation": [
+      {
+        "artifacts": {
+          "config.json": {
+            "path": "panel/swpl_corr_101/config.json",
+            "sha256": "f0702088fd3592f4bd0e615f8a90687dddf81ea44c43e1006db42687d9e24ee1"
+          },
+          "environment.json": {
+            "path": "panel/swpl_corr_101/environment.json",
+            "sha256": "3199fdef71b4263436666ab4d231878bfa3e12dff1a72d5831b6e5e9258bb0b9"
+          },
+          "eval_items.jsonl": {
+            "path": "panel/swpl_corr_101/eval_items.jsonl",
+            "sha256": "d27c98cf6d52ccc639c9e2e474e43ee6c8f7fdbf376b25867c759c530be113c2"
+          },
+          "resource_metrics.json": {
+            "path": "panel/swpl_corr_101/resource_metrics.json",
+            "sha256": "313b0107f932ed6b4c71442aca177edfa6b47ee82df3e65c894f3dce198088e2"
+          },
+          "run.json": {
+            "path": "panel/swpl_corr_101/run.json",
+            "sha256": "b1d052241c2ddde258c888700e7c3c2d77483109e54066afa3dc6b6fd24b3c2a"
+          },
+          "status.json": {
+            "path": "panel/swpl_corr_101/status.json",
+            "sha256": "bde2ae34c8eae2ad46d63eced7b1e5e5fc07cbe9b63108f88c3663521bc6af23"
+          },
+          "summary.json": {
+            "path": "panel/swpl_corr_101/summary.json",
+            "sha256": "d8c02ab61bbe5e4cbdfb19a9e09204123b50c033bcdc0ebb78c64ef0f32e3bb5"
+          }
+        },
+        "run_dir": "panel/swpl_corr_101"
+      },
+      {
+        "artifacts": {
+          "config.json": {
+            "path": "panel/swpl_corr_ind_eval_101/config.json",
+            "sha256": "f0702088fd3592f4bd0e615f8a90687dddf81ea44c43e1006db42687d9e24ee1"
+          },
+          "environment.json": {
+            "path": "panel/swpl_corr_ind_eval_101/environment.json",
+            "sha256": "3199fdef71b4263436666ab4d231878bfa3e12dff1a72d5831b6e5e9258bb0b9"
+          },
+          "eval_items.jsonl": {
+            "path": "panel/swpl_corr_ind_eval_101/eval_items.jsonl",
+            "sha256": "cd13e1877e0db1a317aeb43aa003527404665a78a336c2324630174ff580c873"
+          },
+          "resource_metrics.json": {
+            "path": "panel/swpl_corr_ind_eval_101/resource_metrics.json",
+            "sha256": "b90559c47871ef7623cb7ef60b6000576b362b587a2b3569b16a2f5ec326cc34"
+          },
+          "run.json": {
+            "path": "panel/swpl_corr_ind_eval_101/run.json",
+            "sha256": "1aae70056b30e7a96336348ffe748799ba8517a7a8ca50e163bd1f3e65493ab7"
+          },
+          "status.json": {
+            "path": "panel/swpl_corr_ind_eval_101/status.json",
+            "sha256": "7e995a16339101bed5392f420d172252bfe0fc915c04a5b06479c159dce28e36"
+          },
+          "summary.json": {
+            "path": "panel/swpl_corr_ind_eval_101/summary.json",
+            "sha256": "77aec85bc2f340db8323a8bcebd6c608709ca53030ebab6b7a155bda7d78247e"
+          }
+        },
+        "run_dir": "panel/swpl_corr_ind_eval_101"
+      }
+    ],
+    "training": [
+      {
+        "artifacts": {
+          "config.json": {
+            "path": "checkpoint_copies/swpl_corr/config.json",
+            "sha256": "f0702088fd3592f4bd0e615f8a90687dddf81ea44c43e1006db42687d9e24ee1"
+          },
+          "environment.json": {
+            "path": "checkpoint_copies/swpl_corr/environment.json",
+            "sha256": "9cad87abe494aad4863b96aa66bbd35d0254c7d12b4a68ac26003be221f99b72"
+          },
+          "resource_metrics.json": {
+            "path": "checkpoint_copies/swpl_corr/resource_metrics.json",
+            "sha256": "09bc29b699c99794fb971354fb9476419e1958979846951be44e933612cbd2e7"
+          },
+          "run.json": {
+            "path": "checkpoint_copies/swpl_corr/run.json",
+            "sha256": "b1f32280376fdbf2e1ff68c7a9e982c61868e29bb25ef8a48259879c7b2ebe5f"
+          },
+          "status.json": {
+            "path": "checkpoint_copies/swpl_corr/status.json",
+            "sha256": "dc14fa6469994c3aaa4263d02e7ae47436990ced6990615dcbe7e0e3f5fb9bb3"
+          }
+        },
+        "run_dir": "checkpoint_copies/swpl_corr"
+      }
+    ]
+  },
+  "timing_config_identities": {
+    "evaluation": {
+      "alpha": 0.05,
+      "chunk": 131072,
+      "compute_nll": false,
+      "copula_dim": 4,
+      "draws": 4,
+      "eval_shards": 1,
+      "eval_shards_per_process": 1,
+      "evaluation_dtype": "bfloat16",
+      "initial_support_fraction": 0.25,
+      "max_new_tokens": 128,
+      "max_tokens": 512,
+      "recompute": true
+    },
+    "training": {
+      "alpha": 0.05,
+      "chunk": 131072,
+      "compute_nll": false,
+      "copula_dim": 4,
+      "draws": 4,
+      "eval_shards": 1,
+      "eval_shards_per_process": 1,
+      "grad_accum": 16,
+      "grad_clip": 1,
+      "initial_support_fraction": 0.25,
+      "lr": 0.0001,
+      "max_new_tokens": 128,
+      "max_tokens": 512,
+      "optimizer_backend": "default",
+      "recompute": true,
+      "weight_decay": 0
+    }
+  }
+}

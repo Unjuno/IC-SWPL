@@ -25,13 +25,23 @@ def finite_nonnegative(value,name):
     return float(value)
 
 
-def _environment_identity_from_record(env,label):
+def _environment_identity_from_record(env,label,*,allow_cpu=False):
     packages=env.get("packages",{})
     identity={key:env.get(key) for key in
               ("python","platform","torch","cuda","device","gpu","vram_bytes",
                "gpu_compute_capability","cuda_arch_list","bf16_supported")}
     identity["transformers"]=packages.get("transformers")
     identity["driver_version"]=None
+    if allow_cpu and identity["device"]=="cpu":
+        cpu_keys=("cpu_capability","mkldnn_available","mkldnn_enabled",
+                  "torch_num_threads","torch_num_interop_threads")
+        identity.update({key:env.get(key) for key in cpu_keys})
+        if (not all(identity[key] for key in ("python","platform","torch","transformers","cpu_capability"))
+                or any(type(identity[key]) is not int or identity[key]<1
+                       for key in ("torch_num_threads","torch_num_interop_threads"))
+                or any(type(identity[key]) is not bool for key in ("mkldnn_available","mkldnn_enabled"))):
+            raise ValueError(f"timing evidence lacks CPU runtime identity: {label}")
+        return identity
     nvidia=env.get("nvidia_smi")
     if isinstance(nvidia,str):
         fields=[field.strip() for field in nvidia.split(",")]
@@ -41,10 +51,6 @@ def _environment_identity_from_record(env,label):
     if not identity["driver_version"] or not identity["transformers"]:
         raise ValueError(f"timing evidence lacks driver or Transformers version: {label}")
     return identity
-
-
-def _environment_identity(path):
-    return _environment_identity_from_record(read_json(path),path)
 
 
 def _base_run(run_dir,expected_command):
@@ -69,7 +75,9 @@ def _base_run(run_dir,expected_command):
     environment_path=folder/"environment.json"
     if not environment_path.is_file():
         raise ValueError(f"missing environment record: {environment_path}")
-    return folder,run,cfg,_environment_identity(environment_path)
+    env=_environment_identity_from_record(read_json(environment_path),environment_path,
+                                          allow_cpu=expected_command=="eval")
+    return folder,run,cfg,env
 
 
 def _source_record(folder,files):
@@ -204,7 +212,7 @@ def _eval_sample(run_dir,min_generation_requests):
                 or batch.get("evaluation_base_sha",summary.get("evaluation_base_sha",
                                                                 summary.get("base_sha")))!=evaluation_base_sha):
             raise ValueError(f"evaluation batch manifest does not match its completed dev shard: {batch_path}")
-        batch_environment=_environment_identity_from_record(batch.get("environment",{}),batch_path)
+        batch_environment=_environment_identity_from_record(batch.get("environment",{}),batch_path,allow_cpu=True)
         if batch_environment!=env:
             raise ValueError(f"evaluation batch/shard environments differ: {batch_path}")
         batch_preparation_seconds=finite_nonnegative(
@@ -400,7 +408,7 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100,
                          for item in evaluations
                          if item["resource_memory"]["system_available_ram_before_model_load_bytes"] is not None]
     return {"schema":3,"scope":"development timing only; reads run artifacts, not model/data/test files",
-            "environment_note":"training sources must match one another and evaluation sources must match one another; Colab training and local CUDA evaluation may use different environments",
+            "environment_note":"training sources must match one another and evaluation sources must match one another; Colab training and local evaluation may use different environments",
             "evaluation_timing_note":"request p95/max use only length-eligible requests that actually generated; loop mean divides the complete measured loop (including length failures and JSONL writes) by generated requests, conservatively retaining overhead",
             "overhead_definition":"evaluation process_elapsed_seconds minus the sum of completed shard resource_metrics.elapsed_seconds; includes startup, preparation, batch/shard orchestration and finalization outside measured shard loops",
             "environments":{"training":train_environment,"evaluation":eval_environment},

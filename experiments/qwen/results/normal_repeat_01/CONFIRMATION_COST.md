@@ -54,3 +54,9 @@ In a new run of the 10-seed, 256-example, four-draw synthetic design, the family
 The 10-seed workload under the same cost assumptions is 23,296 evaluation requests, approximately 195 CPU loop hours and 23.18 hours of correlated-arm T4 training (30.59 CU before overhead). The 99% secondary intervals are a design candidate. The simulation uses one response generator and leaves error control under different response and variance assumptions unverified. The development scoring protocol remains as recorded.
 
 [Wider-interval calibration output](confirmation_calibration_10x256x4_99_1000.json)
+
+## Audited inputs for a compute ceiling
+
+The [timing audit](timing_audit_r59.json) uses 100 measured correlated-training updates on T4 and 256 generated development requests from the correlated and same-controller correlation-removal arms on local CPU. It records 84.17 seconds as the largest measured training update, 62.73 seconds as the larger evaluation request p95, and 86.26 seconds as the larger per-process overhead. These values precede the runtime margin and account-specific review required for a ceiling. The earlier workload table uses a mean loop time and represents expected workload rather than a conservative ceiling.
+
+The public audit shortens source paths relative to the verified run bundle and recomputes the report digest. The source file digests are preserved. The timing measurements bind the recorded model/config identity and original run commit; they do not replace validation of a new executable release.

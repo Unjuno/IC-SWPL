@@ -27,6 +27,23 @@ def test_compute_capability_is_part_of_hardware_timing_identity():
            _environment_identity_from_record(changed,"source")
 
 
+def test_cpu_timing_identity_is_allowed_only_for_evaluation():
+    record = {
+        "device": "cpu", "python": "3.12.12", "platform": "Windows",
+        "torch": "2.6.0+cpu", "packages": {"transformers": "4.52.4"},
+        "cpu_capability": "AVX2", "mkldnn_available": True, "mkldnn_enabled": True,
+        "torch_num_threads": 4, "torch_num_interop_threads": 16,
+    }
+    identity = _environment_identity_from_record(record, "evaluation", allow_cpu=True)
+    assert identity != _environment_identity_from_record(
+        {**record, "torch_num_threads": 8}, "evaluation", allow_cpu=True)
+    with pytest.raises(ValueError, match="not from a recorded CUDA GPU"):
+        _environment_identity_from_record(record, "training")
+    with pytest.raises(ValueError, match="lacks CPU runtime identity"):
+        _environment_identity_from_record(
+            {**record, "torch_num_threads": None}, "evaluation", allow_cpu=True)
+
+
 def config(eval_shards=1):
     return {"stage":"dev","model":{"id":"Qwen/Qwen3-0.6B","revision":"model-rev"},
             "tokenizer":{"id":"Qwen/Qwen3-0.6B","revision":"tokenizer-rev"},
