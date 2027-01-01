@@ -46,3 +46,11 @@ With 20 seeds, 256 examples and four draws, the same synthetic design gave 94.0%
 Training the correlated arm at the observed T4 rate would take about 46.35 GPU hours and 61.19 CU before overhead. The development CPU benchmark yields 46,336 requests and about 388 CPU loop hours for the two stochastic arms plus paired deterministic outcomes. The workload uses the assumptions described above. It was computed without official test access and has no execution approval.
 
 [Twenty-seed calibration output](confirmation_calibration_20x256x4_1000.json)
+
+## Wider secondary intervals
+
+In a new run of the 10-seed, 256-example, four-draw synthetic design, the familywise null exclusion rate across two shared-target comparisons was 6.6% (Wilson 95% interval 5.2–8.3%) at nominal 97.5% intervals and 2.7% (1.9–3.9%) at nominal 99% intervals. Each scenario used 1,000 simulated trials. With 99% intervals, the rule requiring a positive lower bound and a point estimate of at least five points passed in 51.1% of trials with a true five-point gain and 99.3% with a 7.5-point gain. These are unpaired simulation estimates across confidence levels. Their differences include Monte Carlo variability.
+
+The 10-seed workload under the same cost assumptions is 23,296 evaluation requests, approximately 195 CPU loop hours and 23.18 hours of correlated-arm T4 training (30.59 CU before overhead). The 99% secondary intervals are a design candidate. The simulation uses one response generator and leaves error control under different response and variance assumptions unverified. The development scoring protocol remains as recorded.
+
+[Wider-interval calibration output](confirmation_calibration_10x256x4_99_1000.json)
