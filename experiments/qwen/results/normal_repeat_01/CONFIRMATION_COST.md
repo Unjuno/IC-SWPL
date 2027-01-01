@@ -38,3 +38,11 @@ With 300 simulated trials, task effect offsets of ±8 percentage points and a sh
 With 256 examples, four draws and shared-target null comparisons, the two nominal 97.5% intervals had familywise null exclusion of 8.9% for five seeds (Wilson 95% interval 7.3–10.8%) and 6.1% for ten seeds (4.8–7.8%). Under the specified synthetic generator the five-seed design exceeds 5%. The ten-seed result leaves nominal control unresolved. Null coverage of nominal 95% intervals was 90.9% and 94.6%, respectively. With a true gain of 7.5 points, the nominal 95% interval and five-point estimate rule passed in 95.1% and 99.6% of trials. These predictions are conditional on the simulated distribution and do not repair the observed Qwen scoring floor.
 
 [Five seeds](confirmation_calibration_5x256x4_1000.json) · [Ten seeds](confirmation_calibration_10x256x4_1000.json)
+
+## Twenty-seed candidate
+
+With 20 seeds, 256 examples and four draws, the same synthetic design gave 94.0% and 96.7% null coverage for the nominal 95% and 97.5% intervals. The shared-target familywise null exclusion rate across two nominal 97.5% comparisons was 5.8% in 1,000 simulated trials (Wilson 95% interval 4.5–7.4%). The result leaves nominal 5% control unresolved. With true gains of 5 and 7.5 points, the 95% interval and five-point estimate rule passed in 49.5% and 99.9% of trials, respectively. These are conditional simulation results. The generator omits deterministic controls and the observed strict scoring floor.
+
+Training the correlated arm at the observed T4 rate would take about 46.35 GPU hours and 61.19 CU before overhead. The development CPU benchmark yields 46,336 requests and about 388 CPU loop hours for the two stochastic arms plus paired deterministic outcomes. The workload uses the assumptions described above. It was computed without official test access and has no execution approval.
+
+[Twenty-seed calibration output](confirmation_calibration_20x256x4_1000.json)
