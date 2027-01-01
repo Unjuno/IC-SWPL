@@ -1,5 +1,13 @@
 # Current limitations
 
+## R59 normal development
+
+- The locked panel has 32 examples and one training seed. The strict scoring rule gives frozen and correlated IC-SWPL zero correct responses. LoRA improves strict ARC scores through answer formatting on this panel. Task-level results under alternate scoring rules and per-request outputs are available in the [output diagnostics](results/normal_repeat_01/OUTPUT_DIAGNOSTIC.md).
+- The expected-weight comparison uses one BF16 rounding of a pre-rounding mean. Sampling and rounding can yield a different mean. The recorded coordinate-level quadrature uses 128 selected coordinates on each of two inputs and leaves the magnitude of the task-level effect unresolved. Attribution to stochasticity requires a control that accounts for this rounding difference.
+- Terminal checkpoint copies for all five trained arms passed independent CPU restoration. The original runtime disappeared before the independent Notebook shutdown audit and original ledger could be recovered. The copies establish the saved training endpoint. Exact resumption and complete runtime handoff remain unverified. See the [training record](results/normal_repeat_01/TRAINING.md).
+- Extrapolating the tested emulated-BF16 T4 and local CPU to new hardware or prompts requires new measurements. The [confirmation cost analysis](results/normal_repeat_01/CONFIRMATION_COST.md) includes scenarios and synthetic calibration. Between-seed uncertainty is unidentified by the single-seed development trial.
+
+
 ## R15 development (2026-12-26)
 
 - [R15 lost its runtime](results/normal_t4_emulated_r15/seed_101/interruption/README.md) during a gap in host monitoring. Only the first two arms have verified terminal copies. Step 51 of the static control appears in the log, while its last externally restored checkpoint is step 50. No whole-seed comparison can be made. The new host collector needs a running host, network access and valid CLI credentials.
