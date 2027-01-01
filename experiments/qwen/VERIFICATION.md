@@ -575,3 +575,10 @@
 ## 2026-12-06 post-plan commit regression check
 
 - At HEAD `8dd9991f874ca41dfdd61f314f00118383c8f41c`, reran `CUDA_VISIBLE_DEVICES= /home/user/.venvs/ic-swpl-local-cuda/bin/python -m pytest -q tests` from WSL: 251 passed in 30.80 seconds. This is an offline CPU/fixture check only; no Colab, Qwen, data, or GPU was accessed.
+
+## 2027-01-01 Windows and WSL offline regression
+
+Windows CPU, Hub and datasets offline, CUDA hidden: 501 passed, 4 skipped. The skips cover symlink creation and POSIX signal behavior.
+
+WSL Ubuntu CPU, Hub and datasets offline, CUDA hidden: all 43 tests covering resume, job watching and artifact transfer passed in 92.15 seconds with no skips. This exercises synthetic interrupted/uninterrupted training and operating-system behavior including process-group shutdown and artifact handling. Production Qwen interruption/restart, GPU determinism and Drive durability remain unverified.
+Tested commit: cec55c6d24cb63f206bfa2dbc30bbf10c09a906d.
