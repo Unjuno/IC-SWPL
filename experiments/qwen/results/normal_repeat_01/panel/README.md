@@ -1,6 +1,6 @@
 # Replay the completed development scores
 
-These files preserve 32 requests each for the frozen model and deterministic correction, and 128 requests each for the correlated, independently trained and input-independent perturbation arms from the same 32 development examples. The generation JSONL files retain their original bytes so the SHA-256 values in each summary still match. The published run metadata uses relative references in place of workstation paths.
+These files preserve 32 requests each for the frozen model, deterministic correction and LoRA, and 128 requests each for the correlated, independently trained and input-independent perturbation arms from the same 32 development examples. The generation JSONL files retain their original bytes so the SHA-256 values in each summary still match. The published run metadata uses relative references in place of workstation paths.
 
 Prepare the verified training and development splits following the [local evaluation runbook](../../../LOCAL_EVAL_RUNBOOK.md). The expected development file digest is in each arm's data manifest. Use the Qwen Python environment and run the following from `experiments/qwen`, replacing the data path with the directory that contains `manifest.json` and `dev.jsonl`. The replay does not load Qwen weights.
 
@@ -10,9 +10,9 @@ from tools.compare_dev_scoring import audited_draws
 
 data = Path("/path/to/verified-data")
 panel = Path("results/normal_repeat_01/panel")
-for arm in ("frozen_101", "swpl_corr_101", "swpl_ind_101", "swpl_static_101", "det_101"):
+for arm in ("frozen_101", "swpl_corr_101", "swpl_ind_101", "swpl_static_101", "det_101", "lora_101"):
     record = audited_draws(panel / arm, data, panel_only=True)
     print(arm, record["macro_accuracy"])
 ```
 
-All five arms give strict 0% and historical 37.5%. Markdown sensitivity gives 56.25% for frozen, correlated and deterministic correction, 57.03% for the independently trained control, and 57.81% for input-independent perturbations. [Frozen comparison](../paired_frozen_correlated.json) · [Independent training comparison](../paired_correlated_independently_trained.json). · [Input-independent training comparison](../paired_correlated_input_independent.json). · [Deterministic correction comparison](../paired_deterministic_correction.json).
+All six arms give historical 37.5%. LoRA gives strict 37.5%; the other five arms give strict 0%. Markdown sensitivity gives 56.25% for frozen, correlated and deterministic correction, 57.03% for the independently trained control, 57.81% for input-independent perturbations, and 37.5% for LoRA. [Frozen comparison](../paired_frozen_correlated.json) · [Independent training comparison](../paired_correlated_independently_trained.json). · [Input-independent training comparison](../paired_correlated_input_independent.json). · [Deterministic correction comparison](../paired_deterministic_correction.json). · [LoRA comparison](../paired_lora.json).
