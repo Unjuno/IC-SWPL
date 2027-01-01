@@ -1,0 +1,90 @@
+{
+  "hypothesis": "H-F2",
+  "status": "UNCERTAIN",
+  "scope": "development_subset_only",
+  "controller_sha": "d1001e1864dd47fb8eab51e51576445b05886156685b3fb1b111e9a889c34b73",
+  "seed": 101,
+  "rules": {
+    "recorded": {
+      "effect": 0.0,
+      "ci": null,
+      "bootstrap_ci": [
+        0.0,
+        0.0
+      ],
+      "interval_method": "crossed percentile bootstrap",
+      "combined_variance_components": null,
+      "confidence": 0.975,
+      "seed_effects": {
+        "101": 0.0
+      },
+      "variance_components_by_task": {
+        "arc": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        },
+        "gsm8k": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        }
+      },
+      "seeds": 1,
+      "bootstrap_reps": 10000,
+      "interval_warning": "No spread in the estimated interval. Equivalence is not established."
+    },
+    "protocol": {
+      "effect": 0.0,
+      "ci": null,
+      "bootstrap_ci": [
+        0.0,
+        0.0
+      ],
+      "interval_method": "crossed percentile bootstrap",
+      "combined_variance_components": null,
+      "confidence": 0.975,
+      "seed_effects": {
+        "101": 0.0
+      },
+      "variance_components_by_task": {
+        "arc": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        },
+        "gsm8k": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        }
+      },
+      "seeds": 1,
+      "bootstrap_reps": 10000,
+      "interval_warning": "No spread in the estimated interval. Equivalence is not established."
+    },
+    "markdown_sensitivity": {
+      "effect": 0.0,
+      "ci": null,
+      "bootstrap_ci": [
+        0.0,
+        0.0
+      ],
+      "interval_method": "crossed percentile bootstrap",
+      "combined_variance_components": null,
+      "confidence": 0.975,
+      "seed_effects": {
+        "101": 0.0
+      },
+      "variance_components_by_task": {
+        "arc": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        },
+        "gsm8k": {
+          "status": "UNCERTAIN",
+          "reason": "need at least two seeds, examples, and draws"
+        }
+      },
+      "seeds": 1,
+      "bootstrap_reps": 10000,
+      "interval_warning": "No spread in the estimated interval. Equivalence is not established."
+    }
+  }
+}

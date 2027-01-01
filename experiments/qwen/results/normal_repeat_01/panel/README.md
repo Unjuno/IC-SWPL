@@ -16,3 +16,5 @@ for arm in ("frozen_101", "swpl_corr_101", "swpl_ind_101", "swpl_static_101", "d
 ```
 
 All six arms give historical 37.5%. LoRA gives strict 37.5%; the other five arms give strict 0%. Markdown sensitivity gives 56.25% for frozen, correlated and deterministic correction, 57.03% for the independently trained control, 57.81% for input-independent perturbations, and 37.5% for LoRA. [Frozen comparison](../paired_frozen_correlated.json) · [Independent training comparison](../paired_correlated_independently_trained.json). · [Input-independent training comparison](../paired_correlated_input_independent.json). · [Deterministic correction comparison](../paired_deterministic_correction.json). · [LoRA comparison](../paired_lora.json).
+
+The same-controller correlation-removal arm is also complete. Add `swpl_corr_ind_eval_101` to the replay loop for its 128 additional requests. It reproduces the correlated arm's macro accuracy under all three scoring rules. The [paired audit](../paired_correlation_removal.json) records three zero differences and the lack of spread in the intervals. With a single seed and 32 questions, H-F2 remains UNCERTAIN.
