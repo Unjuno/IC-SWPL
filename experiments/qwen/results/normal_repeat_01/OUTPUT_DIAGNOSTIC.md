@@ -19,3 +19,11 @@ Midpoint quadrature over 128 selected coordinates per input estimated a mean pro
 LoRA and the frozen model answered the same 12 of 16 ARC items correctly under both the historical and Markdown-sensitivity parsers. Under the strict bare-label parser, LoRA retained all 12 and the frozen model retained none. On GSM8K, both had zero strict correct answers. The Markdown-sensitivity parser recovered six correct frozen answers and zero LoRA answers. These task-level results explain the ranking change between scoring rules in this development subset.
 
 [LoRA paired audit](paired_lora.json)
+
+## Same-controller correlation removal
+
+Correlation removal changed the raw answer string for 18 of 128 matched input-and-draw indices, on eight GSM8K questions. All 64 ARC strings matched. The comparison matches the recorded indices and the controller hash; the two inference conditions need not share the same sampled uniforms. String changes describe the realized responses. All three scoring rules gave a paired accuracy difference of zero.
+
+The correlation-removal arm took 3,113.33 seconds including setup, with a mean of 24.19 seconds per request in the loop. The correlated arm took 3,946.18 seconds, with a loop mean of 30.17 seconds. These are observed wall-clock costs from different time windows with different host workload. They leave the isolated runtime cost of correlation unidentified.
+
+[Same-controller paired audit](paired_correlation_removal.json)
