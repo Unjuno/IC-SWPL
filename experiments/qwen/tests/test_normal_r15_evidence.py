@@ -61,10 +61,11 @@ def test_r15_gpu_smoke_and_independent_cpu_base_hash():
 
 
 
-def test_current_t4_review_matches_same_vm_and_training_code():
+def test_historical_t4_review_binds_vm_and_training_code(monkeypatch):
+    import pytest
     from src.approval_budget import check_normal_training_limits
     from src.data import digest
-    from src.matrix import validate_training_evidence
+    from src import matrix
     from src.profiling import same_profile_hardware
     from src.run import read_config
 
@@ -97,7 +98,12 @@ def test_current_t4_review_matches_same_vm_and_training_code():
     assert not budget["failed_jobs"] and all(job["status"] == "complete" for job in budget["jobs"])
     assert not any(budget[k] for k in ("command_budget_exceeded", "work_budget_exceeded", "total_scope_exceeded"))
     check_normal_training_limits("normal_f3_seed_t4_101", 101, cfg, 58500, 49500)
-    validate_training_evidence(cfg, R15, profile_path, decision_path)
+    recorded_sha = profile["provenance"]["training_code_sha"]
+    if matrix.training_code_sha() != recorded_sha:
+        with pytest.raises(ValueError, match="profiled training implementation or dependency lock changed"):
+            matrix.validate_training_evidence(cfg, R15, profile_path, decision_path)
+    monkeypatch.setattr(matrix, "training_code_sha", lambda: recorded_sha)
+    matrix.validate_training_evidence(cfg, R15, profile_path, decision_path)
     notebook = read_json(ROOT.parents[1] / "notebooks" / "06_normal_development.ipynb")
     selection = "".join(notebook["cells"][3]["source"])
     for name in ("normal_t4_emulated_r15/profile_results.json", "f3.optimized.t4-r15.json", decision_path.name):

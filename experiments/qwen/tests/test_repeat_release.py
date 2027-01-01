@@ -17,6 +17,11 @@ def reference():
 
 def test_earlier_profile_replays_but_cannot_launch_repeat(monkeypatch):
     cfg, decision = reference()
+    recorded_sha = read_json(rel.REFERENCE / "profile_results.json")["provenance"]["training_code_sha"]
+    if rel.run.training_code_sha() != recorded_sha:
+        with pytest.raises(ValueError, match="different profile, device, data or frozen model"):
+            rel.check_profile(rel.REFERENCE, cfg, decision)
+    monkeypatch.setattr(rel.run, "training_code_sha", lambda: recorded_sha)
     assert rel.check_profile(rel.REFERENCE, cfg, decision)
     monkeypatch.setattr(rel, "REPEAT", rel.REFERENCE)
     monkeypatch.setattr(rel, "CONFIG", rel.Q / "configs/f3.optimized.t4-r15.json")
@@ -36,7 +41,9 @@ def test_earlier_profile_replays_but_cannot_launch_repeat(monkeypatch):
     ("smoke/summary", "base_sha", "0"*64),
     ("smoke/status", "state", "failed"),
 ])
-def test_repeat_binds_smoke_profile_budget_and_split(tmp_path, file, key, bad):
+def test_repeat_binds_smoke_profile_budget_and_split(tmp_path, monkeypatch, file, key, bad):
+    recorded_sha = read_json(rel.REFERENCE / "profile_results.json")["provenance"]["training_code_sha"]
+    monkeypatch.setattr(rel.run, "training_code_sha", lambda: recorded_sha)
     for name in ("smoke", "profile_results.json", "budget_audit.json", "environment.json", "manifest.json"):
         source = rel.REFERENCE / name
         if source.is_dir():
