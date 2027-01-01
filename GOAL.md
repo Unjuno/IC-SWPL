@@ -1,6 +1,12 @@
 # IC-SWPL Qwen移植研究ゴール
 
-## 進行中の開発系列（2026年12月26日）
+## 現在状態（2027-01-01）
+
+Qwen3-4BのR59開発試験では、専用Colab T4で5条件を各100更新し、最終チェックポイントをローカルCPUで独立に復元した。32問を8条件で評価した計640件のログを公開し、3つの主要比較の正答率差は全採点規則で0ポイントだった。H-F1〜H-F3はUNCERTAIN、H-F4は未検証。元のColabランタイムでの独立終了監査ファイルは未回収で、実Qwenを中断・再開した場合の連続実行との同等性も未確認である。[開発結果と再現手順](experiments/qwen/RESULTS.md)
+
+当初のQwen3-0.6B系列には、学習と評価を完了した検証記録がない。独立確認は計画と計算上限の審査前で、公式テストは未使用。[独立確認案](experiments/qwen/plans/R59_CONFIRMATION_CANDIDATE.ja.md)と[予算試算](experiments/qwen/results/normal_repeat_01/CONFIRMATION_COST.md)に残件を記録する。
+
+## 開発系列の履歴（2026年12月26日）
 
 専用のColab T4で[Qwen3-4Bの実機検査・通常開発用の速度計測](experiments/qwen/results/normal_t4_emulated_r15/README.md)を終え、seed 101で5方式を各100更新する系列を開始した。生成と採点はローカルCPUで行う。[固定モデルの32問](experiments/qwen/results/normal_t4_emulated_r15/panel32/README.md)と[追加指示の診断](experiments/qwen/results/normal_t4_emulated_r15/FORMAT_PROBE.md)を区別する。現行の開発試験、条件付きの[追加seed](experiments/qwen/plans/PRIMARY_SEEDS.md)、事前固定と研究者承認を要する独立確認を別々に記録する。既存CUの範囲で進め、別セッションには介入しない。
 
@@ -23,7 +29,7 @@
 
 Colab環境再現、実装・実機の妥当性検査、中断後の再開可能性、公正な対照比較、事前固定した独立確認、適切な不確かさ解析、証拠に基づく結論と第三者向け再現手順を揃える。仮説否定でも研究工程は完了し得る。GPU・予算・権限が不足した場合は完了とせず、BLOCKEDまたはUNCERTAINと理由・再開条件を記録する。
 
-## 現在状態（2026-12-11）
+## 当時の状態（2026-12-11）
 
 Stage15の詳細集計は[`experiments/qwen/RESULTS.md`](experiments/qwen/RESULTS.md)、制約は[`experiments/qwen/LIMITATIONS.md`](experiments/qwen/LIMITATIONS.md)、進捗は[`PROGRESS.md`](PROGRESS.md)と[`experiments/qwen/PROGRESS.md`](experiments/qwen/PROGRESS.md)。公式testは未使用。H-F1〜H-F3の独立確認は未実施で、現時点の開発評価だけではPASS/FAILを出さない。Colab通常F3 profile・100-update比較、予算測定、十分なローカルdev評価、確認計画固定・承認、独立確認、最終報告が残っている。
 
