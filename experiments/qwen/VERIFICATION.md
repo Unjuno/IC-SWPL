@@ -582,3 +582,7 @@ Windows CPU, Hub and datasets offline, CUDA hidden: 501 passed, 4 skipped. The s
 
 WSL Ubuntu CPU, Hub and datasets offline, CUDA hidden: all 43 tests covering resume, job watching and artifact transfer passed in 92.15 seconds with no skips. This exercises synthetic interrupted/uninterrupted training and operating-system behavior including process-group shutdown and artifact handling. Production Qwen interruption/restart, GPU determinism and Drive durability remain unverified.
 Tested commit: cec55c6d24cb63f206bfa2dbc30bbf10c09a906d.
+
+## Qwen3-0.6B local CPU forward check
+
+The [fixed snapshot receipt](results/qwen3-0.6b-local-model-receipt.json) and [FP32 forward check](results/qwen3-0.6b-cpu-forward.json) record one synthetic prompt, seed 101 and four CPU threads. The check loaded the pinned local snapshot through Transformers, froze the base and used the repository Harness with configs/f3.minimum.json in FP32. The target logits were bitwise identical at zero perturbation. A single nonzero weight draw stayed within the cap, the bound tensor identity stayed fixed across three generation forwards, cached and uncached greedy token sequences matched, and the target weight hash was unchanged. Training and Colab CUDA validation remain outstanding for this series.
