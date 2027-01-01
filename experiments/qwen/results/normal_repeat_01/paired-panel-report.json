@@ -1,0 +1,834 @@
+{
+  "arms": [
+    {
+      "arm": "frozen",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+      "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+      "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+      "controller_sha": null,
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "dtype": "bfloat16",
+      "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "log_sha256": "64dfee6d360611500713065a02e98a9ff8a1f630a0823986c05a647c08edc375",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.5625,
+        "protocol": 0.0,
+        "recorded": 0.375
+      },
+      "max_new_tokens": 128,
+      "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+      "parameter_counts": {
+        "additional_parameters": 0,
+        "additional_tensor_bytes": 0,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 0
+      },
+      "request_count": 32,
+      "seconds_per_request": 36.59136809687516,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 16,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 12,
+            "parsed": 16
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 12,
+            "parsed": 16
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 5,
+          "draws": 16,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 6,
+            "parsed": 6
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 0
+          }
+        }
+      },
+      "total_seconds": 1396.0210590999923
+    },
+    {
+      "arm": "det",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+      "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+      "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+      "controller_sha": "17d3b97575f4966ecb87960558ac8755d9a26041cb3506591bd442bea5747d38",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "dtype": "bfloat16",
+      "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "log_sha256": "4cdf189dcb01aa3100f30022c79f39fff712ffc9c482b65154d5e68cebc369bd",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.5625,
+        "protocol": 0.0,
+        "recorded": 0.375
+      },
+      "max_new_tokens": 128,
+      "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+      "parameter_counts": {
+        "additional_parameters": 90714,
+        "additional_tensor_bytes": 362856,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90714
+      },
+      "request_count": 32,
+      "seconds_per_request": 23.560983721875346,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 16,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 12,
+            "parsed": 16
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 12,
+            "parsed": 16
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 5,
+          "draws": 16,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 6,
+            "parsed": 6
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 0
+          }
+        }
+      },
+      "total_seconds": 771.122162100015
+    },
+    {
+      "arm": "lora",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+      "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+      "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+      "controller_sha": "0e98066247316dbc81c0af9c930c8df7726011f0d30d24cbd7a7b4168c7344db",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "dtype": "bfloat16",
+      "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "log_sha256": "bead10e59a02bb1eb0d877936cd6ff92fb0b672884bf5e0b35f6eec5cd74965e",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.375,
+        "protocol": 0.375,
+        "recorded": 0.375
+      },
+      "max_new_tokens": 128,
+      "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+      "parameter_counts": {
+        "additional_parameters": 98304,
+        "additional_tensor_bytes": 393216,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 98304
+      },
+      "request_count": 32,
+      "seconds_per_request": 8.87196607187434,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 16,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 12,
+            "parsed": 16
+          },
+          "protocol": {
+            "correct": 12,
+            "parsed": 16
+          },
+          "recorded": {
+            "correct": 12,
+            "parsed": 16
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 0,
+          "draws": 16,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 0,
+            "parsed": 15
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 15
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 15
+          }
+        }
+      },
+      "total_seconds": 301.64717919999384
+    },
+    {
+      "arm": "swpl_corr",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+      "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+      "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+      "controller_sha": "d1001e1864dd47fb8eab51e51576445b05886156685b3fb1b111e9a889c34b73",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "dtype": "bfloat16",
+      "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "log_sha256": "d27c98cf6d52ccc639c9e2e474e43ee6c8f7fdbf376b25867c759c530be113c2",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.5625,
+        "protocol": 0.0,
+        "recorded": 0.375
+      },
+      "max_new_tokens": 128,
+      "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+      "parameter_counts": {
+        "additional_parameters": 90782,
+        "additional_tensor_bytes": 363128,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90782
+      },
+      "request_count": 128,
+      "seconds_per_request": 30.169857484374916,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 48,
+            "parsed": 64
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 48,
+            "parsed": 64
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 20,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 24,
+            "parsed": 24
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 0
+          }
+        }
+      },
+      "total_seconds": 3946.182777899987
+    },
+    {
+      "arm": "swpl_corr_ind_eval",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+      "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+      "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+      "controller_sha": "d1001e1864dd47fb8eab51e51576445b05886156685b3fb1b111e9a889c34b73",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "dtype": "bfloat16",
+      "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "log_sha256": "cd13e1877e0db1a317aeb43aa003527404665a78a336c2324630174ff580c873",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.5625,
+        "protocol": 0.0,
+        "recorded": 0.375
+      },
+      "max_new_tokens": 128,
+      "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+      "parameter_counts": {
+        "additional_parameters": 90782,
+        "additional_tensor_bytes": 363128,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90782
+      },
+      "request_count": 128,
+      "seconds_per_request": 24.186474171093778,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 48,
+            "parsed": 64
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 48,
+            "parsed": 64
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 20,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 24,
+            "parsed": 24
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 0
+          }
+        }
+      },
+      "total_seconds": 3113.3331196999934
+    },
+    {
+      "arm": "swpl_corr_mean_eval",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+      "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+      "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+      "controller_sha": "d1001e1864dd47fb8eab51e51576445b05886156685b3fb1b111e9a889c34b73",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "dtype": "bfloat16",
+      "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "log_sha256": "c2e68c59d97a6baa92c7d2b5b003a779644ce2d7d1e4ccd8f52e0ec704d4641a",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.5625,
+        "protocol": 0.0,
+        "recorded": 0.375
+      },
+      "max_new_tokens": 128,
+      "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+      "parameter_counts": {
+        "additional_parameters": 90782,
+        "additional_tensor_bytes": 363128,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90782
+      },
+      "request_count": 32,
+      "seconds_per_request": 23.61779562812444,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 16,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 12,
+            "parsed": 16
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 12,
+            "parsed": 16
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 5,
+          "draws": 16,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 6,
+            "parsed": 6
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 0
+          }
+        }
+      },
+      "total_seconds": 773.4846598999866
+    },
+    {
+      "arm": "swpl_ind",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+      "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+      "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+      "controller_sha": "09b5e652cbc5b9429c2f242e6b9e02f1db2ad04a55e9287d7d0856d2abaed4e4",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "dtype": "bfloat16",
+      "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "log_sha256": "8c124ee12e2abb77b7310a9c8502bb89de5202d8a10d244681c867d8e460cf26",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.5703125,
+        "protocol": 0.0,
+        "recorded": 0.375
+      },
+      "max_new_tokens": 128,
+      "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+      "parameter_counts": {
+        "additional_parameters": 90714,
+        "additional_tensor_bytes": 362856,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90714
+      },
+      "request_count": 128,
+      "seconds_per_request": 26.603809342187333,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 48,
+            "parsed": 64
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 48,
+            "parsed": 64
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 20,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 25,
+            "parsed": 25
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 0
+          }
+        }
+      },
+      "total_seconds": 3426.7799388999993
+    },
+    {
+      "arm": "swpl_static",
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+      "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+      "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+      "controller_sha": "0ef66d16c19456d05df0e80060de8799b516d402edffa5cb4b441f95fd577bd0",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "dtype": "bfloat16",
+      "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "log_sha256": "8d355ca58c91ae103dd481037a133defa0df2d4d56c2ef1075f52c6f893b69a9",
+      "macro_accuracy": {
+        "markdown_sensitivity": 0.578125,
+        "protocol": 0.0,
+        "recorded": 0.375
+      },
+      "max_new_tokens": 128,
+      "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c",
+      "parameter_counts": {
+        "additional_parameters": 90782,
+        "additional_tensor_bytes": 363128,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90782
+      },
+      "request_count": 128,
+      "seconds_per_request": 25.271300197656274,
+      "seed": 101,
+      "tasks": {
+        "arc": {
+          "at_token_limit": 0,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 48,
+            "parsed": 64
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 48,
+            "parsed": 64
+          }
+        },
+        "gsm8k": {
+          "at_token_limit": 20,
+          "draws": 64,
+          "input_length_failures": 0,
+          "markdown_sensitivity": {
+            "correct": 26,
+            "parsed": 26
+          },
+          "protocol": {
+            "correct": 0,
+            "parsed": 0
+          },
+          "recorded": {
+            "correct": 0,
+            "parsed": 0
+          }
+        }
+      },
+      "total_seconds": 3254.2983789000136
+    }
+  ],
+  "examples": 32,
+  "paired": {
+    "bootstrap_seed": 741,
+    "comparisons": {
+      "H-F1": {
+        "control": "frozen",
+        "rules": {
+          "markdown_sensitivity": {
+            "bootstrap_ci": [
+              0.0,
+              0.0
+            ],
+            "bootstrap_reps": 10000,
+            "ci": null,
+            "combined_variance_components": null,
+            "confidence": 0.95,
+            "effect": 0.0,
+            "interval_method": "crossed percentile bootstrap",
+            "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+            "seed_effects": {
+              "101": 0.0
+            },
+            "seeds": 1,
+            "variance_components_by_task": {
+              "arc": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              },
+              "gsm8k": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              }
+            }
+          },
+          "protocol": {
+            "bootstrap_ci": [
+              0.0,
+              0.0
+            ],
+            "bootstrap_reps": 10000,
+            "ci": null,
+            "combined_variance_components": null,
+            "confidence": 0.95,
+            "effect": 0.0,
+            "interval_method": "crossed percentile bootstrap",
+            "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+            "seed_effects": {
+              "101": 0.0
+            },
+            "seeds": 1,
+            "variance_components_by_task": {
+              "arc": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              },
+              "gsm8k": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              }
+            }
+          },
+          "recorded": {
+            "bootstrap_ci": [
+              0.0,
+              0.0
+            ],
+            "bootstrap_reps": 10000,
+            "ci": null,
+            "combined_variance_components": null,
+            "confidence": 0.95,
+            "effect": 0.0,
+            "interval_method": "crossed percentile bootstrap",
+            "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+            "seed_effects": {
+              "101": 0.0
+            },
+            "seeds": 1,
+            "variance_components_by_task": {
+              "arc": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              },
+              "gsm8k": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              }
+            }
+          }
+        },
+        "status": "UNCERTAIN"
+      },
+      "H-F2": {
+        "control": "swpl_corr_ind_eval",
+        "rules": {
+          "markdown_sensitivity": {
+            "bootstrap_ci": [
+              0.0,
+              0.0
+            ],
+            "bootstrap_reps": 10000,
+            "ci": null,
+            "combined_variance_components": null,
+            "confidence": 0.975,
+            "effect": 0.0,
+            "interval_method": "crossed percentile bootstrap",
+            "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+            "seed_effects": {
+              "101": 0.0
+            },
+            "seeds": 1,
+            "variance_components_by_task": {
+              "arc": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              },
+              "gsm8k": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              }
+            }
+          },
+          "protocol": {
+            "bootstrap_ci": [
+              0.0,
+              0.0
+            ],
+            "bootstrap_reps": 10000,
+            "ci": null,
+            "combined_variance_components": null,
+            "confidence": 0.975,
+            "effect": 0.0,
+            "interval_method": "crossed percentile bootstrap",
+            "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+            "seed_effects": {
+              "101": 0.0
+            },
+            "seeds": 1,
+            "variance_components_by_task": {
+              "arc": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              },
+              "gsm8k": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              }
+            }
+          },
+          "recorded": {
+            "bootstrap_ci": [
+              0.0,
+              0.0
+            ],
+            "bootstrap_reps": 10000,
+            "ci": null,
+            "combined_variance_components": null,
+            "confidence": 0.975,
+            "effect": 0.0,
+            "interval_method": "crossed percentile bootstrap",
+            "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+            "seed_effects": {
+              "101": 0.0
+            },
+            "seeds": 1,
+            "variance_components_by_task": {
+              "arc": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              },
+              "gsm8k": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              }
+            }
+          }
+        },
+        "status": "UNCERTAIN"
+      },
+      "H-F3": {
+        "control": "swpl_corr_mean_eval",
+        "rules": {
+          "markdown_sensitivity": {
+            "bootstrap_ci": [
+              0.0,
+              0.0
+            ],
+            "bootstrap_reps": 10000,
+            "ci": null,
+            "combined_variance_components": null,
+            "confidence": 0.975,
+            "effect": 0.0,
+            "interval_method": "crossed percentile bootstrap",
+            "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+            "seed_effects": {
+              "101": 0.0
+            },
+            "seeds": 1,
+            "variance_components_by_task": {
+              "arc": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              },
+              "gsm8k": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              }
+            }
+          },
+          "protocol": {
+            "bootstrap_ci": [
+              0.0,
+              0.0
+            ],
+            "bootstrap_reps": 10000,
+            "ci": null,
+            "combined_variance_components": null,
+            "confidence": 0.975,
+            "effect": 0.0,
+            "interval_method": "crossed percentile bootstrap",
+            "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+            "seed_effects": {
+              "101": 0.0
+            },
+            "seeds": 1,
+            "variance_components_by_task": {
+              "arc": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              },
+              "gsm8k": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              }
+            }
+          },
+          "recorded": {
+            "bootstrap_ci": [
+              0.0,
+              0.0
+            ],
+            "bootstrap_reps": 10000,
+            "ci": null,
+            "combined_variance_components": null,
+            "confidence": 0.975,
+            "effect": 0.0,
+            "interval_method": "crossed percentile bootstrap",
+            "interval_warning": "No spread in the estimated interval. Equivalence is not established.",
+            "seed_effects": {
+              "101": 0.0
+            },
+            "seeds": 1,
+            "variance_components_by_task": {
+              "arc": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              },
+              "gsm8k": {
+                "reason": "need at least two seeds, examples, and draws",
+                "status": "UNCERTAIN"
+              }
+            }
+          }
+        },
+        "status": "UNCERTAIN"
+      }
+    },
+    "estimand": "correlated minus control in macro accuracy after independent scoring",
+    "generator_sha256": {
+      "101": "d1001e1864dd47fb8eab51e51576445b05886156685b3fb1b111e9a889c34b73"
+    },
+    "input_log_sha256": {
+      "frozen_101": "64dfee6d360611500713065a02e98a9ff8a1f630a0823986c05a647c08edc375",
+      "swpl_corr_101": "d27c98cf6d52ccc639c9e2e474e43ee6c8f7fdbf376b25867c759c530be113c2",
+      "swpl_corr_ind_eval_101": "cd13e1877e0db1a317aeb43aa003527404665a78a336c2324630174ff580c873",
+      "swpl_corr_mean_eval_101": "c2e68c59d97a6baa92c7d2b5b003a779644ce2d7d1e4ccd8f52e0ec704d4641a"
+    },
+    "interpretation": [
+      "Descriptive development data. No confirmatory decision.",
+      "With one training seed, only observed examples are resampled and between-seed uncertainty is unknown.",
+      "Replicating deterministic scores aligns cells without creating independent observations.",
+      "H-F1 is separate. H-F2 and H-F3 use Bonferroni within their family. Sensitivity rules are exploratory.",
+      "H-F3 includes the finite-precision difference between the expectation and the rounded controller mean."
+    ],
+    "primary_rule": "protocol",
+    "provenance": {
+      "base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "code_tree_sha": "ee937d4bd12d78727edb0584d1d9653721b0cdbeba51fe4b0d3730f92fe6355d",
+      "commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+      "config_sha": "74616fd2ad5c6ae4da1385da91958a08b5ff0e5f54dc20642f4211cff517ac69",
+      "dev_sha256": "412a1530bbbb3ff39fa85c7294546642996c2ad49523d5043b395b572be4ae01",
+      "dtype": "bfloat16",
+      "evaluation_base_sha": "41ef1cebe518dc26b776db1bed7f62d6b17c362ce6c997b684b3c662c5102763",
+      "panel_sha256": "3f4562d782c73cf86c52868dfce5821180dbdc3b5152502a4f8ee5c0cb04027c"
+    },
+    "schema": 1,
+    "scope": "development_subset_only",
+    "seeds": [
+      101
+    ]
+  },
+  "requests": 640,
+  "scope": "DEVELOPMENT_SUBSET_ONLY"
+}
