@@ -1,0 +1,18 @@
+# Replay the fixed and correlated development scores
+
+These files preserve 32 frozen-model requests and 128 independent correlated requests from the same 32 development examples. The generation JSONL files retain their original bytes so the SHA-256 values in each summary still match. The published run metadata uses relative references in place of workstation paths.
+
+Prepare the verified training and development splits following the [local evaluation runbook](../../../LOCAL_EVAL_RUNBOOK.md). The expected development file digest is in each arm's data manifest. Use the Qwen Python environment and run the following from `experiments/qwen`, replacing the data path with the directory that contains `manifest.json` and `dev.jsonl`. The replay does not load Qwen weights.
+
+```python
+from pathlib import Path
+from tools.compare_dev_scoring import audited_draws
+
+data = Path("/path/to/verified-data")
+panel = Path("results/normal_repeat_01/panel")
+for arm in ("frozen_101", "swpl_corr_101"):
+    record = audited_draws(panel / arm, data, panel_only=True)
+    print(arm, record["macro_accuracy"])
+```
+
+Both arms give strict 0%, historical 37.5% and Markdown-sensitivity 56.25%. [Paired audit](../paired_frozen_correlated.json).
