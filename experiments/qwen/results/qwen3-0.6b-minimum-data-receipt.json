@@ -1,0 +1,40 @@
+{
+  "counts": {
+    "dev": {
+      "arc": 32,
+      "gsm8k": 32
+    },
+    "train": {
+      "arc": 128,
+      "gsm8k": 128
+    }
+  },
+  "exact_train_dev_overlap": 0,
+  "git_commit": "fa0f84ab61babbb172e880962c80f31061b44356",
+  "manifest": {
+    "files": {
+      "dev": "5ed61f713dd8917d7d2e2ff9dd150e32eefd37ba2a40003044c5e7e32ae1c649",
+      "train": "23e94b0f9c66f39c6dc7cb03d307e6601aad17038c218706dad3bf237372966b"
+    },
+    "source": {
+      "data_seed": 20261204,
+      "datasets": {
+        "arc": {
+          "id": "allenai/ai2_arc",
+          "revision": "210d026faf9955653af8916fad021475a3f00453",
+          "subset": "ARC-Challenge"
+        },
+        "gsm8k": {
+          "id": "openai/gsm8k",
+          "revision": "740312add88f781978c0658806c59bc2815b9866",
+          "subset": "main"
+        }
+      },
+      "dev_per_task": 32,
+      "train_per_task": 128
+    }
+  },
+  "near_train_dev_pairs": 0,
+  "official_test_accessed": false,
+  "scope": "Qwen3-0.6B minimum development data preparation"
+}
