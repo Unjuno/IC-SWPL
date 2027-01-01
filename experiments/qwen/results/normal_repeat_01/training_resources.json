@@ -1,0 +1,178 @@
+{
+  "scope": "Qwen3-4B R59 seed 101 training from verified terminal copies",
+  "training_commit": "20d841e5783aa0379e76c20321870ca3bc025726",
+  "notebook_shutdown_audit_original_transferred": false,
+  "matched_training_work": true,
+  "arms": [
+    {
+      "arm": "swpl_corr",
+      "updates": 100,
+      "micro_forwards": 1600,
+      "process_seconds": 8343.683656791,
+      "loop_and_finalization_seconds": 8266.883424052001,
+      "update_with_save_seconds": {
+        "mean": 82.32287062368005,
+        "median": 82.24100097099972,
+        "p95_nearest_rank": 83.56103910300044,
+        "max": 84.17075403200033
+      },
+      "update_checkpoint_io_seconds": 2.684708923998187,
+      "update_checkpoint_bytes": 112121300,
+      "peak_allocated_bytes": 9761999872,
+      "peak_reserved_bytes": 11165237248,
+      "runtime_bytes": 15637086208,
+      "parameters": {
+        "additional_parameters": 90782,
+        "additional_tensor_bytes": 363128,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90782
+      },
+      "target_tokens": 4272,
+      "length_skips": 0,
+      "window_updates": 10,
+      "first_window_loss": 10.122676467895507,
+      "last_window_loss": 9.393154430389405,
+      "max_preclip_grad_norm": 0.16327787935733795,
+      "steps_above_clip": 0,
+      "controller_sha256": "d1001e1864dd47fb8eab51e51576445b05886156685b3fb1b111e9a889c34b73",
+      "metrics_file_sha256": "2e2d03fcddb376988e13a20dac405d597c670236da283ae889dee84feeff9360"
+    },
+    {
+      "arm": "swpl_ind",
+      "updates": 100,
+      "micro_forwards": 1600,
+      "process_seconds": 8035.755385300001,
+      "loop_and_finalization_seconds": 7962.174935104998,
+      "update_with_save_seconds": {
+        "mean": 79.29411389407016,
+        "median": 79.19693974200072,
+        "p95_nearest_rank": 80.44545074900088,
+        "max": 84.1688031220001
+      },
+      "update_checkpoint_io_seconds": 2.737162798997815,
+      "update_checkpoint_bytes": 112050900,
+      "peak_allocated_bytes": 9761999360,
+      "peak_reserved_bytes": 11165237248,
+      "runtime_bytes": 15637086208,
+      "parameters": {
+        "additional_parameters": 90714,
+        "additional_tensor_bytes": 362856,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90714
+      },
+      "target_tokens": 4272,
+      "length_skips": 0,
+      "window_updates": 10,
+      "first_window_loss": 10.11853666305542,
+      "last_window_loss": 9.383534240722657,
+      "max_preclip_grad_norm": 0.15131205320358276,
+      "steps_above_clip": 0,
+      "controller_sha256": "09b5e652cbc5b9429c2f242e6b9e02f1db2ad04a55e9287d7d0856d2abaed4e4",
+      "metrics_file_sha256": "4eb11c1786641f836bab036d83b4393b541c4f4b2184992699131b695b0bd052"
+    },
+    {
+      "arm": "swpl_static",
+      "updates": 100,
+      "micro_forwards": 1600,
+      "process_seconds": 8336.074143795002,
+      "loop_and_finalization_seconds": 8267.617782145,
+      "update_with_save_seconds": {
+        "mean": 82.33220416543998,
+        "median": 82.22739873400133,
+        "p95_nearest_rank": 83.5852053109993,
+        "max": 87.18404937000014
+      },
+      "update_checkpoint_io_seconds": 2.682619710030849,
+      "update_checkpoint_bytes": 112115156,
+      "peak_allocated_bytes": 9762010112,
+      "peak_reserved_bytes": 11161042944,
+      "runtime_bytes": 15637086208,
+      "parameters": {
+        "additional_parameters": 90782,
+        "additional_tensor_bytes": 363128,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90782
+      },
+      "target_tokens": 4272,
+      "length_skips": 0,
+      "window_updates": 10,
+      "first_window_loss": 10.109477233886718,
+      "last_window_loss": 9.373127937316895,
+      "max_preclip_grad_norm": 0.15288347005844116,
+      "steps_above_clip": 0,
+      "controller_sha256": "0ef66d16c19456d05df0e80060de8799b516d402edffa5cb4b441f95fd577bd0",
+      "metrics_file_sha256": "287a88078f3e6b446224a46b5a14ec417865037ef80fae3fab02c90d728cf60b"
+    },
+    {
+      "arm": "det",
+      "updates": 100,
+      "micro_forwards": 1600,
+      "process_seconds": 6303.403809018,
+      "loop_and_finalization_seconds": 6231.244155430999,
+      "update_with_save_seconds": {
+        "mean": 61.96583490636007,
+        "median": 61.86477165050019,
+        "p95_nearest_rank": 63.07622204499785,
+        "max": 65.19962337499965
+      },
+      "update_checkpoint_io_seconds": 2.7758513020271494,
+      "update_checkpoint_bytes": 112044500,
+      "peak_allocated_bytes": 9761999360,
+      "peak_reserved_bytes": 11165237248,
+      "runtime_bytes": 15637086208,
+      "parameters": {
+        "additional_parameters": 90714,
+        "additional_tensor_bytes": 362856,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 90714
+      },
+      "target_tokens": 4272,
+      "length_skips": 0,
+      "window_updates": 10,
+      "first_window_loss": 10.082242202758788,
+      "last_window_loss": 9.39949016571045,
+      "max_preclip_grad_norm": 0.16465428471565247,
+      "steps_above_clip": 0,
+      "controller_sha256": "17d3b97575f4966ecb87960558ac8755d9a26041cb3506591bd442bea5747d38",
+      "metrics_file_sha256": "31caf20caaf25a6c440fe7ee4ac45a5956d987b302698a7449c596c9b643dba4"
+    },
+    {
+      "arm": "lora",
+      "updates": 100,
+      "micro_forwards": 1600,
+      "process_seconds": 1341.3497739489976,
+      "loop_and_finalization_seconds": 1268.783355132,
+      "update_with_save_seconds": {
+        "mean": 12.329984755929981,
+        "median": 12.270619528004318,
+        "p95_nearest_rank": 13.552755245997105,
+        "max": 13.961706822999986
+      },
+      "update_checkpoint_io_seconds": 2.519061992992647,
+      "update_checkpoint_bytes": 120506100,
+      "peak_allocated_bytes": 9323159040,
+      "peak_reserved_bytes": 10622074880,
+      "runtime_bytes": 15637086208,
+      "parameters": {
+        "additional_parameters": 98304,
+        "additional_tensor_bytes": 393216,
+        "base_parameters": 4022468096,
+        "base_tensor_bytes": 8044936192,
+        "trainable_parameters": 98304
+      },
+      "target_tokens": 4272,
+      "length_skips": 0,
+      "window_updates": 10,
+      "first_window_loss": 10.00827465057373,
+      "last_window_loss": 0.857230132818222,
+      "max_preclip_grad_norm": 47.659950256347656,
+      "steps_above_clip": 99,
+      "controller_sha256": "0e98066247316dbc81c0af9c930c8df7726011f0d30d24cbd7a7b4168c7344db",
+      "metrics_file_sha256": "41f96a30a4fc4e83ace3e2c4a8727a06a1c25bec7de808db1757dd2b0b34958c"
+    }
+  ]
+}
