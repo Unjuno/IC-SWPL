@@ -32,3 +32,9 @@ These are workload sensitivity cases. They use the same latency for each arm and
 With 300 simulated trials, task effect offsets of ±8 percentage points and a shared target arm, null coverage was 92.7% for nominal 95% intervals and 93.3% for nominal 97.5% intervals. For the two 97.5% comparisons, 20 of 300 shared-target null families had at least one interval excluding zero (6.7%, Monte Carlo Wilson 95% interval 4.4–10.1%). This simulation leaves nominal error control unresolved. For a true +5-point effect, the 95% interval rule with a minimum +5-point estimate passed about 51% of trials. The generator uses balanced Bernoulli draws and has no interaction variance in its population truth. It does not reproduce the strict scoring floor or deterministic controls in the Qwen runs.
 
 [Calibration output](confirmation_calibration_5x256x4.json)
+
+## Same-size rerun with 1,000 replicates and a 10-seed comparison
+
+With 256 examples, four draws and shared-target null comparisons, the two nominal 97.5% intervals had familywise null exclusion of 8.9% for five seeds (Wilson 95% interval 7.3–10.8%) and 6.1% for ten seeds (4.8–7.8%). Under the specified synthetic generator the five-seed design exceeds 5%. The ten-seed result leaves nominal control unresolved. Null coverage of nominal 95% intervals was 90.9% and 94.6%, respectively. With a true gain of 7.5 points, the nominal 95% interval and five-point estimate rule passed in 95.1% and 99.6% of trials. These predictions are conditional on the simulated distribution and do not repair the observed Qwen scoring floor.
+
+[Five seeds](confirmation_calibration_5x256x4_1000.json) · [Ten seeds](confirmation_calibration_10x256x4_1000.json)
