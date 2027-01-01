@@ -1,0 +1,236 @@
+{
+  "scope": "unapproved compute sensitivity",
+  "config": {
+    "stage": "confirm",
+    "model": {
+      "id": "Qwen/Qwen3-4B",
+      "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "local_checkpoint": null,
+      "local_manifest_sha": null
+    },
+    "tokenizer": {
+      "id": "Qwen/Qwen3-4B",
+      "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+    },
+    "datasets": {
+      "gsm8k": {
+        "id": "openai/gsm8k",
+        "subset": "main",
+        "revision": "740312add88f781978c0658806c59bc2815b9866"
+      },
+      "arc": {
+        "id": "allenai/ai2_arc",
+        "subset": "ARC-Challenge",
+        "revision": "210d026faf9955653af8916fad021475a3f00453"
+      }
+    },
+    "layer": 14,
+    "shape": [
+      2560,
+      9728
+    ],
+    "alpha": 0.05,
+    "copula_dim": 4,
+    "chunk": 131072,
+    "recompute": true,
+    "optimizer_backend": "default",
+    "attention_backend": "sdpa",
+    "lora_rank": 8,
+    "dtype": "bfloat16",
+    "sft_dtype": "float32",
+    "lr": 0.0001,
+    "sft_lr": 1e-05,
+    "weight_decay": 0,
+    "grad_clip": 1,
+    "grad_accum": 16,
+    "max_tokens": 512,
+    "max_new_tokens": 128,
+    "steps": 100,
+    "draws": 4,
+    "data_seed": 20261204,
+    "train_per_task": 768,
+    "dev_per_task": 128,
+    "seeds": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010
+    ],
+    "arms": [
+      "frozen",
+      "swpl_corr",
+      "swpl_corr_ind_eval",
+      "swpl_corr_mean_eval"
+    ],
+    "threshold": 0.05,
+    "compute_nll": false,
+    "bootstrap_reps": 2000,
+    "initial_support_fraction": 0.25,
+    "eval_shards": 8,
+    "eval_shards_per_process": 1,
+    "max_job_seconds": 12000,
+    "minimum_decision_seeds": 10,
+    "evaluation_dtype": "bfloat16",
+    "confirmation_budget": {
+      "timing_source": {
+        "path": "results/normal_repeat_01/timing_audit_r59.json",
+        "report_sha256": "7d52b11082a765fe5aa5c164f1f3cf7b7d718fe46f334685f8cf6c3d79b375a0"
+      },
+      "test_examples": 256,
+      "test_examples_by_task": {
+        "gsm8k": 128,
+        "arc": 128
+      },
+      "test_subset": {
+        "method": "sha256_rank_v1",
+        "seed": 20270101,
+        "source_counts": {
+          "gsm8k": 1319,
+          "arc": 1172
+        }
+      },
+      "train_step_seconds": 105.21344254000041,
+      "eval_draw_seconds": 78.41348082499823,
+      "job_overhead_seconds": 107.83049375000701,
+      "runtime_margin_fraction": 0.25,
+      "runtime_margin_rationale": "Unapproved 25 percent sensitivity margin on observed rates and overhead.",
+      "max_hours": 650
+    }
+  },
+  "budget_check": {
+    "status": "PASS_ESTIMATE_ONLY",
+    "timing_source": {
+      "path": "results/normal_repeat_01/timing_audit_r59.json",
+      "report_sha256": "7d52b11082a765fe5aa5c164f1f3cf7b7d718fe46f334685f8cf6c3d79b375a0",
+      "budget_candidates_without_safety_margin": {
+        "train_step_seconds": 84.17075403200033,
+        "eval_draw_seconds": 62.73078465999859,
+        "job_overhead_seconds": 86.2643950000056
+      }
+    },
+    "runtime_margin_fraction": 0.25,
+    "runtime_margin_rationale": "Unapproved 25 percent sensitivity margin on observed rates and overhead.",
+    "test_examples": 256,
+    "job_count": 330,
+    "serial_hours_including_overhead": 596.7173929437382,
+    "estimated_compute_usd": null,
+    "longest_train_job_seconds_est": 10629.174747750048,
+    "longest_eval_job_seconds_est": 10144.75603934978,
+    "max_job_seconds": 12000.0,
+    "note": "manual measurement/quote review still required; no provider admission or hard timeout"
+  },
+  "workload": {
+    "phase": "confirm",
+    "examples_per_arm_seed": 256,
+    "seeds": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010
+    ],
+    "arms": {
+      "frozen": {
+        "training_runs": 0,
+        "optimizer_updates": 0,
+        "training_micro_forwards": 0,
+        "eval_runs": 80,
+        "eval_processes": 80,
+        "eval_requests": 2560,
+        "generation_forward_calls_upper": 327680,
+        "nll_extra_forwards_upper": 0
+      },
+      "swpl_corr": {
+        "training_runs": 10,
+        "optimizer_updates": 1000,
+        "training_micro_forwards": 16000,
+        "eval_runs": 80,
+        "eval_processes": 80,
+        "eval_requests": 10240,
+        "generation_forward_calls_upper": 1310720,
+        "nll_extra_forwards_upper": 0
+      },
+      "swpl_corr_ind_eval": {
+        "training_runs": 0,
+        "optimizer_updates": 0,
+        "training_micro_forwards": 0,
+        "eval_runs": 80,
+        "eval_processes": 80,
+        "eval_requests": 10240,
+        "generation_forward_calls_upper": 1310720,
+        "nll_extra_forwards_upper": 0
+      },
+      "swpl_corr_mean_eval": {
+        "training_runs": 0,
+        "optimizer_updates": 0,
+        "training_micro_forwards": 0,
+        "eval_runs": 80,
+        "eval_processes": 80,
+        "eval_requests": 2560,
+        "generation_forward_calls_upper": 327680,
+        "nll_extra_forwards_upper": 0
+      }
+    },
+    "totals": {
+      "training_runs": 10,
+      "optimizer_updates": 1000,
+      "training_micro_forwards": 16000,
+      "eval_runs": 320,
+      "eval_processes": 320,
+      "eval_requests": 25600,
+      "generation_forward_calls_upper": 3276800,
+      "nll_extra_forwards_upper": 0
+    },
+    "estimated_serial_hours": null,
+    "cooperative_deadline_reservations": {
+      "max_job_seconds_each": 12000,
+      "training_job_reservation_seconds": 120000,
+      "evaluation_process_reservation_seconds": 3840000
+    },
+    "eval_shards_per_arm_seed": 8,
+    "eval_shards_per_process": 1,
+    "max_eval_requests_per_shard": {
+      "frozen": 32,
+      "swpl_corr": 128,
+      "swpl_corr_ind_eval": 128,
+      "swpl_corr_mean_eval": 32
+    },
+    "max_eval_requests_per_process": {
+      "frozen": 32,
+      "swpl_corr": 128,
+      "swpl_corr_ind_eval": 128,
+      "swpl_corr_mean_eval": 32
+    },
+    "estimated_compute_usd": null,
+    "time_budget_check": "NOT_SPECIFIED",
+    "individual_tensor_bytes_not_peak": {
+      "target_fp32": 99614720,
+      "target_bf16": 49807360,
+      "chunk_features_fp32": 13107200,
+      "chunk_hidden_fp32": 8388608,
+      "chunk_logits_fp32": 7340032,
+      "full_coordinate_noise_fp32": 99614720
+    },
+    "notes": [
+      "Counts are planned upper bounds for eval calls; early EOS or length failures reduce actual calls.",
+      "Answer NLL extra forwards are disabled by compute_nll=False.",
+      "Times are user-supplied per optimizer update and per complete eval request, not measured here; the train-step rate should include per-update metrics fsync and checkpoint writes.",
+      "The workload formula has no separate model/data setup or final-artifact term; confirmation budgeting adds a user-supplied per-job overhead.",
+      "Cooperative deadline reservations multiply configured per-job limits; they are budget guardrails, not measured runtime, provider hard stops, or a single combined GPU/local cost.",
+      "Scalar rates do not account for arm-specific speed or billing policy; they are not a provider quote.",
+      "Tensor sizes are individual allocations, not additive peak VRAM or a fit guarantee.",
+      "No jobs are launched. A timing estimate is not a provider quote or authorization."
+    ]
+  }
+}

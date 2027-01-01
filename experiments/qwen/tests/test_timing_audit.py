@@ -149,6 +149,8 @@ def test_audit_uses_development_measurements_and_hashes_sources(tmp_path):
     assert memory["process_memory_source"]=="/proc/self/status"
     assert report["budget_candidates_without_safety_margin"]["eval_draw_seconds"]==pytest.approx(3.85)
     assert report["measurements"]["evaluation_process_overhead_max_seconds"]==pytest.approx(49.9)
+    assert (report["measurements"]["training_job_overhead_max_seconds"]
+            == report["budget_candidates_without_safety_margin"]["training_job_overhead_seconds"])
     assert report["review"]["required"] is True
     assert len(report["sources"]["evaluation"][0]["artifacts"]["eval_items.jsonl"]["sha256"])==64
     assert len(report["sources"]["evaluation"][0]["batch_manifest"]["sha256"])==64

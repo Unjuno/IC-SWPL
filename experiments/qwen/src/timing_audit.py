@@ -422,6 +422,7 @@ def audit_timing_sources(train_runs,eval_runs,min_updates=100,
             "measurements":{"training_update_samples":sum(item["updates"] for item in train),
                 "training_update_samples_min_per_source":min(item["updates"] for item in train),
                 "training_update_sample_max_seconds":train_candidate,
+                "training_job_overhead_max_seconds":training_overhead,
                 "training_setup_max_seconds":max(item["setup_seconds"] for item in train),
                 "training_final_artifact_save_max_seconds":max(
                     item["final_artifact_save_seconds"] for item in train),

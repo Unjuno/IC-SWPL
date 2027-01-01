@@ -72,6 +72,7 @@
     "evaluation_setup_max_seconds": 84.43660630000522,
     "evaluation_system_available_ram_before_model_load_min_bytes": 42280783872,
     "training_final_artifact_save_max_seconds": 0.06995813899993664,
+    "training_job_overhead_max_seconds": 74.70549973800007,
     "training_setup_max_seconds": 74.63554159900013,
     "training_update_sample_max_seconds": 84.17075403200033,
     "training_update_samples": 100,
@@ -97,8 +98,7 @@
     "tokenizer_revision": "1cfa9a7208912126459214e8b04321603b3df60c"
   },
   "overhead_definition": "evaluation process_elapsed_seconds minus the sum of completed shard resource_metrics.elapsed_seconds; includes startup, preparation, batch/shard orchestration and finalization outside measured shard loops",
-  "report_sha256": "ebc6009eefa75b1c9f52ca49e8ee113cf3fa27624ff7e54afac612a1c91b3c3c",
-  "report_sha256_scope": "canonical report JSON before adding report_sha256",
+  "report_sha256": "7d52b11082a765fe5aa5c164f1f3cf7b7d718fe46f334685f8cf6c3d79b375a0",
   "resource_measurements": {
     "evaluation_sources": [
       {
