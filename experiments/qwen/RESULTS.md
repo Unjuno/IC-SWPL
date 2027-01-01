@@ -1,5 +1,14 @@
 # IC-SWPL Qwen experiment results
 
+## Qwen3-4B R59 normal development
+
+A dedicated Tesla T4 with emulated BF16 completed 100 optimizer updates for each of five training conditions at seed 101. All five terminal checkpoints were restored independently on local CPU. The original Colab runtime disappeared before the independent Notebook shutdown audit could be recovered. The [training record](results/normal_repeat_01/TRAINING.md) documents the retained evidence and its limits.
+
+The frozen baseline and correlated IC-SWPL gave identical accuracy on the 32-example locked development panel across the strict, historical and Markdown-sensitivity scoring rules. The correlated arm produced a different raw answer string in 15 of 128 requests. LoRA's strict ARC score improved through response formatting, with the same items correct as frozen under the historical parser. See the [output diagnostics and paired audits](results/normal_repeat_01/OUTPUT_DIAGNOSTIC.md).
+
+The same-controller correlation-removal and expected-weight comparisons are pending in this record. H-F1 through H-F3 remain UNCERTAIN, and H-F4 was outside the development experiment. The [confirmation cost analysis](results/normal_repeat_01/CONFIRMATION_COST.md) records the measured resource inputs and planning simulations. Independent confirmation requires a separately approved design.
+
+
 **R15 interrupted.** [External evidence](results/normal_t4_emulated_r15/seed_101/interruption/README.md) confirms 100 updates each for correlated and independent training. For the input-independent control, 51 updates were observed and 50 are recoverable. The dedicated runtime was gone on recheck. Whole-seed verification and the paired trained comparison remain incomplete.
 
 ## Qwen3-4B normal development on T4 and local CPU (2026-12-26 UTC)
